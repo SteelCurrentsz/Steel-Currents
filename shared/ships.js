@@ -5822,10 +5822,6 @@ export const SHIP_CLASSES = {
     },
   },
 
-  // DONOTREDO: the S-100 is remade (Dec 2026 remake pass): her own model in the
-  // Satsuma's colours and look, the model's game traces and strays taken off,
-  // and checked (no holes, no misshapes, nothing extra; every mounting trains
-  // about its own seat). Leave her model and her files as they are.
   sboat: {
     // S-100, the name ship of the last and best of the Schnellboote: thirty-
     // five metres of mahogany on light-alloy frames, three Daimler-Benz MB 501
@@ -5841,10 +5837,8 @@ export const SHIP_CLASSES = {
     // speed, her size and her silhouette, which is barely above the sea, and
     // the two torpedoes in her bow.
     //
-    // She is drawn from the owner's model of her (see sboat.js and
-    // build/prepare-sboat-hull.mjs) -- "S-100 (War Thunder)" by KojfDiscord,
-    // https://skfb.ly/pvYrn, CC BY 4.0 -- credited on the Credits screen, her
-    // guns each where the model stands it.
+    // Her hull, her bridge and her guns were modelled in Blender for the game (build/ships/sboat.py,
+    // cut by build/prepare-sboat-hull.mjs), each gun where the plan of her stands it.
     id: 'sboat',
     name: 'S-100',
     fullName: 'S-100',
@@ -5855,7 +5849,7 @@ export const SHIP_CLASSES = {
     blurb: 'A Schnellboot: forty-three knots, two torpedo tubes in her forecastle and two reloads on her deck.',
     // Where her smoke comes from: the generator on her transom, which is what
     // an S-boat laid her screen with.
-    hull: { funnels: [[0.9, -16.8, 2.3]], length: 34.94, beam: 5.28, draft: 1.67, superstructure: 0.5, heavePeriod: 2.4 },
+    hull: { funnels: [[0.83, -17.0, 2.0]], length: 34.94, beam: 5.38, draft: 1.67, superstructure: 0.5, heavePeriod: 2.4 },
     hp: 2600,
     // Forty-three and a half knots on three shafts, and the handiest thing in
     // the game: a boat a third of a destroyer's length on three rudders.
@@ -5880,13 +5874,13 @@ export const SHIP_CLASSES = {
     // her heaviest gun and an anti-aircraft gun first: what it does to a ship
     // is knock her upperworks about.
     turrets: [
-      { id: 0, name: 'Aft gun', x: -0.01, z: -10.027, angle: Math.PI, arc: 2.62, rest: Math.PI, guns: 1, my: 2.96,
-        open: true },
+      { id: 0, name: 'Aft gun', x: 0, z: -10, angle: Math.PI, arc: 2.62, rest: Math.PI, guns: 1, my: 3.13, open: true,
+        mask: [[-0.22, -0.2, -0.008], [-0.21, -0.18, 0], [-0.19, -0.16, 0.018], [-0.17, -0.14, 0.027], [-0.15, -0.13, 0.053], [-0.14, -0.06, 0.07], [-0.07, 0.01, 0.105], [0, 0.03, 0.088], [0.02, 0.14, 0.07], [0.13, 0.15, 0.053], [0.14, 0.17, 0.027], [0.16, 0.19, 0.018], [0.18, 0.21, 0], [0.2, 0.22, -0.008]] },
     ],
     gun: {
       name: '3.7 cm Flak M42', role: 'dp',
       elev: { min: -0.17, max: 1.48 },
-      reach: 1.89,
+      reach: 2.64,
       caliber: 37, reload: 0.9, traverse: 0.9, range: 6500, sigma: 1.1,
       shells: shells(37, 210, 180, 30, 820, 0.04),
     },
@@ -5895,10 +5889,10 @@ export const SHIP_CLASSES = {
     // U-boat is, and fires at speed from close in.
     torpedoes: {
       mounts: [
-        { id: 0, x: 0, z: 11.9, angle: 0, arc: 0.30, tubes: 2, my: 1.75,
-          bores: [[-0.82, 1.75, 3.6], [0.82, 1.75, 3.6]],
+        { id: 0, x: 0, z: 8.7, angle: 0, arc: 0.30, tubes: 2, my: 2.12,
+          bores: [[-2.02, 2.12, 3.6], [2.02, 2.12, 3.6]],
           // Out of the two mouths in her bow, either side of the stem.
-          launch: { eject: 10, stagger: 0.5, lanes: [-0.82, 0.82], lie: 0, muzzle: 3.6, height: 1.75,
+          launch: { eject: 10, stagger: 0.5, lanes: [-2.02, 2.02], lie: 0, muzzle: 3.6, height: 2.12,
             fish: { len: 7.0, r: 0.267, kind: 'g7a' } } },
       ],
       // The g7a: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
@@ -5918,13 +5912,19 @@ export const SHIP_CLASSES = {
     aa: {
       range: 2200, dps: 9,
       guns: [
+        // The 2 cm in the well of her forecastle.
         { name: '2 cm C/38', caliber: 20, role: 'aa', reload: 0.26, range: 2200, piece: 'aa1',
           mounts: [
-            { x: 0, z: 12.99, angle: 0, arc: 2.36, rest: 0, guns: 1, my: 3.24 },
+            { x: 0, z: 12.94, angle: 0, arc: 3.08, rest: 0, guns: 1, my: 3.13,
+              lift: [[-3.1, -2.95, 0.044], [-2.96, -2.92, -0.008], [-2.93, -2.81, 0.044], [-2.82, -2.39, -0.008], [-2.4, -2.31, 0.044], [-2.32, -2.27, -0.008], [-2.28, -2.22, 0.044], [-2.23, -1.92, 0.07], [-1.93, -1.89, 0.044], [-1.9, -1.87, -0.008], [-1.88, -1.78, 0.044], [-1.79, -1.66, -0.008], [-1.67, -1.63, 0.044], [-1.64, -1.31, 0.07], [-1.32, -1.26, 0.044], [-1.27, -1.07, -0.008], [-1.08, -1.03, 0.044], [-1.04, -0.72, 0.07], [-0.73, -0.68, 0.044], [-0.69, -0.3, -0.008], [-0.31, -0.21, 0.044], [-0.22, 0.22, -0.008], [0.21, 0.31, 0.044], [0.3, 0.71, -0.008], [0.7, 0.75, 0.044], [0.74, 1.04, 0.07], [1.03, 1.1, 0.044], [1.09, 1.25, -0.008], [1.24, 1.34, 0.044], [1.33, 1.65, 0.07], [1.64, 1.69, 0.044], [1.68, 1.79, -0.008], [1.78, 1.88, 0.044], [1.87, 1.9, -0.008], [1.89, 1.95, 0.044], [1.94, 2.25, 0.07], [2.24, 2.4, 0.044], [2.39, 2.84, -0.008], [2.83, 2.93, 0.044], [2.92, 2.96, -0.008], [2.95, 3.1, 0.044]],
+              mask: [[-3.1, -2.94, 0.175], [-2.95, -2.92, 0.123], [-2.93, -2.88, 0.105], [-2.89, -2.87, 0.088], [-2.88, -2.78, 0.044], [-2.79, -2.38, -0.008], [-2.39, -2.33, 0.044], [-2.34, -2.26, -0.008], [-2.27, -2.2, 0.044], [-2.21, -1.94, 0.07], [-1.95, -1.91, 0.044], [-1.92, -1.85, -0.008], [-1.86, -1.8, 0.044], [-1.81, -1.64, -0.008], [-1.65, -1.61, 0.044], [-1.62, -1.33, 0.07], [-1.34, -1.28, 0.044], [-1.29, -1.05, -0.008], [-1.06, -1.02, 0.044], [-1.03, -0.74, 0.07], [-0.75, -0.7, 0.044], [-0.71, -0.34, -0.008], [-0.35, -0.25, 0.044], [-0.26, -0.2, 0.07], [-0.21, -0.07, 0.044], [-0.08, 0, 0.123], [-0.01, 0.01, 0.105], [0, 0.08, 0.123], [0.07, 0.21, 0.044], [0.2, 0.26, 0.07], [0.25, 0.35, 0.044], [0.34, 0.73, -0.008], [0.72, 0.76, 0.044], [0.75, 1.03, 0.07], [1.02, 1.08, 0.044], [1.07, 1.27, -0.008], [1.26, 1.36, 0.044], [1.35, 1.64, 0.07], [1.63, 1.67, 0.044], [1.66, 1.81, -0.008], [1.8, 1.86, 0.044], [1.85, 1.92, -0.008], [1.91, 1.97, 0.044], [1.96, 2.23, 0.07], [2.22, 2.28, 0.044], [2.27, 2.32, -0.008], [2.31, 2.39, 0.044], [2.38, 2.79, -0.008], [2.78, 2.88, 0.044], [2.87, 2.89, 0.088], [2.88, 2.93, 0.105], [2.92, 2.95, 0.123], [2.94, 3.1, 0.175]] },
           ] },
+        // The twin 2 cm on its round of grating between her two engine casings.
         { name: '2 cm C/38 Zwilling', caliber: 20, role: 'aa', reload: 0.26, range: 2200, piece: 'aa2',
           mounts: [
-            { x: 0.022, z: -2.354, angle: Math.PI, arc: 2.53, rest: Math.PI, guns: 2, my: 3.34 },
+            { x: 0, z: -2.4, angle: -3.08, arc: 3.09, rest: Math.PI, guns: 2, my: 3.1,
+              lift: [[0.09, 0.21, 0.437], [0.2, 0.52, -0.026], [-0.52, -0.2, -0.026], [-0.21, 0, 0.437], [-0.01, 0.03, -0.026]],
+              mask: [[0.09, 0.19, 0.437], [0.18, 0.22, 0.175], [0.21, 0.26, 0.14], [0.25, 0.31, 0.123], [0.3, 0.38, 0.07], [0.37, 0.45, -0.008], [0.44, 0.5, -0.026], [2.8, 2.98, -0.026], [2.97, 3, 0.027], [2.99, -2.99, 0.07], [-3, -2.97, 0.027], [-2.98, -2.88, -0.026], [-0.5, -0.44, -0.026], [-0.45, -0.37, -0.008], [-0.38, -0.3, 0.07], [-0.31, -0.25, 0.123], [-0.26, -0.21, 0.14], [-0.22, -0.18, 0.175], [-0.19, -0.02, 0.437], [-0.03, 0.03, 0.35]] },
           ] },
       ],
     },

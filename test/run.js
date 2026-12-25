@@ -5130,13 +5130,12 @@ check('the Warspite and the Illustrious come in the yard, are credited, and buil
 // her licence asks, and built with every mounting her datasheet lists.
 const OWN_TO_MODEL = [
   { id: 'samidare', link: 'https://skfb.ly/6sIsW', title: 'Samidare destroyer', by: 'everlasting17th', type: 'DD', nation: 'jpn' },
-  { id: 'sboat', link: 'https://skfb.ly/pvYrn', title: 'S-100', by: 'KojfDiscord', type: 'DD', nation: 'ger' },
   { id: 'cleveland', link: 'https://skfb.ly/oouFu', title: 'USS Cleveland (CL-55)', by: 'bsterling', type: 'CL', nation: 'usa' },
   { id: 'surcouf', link: 'https://skfb.ly/osU9D', title: 'French Submarine Cruiser Surcouf', by: 'martyn169', type: 'SS', nation: 'fra' },
   { id: 'shinano', link: 'https://skfb.ly/pv9CJ', title: 'IJN Shinano', by: 'KojfDiscord', type: 'CV', nation: 'jpn' },
   { id: 'enterprise', link: 'https://skfb.ly/pGuss', title: 'CV-6 USS Enterprise', by: 'KojfDiscord', type: 'CV', nation: 'usa' },
 ];
-check('the Samidare, S-100, Cleveland, Surcouf, Shinano and Enterprise are off the owner\'s models, credited, and build with every mounting their datasheets list', () => {
+check('the Samidare, Cleveland, Surcouf, Shinano and Enterprise are off the owner\'s models, credited, and build with every mounting their datasheets list', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   const screen = html.slice(html.indexOf('id="screen-credits"'));
   for (const m of OWN_TO_MODEL) {
@@ -6076,7 +6075,7 @@ check('the Taihō flies a hundred and twenty-six Zeros, Suiseis and Tenzans off 
 // it builds with every mounting its datasheet lists, and that its model is
 // credited as its licence asks.
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
+const REMADE = [['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },

@@ -215,3 +215,16 @@ across her, the fittings of her walls, and the pair of fourfold 2 cm on her quar
 and the triple bank of tubes are new in kriegsmarine.py, with her 28 cm triple.
 
 906,000 faces with her mountings.
+
+## S-100
+
+As the boats of her type were in 1944: the armoured Kalotte over her bridge, a 3.7 cm Flak M42 aft, a
+2 cm twin amidships, a 2 cm single in the well of her forecastle, two 53.3 cm tubes and two spare torpedoes.
+
+*Measured* off a side view and a deck plan of the S-100 type (warhistory.org), set to her builders'
+figures. *Off photographs and paintings*: the scoop her torpedoes leave through, the Kalotte's plates
+and slits, her three screws and three rudders. *Worked out*: her sections (115 cubic metres), the inside
+of her bridge, what stands on her casings. Her hull is lofted in the script itself, not by hullform.py.
+She is sealed along her bottom alone (`edgeSeal` in her prepare script): the whole of her was too fine for it.
+
+91,000 faces with her mountings.

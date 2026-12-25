@@ -2828,6 +2828,8 @@ her fourfold 2 cm ride on Bruno's and Caesar's roofs (`on` in her SHEET).
 The Scharnhorst (`build/ships/scharnhorst.py`, lines in `scharnhorst_lines.py`, `render/scharnhorst.js` on
 `scharnhorstHull.data.js`) borrows bismarck.py's helpers for walls, screens and platforms and sets `bk.on` to
 her own deck. Her catapult's girder is the game's (it trains); her model carries the turntable.
+The S-100 (`build/ships/sboat.py`, `render/sboat.js`): her hull is lofted in the script; her 3.7 cm (`m37s`) and
+2 cm twin (`aa20z`) are in `kriegsmarine.py`; her diesels are still built in `sboat.js`.
 Every shell, bomb and missile is the game's own (see Shells, bombs and missiles made in
 Blender); the owner's aerial bomb (`assets/models/AerialBomb-balanced-compressed.glb`) is no longer drawn.
 

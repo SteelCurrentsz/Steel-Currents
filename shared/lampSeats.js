@@ -122,7 +122,7 @@ export const LAMP_SEATS = {
   sanmartin: [['sl_modern',2.07,16.8,19.58,1,'Bridge, port'],['sl_modern',-2.12,16.8,19.58,-1,'Bridge, starboard'],['sl_modern',1.62,14.69,10.27,1,'Amidships, port'],['sl_modern',-1.68,14.69,10.27,-1,'Amidships, starboard']],
   satsuma: [['sl_jpn60',2.68,43.6,-2.54,1,'Bridge, port'],['sl_jpn60',-2.57,43.6,-2.54,-1,'Bridge, starboard'],['sl_jpn60',5.38,25.3,-40.64,1,'After platform, port'],['sl_jpn60',-5.27,25.3,-40.64,-1,'After platform, starboard']],
   satsuma2: [['sl_jpn60',2.82,44.41,10.28,1,'Bridge, port'],['sl_jpn60',-2.73,44.41,10.28,-1,'Bridge, starboard'],['sl_jpn110',4.62,20.49,-4.42,1,'Amidships, port'],['sl_jpn110',-4.38,20.49,-4.72,-1,'Amidships, starboard']],
-  sboat: [['sl_modern',0.0,3.68,3.72,0,'Bridge']],
+  sboat: [['sl_ger60',0,3.35,3.62,0,'Bridge']],
   scharnhorst: [['sl_ger150',0,23.32,18,0,'Tower'],['sl_ger150',5.05,18.22,-5.3,1,'Funnel, port'],['sl_ger150',-5.05,18.22,-5.3,-1,'Funnel, starboard'],['sl_ger150',2.7,17.12,-39.4,1,'Mainmast, port'],['sl_ger150',-2.7,17.12,-39.4,-1,'Mainmast, starboard']],
   scheer: [['sl_modern',1.87,12.89,18.11,1,'Bridge, port'],['sl_modern',-1.88,12.89,18.11,-1,'Bridge, starboard'],['sl_ger60',5.02,13.95,1.46,1,'Amidships, port'],['sl_ger60',-5.03,13.95,1.46,-1,'Amidships, starboard']],
   sevastopol: [['sl_eu120',3.27,14.96,37.36,1,'Bridge, port'],['sl_eu120',-3.33,14.96,37.36,-1,'Bridge, starboard'],['sl_eu120',6.42,16.13,-22.78,1,'After platform, port'],['sl_eu120',-6.48,16.09,-22.78,-1,'After platform, starboard']],
