@@ -53,7 +53,7 @@ export const LAMP_SEATS = {
   grafzeppelin: [['sl_ger150',-12.28,20.17,51.27,-1,'Island, forward'],['sl_ger150',-13.63,20.57,44.53,-1,'Island, after']],
   guangzhou: [['sl_modern',3.58,15.37,24.2,1,'Bridge, port'],['sl_modern',-3.62,15.37,24.2,-1,'Bridge, starboard'],['sl_modern',0.58,13.63,-17.65,0,'After platform']],
   hagen: [['sl_ger60',6.72,13.3,23.49,1,'Bridge, port'],['sl_ger60',-6.78,13.3,23.49,-1,'Bridge, starboard'],['sl_ger150',3.27,14.49,-8.31,1,'Amidships, port'],['sl_ger150',-3.33,14.49,-8.31,-1,'Amidships, starboard']],
-  hannover: [['sl_ger150',4.02,15.01,35.5,1,'Bridge, port'],['sl_ger150',-4.07,15.01,35.5,-1,'Bridge, starboard'],['sl_ger150',7.18,15.01,26.05,1,'Amidships, port'],['sl_ger150',-7.22,15.01,26.05,-1,'Amidships, starboard']],
+  hannover: [['sl_ger150',6.5,20.12,0.5,1,'Funnel, forward, port'],['sl_ger150',-6.5,20.12,0.5,-1,'Funnel, forward, starboard'],['sl_ger150',6.5,20.12,-6.3,1,'Funnel, after, port'],['sl_ger150',-6.5,20.12,-6.3,-1,'Funnel, after, starboard'],['sl_ger150',3.35,21.42,-28.5,1,'Mainmast, port'],['sl_ger150',-3.35,21.42,-28.5,-1,'Mainmast, starboard']],
   hclass: [['sl_gb20',1.77,7.01,23.99,1,'Bridge, port'],['sl_gb20',-1.83,7.01,23.99,-1,'Bridge, starboard']],
   higgins: [],
   hildebrand: [['sl_ger150',2.33,16.67,28.19,1,'Bridge, port'],['sl_ger150',-2.32,16.67,28.19,-1,'Bridge, starboard'],['sl_ger60',1.72,14.8,-36.76,1,'After platform, port'],['sl_ger60',-1.72,14.8,-36.76,-1,'After platform, starboard']],

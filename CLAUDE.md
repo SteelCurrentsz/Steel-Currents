@@ -1673,7 +1673,7 @@ before picking, and take only your own side's:
 - Session B: every American, German, Soviet and Argentine ship (Balao,
   Enterprise, Essex, Gato, Lexington, Maine, Maryland, Midway, New
   Mexico, Pennsylvania, Puerto Rico, Ranger, Tennessee, Texas, Wasp, Beowulf,
-  Frithjof, Hannover, Hildebrand, S-boat, Type VIIC, Type VIIC/41,
+  Frithjof, Hildebrand, S-boat, Type VIIC, Type VIIC/41,
   Z57, Arkhangelsk, Kirov, Nakhimov, Sevastopol, Stalingrad, Ushakov, San
   Martín).
   Session B's done (each marked DONOTREDO): all of its list.
@@ -2082,19 +2082,6 @@ before picking, and take only your own side's:
   tennessee.js. `build/glb-flatten.mjs` is the ship reader again (the SBD
   remodel had overwritten it, breaking every ship build); the planes'
   reader is `build/plane-flatten.mjs`.
-- Hannover (19 Dec 2026, owner's asking): made 2.6 m taller above her
-  waterline (`raised`, deck 3.9; her weather deck amidships 6.55 m, the
-  Großer Kurfürst's), her main battery is eight 50.8 cm (20-inch; stats
-  only, the model's gunhouses are kept). Her 12.8 cm and 3.7 cm boxes are
-  `tight: 0.15` (kriss-hull: only runs joined to the mounting's biggest
-  run are hers; loose deck fittings go back to her hull): stowed, rings,
-  grilles and rail ends had stood out over the sea beside her secondaries.
-  `weldHalves` closes her quarter's hairline seams, and `faceOut: [box]`
-  (kriss-hull: side plating in the box that looks inboard is turned to look
-  out) a sliver on her port quarter orient() had wound inside out (a dark
-  slit). Seats and muzzle heights in ships.js follow the build log; her
-  Arado's catapult (seaplaneFits.js), `run` height, funnels and armour deck
-  went up with her.
 - krissShip's armour strip stays at 30 stations: at 60, one landed on the
   Fuso's quarter where her lines are fuller than her plating.
 - Second part (18 Dec 2026): `removeFaces` takes `facing: 'x'|'y'|'z'`
@@ -2824,6 +2811,10 @@ The S-100 (`build/ships/sboat.py`, `render/sboat.js`): her hull is lofted in the
 The Großer Kurfürst (`build/ships/kurfurst.py`, lines in `kurfurst_lines.py`, `render/kurfurst.js`): an H-41 on
 the 1939 design's upperworks, with bismarck.py's helpers. Her triple 42 cm, twin 12.8 cm and twin 5.5 cm are in
 `kriegsmarine.py`. Her deck edge abreast the second 12.8 cm and the boats' places are set by what those guns sweep.
+The Hannover (`build/ships/hannover.py`, lines in `hannover_lines.py`, `render/hannover.js`) is the navy's third
+draft for the H class: one funnel, her mainmast on a trunk aft. Her sides, forecastle and funnel are drawn by
+kurfurst.py's functions, set to her hull by `hers()`: a change to those is a change to both (run both). Her
+50.8 cm (`t508`) is the 38 cm turret carried up a seventh.
 Every shell, bomb and missile is the game's own (see Shells, bombs and missiles made in
 Blender); the owner's aerial bomb (`assets/models/AerialBomb-balanced-compressed.glb`) is no longer drawn.
 

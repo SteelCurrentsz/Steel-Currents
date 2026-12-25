@@ -28,7 +28,7 @@ g3 D 5.5
 grafzeppelin F 17.0 Z 58.5 X -12.7 o W 4.2 D 5
 guangzhou o D 5
 hagen o D 5
-hannover Z 42 o D 5.4
+hannover F 16.12 Z 31.4 o D 5.5
 hclass D 5
 hildebrand F 13 Z 32.8 o D 5
 hipper F 12 Z 44.6 o D 5

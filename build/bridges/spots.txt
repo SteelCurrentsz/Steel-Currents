@@ -25,7 +25,7 @@ dido 15.6 28 o
 tribal 9.9 23.5 o
 hclass 9.4 22.6 o
 kurfurst 15.4 32.9 c
-hannover 13.6 40 c
+hannover 16.2 30.4 c
 hagen 12 30.3 c
 bismarck 16.0 36.3 c
 tirpitz 15.7 35.5 c

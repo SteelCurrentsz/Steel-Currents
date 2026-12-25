@@ -243,3 +243,16 @@ guns to a turret is the game's own ship), the 12.8 cm in the places of the desig
 stands ten metres further aft than drawn, clear of her longer guns' muzzles.
 
 1,076,000 faces with her mountings.
+
+## KMS Hannover
+
+The H class as the navy's third draft had it, "Entwurf III, 4-Turm-Schlachtschiff Typ H": eight 50.8 cm in four
+twins, thirty-two 12.8 cm in sixteen twins, twelve 3.7 cm twins.
+
+*Measured* off that draft (side and plan), carried up to 277.8 metres: her single funnel with its uptakes aft,
+her tower in tiers, the trunk aft that carries her lamps and mainmast, her directors, hangars and cranes, and
+where her guns stand. *Worked out*: her 50.8 cm turrets, the 12.8 cm in the places of the draft's 15 cm and
+10.5 cm (and one more a side abreast Bruno), her catapult, which the draft doesn't show, her sections (63,100
+cubic metres at 10.5 m), the fittings of her walls.
+
+990,000 faces with her mountings.
