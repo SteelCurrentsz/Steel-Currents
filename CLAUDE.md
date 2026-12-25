@@ -9,6 +9,12 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Work on `claude/quirky-sagan-3od3en`.
 - Render deploys from `claude/steel-currents-warship-game-ddpcli` (set in the
   Render dashboard, not in the repo).
+- **Render's download of that branch timed out** (25 Dec 2026: 1.9 GB packed, "Operation too slow", "Unable to
+  clone"). `.github/workflows/render-branch.yml` (`build/render-branch.sh`) keeps `render-live`, only what the
+  server needs (~530 MB), in step with it on every push. Once the owner has set it in the dashboard (Settings >
+  Build & Deploy > Branch) Render deploys from `render-live`. Never push to `render-live` by hand; go on pushing
+  to the branch above. A new top folder the server reads goes in `KEEP` in the script.
+  Render builds with the `Dockerfile`, so it and `.dockerignore` must be in `KEEP` too.
 - **Push every change to the Render branch, every time** (the owner's standing
   instruction). The owner's other accounts push there too, so first bring
   their work in, then push to both branches:
@@ -1671,7 +1677,7 @@ before picking, and take only your own side's:
   Implacable, Iron Duke, Lion, Renown, Repulse, Revenge, Vanguard, Victory,
   Warspite, U-class).
 - Session B: every American, German, Soviet and Argentine ship (Balao,
-  Enterprise, Essex, Gato, Lexington, Maine, Maryland, Midway, Nevada, New
+  Enterprise, Essex, Gato, Lexington, Maine, Maryland, Midway, New
   Mexico, Pennsylvania, Puerto Rico, Ranger, Tennessee, Texas, Wasp, Beowulf,
   Frithjof, Hannover, Hildebrand, Kurfürst, S-boat, Type VIIC, Type VIIC/41,
   Z57, Arkhangelsk, Kirov, Nakhimov, Sevastopol, Stalingrad, Ushakov, San
@@ -1692,8 +1698,8 @@ before picking, and take only your own side's:
   mounting the runs of other pieces in more boxes (rafts on a turret's roof).
   A light gun her datasheet has that the model doesn't draw takes `copy:
   true` (krissShip stands a copy of the model's own on her deck).
-  Done (DONOTREDO): Oregon, Alaska, Indianapolis, North
-  Carolina (her 1945 Bofors and Oerlikons are the Alaska's, planted), Liberty (steel decks; her Oerlikons
+  Done (DONOTREDO): Oregon, Alaska, Indianapolis,
+  Liberty (steel decks; her Oerlikons
   are the KGV's, borrowed, as a test asks for them), Brooklyn (her 5"/25s are
   the Indianapolis's, planted where the model drew twin 5"/38s; her catapults
   are seaplaneFits.js's, `astern: true` for a pair stowed pointing aft), Des Moines
@@ -1807,12 +1813,11 @@ before picking, and take only your own side's:
   render file wears the look and is marked in her script and class.
 - Not in the pass: Iowa, Ise, Kongō, Montana, Owari, Yumihari, Hyūga.
 - New models (12 Dec 2026, the owner's uploads for ships that had only the
-  old hand sculpts): Bismarck and Tirpitz (KojfDiscord's Bismarck, one data
-  file `bismarck2Hull.data.js` from `prepare-bismarck-hull.mjs`, two
-  krissShips in `render/bismarck.js`; the Tirpitz's quadruple banks are the
-  Hagen's tubes planted at (±14.6, -14.6) between her catapult and her after
-  15 cm; the Bismarck has no `tubes` in her class so they aren't drawn on
-  her). The old sculpts' data (`bismarckSculpt.js`, `scharnhorstSculpt.js`)
+  old hand sculpts): Tirpitz (KojfDiscord's Bismarck, `bismarck2Hull.data.js`
+  from `prepare-tirpitz-hull.mjs`, `render/tirpitz.js`; her quadruple banks are
+  the Hagen's tubes planted at (±14.6, -14.6) between her catapult and her after
+  15 cm); the Bismarck was on it too until her own model (below). The old sculpts'
+  data (`bismarckSculpt.js` on `bismarckSculptHull.data.js`, `scharnhorstSculpt.js`)
   stay only while the Graf Zeppelin's script reads their guns. Turrets turn
   on the barbettes the ring survey found (`pivots` in each script).
   Scharnhorst: KojfDiscord's model (`prepare-scharnhorst2-hull.mjs`,
@@ -2501,6 +2506,14 @@ The recipe, per ship:
   copy seats into ships.js, survey arcs, hitboxes.
 - `hangar.open: true` (carrier.js) cuts the hangar's deckhead away under the lifts, so
   they are seen going right down. Other carriers keep their lid.
+- 24 Dec 2026, the owner's "interior sticking out" at the Casablanca's front: both ships' shells came out of
+  Blender wound inside out (`faceOut` in `build/cve/prepare.mjs` turns them), and hairlines ran along every
+  Blender ship's waterline and station cuts (`edgeSeal` in both `prepare.mjs`, only up to 3.5 m: over the
+  whole of her it takes minutes). `hangar.under` keeps bulkheads below a deck lower than the hangar's
+  floor, and lift trunks stop under the flight deck (`TRUNK_HEAD`, `hangar.trunkHead`): level with it they flickered through.
+- The Nevada's stern crane is stowed out over her quarter (`stern_crane` in nevada.py): laid forward its jib
+  went through her scout's tail. After giving a ship made in Blender a crane or a catapult run `catapult-audit.mjs`.
+- `prepare-hitboxes.mjs` writes one file: give it every ship in one run, never two runs at once.
 - `build/brand.mjs` marks a model as the game's own **in its files only** (the
   owner: never to be seen on her): .glb metadata, hull data header, `BRAND` export and
   tail bytes, `userData.brand`. `brand: true` in a kriss-hull config does it for the
@@ -2794,7 +2807,8 @@ a training catapult drawn instead (`seaplaneFits.js`). Her 15.2 cm look out
 through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
 survey and the gun sight see through the model's embrasures. The old
 `assets/models/kongo-*.glb` are no longer used.
-The Iowa, the Montana, the Louisiana and the Puerto Rico are the game's own models (`build/ships/`).
+The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita and
+the North Carolina are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
@@ -2806,6 +2820,21 @@ later radars, a tripod mainmast), so a change to the Montana's hull or decks is 
 The Puerto Rico (`puertorico.py`) is the General Board's preliminary design CA2-D of January 1940,
 the twelve 12-inch cruiser drawn before the Alaskas: 263.8 m by 31.9, bigger than the Alaska whose
 hull she had before; she no longer takes any gun of the Alaska's.
+The Nevada (`nevada.py`) is her rebuilding of 1942 as she stood in 1944, off the Navy's booklet of
+general plans: her hull lofted to her main deck, her forecastle's side and deck set on it as a
+piece of their own (`foreside`, with the two steps where her casemates were), so what stands on
+her forecastle asks `UD` for its deck and what stands abaft the break asks `MD`.
+The Wichita (`wichita.py`) has the Brooklyns' hull, lofted off the Phoenix's booklet of plans; no plan
+of her own upperworks is to be had, so they stand by her photographs of 1940 to 1944 (its docstring
+says which), and she carries both her sorts of 5-inch in `sec` (`s38e` shut in, `s38o` open).
+The North Carolina (`northcarolina.py`) is off the Navy's 1937 profile of her class and the yard's
+photographs of September 1944; no body plan of her is to be had, so her sections are the Montana's
+taken in to her own keel, belt and deck. Her fifteenth quad stands on No.3's roof and goes round with it.
+The Bismarck is the game's own model too (`build/ships/bismarck.py`, her guns and fittings in
+`kriegsmarine.py`): her eight 10.5 cm are all one sort of mounting (`dp105`; the owner's word)
+and her middle 15 cm turrets have rangefinder arms the others lack (`s15c28r`), one battery with
+them in `SHEET`. Her Arados' wings clear her hangars and cranes by a hand (`seaplaneFits.js`): run
+`build/catapult-audit.mjs bismarck` if any of the three moves.
 Every shell, bomb and missile is the game's own (see Shells, bombs and missiles made in
 Blender); the owner's aerial bomb (`assets/models/AerialBomb-balanced-compressed.glb`) is no longer drawn.
 
@@ -2936,6 +2965,10 @@ untouched.
 - New Orleans is second (24 Dec 2026): `common.py` holds what every ship is put
   together with, `usn_cruiser.py` the American cruisers' guns, directors, radars and
   crane, `sheet.py` writes a ship's seats and surveyed arcs onto her datasheet.
+- **Bridges and upperworks in "ultra detail"** (24 Dec 2026, owner's asking, after the best models on
+  Sketchfab, looked at only): `fitout.py` hangs pipes, cables, hoses, lamps, lockers, seams, deck beams
+  and bridge instruments wherever a wall is bare and can be seen; a ship asks for it with `FIT`.
+  Every remade ship has it, and every later one must. README there.
 - The Iowa (24 Dec 2026) is the first battleship: `usn_battleship.py` holds the 16-inch turret, main
   battery director, towers and funnel caps her sisters share. A mounting on a turret's roof has
   `turret: 'No.3'` on the datasheet (`SHEET['on']`). `hullform.fair` smooths a plan's sections.

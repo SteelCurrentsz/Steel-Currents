@@ -8,6 +8,7 @@ import { SATSUMA_PAINTS, BOOT } from '../kriss-paints.mjs';
 
 /** How each kind of mounting is cut: what the game's sheet calls its piece, its barrels, how many faces it may keep. */
 const GUNS = {
+  s38e: { as: 'sec', guns: 1, tris: 6500, barrelTris: 2600 }, s38o: { as: 'sec', guns: 1, tris: 6500, barrelTris: 1700 },
   dp30: { as: 'main', guns: 1, tris: 6500, barrelTris: 2600 },
   tt5: { as: 'tubes', tubes: 5, tris: 20000 }, tt5s: { as: 'tubes', tubes: 5, tris: 20000 },
   tt4s: { as: 'tubes', tubes: 4, tris: 17000 },
@@ -15,13 +16,20 @@ const GUNS = {
   t203r: { as: 'main', guns: 3, tris: 7200, barrelTris: 2300 }, s25: { as: 'sec', guns: 1, tris: 3000, barrelTris: 1300 },
   t203b3: { as: 'main', guns: 3, tris: 9000, barrelTris: 2600 }, t152c3: { as: 'main', guns: 3, tris: 9000, barrelTris: 2300 }, s38t: { as: 'sec', guns: 2, tris: 6500, barrelTris: 1700 }, m38t: { as: 'main', guns: 2, tris: 6500, barrelTris: 1700 }, m38r: { as: 'main', guns: 2, tris: 7600, barrelTris: 1700 },
   t406c3: { as: 'main', guns: 3, tris: 16000, barrelTris: 6000 }, t406c3q: { as: 'main', guns: 3, tris: 18000, barrelTris: 6000 }, t406c3f: { as: 'main', guns: 3, tris: 18000, barrelTris: 6000 },
+  t406c45: { as: 'main', guns: 3, tris: 16000, barrelTris: 6000 }, t406c45q: { as: 'main', guns: 3, tris: 18000, barrelTris: 6000 },
   t305c3: { as: 'main', guns: 3, tris: 13000, barrelTris: 4200 }, t406c2: { as: 'main', guns: 2, tris: 14000, barrelTris: 5000 }, dp76t: { as: 'dp', guns: 2, tris: 2600, barrelTris: 700 },
   s54t: { as: 'sec', guns: 2, tris: 6500, barrelTris: 1700 },
+  t356c3: { as: 'main', guns: 3, tris: 14000, barrelTris: 4200 }, t356c2: { as: 'main', guns: 2, tris: 14000, barrelTris: 3000 },
   t203p2: { as: 'main', guns: 2, tris: 6500, barrelTris: 2000 }, t203p3: { as: 'main', guns: 3, tris: 7200, barrelTris: 2300 },
   aa11: { as: 'quad', guns: 4, tris: 2700, barrelTris: 2000 }, aa4: { as: 'quad', guns: 4, tris: 2700, barrelTris: 2000 },
   aa1: { as: 'oer', guns: 1, tris: 1500, barrelTris: 1400 },
+  // The German navy's (kriegsmarine.py).
+  t38c34: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, t38c34a: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 },
+  s15c28: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 }, dp105: { as: 'dp', guns: 2, tris: 6500, barrelTris: 2500 },
+  s15c28r: { as: 'sec', guns: 2, tris: 7600, barrelTris: 2500 }, dp105b: { as: 'dp', guns: 2, tris: 6500, barrelTris: 2500 },
+  aa37d: { as: 'aa37', guns: 2, tris: 4500, barrelTris: 2500 }, aa20: { as: 'aa1', guns: 1, tris: 2600, barrelTris: 1800 }, aa20q: { as: 'aa20q', guns: 4, tris: 5600, barrelTris: 4400 },
 };
-export const PAINTS = { ...SATSUMA_PAINTS, deck: 0x4b4d52, glass: 0x1d262d, canvas: 0x8a8678, gun: 0x2c2f33, black: 0x121417, brass: 0x9a7a3c, wood: 0x7d6a52, white: 0xb9bcbd };
+export const PAINTS = { ...SATSUMA_PAINTS, deck: 0x4b4d52, glass: 0x1d262d, canvas: 0x8a8678, gun: 0x2c2f33, black: 0x121417, brass: 0x9a7a3c, wood: 0x7d6a52, white: 0xb9bcbd, red: 0x7c2f28, yellow: 0xa8842f, blue: 0x2c3d5e };
 
 export async function cutShip({ name, id, src, loa, draught, credit, deckFallback, ...more }) {
   const buf = readFileSync(fileURLToPath(new URL(`../../${src}`, import.meta.url)));
@@ -43,7 +51,7 @@ export async function cutShip({ name, id, src, loa, draught, credit, deckFallbac
       gun: { ...gun, ...at, ...(gun.tubes ? {} : { ...one, lifts: { nodes: list.map((m) => m.up), trunnion: list.map((m) => m.trunnion), pitch: 0 } }) },
     };
   }
-  const PAINT = { dark: 'dark', deck: 'deck', wood: 'wood', canvas: 'canvas', glass: 'glass', gun: 'gun', black: 'black', brass: 'brass', white: 'white' };
+  const PAINT = { dark: 'dark', deck: 'deck', wood: 'wood', canvas: 'canvas', glass: 'glass', gun: 'gun', black: 'black', brass: 'brass', white: 'white', red: 'red', yellow: 'yellow', blue: 'blue' };
   await prepare({
     name, script: `build/prepare-${id}-hull.mjs`, src, out: `client/js/render/${id}Hull.data.js`, credit, brand: true,
     loa, draught, bow: '+z', reshape: (m) => trueSize(m, j, loa, draught),
@@ -55,7 +63,7 @@ export async function cutShip({ name, id, src, loa, draught, credit, deckFallbac
       return PAINT[m] || 'grey';
     },
     // Made for the game, face by face: nothing of her is thinned or taken off.
-    decimate: false, mountTris: 20000, amax: 2.0, wound: true, cutAll: true, weldHalves: true, stationSeal: true, rigging: { y: 99 },
+    decimate: false, mountTris: 20000, amax: 2.0, wound: true, cutAll: true, weldHalves: true, stationSeal: true, edgeSeal: { y: [-14, 3.5] }, rigging: { y: 99 },
     kinds, ...more,
   });
 }

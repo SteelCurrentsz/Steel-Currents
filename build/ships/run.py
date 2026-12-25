@@ -16,8 +16,8 @@ import bpy
 from mathutils import Vector
 from math import radians as D
 
-PAINT = {'hull': (.17, .18, .2), 'grey': (.19, .2, .22), 'dark': (.07, .075, .085), 'deck': (.085, .095, .115), 'wood': (.27, .2, .12), 'canvas': (.24, .23, .2), 'glass': (.02, .03, .04),
-         'gun': (.06, .065, .07), 'rail': (.16, .17, .19), 'black': (.012, .012, .014), 'brass': (.45, .33, .12), 'white': (.62, .63, .64), 'bronze': (.36, .24, .1)}
+PAINT = {'hull': (.17, .18, .2), 'grey': (.19, .2, .22), 'smooth': (.19, .2, .22), 'slate': (.058, .07, .078), 'dark': (.07, .075, .085), 'deck': (.085, .095, .115), 'wood': (.27, .2, .12), 'canvas': (.24, .23, .2), 'glass': (.02, .03, .04),
+         'gun': (.06, .065, .07), 'rail': (.16, .17, .19), 'black': (.012, .012, .014), 'brass': (.45, .33, .12), 'white': (.62, .63, .64), 'red': (.2, .03, .02), 'yellow': (.39, .23, .03), 'blue': (.025, .047, .112), 'bronze': (.36, .24, .1)}
 FLAT = {'glass': .15, 'brass': .35, 'bronze': .4, 'gun': .45}
 
 
@@ -38,10 +38,19 @@ def place(p, mats, extra=None):
     return sum(len(f)-2 for f in p.F)
 
 
+def built(ship_):
+    """Her pieces and her trunnions, with what a yard hangs on her walls once she stands (fitout.py)."""
+    parts, tr = ship_.build()
+    if hasattr(ship_, 'FIT') and not os.environ.get('NOFIT'):
+        import fitout; own = {q[1] for q in ship_.SEATS}; ps = [p for p in parts if p.name.replace('_Guns', '') not in own]
+        fitout.fit(ps, [fitout.swings(p, *map(float, q[2:5])) for q in ship_.SEATS for p in parts if p.name == q[1]], **ship_.FIT)
+    return parts, tr
+
+
 def main():
     kind, out = sys.argv[1:3]; bpy.ops.wm.read_factory_settings(use_empty=True)
     if kind == '--gun': return gun(out, sys.argv[3])
-    ship_ = importlib.import_module(kind); parts, tr = ship_.build(); mats = materials()
+    ship_ = importlib.import_module(kind); parts, tr = built(ship_); mats = materials()
     total = 0; names = set(); seat = {q[1]: [q[0], q[1], *map(float, q[2:])] for q in ship_.SEATS}
     for p in parts:
         if not getattr(p, 'solid', False) and p.name != 'Hull': turn_out(p)

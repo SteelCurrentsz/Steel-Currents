@@ -5,7 +5,7 @@
   python3 build/ships/sheet.py neworleans a.json b.json   the same, with the arcs it measured (its --json, one line each)
 
 The ship's module says what is what in SHEET: main and sec are lists of kinds;
-aa a list of (kind, name, calibre, reload, range, piece, elevation or None, comment)."""
+aa a list of (kind, name, calibre, reload, range, piece, elevation or None, comment), its kind a pair where one gun stands on two sorts of mounting."""
 import sys, os, re, json, math, importlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import run  # noqa: F401  (Blender's modules first)
@@ -52,6 +52,6 @@ if S.get('sec'): a = e.index('    secondary: {'); e = e[:a]+swap(e[a:], '      m
 if S.get('aa'):
     t = ''
     for kind, nm, cal, rl, rg, piece, elev, why, *role in S['aa']:
-        t += ''.join(f'        // {w}\n' for w in why)+f"        {{ name: '{nm}', caliber: {cal}, role: '{role[0] if role else 'aa'}', reload: {rl}, range: {rg}, piece: '{piece}',\n"+(f"          elev: {{ min: {elev[0]}, max: {elev[1]} }},\n" if elev else '')+'          mounts: [\n'+''.join(mount(k, 'aa', s, '            ') for k, s in of([kind]))+'          ] },\n'
+        t += ''.join(f'        // {w}\n' for w in why)+f"        {{ name: '{nm}', caliber: {cal}, role: '{role[0] if role else 'aa'}', reload: {rl}, range: {rg}, piece: '{piece}',\n"+(f"          elev: {{ min: {elev[0]}, max: {elev[1]} }},\n" if elev else '')+'          mounts: [\n'+''.join(mount(k, 'aa', s, '            ') for k, s in of([kind] if isinstance(kind, str) else kind))+'          ] },\n'
     a = e.index('    aa: {'); e = e[:a]+swap(e[a:], '      guns: [', t)
 open(p, 'w').write(src[:i]+e+src[j:]); print(name, 'seats written', 'with arcs' if arcs else '')

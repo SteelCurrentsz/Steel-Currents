@@ -20,15 +20,22 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Montana (24 Dec 2026)
 - [x] Louisiana (24 Dec 2026)
 - [x] Puerto Rico (24 Dec 2026)
+- [x] Nevada (24 Dec 2026)
+- [x] Wichita (24 Dec 2026)
+- [x] North Carolina (24 Dec 2026)
+- [x] Bismarck (25 Dec 2026, her look approved by the owner)
 
-## To do: War Thunder (37 left of 43)
+On 24 Dec 2026 the owner asked for far more detail on every bridge and superstructure, the ten
+already done included. `fitout.py` is what does it (see the README); the ten were built again
+with it the same day, and the Nevada is the first drawn with it from the start.
+
+## To do: War Thunder (36 left of 43)
 
 - [ ] Akagi
 - [ ] Akizuki
 - [ ] Algérie
 - [ ] Aoba
 - [ ] Arkhangelsk
-- [ ] Bismarck
 - [ ] Chapayev
 - [ ] Enterprise
 - [ ] Fiji
@@ -43,8 +50,6 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [ ] Matsu
 - [ ] Musashi
 - [ ] Nagato
-- [ ] Nevada
-- [ ] North Carolina
 - [ ] Ōyodo
 - [ ] Renown
 - [ ] Repulse
@@ -61,7 +66,7 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [ ] Wasp
 - [ ] Yukikaze
 
-## To do: World of Warships (19 left of 23)
+## To do: World of Warships (18 left of 23)
 
 - [ ] Andrea Doria
 - [ ] Aquila
@@ -80,7 +85,6 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [ ] Shinano
 - [ ] Suzuya
 - [ ] Vanguard
-- [ ] Wichita
 - [ ] Yodo
 
 ## Who borrows from the old models
@@ -90,7 +94,8 @@ An old model may only go once nothing else is drawn off it.
 - Off the list: HMS Implacable (the Renown's 4.5-inch), the Liberty ship (King George V's
   Oerlikons), Sōryū (the Mogami's 12.7 cm twins, the Suzuya's 25 mm twins).
 - On it: Akagi (Suzuya's guns), Ryūjō (Mogami's and Suzuya's), Illustrious (Renown's),
-  Tirpitz (the Bismarck's), King George V (the Lion's).
+  King George V (the Lion's). The Tirpitz stays on the old model of the Bismarck, by herself
+  (`render/tirpitz.js`), until her own is made.
 - The spade rudder shape measured on the Kuznetsov is also hung on the Nimitz, Nakhimov,
   Sovremenny and Charles de Gaulle (`sternGearFits.js`).
 - King George V and Lion themselves borrow the Dido's guns; the Dido is not on the list.

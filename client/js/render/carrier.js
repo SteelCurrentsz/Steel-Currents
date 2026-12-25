@@ -209,6 +209,9 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
   // or -- a flush-decked carrier with nothing between them -- where her
   // description puts it (`hangar.top`).
   const HANGAR_TOP = H.top ?? FD - 2.6;
+  // `hangar.under`: how high her bulkheads and frames go, where the deck outside her hangar
+  // lies lower than its floor and they would come up through it (her fantail, her forecastle).
+  const INSIDE_TOP = H.under ?? HANGAR;
   const HANGAR_Z = H.z;
   const HANGAR_HW = H.hw;
   function planAt(side, z) {
@@ -337,6 +340,8 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
       for (const s of [-1, 1]) cyl(g, M.gunDark, 0.18, 0.2, 0.22, s * half, fdY(z) + 0.11, z, 10);
     }
   }
+  // `hangar.trunkHead`: how far under her flight deck the lifts' trunks stop.
+  const TRUNK_HEAD = H.trunkHead ?? 0.12;
   /** The wells through her flight deck: coamings and trunks down to her hangar. */
   function liftWells(g) {
     for (const l of LIFTS) {
@@ -350,12 +355,13 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
         box(g, M.steelDark, 0.3, 0.16, len, (ax + bx) / 2, top + 0.06, l.z + (az + bz) / 2, ry);
         // The trunk down to her hangar -- unless the model draws its own
         // (`trunk: false`), when this stood just outboard of it.
-        if (l.trunk !== false) box(g, M.steelDark, 0.24, top - HANGAR_TOP, len, (ax + bx) / 2, (top + HANGAR_TOP) / 2, l.z + (az + bz) / 2, ry).userData.inside = true;
+        // Its head stands under the deck's plate, not level with it: level, it flickered through her runway round the lift.
+        if (l.trunk !== false) box(g, M.steelDark, 0.24, top - TRUNK_HEAD - HANGAR_TOP, len, (ax + bx) / 2, (top - TRUNK_HEAD + HANGAR_TOP) / 2, l.z + (az + bz) / 2, ry).userData.inside = true;
       }
       if (l.trunk === false) continue;
       for (const sgn of [-1, 1]) {
         for (const dz of [-l.hd + 1.6, l.hd - 1.6]) {
-          const top = deckAt(l.z + dz);
+          const top = deckAt(l.z + dz) - TRUNK_HEAD;
           box(g, M.gunDark, 0.3, top - HANGAR, 0.3, sgn * (l.hw + 0.12), (top + HANGAR) / 2, l.z + dz).userData.inside = true;
         }
       }
@@ -886,7 +892,7 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
       const d = Math.max(0, ...inset.filter(([a, b]) => z >= a && z <= b).map(([, , m]) => m));
       return Math.max(0, shellAt(t, y) - d);
     } : shellAt;
-    buildInterior(g, { loa: LOA, shellAt: insideShell, keelY: (t) => keelY(t) + 0.15, sheer: () => HANGAR, zAt, hollow: true });
+    buildInterior(g, { loa: LOA, shellAt: insideShell, keelY: (t) => keelY(t) + 0.15, sheer: () => INSIDE_TOP, zAt, hollow: true });
     const lifts = elevators(g);
     const plane = deckAircraft(g);
     mergeStatic(g, bySection(LOA));

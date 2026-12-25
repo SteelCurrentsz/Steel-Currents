@@ -56,6 +56,7 @@ for sg, s in ((1, 'P'), (-1, 'S')):
 SHEET = {'main': ['t406c3', 't406c3f'], 'sec': ['s54t'], 'names': ['No.1', 'No.2', 'No.3', 'No.4'], 'aa': [
     ('aa4', '40mm Bofors', 40, .24, 3600, 'quad', (-.26, 1.57), ['Her eighteen quads, nine a side.']),
     ('aa1', '20mm Oerlikon', 20, .1, 1800, 'oer', None, ['Forty single Oerlikons, from her eyes to her quarterdeck.'])]}
+FIT = dict(seed=67, dense=1.2, bridges=('Bridge', 'Navigating_Bridge', 'Pilothouse_Top', 'After_Control'))
 VIEWS = {'bow': ((96, 36, 206), (0, 8, 34), 32), 'quarter': ((-100, 40, -212), (0, 8, -34), 32), 'port': ((372, 22, 0), (0, 12, 0), 44), 'stbd': ((-372, 22, 0), (0, 12, 0), 44), 'top': ((0, 386, 0), (0, 0, .01), 43),
          'bridge': ((46, 36, 82), (0, 19, 20), 34), 'bridgeaft': ((-46, 40, -26), (0, 18, 12), 38), 'fcsl': ((26, 24, 142), (0, 8, 100), 40), 'waist': ((56, 26, -34), (0, 11, -10), 44), 'waist2': ((-54, 24, 34), (0, 11, 4), 44),
          'after': ((38, 30, -88), (0, 13, -40), 38), 'quarterdeck': ((-38, 34, -132), (0, 7, -88), 42), 'stern': ((30, 20, -172), (0, 6, -128), 38), 'under': ((48, -20, -168), (0, -6, -98), 34), 'mast': ((36, 44, 52), (0, 32, 12), 38),
@@ -297,7 +298,7 @@ def tower_(out):
 
 
 def conning(out):
-    C = P('Conning_Tower'); out.append(C); zc = Z(78.4); oval_tower(C, zc, [(v, w*FT, l*FT) for v, w, l in ((S1-.05, 11.8, 8.7), (S2, 11.4, 8.4), (y(75.0), 10.8, 8.0), (FB, 9.2, 7.2), (NB, 9.0, 7.0), (y(89.6), 8.9, 6.9), (y(90.4), 8.5, 6.5), (y(90.8), 7.8, 5.9))], [(FB, 9.05*FT, 7.05*FT), (NB-.3, 8.9*FT, 6.9*FT)], y(90.8), e=.94)
+    C = P('Conning_Tower'); out.append(C); zc = Z(78.4); oval_tower(C, zc, [(v, w*FT, l*FT) for v, w, l in ((S1-.05, 11.8, 8.7), (S2, 11.4, 8.4), (y(75.0), 10.8, 8.0), (FB, 9.2, 7.2), (NB, 9.0, 7.0), (y(89.6), 8.9, 6.9), (y(90.4), 8.5, 6.5), (y(90.8), 7.8, 5.9))], [(FB, 9.05*FT, 7.05*FT), (NB-.3, 8.9*FT, 6.9*FT)], y(90.8), e=.94, decks=(S1, S2, NB))
     lines_on(C, [(7.4*FT*math.cos(t), zc+5.6*FT*math.sin(t)) for t in [2*pi*i/16 for i in range(17)]], y(90.8), h=.9, wires=2, every=1.5)
 
 

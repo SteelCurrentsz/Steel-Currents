@@ -40,11 +40,13 @@ export async function cutCarrier({ name, id, loa, draught, minY, profile, island
   await prepare({
     name, script: `build/prepare-${id}-hull.mjs`, src, out: `client/js/render/${id}Hull.data.js`,
     credit: `USS ${name}, made for Steel Currents`, brand: true,
-    loa, draught, bow: '+z', reshape: (m) => trueSize(m, j, loa, draught),
+    loa, draught, bow: '+z', reshape: (m) => { trueSize(m, j, loa, draught); faceOut(m, j); },
     paints: { ...SATSUMA_PAINTS, deck: 0x4b4d52, glass: 0x1d262d, canvas: 0x8a8678, gun: 0x2c2f33, black: 0x121417, brass: 0x9a7a3c, wood: 0x7d6a52 }, deckPaints: ['wood'],
     paint, paintLines: [0, BOOT], deckFallback: 5,
     // Made for the game, face by face: nothing of her is thinned or taken off.
-    decimate: false, mountTris: 8000, amax: 2.0, wound: true, cutAll: true, weldHalves: true,
+    decimate: false, mountTris: 8000, amax: 2.0, wound: true, cutAll: true, weldHalves: true, stationSeal: true,
+    // (The hairlines her paint lines and station cuts leave, closed on the centimetres she is packed in.)
+    edgeSeal: { y: [-12, 3.5] },
     rigging: { y: 99 },
     carrier: { minY, profile, island, half },
     kinds,
@@ -64,4 +66,30 @@ function trueSize(model, j, loa, draught) {
   const s = loa / (z1 - z0), mid = (z0 + z1) / 2, ctr = (x0 + x1) / 2;
   for (let i = 0; i < P.length; i += 3) { P[i] = (P[i] - ctr) * s; P[i + 1] = (P[i + 1] - keel) * s - draught; P[i + 2] = (P[i + 2] - mid) * s; }
   console.log(`true size: x${s.toFixed(5)}`);
+}
+
+/**
+ * Her shell turned to look out: run.py winds it inside out, plate and normal alike. Drawn from both
+ * sides nobody saw it, but whatever asks which way her side faces was told the wrong way (a blow, the
+ * dark laid on the inside of a piece blown off her).
+ */
+function faceOut(model, j) {
+  const { P, N, T, L, M } = model;
+  const hull = j.nodes.findIndex((n) => n.name === 'Hull'), skin = j.materials.findIndex((m) => m.name === 'hull');
+  const turned = new Set(), kept = new Set();
+  let n = 0;
+  for (let t = 0; t < T.length / 3; t++) {
+    if (L[t] !== hull || M[t] !== skin) continue;
+    const v = [T[t * 3] * 3, T[t * 3 + 1] * 3, T[t * 3 + 2] * 3], mid = [0, 1, 2].map((c) => (P[v[0] + c] + P[v[1] + c] + P[v[2] + c]) / 3);
+    const a = [0, 1, 2].map((c) => P[v[1] + c] - P[v[0] + c]), b = [0, 1, 2].map((c) => P[v[2] + c] - P[v[0] + c]);
+    const f = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], l = Math.hypot(...f);
+    if (!l) continue;
+    // Her sides look away from her middle line, her bottom down, her stem ahead and her transom astern. (Her deck is seen to later.)
+    const out = Math.abs(f[0]) > 0.05 * l ? f[0] * mid[0] : Math.abs(f[2]) > Math.abs(f[1]) ? f[2] * mid[2] : mid[1] < 4.5 ? -f[1] : f[1];
+    if (out >= 0) { v.forEach((i) => kept.add(i)); continue; }
+    [T[t * 3 + 1], T[t * 3 + 2]] = [T[t * 3 + 2], T[t * 3 + 1]];
+    v.forEach((i) => turned.add(i)); n++;
+  }
+  for (const i of turned) for (let c = 0; c < 3; c++) N[i + c] = -N[i + c];
+  console.log(`shell: ${n} faces turned to look out, ${kept.size} corners as they were, ${[...turned].filter((i) => kept.has(i)).length} shared`);
 }
