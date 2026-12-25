@@ -2262,8 +2262,8 @@ class HudBase {
       const out = dead(k.t);
       k.el.classList.toggle('off', out);
       k.el.title = `${k.t.group} ${k.t.label}`
-        + (lost.includes(`${k.t.kind}:${k.t.i}`) ? ' -- out of action'
-          : out ? ' -- switched off (double-tap to switch on)' : ' -- double-tap to switch off');
+        + (lost.includes(`${k.t.kind}:${k.t.i}`) ? ', out of action'
+          : out ? ', switched off (double-tap to switch on)' : ', double-tap to switch off');
     }
   }
 
@@ -3386,9 +3386,9 @@ class HudBase {
     const [what, a, b] = on.split(':');
     const name = (k) => (SECTIONS.find((q) => q.k === k)?.name || k).toLowerCase();
     if (what === 'pump') return `Pumping out the ${name(a)}`;
-    if (what === 'trim') return `Counter-flooding -- ${name(a)}`;
-    if (what === 'fire') return `Fighting a fire -- ${name(a)}`;
-    if (what === 'hole') return `Patching holes -- ${name(a)}`;
+    if (what === 'trim') return `Counter-flooding, ${name(a)}`;
+    if (what === 'fire') return `Fighting a fire, ${name(a)}`;
+    if (what === 'hole') return `Patching holes, ${name(a)}`;
     if (what === 'hull') return `Repairing the ${name(a)}`;
     if (what === 'engine') return 'Repairing the engines';
     if (what === 'steering') return 'Repairing the steering gear';

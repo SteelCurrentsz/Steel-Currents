@@ -438,7 +438,7 @@ const PLANE_PATIENCE = 45000;
       boot.done();
       toast(navigator.onLine === false
         ? 'The aircraft are not on this device yet. Open the game once with a connection and they will be kept for offline play.'
-        : 'The connection is too weak to bring the aircraft in yet. They are still coming down -- try again in a moment.');
+        : 'The connection is too weak to bring the aircraft in yet. They are still coming down, try again in a moment.');
     };
     const patience = setTimeout(() => fail(new Error('timed out')), PLANE_PATIENCE);
     // Her own hull first: it is the one the captain is looking at, and on a

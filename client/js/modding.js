@@ -454,7 +454,7 @@ function card(bp, author, actions, i, extra = '') {
   const locked = ADS_REQUIRED ? locks.filter((l) => !gateOpen(l)) : [];
   const parts = b ? `${esc(hull?.name || '')} hull · ${esc(SHIP_CLASSES[b.superstructure]?.name || '')} superstructure · ${esc(SHIP_CLASSES[b.plant]?.name || '')} machinery` : '';
   return `<div class="ship-card mod-card">
-    <div class="type">${esc(hull?.typeName || '')}${author ? ` · by ${esc(author)}` : ''}${locks.map((l) => ` · <span class="mod-lock">${PASS[l]}${locked.includes(l) ? ' 🔒' : ''}</span>`).join('')}</div>
+    <div class="type">${esc(hull?.typeName || '')}${author ? ` · by ${esc(author)}` : ''}${locks.map((l) => ` · <span class="mod-lock">${PASS[l]}${locked.includes(l) ? ' (locked)' : ''}</span>`).join('')}</div>
     <div class="nm">${esc(bp.name)}</div>
     <div class="bl">${st ? `${st.barrels} × ${esc(gun?.name || '')} · ${st.knots} kn · ${b.armor.belt} mm belt · ${fmt(st.displacement)} t` : ''}${extra}</div>
     <div class="bl mod-parts">${parts}</div>

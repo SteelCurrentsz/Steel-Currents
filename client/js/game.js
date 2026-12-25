@@ -113,10 +113,10 @@ const LATE_EVENTS = new Set([
 /** What a loss is called on the alert line, by how she went. */
 function downSay(ev, what) {
   switch (ev.hw) {
-    case 'pilot': return `${what} down -- pilot killed`;
-    case 'wing': return `${what} down -- wing shot off`;
-    case 'tail': return `${what} down -- tail shot off`;
-    case 'broke': return `${what} down -- broke in two`;
+    case 'pilot': return `${what} down, pilot killed`;
+    case 'wing': return `${what} down, wing shot off`;
+    case 'tail': return `${what} down, tail shot off`;
+    case 'broke': return `${what} down, broke in two`;
     case 'blown': return `${what} blown up`;
     default: return ev.why === 'fire' ? `${what} down in flames` : `${what} down`;
   }
@@ -5207,7 +5207,7 @@ export class Battle {
           // Her parties got enough of the sea out of her in time: she has
           // come back up and she steams on.
           const who = ev.ship === this.shipId ? 'We have' : `${this.names.get(ev.ship) || 'A ship'} has`;
-          this.hud.alert(`${who} been saved -- ship stabilised`);
+          this.hud.alert(`${who} been saved, ship stabilised`);
           break;
         }
         case 'sinking': {
@@ -5215,7 +5215,7 @@ export class Battle {
           // fighting, and she has as long as the sea gives her.
           const who = ev.ship === this.shipId ? 'We are' : `${this.names.get(ev.ship) || 'A ship'} is`;
           const mins = Math.max(1, Math.round((ev.T || 60) / 60));
-          this.hud.alert(`${who} sinking${ev.kind === 'capsize' ? ' and capsizing' : ''} -- ${mins} min`);
+          this.hud.alert(`${who} sinking${ev.kind === 'capsize' ? ' and capsizing' : ''}, ${mins} min`);
           break;
         }
         case 'break': {
@@ -5547,9 +5547,9 @@ export class Battle {
           // damaged, which the wire's gun states draw.
           const name = ev.k === 'main' ? 'Turret' : ev.k === 'sec' ? 'Secondary mount' : 'AA mount';
           if (ev.ship === this.shipId) {
-            this.hud.alert(!ev.pen ? `Bomb on ${name.toLowerCase()} -- armour held, gun damaged`
-              : ev.roof > 0 ? `Bomb through ${name.toLowerCase()} armour -- gun blown up`
-                : `Bomb on unprotected ${name.toLowerCase()} -- gun blown up`);
+            this.hud.alert(!ev.pen ? `Bomb on ${name.toLowerCase()}, armour held, gun damaged`
+              : ev.roof > 0 ? `Bomb through ${name.toLowerCase()} armour, gun blown up`
+                : `Bomb on unprotected ${name.toLowerCase()}, gun blown up`);
           }
           break;
         }
@@ -5580,8 +5580,8 @@ export class Battle {
           if (ev.ship !== this.shipId) break;
           const say = () => {
             if (this.disposed) return;
-            this.hud.alert(ev.how === 2 ? 'Bomb blew out her bottom -- flooding'
-              : 'Bomb sprung her bottom plating -- taking on water');
+            this.hud.alert(ev.how === 2 ? 'Bomb blew out her bottom, flooding'
+              : 'Bomb sprung her bottom plating, taking on water');
           };
           if (ev.t > 0) setTimeout(say, ev.t * 1000 + 600); else say();
           break;
@@ -5639,14 +5639,14 @@ export class Battle {
               if (ev.on === 'gun') return;
               if (ev.on === 'works' && ev.lv <= 1) {
                 this.hud.alert(ev.lv === 0 ? 'Bomb burst on the superstructure'
-                  : 'Bomb through the superstructure -- burst in her upperworks');
+                  : 'Bomb through the superstructure, burst in her upperworks');
                 return;
               }
               const plate = { w: 'weather deck', d: 'armoured deck', s: 'splinter deck', i: 'lower deck', u: 'superstructure' };
               const last = (ev.m || [])[(ev.m || []).length - 1];
-              this.hud.alert(ev.lv === 0 ? 'Bomb burst on the deck -- it did not get through'
-                : ev.lv >= ev.of ? 'Bomb burst inside her -- every deck pierced'
-                  : `Bomb through the ${plate[(ev.m || [])[0]?.k] || 'deck'} -- the ${plate[last?.k] || 'deck'} held`);
+              this.hud.alert(ev.lv === 0 ? 'Bomb burst on the deck, it did not get through'
+                : ev.lv >= ev.of ? 'Bomb burst inside her, every deck pierced'
+                  : `Bomb through the ${plate[(ev.m || [])[0]?.k] || 'deck'}, the ${plate[last?.k] || 'deck'} held`);
             }
           };
           if (ev.t > 0) setTimeout(show, ev.t * 1000);
@@ -9109,7 +9109,7 @@ export class Battle {
         this.pieces.spawn(this.scene.flights, f.kind, groups, m,
           { x: n.x * fp.v, y: n.y * fp.v, z: n.z * fp.v }, { seed: f.id || 1 });
         const lost = f.cut & ~was;
-        this.hud.alert(lost & (CUT.tailL | CUT.tailR) ? 'Tailplane shot away -- she turns badly' : 'Wing shot away');
+        this.hud.alert(lost & (CUT.tailL | CUT.tailR) ? 'Tailplane shot away, she turns badly' : 'Wing shot away');
       }
     }
     // And how many of her are left in the air beside you.
@@ -12915,7 +12915,7 @@ export class Battle {
       if (mine) {
         const lost = now & ~had;
         this.hud.alert(lost & (CUT.tail | CUT.aft) ? 'Tail shot away'
-          : lost & (CUT.tailL | CUT.tailR) ? 'Tailplane shot away -- she turns badly'
+          : lost & (CUT.tailL | CUT.tailR) ? 'Tailplane shot away, she turns badly'
             : 'Wing shot away');
       }
     }
