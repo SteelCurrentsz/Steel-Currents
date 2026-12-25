@@ -38,7 +38,7 @@ scheer 13.6 24.8 c
 z57 11.4 24.4 c
 z1 10.0 29.8 o
 sboat 2.6 6.6 o
-roma 17.5 17.5 c
+roma 19.67 15.9 c
 morosini 14.4 26.5 c
 doria 18.5 18.4 c
 napoli 12.5 28 c

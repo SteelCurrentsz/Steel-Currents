@@ -63,6 +63,14 @@ const GUNS = {
   aa13d: { as: 'aa13d', guns: 2, tris: 3000, barrelTris: 2000 },
   c20: { as: 'main', guns: 1, tris: 7000, barrelTris: 1500 },
   h120t: { as: 'dp', guns: 2, tris: 7000, barrelTris: 2200 },
+  // The Italian navy's (regia.py).
+  t381f: { as: 'main', guns: 3, tris: 22000, barrelTris: 5200 },
+  t381t: { as: 'main', guns: 3, tris: 24000, barrelTris: 5200 },
+  t152i: { as: 'sec', guns: 3, tris: 9000, barrelTris: 2800 },
+  h90: { as: 'dp', guns: 1, tris: 5600, barrelTris: 900 },
+  aa37i: { as: 'aa2', guns: 2, tris: 5000, barrelTris: 2000 },
+  aa37is: { as: 'aa1', guns: 1, tris: 2800, barrelTris: 1300 },
+  aa20i: { as: 'aa20', guns: 2, tris: 2700, barrelTris: 1100 },
   // The German navy's (kriegsmarine.py).
   t38c34: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, t38c34a: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 },
   s15c28: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 }, dp105: { as: 'dp', guns: 2, tris: 6500, barrelTris: 2500 },

@@ -74,7 +74,7 @@ puertorico o D 6
 ranger o D 5
 revenge D 5
 richelieu Z 8.8 o D 5
-roma Z 17.9 o W 3 D 4
+roma o D 4
 ryujo o W 6 D 5
 samidare D 4
 sanmartin o D 5.5

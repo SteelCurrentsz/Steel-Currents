@@ -235,11 +235,10 @@ export const SEAPLANE_FITS = {
   },
 
   // ----------------------------------------------------- the others ----
-  // The Littorio's: fixed on her quarterdeck, pointing aft, the scout thrown
-  // off over her stern.
+  // The Roma's on its turntable on the middle of her quarterdeck (build/ships/roma.py), stowed
+  // pointing ahead and trained out over her side.
   roma: {
-    aero: 'ro43', at: [0, 7.11, -93], gauge: 1.39, base: PI, back: 0, front: 23, draw: false,
-    cut: [[-7, 7, 7.4, 12, -118, -103]],
+    deep: 0.55, aero: 'ro43', at: [0, 6.75, -105.4], base: 0, back: -9.6, front: 11.2, a: -1, out: 1.2,
   },
   // Fixed on her quarterdeck abaft Y, pointing aft.
   morosini: {
