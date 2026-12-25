@@ -4,9 +4,6 @@ surcouf sl_modern 0 7.1 -2.75 0         # the after end of her tower
 gato sl_us12 0 5.3 12.6 0
 balao sl_us12 -.62 5.97 9.13 -1        # its bracket abaft her bridge
 sboat sl_modern 0 3.68 3.72 0           # behind her Kalottenbrücke
-matsu sl_jpn60 1.15 9.2 20.9 1          # her bridge's roof
-matsu sl_jpn60 -1.15 9.2 20.9 -1
-matsu sl_jpn60 0 8.9 16.5 0
 z57 sl_ger60 1.7 10 27.2 1
 z57 sl_ger60 -1.7 10 27.2 -1
 z57 sl_ger60 0 8.5 -8.1 0
