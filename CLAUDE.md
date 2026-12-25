@@ -2794,8 +2794,8 @@ a training catapult drawn instead (`seaplaneFits.js`). Her 15.2 cm look out
 through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
 survey and the gun sight see through the model's embrasures. The old
 `assets/models/kongo-*.glb` are no longer used.
-The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita and
-the North Carolina are the game's own models (`build/ships/`).
+The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
+North Carolina and the Enterprise are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
@@ -2817,6 +2817,10 @@ says which), and she carries both her sorts of 5-inch in `sec` (`s38e` shut in, 
 The North Carolina (`northcarolina.py`) is off the Navy's 1937 profile of her class and the yard's
 photographs of September 1944; no body plan of her is to be had, so her sections are the Montana's
 taken in to her own keel, belt and deck. Her fifteenth quad stands on No.3's roof and goes round with it.
+The Enterprise (`enterprise.py`) is drawn where she stands in the game, her middle that of her flight
+deck: `asMade` keeps her there. `carrier.js` lays her planking over the outline of her `Flight_Deck`
+piece alone (`carrier.deck`), and a lift with `well: true` runs in a well through her deck though it
+stands off her centreline (her middle one). Her island's places are feet from its own middle line (`I`).
 The Bismarck is the game's own model too (`build/ships/bismarck.py`, her guns and fittings in
 `kriegsmarine.py`): her eight 10.5 cm are all one sort of mounting (`dp105`; the owner's word)
 and her middle 15 cm turrets have rangefinder arms the others lack (`s15c28r`), one battery with

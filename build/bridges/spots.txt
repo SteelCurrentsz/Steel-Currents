@@ -141,7 +141,7 @@ midwaycv 22.0 23.3 c -20.4
 lexington 26.0 41.8 c -15.5
 essex 24.6 29.2 c -12.7
 hornet 21.8 33 c -12
-enterprise 22.2 33 c -12
+enterprise 22.74 32.95 c -11.05
 ranger 24.2 4.4 c -13.2
 wasp 25.0 22.2 c -11.5
 grafzeppelin 17.8 47.5 c -13

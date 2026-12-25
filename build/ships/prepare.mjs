@@ -9,6 +9,7 @@ import { SATSUMA_PAINTS, BOOT } from '../kriss-paints.mjs';
 /** How each kind of mounting is cut: what the game's sheet calls its piece, its barrels, how many faces it may keep. */
 const GUNS = {
   s38e: { as: 'sec', guns: 1, tris: 6500, barrelTris: 2600 }, s38o: { as: 'sec', guns: 1, tris: 6500, barrelTris: 1700 },
+  dp38o: { as: 'dp', guns: 1, tris: 6500, barrelTris: 1700 },
   dp30: { as: 'main', guns: 1, tris: 6500, barrelTris: 2600 },
   tt5: { as: 'tubes', tubes: 5, tris: 20000 }, tt5s: { as: 'tubes', tubes: 5, tris: 20000 },
   tt4g: { as: 'tubes', tubes: 4, tris: 17000 }, tt4s: { as: 'tubes', tubes: 4, tris: 17000 },
@@ -34,7 +35,7 @@ const GUNS = {
 };
 export const PAINTS = { ...SATSUMA_PAINTS, deck: 0x4b4d52, glass: 0x1d262d, canvas: 0x8a8678, gun: 0x2c2f33, black: 0x121417, brass: 0x9a7a3c, wood: 0x7d6a52, white: 0xb9bcbd, red: 0x7c2f28, yellow: 0xa8842f, blue: 0x2c3d5e };
 
-export async function cutShip({ name, id, src, loa, draught, credit, deckFallback, ...more }) {
+export async function cutShip({ name, id, src, loa, draught, credit, deckFallback, asMade = false, carrier = null, ...more }) {
   const buf = readFileSync(fileURLToPath(new URL(`../../${src}`, import.meta.url)));
   const j = JSON.parse(buf.toString('utf8', 20, 20 + buf.readUInt32LE(12)));
   const mat = j.materials.map((m) => m.name), by = {};
@@ -57,7 +58,7 @@ export async function cutShip({ name, id, src, loa, draught, credit, deckFallbac
   const PAINT = { dark: 'dark', deck: 'deck', wood: 'wood', canvas: 'canvas', glass: 'glass', gun: 'gun', black: 'black', brass: 'brass', white: 'white', red: 'red', yellow: 'yellow', blue: 'blue' };
   await prepare({
     name, script: `build/prepare-${id}-hull.mjs`, src, out: `client/js/render/${id}Hull.data.js`, credit, brand: true,
-    loa, draught, bow: '+z', reshape: (m) => trueSize(m, j, loa, draught),
+    loa, draught, bow: '+z', reshape: (m) => trueSize(m, j, loa, draught, asMade),
     paints: PAINTS, deckPaints: ['wood'], paintLines: [0, BOOT], deckFallback,
     // By the model's own materials, in the Satsuma's colours; steel decks. Her bottom and her boot top by height.
     paint: (f) => {
@@ -67,13 +68,16 @@ export async function cutShip({ name, id, src, loa, draught, credit, deckFallbac
     },
     // Made for the game, face by face: nothing of her is thinned or taken off.
     decimate: false, mountTris: 20000, amax: 2.0, wound: true, cutAll: true, weldHalves: true, stationSeal: true, edgeSeal: { y: [-14, 3.5] }, rigging: { y: 99 },
+    // `carrier.deck`: the piece of her her flight deck's plates are, taken up for carrier.js to lay its planking.
+    ...(carrier ? { carrier: { ...carrier, only: new Set([j.nodes.findIndex((n) => n.name === carrier.deck)]) } } : {}),
     kinds, ...more,
   });
 }
 
 /** The model stays the size and at the depth it was made: the pipeline would size her by her tracks over her stern.
- *  `loa` is over her hull alone, `draught` to the lowest of all that is hers. */
-function trueSize(model, j, loa, draught) {
+ *  `loa` is over her hull alone, `draught` to the lowest of all that is hers. `asMade`: she was drawn
+ *  in the game's own frame, her middle where she wants it (a carrier, whose flight deck overhangs her hull). */
+function trueSize(model, j, loa, draught, asMade) {
   const { P } = model, hull = j.nodes.findIndex((n) => n.name === 'Hull');
   let z0 = Infinity, z1 = -Infinity, low = Infinity, x0 = Infinity, x1 = -Infinity;
   for (let t = 0; t < model.T.length; t++) {
@@ -81,7 +85,11 @@ function trueSize(model, j, loa, draught) {
     if (model.L[Math.floor(t / 3)] !== hull) continue;
     z0 = Math.min(z0, P[v + 2]); z1 = Math.max(z1, P[v + 2]); x0 = Math.min(x0, P[v]); x1 = Math.max(x1, P[v]);
   }
-  const s = loa / (z1 - z0), mid = (z0 + z1) / 2, ctr = (x0 + x1) / 2;
+  // As she was drawn: her hull's own place in the .glb, where the pipeline had moved all of her to her middle.
+  const own = asMade && j.meshes[j.nodes[hull].mesh].primitives.map((p) => j.accessors[p.attributes.POSITION]);
+  const at = (k) => own && [Math.min(...own.map((q) => q.min[k])), Math.max(...own.map((q) => q.max[k]))];
+  const [a, b] = at(2) || [-loa / 2, loa / 2], [l, r] = at(0) || [0, 0];
+  const s = (b - a) / (z1 - z0), mid = (z0 + z1) / 2 - (a + b) / 2 / s, ctr = (x0 + x1) / 2 - (l + r) / 2 / s;
   for (let i = 0; i < P.length; i += 3) { P[i] = (P[i] - ctr) * s; P[i + 1] = (P[i + 1] - low) * s - draught; P[i + 2] = (P[i + 2] - mid) * s; }
   console.log(`true size: x${s.toFixed(5)} (${z0.toFixed(2)} to ${z1.toFixed(2)})`);
 }

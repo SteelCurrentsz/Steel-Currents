@@ -37,7 +37,7 @@ export const LAMP_SEATS = {
   dido: [['sl_gb44',3.93,10.64,29.91,1,'Bridge, port'],['sl_gb44',-3.87,10.64,29.91,-1,'Bridge, starboard'],['sl_gb20',1.53,12.2,12.51,1,'Amidships, port'],['sl_gb20',-1.47,12.2,12.51,-1,'Amidships, starboard']],
   doria: [['sl_eu120',5.27,15.7,5.88,1,'Bridge, port'],['sl_eu120',-5.22,15.7,5.88,-1,'Bridge, starboard'],['sl_eu120',5.27,17.16,-11.07,1,'Amidships, port'],['sl_eu120',-5.22,17.16,-11.07,-1,'Amidships, starboard']],
   dunkerque: [['sl_eu120',9.89,10.29,3.32,1,'Bridge, port'],['sl_eu120',-9.91,10.29,3.32,-1,'Bridge, starboard'],['sl_eu120',4.18,14.46,-4.78,1,'Amidships, port'],['sl_eu120',-4.21,14.46,-4.78,-1,'Amidships, starboard']],
-  enterprise: [['sl_us36',-11.12,25.31,21.62,-1,'Island, after'],['sl_us36',-12.47,25.84,29.42,-1,'Island, forward']],
+  enterprise: [['sl_us36',-7.99,26.78,6.14,1,'Her uptakes, port'],['sl_us36',-14.11,28.12,1.27,-1,'Her uptakes, starboard']],
   essex: [['sl_us36',-10.07,34.5,6.47,-1,'Island, after'],['sl_us24',-12.62,30.43,24.32,-1,'Island, forward']],
   evarts: [['sl_us24',3.12,12.34,19.09,1,'Bridge, port'],['sl_us24',-3.17,12.35,19.09,-1,'Bridge, starboard'],['sl_us12',0.72,10.24,10.09,0,'Amidships']],
   fargo: [['sl_us36',3.24,16.69,0.85,1,'Funnel, port'],['sl_us36',-3.24,16.69,0.85,-1,'Funnel, starboard']],
