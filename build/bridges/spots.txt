@@ -59,7 +59,7 @@ hyuga 18.5 39.5 c
 ise 20.0 35.7 c
 mutsu 17.5 37.8 c
 owari 20.0 35.7 c
-fuso 18.7 34.4 c
+fuso 19.52 31.2 c
 b65 20.2 31.5 c
 takao 16.9 31.6 c
 tone 18.2 19.4 c

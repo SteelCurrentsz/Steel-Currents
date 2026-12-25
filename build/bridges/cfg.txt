@@ -22,7 +22,7 @@ enterprise o D 6
 essex o D 4.6
 evarts Z 20.6 W 1.9 D 4
 ford o D 6.5
-fuso D 4.2
+fuso o D 4
 furutaka o D 5.5
 g3 D 5.5
 grafzeppelin F 17.0 Z 58.5 X -12.7 o W 4.2 D 5

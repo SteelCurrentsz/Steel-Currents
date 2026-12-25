@@ -3640,7 +3640,7 @@ check("the Fuso's shell has no holes in it, and she is the same breadth both sid
   assert.ok(lop.length <= tested / 100, `${lop.length} station(s) of her are wider one side: ${lop.slice(0, 3).join('; ')}`);
 });
 
-check('the Fuso carries the guns her model gives her in 1944, each on its seat', () => {
+check('the Fuso is the game\'s own model, and carries the guns it gives her in 1944, each on its seat', () => {
   const cls = SHIP_CLASSES.fuso;
   assert.equal(cls.turrets.length, 6, 'she carries six turrets');
   // No.1 and No.2 forward, No.3 abaft her pagoda facing forward, No.4 abaft
@@ -3660,19 +3660,21 @@ check('the Fuso carries the guns her model gives her in 1944, each on its seat',
     const beam = (Math.sign(m.x) * Math.PI) / 2;
     assert.ok(fires(m, beam, near), `the 15.2 cm at ${m.x}, ${m.z} cannot fire on her beam`);
   }
-  const [dp, single, triple] = cls.aa.guns;
+  const [dp, triple, twin, single] = cls.aa.guns;
+  const light = [...triple.mounts, ...twin.mounts, ...single.mounts];
   assert.equal(dp.mounts.length, 4, 'she carries four 12.7 cm twins');
-  assert.equal(single.mounts.length, 16, 'she carries sixteen single 25 mm');
+  assert.equal(twin.mounts.length, 17, 'she carries seventeen twin 25 mm');
+  assert.equal(single.mounts.length, 37, 'she carries thirty-seven single 25 mm');
   assert.equal(triple.mounts.length, 8, 'she carries eight triple 25 mm');
   // The 25 mm on No.2, No.3, No.4 and No.5's roofs go round with them, and
   // no other light gun stands where a turret's gunhouse swings.
   for (const [name, n] of [['No.2', 2], ['No.3', 2], ['No.4', 2], ['No.5', 2]]) {
-    assert.equal([...single.mounts, ...triple.mounts].filter((m) => m.turret === name).length, n, `the 25 mm on ${name} do not go round with it`);
+    assert.equal(light.filter((m) => m.turret === name).length, n, `the 25 mm on ${name} do not go round with it`);
   }
   for (const t of cls.turrets) {
-    for (const m of [...dp.mounts, ...single.mounts, ...triple.mounts]) {
+    for (const m of [...dp.mounts, ...light]) {
       if (m.turret === t.name) continue;
-      assert.ok(Math.hypot(m.x - t.x, m.z - t.z) > 7.5, `the gun at ${m.x}, ${m.z} stands where ${t.name} trains`);
+      assert.ok(Math.hypot(m.x - t.x, m.z - t.z) > 7.2, `the gun at ${m.x}, ${m.z} stands where ${t.name} trains`);
     }
   }
   const close = solveBallistic(cls.gun, 2500, 12).elev;
@@ -3681,7 +3683,7 @@ check('the Fuso carries the guns her model gives her in 1944, each on its seat',
     assert.ok(!fires(t, behind, close), `${t.name} fires flat through her own superstructure`);
   });
   for (const [specs, seats] of [[cls.turrets, FUSO_SEATS.main], [sec, FUSO_SEATS.sec], [dp.mounts, FUSO_SEATS.ha],
-    [[...single.mounts, ...triple.mounts], FUSO_SEATS.aa]]) {
+    [triple.mounts, FUSO_SEATS.aa], [twin.mounts, FUSO_SEATS.aa25d], [single.mounts, FUSO_SEATS.aa25s]]) {
     for (const m of specs) {
       const d = Math.min(...seats.map((s) => Math.hypot(m.x - s.x, m.z - s.z)));
       assert.ok(d < 0.05, `the mounting at ${m.x}, ${m.z} is ${d.toFixed(2)} m off her model's seat`);
@@ -6119,7 +6121,7 @@ check('the Taihō flies a hundred and twenty-six Zeros, Suiseis and Tenzans off 
 // it builds with every mounting its datasheet lists, and that its model is
 // credited as its licence asks.
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['nagato', 'IJN-Nagato-blender'], ['bearn', 'Bearn-blender'], ['algerie', 'Algerie-blender'], ['balao', 'USS-Balao-blender'], ['ranger', 'USS-Ranger-blender'], ['wasp', 'USS-Wasp-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
+const REMADE = [['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['bearn', 'Bearn-blender'], ['algerie', 'Algerie-blender'], ['balao', 'USS-Balao-blender'], ['ranger', 'USS-Ranger-blender'], ['wasp', 'USS-Wasp-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },

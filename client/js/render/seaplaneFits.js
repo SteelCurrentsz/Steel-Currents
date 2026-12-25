@@ -172,12 +172,10 @@ export const SEAPLANE_FITS = {
   // its after end, stowed pointing forward and trained out to starboard.
   // The model's girder and its cradles are bare; build/prepare-kongo-hull.mjs
   // leaves them off her, and one is drawn here, a Jake on the car.
-  // The Fuso's on her starboard quarter: the turntable at its fore end
-  // abreast No.6, the girder stowed pointing aft and a little inboard, as the
-  // model's lay, and trained out over her starboard quarter. The model's
-  // girder is taken off her at build time (prepare-fuso-hull.mjs).
+  // Hers on her starboard quarter on its column (build/ships/fuso.py), stowed along her deck
+  // edge pointing ahead and trained out over her starboard side.
   fuso: {
-    deep: 0.6, aero: 'jake', at: [-7.15, 5.55, -73.0], base: 2.913, sgn: 1, back: -1.5, front: 16, out: 0.9,
+    deep: 0.55, aero: 'jake', at: [-4.4, 6.10, -90.0], base: -0.27, back: -6.5, front: 9.5, a: -1, out: -1.45,
   },
   kongo: {
     deep: 0.72, aero: 'jake', at: [0, 7.7, -54.5], base: 0, back: -2.5, front: 17.5, out: 1.2,
