@@ -18,7 +18,7 @@ function readFileSync(path, enc) {
 }
 import {
   generateWorld, isOpenSea, landCeiling, CHART_X, landAt, landMask, blockedByLand, islandAt, groundHeight,
-  spawnPoint, islandRadius, islandHeight, shoreDistance, soilAt, WEATHERS, WEATHER,
+  spawnPoint, mainWater, hasSeaRoom, SHIP_ROOM, islandRadius, islandHeight, shoreDistance, soilAt, WEATHERS, WEATHER,
   drawnGround, isleSpokes, isleVertex, keelGround, applyGouge, gougeShift,
 } from '../shared/world.js';
 import {
@@ -581,7 +581,8 @@ import { MOUNTS as BEARN_MOUNTS, DECK as BEARN_DECK } from '../client/js/render/
 import { MOUNTS as WICHITA_MOUNTS } from '../client/js/render/wichitaHull.data.js';
 import { Underwater, SEA_UNIFORMS, murk, sunInWater } from '../client/js/render/underwater.js';
 import * as THREE from '../vendor/three.module.js';
-import { EAST_X } from '../shared/coast.js';
+import { EAST_X, isWater } from '../shared/coast.js';
+import { DeployMap } from '../client/js/deploy.js';
 import { createBotBrain, stepBot, hunt } from '../server/bots.js';
 import { LocalNet } from '../client/js/localnet.js';
 import { unpackHoles, HoleField, CUT, segGone } from '../client/js/render/planes.js';
@@ -13840,6 +13841,26 @@ check('fleets form up on water, not on a headland', () => {
   }
 });
 
+check('water that counts as room for a ship floats every ship in the game, on any heading', () => {
+  for (const w of [strait(), generateWorld(9911, 'solomon_narrows', 'day', 12000)]) {
+    const m = landMask(w);
+    const cells = [];
+    for (let k = 0; k < m.dist.length; k++) if (m.dist[k] <= -SHIP_ROOM && m.dist[k] > -SHIP_ROOM - 160) cells.push(k);
+    assert.ok(cells.length > 50);
+    for (let q = 0; q < 40; q++) {
+      const k = cells[Math.floor((q / 40) * cells.length)];
+      const x = -m.half + ((k % m.n) + 0.5) * m.cell;
+      const z = -m.half + (Math.floor(k / m.n) + 0.5) * m.cell;
+      if (Math.max(Math.abs(x), Math.abs(z)) > m.half - 400) continue;
+      for (const id of ['ford', 'nimitz', 'satsuma2', 'tillman', 'iowa', 'fletcher']) {
+        for (let h = 0; h < 8; h++) {
+          assert.ok(afloatAt(w, SHIP_CLASSES[id], x, z, (h / 8) * Math.PI), `${id} aground`);
+        }
+      }
+    }
+  }
+});
+
 check('a hull starts where her captain berthed her, unless she cannot float there', () => {
   const w = strait();
   const state = createState(w, { mode: 'deathmatch' });
@@ -14376,6 +14397,64 @@ check('a battery in a player\'s hands fires at what he lays it on and nothing el
 // constructor, so the rule it sites batteries by can be checked here rather
 // than only in a browser.
 const { LayoutMap } = await import('../client/js/layout.js');
+
+check('any corner of a battlefield may stand on land, so long as a ship would fit in the water inside it', () => {
+  const chart = (lon, lat, km) => {
+    const d = Object.create(DeployMap.prototype);
+    d.pointers = new Map();
+    const got = [];
+    d.onPick = (r) => got.push(r);
+    d.setBox(lon, lat, km);
+    d.settle();
+    return { d, got };
+  };
+  const ashore = (d) => d.pins.filter((p) => !isWater(p.lon, p.lat)).length;
+  // All four corners ashore, miles inland, with water between them.
+  for (const [name, lon, lat, km] of [
+    ['the Bosphorus and Marmara', 28.0, 40.7, 60], ['Oslofjord', 10.6, 59.6, 60], ['the Øresund', 12.75, 55.9, 60],
+    ['New York', -74, 40.8, 60], ['Suez', 32.5, 29.9, 50], ['Izmit', 29.6, 40.72, 40], ['the Caspian', 49.2, 42.2, 64]]) {
+    const { d, got } = chart(lon, lat, km);
+    if (!d.valid) { assert.equal(got.length, 0); assert.ok(!hasSeaRoom(d.preview().world), name); continue; }
+    assert.equal(got.length, 1, `${name}: not handed to the briefing`);
+    const w = d.preview().world;
+    // The whole of both fleets afloat, on one water, and nobody inside anybody.
+    const { mine } = mainWater(w);
+    const at = [];
+    for (let i = 0; i < 6; i++) for (const team of [0, 1]) at.push(spawnPoint(w, team, i));
+    for (const p of at) {
+      assert.ok(mine(p.x, p.z), `${name}: a ship in a water of her own`);
+      assert.ok(afloatAt(w, SHIP_CLASSES.fletcher, p.x, p.z, p.heading), `${name}: a destroyer aground`);
+    }
+    const lay = Object.create(LayoutMap.prototype);
+    lay.world = w;
+    lay.half = w.half;
+    lay.tokens = [];
+    for (const team of [0, 1]) {
+      for (let k = 0; k < 6; k++) lay.tokens.push(lay.shipToken(['ford', 'satsuma2', 'fletcher'][k % 3], team, k, false));
+    }
+    lay.auto();
+    lay.tokens.forEach((t, i) => {
+      assert.ok(t.ok, `${name}: ${t.classId} laid out aground`);
+      for (const o of lay.tokens.slice(0, i)) {
+        assert.ok(Math.hypot(o.x - t.x, o.z - t.z) > 140, `${name}: two ships laid out on top of each other`);
+      }
+    });
+  }
+  const marmara = chart(28.0, 40.7, 60).d;
+  assert.ok(chart(51, 42, 60).d.valid, 'the Caspian is dry land');
+  assert.ok(marmara.valid, 'a sea with land round it is refused');
+  // A corner alone, taken a long way inland: Kent and the Channel.
+  const { d, got } = chart(1.3, 50.9, 30);
+  d.movePin(0, { lon: 0.95, lat: 51.2 });
+  d.settle();
+  assert.ok(ashore(d) >= 1 && d.valid && got.length === 2, 'a corner inland is refused');
+  // Nothing but fields: refused, and not handed on.
+  for (const [lon, lat] of [[2.3, 48.0], [-100, 40], [90, 48]]) {
+    const no = chart(lon, lat, 60);
+    assert.equal(no.d.valid, false, `${lon},${lat} has no sea in it`);
+    assert.equal(no.got.length, 0, 'a battlefield with no water was handed to the briefing');
+  }
+});
 
 check('a battery is sited on the middle of its ground, not on the beach', () => {
   for (const [seed, preset, half] of [

@@ -407,6 +407,15 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   turn round the sight's point by herself (`steerAim`); the drag goes to the
   sight, and the cockpit's other controls are hidden (`.cockpit.gs-on`).
 
+## Where a battle may be fought (25 Dec 2026, owner's asking: any or all of the four pins on land)
+
+- `DeployMap.checkPins` (client/js/deploy.js) raises the battlefield the box makes and asks `hasSeaRoom` (shared/world.js):
+  one place, `SHIP_ROOM` (375 m) off every shore, where any ship in the game floats. No other rule on the pins. A box without it goes red and
+  is not handed to the briefing (the last good one stands).
+- `mainWater(world)` is the one body of water both fleets form up on (`spawnPoint`, `LayoutMap.float`, by `nearestSea` when the line is
+  miles inland), never one either side of an isthmus or on top of each other. **A longer or deeper hull may need a bigger `SHIP_ROOM`** (a test).
+- The Caspian is the one inland water in the world's data; no other lake is in it, so those are refused.
+
 ## Docking (23 Dec 2026, owner's asking: she sails to the dock and stops, never glides and clicks in)
 
 - `stepDock` (sim.js) steams her in on her own screws and rudder along a track
@@ -1631,6 +1640,10 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - 24 Dec 2026, full suite after the real sizes and lifts: nothing fails that is not listed above.
 - 25 Dec 2026, full suite after the Yamato, Shikishima and Satsuma were put to size: one fails that is not listed above, "a
   helicopter drops her homing torpedoes by hand..." (passes run by itself).
+- 25 Dec 2026, full suite after the pins on land: five fail that are not listed above, all the same without that work:
+  "a gun shoots between its own stops...", "a heavy's turrets fire at the fighters...", "a fighter cannot reach a formation...",
+  "every aeroplane goes up and down her own ship's lift..." (the Enterprise's Dauntless, 1.85 m over the edge of her lift), and
+  "a squadron always comes back..." (by which checks ran before it).
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
