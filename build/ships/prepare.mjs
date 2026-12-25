@@ -62,7 +62,7 @@ export async function cutShip({ name, id, src, loa, draught, credit, deckFallbac
       return PAINT[m] || 'grey';
     },
     // Made for the game, face by face: nothing of her is thinned or taken off.
-    decimate: false, mountTris: 20000, amax: 2.0, wound: true, cutAll: true, weldHalves: true, stationSeal: true, rigging: { y: 99 },
+    decimate: false, mountTris: 20000, amax: 2.0, wound: true, cutAll: true, weldHalves: true, stationSeal: true, edgeSeal: { y: [-14, 3.5] }, rigging: { y: 99 },
     kinds, ...more,
   });
 }
