@@ -35,7 +35,7 @@ export const LAMP_SEATS = {
   deruyter: [['sl_eu75',3.62,10.81,29.22,1,'Bridge, port'],['sl_eu75',-3.58,10.81,29.22,-1,'Bridge, starboard'],['sl_eu120',3.32,11.47,-16.08,1,'After platform, port'],['sl_eu120',-3.27,11.47,-16.08,-1,'After platform, starboard']],
   desmoines: [['sl_us12',4.03,9.76,30.3,1,'Bridge, port'],['sl_us12',-4.08,9.76,30.3,-1,'Bridge, starboard'],['sl_us12',1.77,14.14,-30.15,1,'After platform, port'],['sl_us12',-1.83,14.14,-30.15,-1,'After platform, starboard']],
   dido: [['sl_gb44',3.93,10.64,29.91,1,'Bridge, port'],['sl_gb44',-3.87,10.64,29.91,-1,'Bridge, starboard'],['sl_gb20',1.53,12.2,12.51,1,'Amidships, port'],['sl_gb20',-1.47,12.2,12.51,-1,'Amidships, starboard']],
-  doria: [['sl_eu120',5.27,15.7,5.88,1,'Bridge, port'],['sl_eu120',-5.22,15.7,5.88,-1,'Bridge, starboard'],['sl_eu120',5.27,17.16,-11.07,1,'Amidships, port'],['sl_eu120',-5.22,17.16,-11.07,-1,'Amidships, starboard']],
+  doria: [['sl_eu120',1.75,18.37,-35.80,1,'After tower, after port'],['sl_eu120',-1.75,18.37,-35.80,-1,'After tower, after starboard'],['sl_eu120',1.75,18.37,-33.25,1,'After tower, fore port'],['sl_eu120',-1.75,18.37,-33.25,-1,'After tower, fore starboard']],
   dunkerque: [['sl_eu120',9.89,10.29,3.32,1,'Bridge, port'],['sl_eu120',-9.91,10.29,3.32,-1,'Bridge, starboard'],['sl_eu120',4.18,14.46,-4.78,1,'Amidships, port'],['sl_eu120',-4.21,14.46,-4.78,-1,'Amidships, starboard']],
   enterprise: [['sl_us36',-7.99,26.78,6.14,1,'Her uptakes, port'],['sl_us36',-14.11,28.12,1.27,-1,'Her uptakes, starboard']],
   essex: [['sl_us36',-10.07,34.5,6.47,-1,'Island, after'],['sl_us24',-12.62,30.43,24.32,-1,'Island, forward']],

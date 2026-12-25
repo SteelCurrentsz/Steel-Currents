@@ -16,7 +16,7 @@ conde Z 18 D 4
 county o W 3.2 D 3.6
 desmoines o D 5
 dido D 4.2
-doria D 2.2
+doria o D 4
 dunkerque o D 4.5
 enterprise o D 6
 essex o D 4.6

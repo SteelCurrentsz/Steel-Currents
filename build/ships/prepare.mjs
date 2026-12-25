@@ -68,6 +68,8 @@ const GUNS = {
   t381t: { as: 'main', guns: 3, tris: 24000, barrelTris: 5200 },
   t152i: { as: 'sec', guns: 3, tris: 9000, barrelTris: 2800 },
   t203i: { as: 'main', guns: 2, tris: 8200, barrelTris: 2100 }, s100i: { as: 'sec', guns: 2, tris: 5400, barrelTris: 2300 }, aa13i: { as: 'aa13', guns: 2, tris: 800, barrelTris: 1100 },
+  t320t: { as: 'main', guns: 3, tris: 11800, barrelTris: 3500 }, t320w: { as: 'main', guns: 2, tris: 15000, barrelTris: 2400 }, t320x: { as: 'main', guns: 2, tris: 13500, barrelTris: 2400 }, t135i: { as: 'sec', guns: 3, tris: 7600, barrelTris: 2400 },
+  t152m: { as: 'main', guns: 3, tris: 9000, barrelTris: 2800 }, s75r: { as: 'sec', guns: 1, tris: 3400, barrelTris: 700 }, s75p: { as: 'dp2', guns: 1, tris: 3000, barrelTris: 800 }, tt4i: { as: 'tubes', tubes: 4, tris: 20000 },
   h90: { as: 'dp', guns: 1, tris: 5600, barrelTris: 900 },
   aa37i: { as: 'aa2', guns: 2, tris: 5000, barrelTris: 2000 },
   aa37is: { as: 'aa1', guns: 1, tris: 2800, barrelTris: 1300 },

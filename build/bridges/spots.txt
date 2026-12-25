@@ -40,7 +40,7 @@ z1 10.0 29.8 o
 sboat 2.6 6.6 o
 roma 19.67 15.9 c
 morosini 14.4 26.5 c
-doria 18.5 18.4 c
+doria 17.02 18.9 c
 napoli 12.5 28 c
 trento 12.12 37.1 c
 borgia 14.7 28 c
