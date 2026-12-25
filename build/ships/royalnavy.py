@@ -193,9 +193,9 @@ B14 = [(3.56, 4.62), (4.5, 0), (4.25, -4.0), (3.5, -5.9), (2.75, -6.7), (1.95, -
 R14 = [(2.66, 4.62), (3.62, 0), (3.4, -4.0), (3.0, -5.75), (2.4, -6.5), (1.75, -6.95)]
 
 
-def turret14(b, g, quad=False, crown=False):
-    ty, tz, L = 1.34, .05, 15.35; B, R = (B14Q, R14Q) if quad else (B14, R14); tops = [2.3, 2.88, 2.62, 2.54, 2.5, 2.5] if quad else [2.54, 2.93, 2.95, 2.95, 2.95, 2.95]
-    m = 12; V = shell_(b, B, R, .06, tops, bead=.032, bolts=.42); zf = B[0][1]; rb = 5.7 if quad else 4.55
+def turret14(b, g, quad=False, crown=False, tri=False):
+    ty, tz, L = (1.5, .05, 16.8) if tri else (1.34, .05, 15.35); B, R = (B16L, R16L) if tri else (B14Q, R14Q) if quad else (B14, R14); tops = T16L if tri else [2.3, 2.88, 2.62, 2.54, 2.5, 2.5] if quad else [2.54, 2.93, 2.95, 2.95, 2.95, 2.95]; cq = 1.14 if tri else 1; quad = quad or tri
+    m = 12; V = shell_(b, B, R, .06, tops, bead=.032, bolts=.42); zf = B[0][1]; rb = 6.0 if tri else 5.7 if quad else 4.55
     b.lathe([(0, -.16), (rb, -.16), (rb, -.03), (rb-.12, .0), (rb-.12, .1), (0, .1)], ax='y', seg=80, mat='grey'); b.bolts(64 if quad else 52, rb-.06, 0, -.03, 0, r=.034)
     H = [(z, h) for (x, z), h in zip(R, tops)]
     def top(z):
@@ -206,12 +206,12 @@ def turret14(b, g, quad=False, crown=False):
         for (x0, z0), (x1, z1) in zip(R, R[1:]):
             if z <= z0 and z >= z1: return lerp(x0, x1, (z0-z)/(z0-z1))
         return R[-1][0]
-    gx = (-3.66, -1.22, 1.22, 3.66) if quad else (-1.22, 1.22)
+    gx = (-2.5, 0, 2.5) if tri else (-3.66, -1.22, 1.22, 3.66) if quad else (-1.22, 1.22)
     # the straps over the joints of her roof's plates, bolted either side
     for z in ((0, -2.3, -4.5) if quad else (0, -2.0, -4.0)):
         x = wide(z)-.12; b.box(2*x, .03, .2, 0, top(z)+.012, z, .008, 'grey'); n = int(2*x/.32)
         for i in range(n): u = lerp(-x+.15, x-.15, i/(n-1)); [b.lathe([(.03, 0), (.027, .02), (0, .024)], u, top(z)+.024, z+e, 'y', 6, 'grey') for e in (-.065, .065)]
-    zc, e_, xo = (-4.85, .92, 6.95) if quad else (-4.6, .74, 5.02); hb = 1.2
+    zc, e_, xo = (-5.1, .95, 7.1) if tri else (-4.85, .92, 6.95) if quad else (-4.6, .74, 5.02); hb = 1.2
     for q in (1, -1):
         at_ = lambda i, u, v: onface(V, i if q > 0 else m-2-i, m, u if q > 0 else 1-u, v)
         # the rangefinder's arm: a square-shouldered armoured box out through her side, its window under a flap
@@ -239,7 +239,7 @@ def turret14(b, g, quad=False, crown=False):
     b.lathe([(.3, 0), (.3, .3), (.42, .34), (.42, .56), (.3, .7), (0, .76)], 0, top(-6.2), -6.2, 'y', 24, 'grey'); b.box(.36, .1, .03, 0, top(-6.2)+.44, -5.78, .008, 'glass')
     for q in (1, -1): b.rail([(q*(wide(z)-.12), top(z), z) for z in ((1.2, 0, -2.2, -3.6) if quad else (1.2, 0, -2, -3.5))], .5, 2, 1.2)
     # each gun's port: a deep slot in the face carried back into her roof, laced over with canvas that bags out round the gun
-    w = .74; zr = 1.75 if quad else 1.9
+    w = .84 if tri else .74; zr = 1.75 if quad else 1.9
     for x in gx:
         P_ = [(zf+.02, .32), (zf+.3, .5), (zf+.52, .95), (zf+.5, 1.62), (zf+.18, top(zf)+.02), (lerp(zf, zr, .5), top(lerp(zf, zr, .5))+.24), (zr+.35, top(zr)+.14), (zr, top(zr)+.0)]
         rings = [[(x+u, y-(.06 if abs(u) > w-.1 else 0)*(k not in (0, 7)), z-(.1 if abs(u) > w-.1 and k in (1, 2, 3) else 0)) for k, (z, y) in enumerate(P_)] for u in (-w, -w+.14, -.3, 0, .3, w-.14, w)]
@@ -248,13 +248,22 @@ def turret14(b, g, quad=False, crown=False):
             e = 0 if u < 0 else 6; lo = [(x+u, max(.3, min(y, top(max(zr, min(zf, z))))) if k not in (1, 2, 3) else y, min(z, zf)) for k, (z, y) in enumerate(P_)]; b.add(rings[e]+lo, [(j, j+1, n+j+1, n+j) for j in range(n-1)], 'dark')
             b.tube([(x+u*1.05, .28, zf+.03), (x+u*1.05, top(zf)-.0, zf+.03), (x+u*1.05, top(zr)+.03, zr)], .04, 5, 'grey'); [b.cube(.05, .06, .06, x+u*1.1, lerp(.4, top(zf)-.1, k/5), zf+.05, 'grey') for k in range(6)]; [b.cube(.05, .05, .06, x+u*1.1, top(lerp(zf, zr, (k+.5)/6))+.03, lerp(zf, zr, (k+.5)/6), 'grey') for k in range(6)]
         for k in (1, 3, 4, 5): z, y = P_[k]; b.tube([(x+u, y+.012-(.06 if abs(u) > w-.1 else 0), z+.012-(.1 if abs(u) > w-.1 and k in (1, 3) else 0)) for u in (-w, -w+.14, -.3, 0, .3, w-.14, w)], .022, 5, 'dark')
-        boot(g, x, ty, zf+.3, zf+1.55, .43, [(0, .62, .6, .62), (.3, .58, .56, .58), (.62, .5, .5, .5), (.86, .45, .45, .45), (1, .445, .445, .445)], mat='dark', beads=(.18, .46, .72))
-        barrel(g, x, ty, tz, [(.43, 3.4), (.43, 5.6), (.425, 5.7), (.405, 7.8), (.36, 7.9), (.345, 9.6), (.29, 14.7), (.285, 14.85)], .178, L, 40)
-        for v, r in ((5.65, .432), (7.86, .41)): g.ring(r, .013, x, ty, tz+v, 'z', 28, 4, 'grey')
+        boot(g, x, ty, zf+.3, zf+1.55, .43*cq, [(0, .62*cq, .6*cq, .62*cq), (.3, .58*cq, .56*cq, .58*cq), (.62, .5*cq, .5*cq, .5*cq), (.86, .45*cq, .45*cq, .45*cq), (1, .445*cq, .445*cq, .445*cq)], mat='dark', beads=(.18, .46, .72))
+        barrel(g, x, ty, tz, [(q_*cq, v+(L-15.35)*v/15.35) for q_, v in ((.43, 3.4), (.43, 5.6), (.425, 5.7), (.405, 7.8), (.36, 7.9), (.345, 9.6), (.29, 14.7), (.285, 14.85))], .203 if tri else .178, L, 40)
+        for v, r in ((5.65, .432), (7.86, .41)): g.ring(r*cq, .013, x, ty, tz+v*L/15.35, 'z', 28, 4, 'grey')
     slate(b, g); return ty, tz
 
 
 def turret14q(b, g): return turret14(b, g, True)
+
+
+# the 16-inch Mark II of the Lion's design, three guns in a house of the same family, off the 1938 sheer drawing and the plan of her
+B16L = [(4.2, 4.9), (5.65, .9), (5.75, -4.4), (5.1, -6.7), (3.95, -7.8), (2.9, -8.4)]
+R16L = [(3.7, 4.9), (5.0, .9), (5.1, -4.3), (4.65, -6.55), (3.65, -7.65), (2.7, -8.28)]
+T16L = [2.72, 3.22, 3.4, 3.32, 3.28, 3.28]
+
+
+def turret16l(b, g): return turret14(b, g, tri=True)
 
 
 # ---- the 5.25-inch twin, Mark I ----------------------------------------------------------------------------------
@@ -834,7 +843,7 @@ def bof1(b, g):
     slate(b, g); return ty, tz
 
 
-KINDS.update({'bof6': (bof6, 6), 'staag': (staag, 2), 'bof1': (bof1, 1)})
+KINDS.update({'bl16l': (turret16l, 3), 'bof6': (bof6, 6), 'staag': (staag, 2), 'bof1': (bof1, 1)})
 
 # ---- what stands about her decks -------------------------------------------------------------------------------------
 def quad05(p, x, y, z, yaw=0.0, el=.35):
