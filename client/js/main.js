@@ -3012,7 +3012,13 @@ applyQuality();
 const signedIn = account.current();
 if (signedIn?.name) setSettings({ name: signedIn.name });
 gateNote();
-show(signedIn ? 'title' : 'gate');
+// The event has no login screen: a visitor is a guest from the start, and there
+// is no signing out to one.
+if (EVENT) {
+  if (!signedIn) account.signIn('guest').catch(() => {});
+  document.getElementById('acc-signout').hidden = true;
+}
+show(signedIn || EVENT ? 'title' : 'gate');
 
 net.connect();
 

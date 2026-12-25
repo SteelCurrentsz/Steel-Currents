@@ -66,7 +66,9 @@ try {
   assert.deepEqual(look, { apple: false, google: false, guest: true, lobbyChat: false, battleChat: false, market: false, saved: false, design: true, special: true, monsterOption: true });
   await a.run(`document.getElementById('event-go').click()`);
   assert.equal(await a.run(`!!document.getElementById('event-welcome')`), false);
-  await a.run(`document.querySelector('#gate-guest').click()`);
+  assert.equal(await a.run(`document.querySelector('.screen.active')?.id`), 'screen-title', 'the letter opens onto the menu, with no login screen');
+  assert.equal(await a.run(`JSON.stringify([...Object.keys(localStorage)].map((k) => localStorage.getItem(k))).includes('guest')`), true, 'he is a guest');
+  assert.equal(await a.run(`getComputedStyle(document.getElementById('acc-signout')).display`), 'none', 'no signing out to a login screen');
   await wait(3000);
   console.log('note:', await a.run(`document.getElementById('event-note').textContent`));
   await wait(20000);
