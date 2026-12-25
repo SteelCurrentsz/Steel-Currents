@@ -423,7 +423,8 @@ export function carrier({ id, data: D, lifts: LIFTS, strike = null, hangar: H, c
         if (w > 0 && !own(z + dz, y, w)) plating = Math.min(plating, w);
       }
     }
-    return Math.max(0.5, Math.min(HANGAR_HW, plating - 1.2));
+    // `hangar.inset`: how far inside her plating it stands (a lift hard against her side needs all of it).
+    return Math.max(0.5, Math.min(HANGAR_HW, plating - (H.inset ?? 1.2)));
   }
   function hangar(g) {
     const [z0, z1] = HANGAR_Z, y0 = HANGAR, y1 = HANGAR_TOP;

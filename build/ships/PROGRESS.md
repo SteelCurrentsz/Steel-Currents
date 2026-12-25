@@ -25,6 +25,7 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] North Carolina (24 Dec 2026)
 - [x] Enterprise (25 Dec 2026)
 - [x] Wasp (25 Dec 2026)
+- [x] Ranger (25 Dec 2026)
 - [x] Bismarck (25 Dec 2026, her look approved by the owner)
 
 On 24 Dec 2026 the owner asked for far more detail on every bridge and superstructure, the ten
@@ -66,7 +67,7 @@ with it the same day, and the Nevada is the first drawn with it from the start.
 - [ ] Warspite
 - [ ] Yukikaze
 
-## To do: World of Warships (18 left of 23)
+## To do: World of Warships (17 left of 23)
 
 - [ ] Andrea Doria
 - [ ] Aquila
@@ -80,7 +81,6 @@ with it the same day, and the Nevada is the first drawn with it from the start.
 - [ ] Mogami
 - [ ] Morosini
 - [ ] N3
-- [ ] Ranger
 - [ ] San Martín
 - [ ] Shinano
 - [ ] Suzuya
