@@ -14,6 +14,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   server needs (~530 MB), in step with it on every push. Once the owner has set it in the dashboard (Settings >
   Build & Deploy > Branch) Render deploys from `render-live`. Never push to `render-live` by hand; go on pushing
   to the branch above. A new top folder the server reads goes in `KEEP` in the script.
+  Render builds with the `Dockerfile`, so it and `.dockerignore` must be in `KEEP` too.
 - **Push every change to the Render branch, every time** (the owner's standing
   instruction). The owner's other accounts push there too, so first bring
   their work in, then push to both branches:
