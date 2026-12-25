@@ -52,6 +52,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `sanmartin_lines.py`, `sanmartin.py` | ARA San Martín, never built: the Fargo's hull grown to 200 m, upperworks laid out for the game with two funnels |
 | `chapayev_lines.py`, `chapayev.py`, `soviet.py` | the Chapayev: her lines between her published figures and photographs of her sisters; the Soviet cruisers' 152 mm triple, 100 mm twin, 37 mm twin and directors |
 | `sevastopol_lines.py`, `sevastopol.py`, `soviet_big.py` | the Sevastopol of Project 69, never launched: off a small published copy of the design's drawing; the 305 mm triple, the 152 mm and 100 mm twins, the 37 mm quadruple |
+| `arkhangelsk_lines.py`, `arkhangelsk.py`, `rsov.py` | the Arkhangelsk (HMS Royal Sovereign as lent in 1944), off the plan of her in Warships To-day (1936) and a wartime photograph from the air; her guns |
 | `northcarolina_lines.py`, `northcarolina.py` | USS North Carolina as she was in September 1944: off the Navy's outboard profile of her class, a plan of her in 1942 and the yard's photographs; her sections are worked out from the Montana's, between her own keel, belt and deck |
 | `louisiana.py` | USS Louisiana (BB-71), the last of the Montanas: her class's drawing with her own turrets, bridge, directors, masts and light guns |
 | `puertorico_lines.py`, `puertorico.py` | USS Puerto Rico, off the General Board's preliminary design CA2-D of January 1940, finished as the Alaskas were in 1944 |

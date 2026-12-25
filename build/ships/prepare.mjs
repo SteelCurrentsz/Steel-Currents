@@ -88,6 +88,11 @@ const GUNS = {
   d100k: { as: 'dp', guns: 2, tris: 5600, barrelTris: 1800 },
   q37k: { as: 'aa2', guns: 4, tris: 3400, barrelTris: 1800 },
   mg12s: { as: 'mg', guns: 1, tris: 600, barrelTris: 600 },
+  t381r: { as: 'main', guns: 2, tris: 15000, barrelTris: 3600 },
+  c152r: { as: 'sec', guns: 1, tris: 4200, barrelTris: 1100 },
+  h102r: { as: 'dp', guns: 2, tris: 5200, barrelTris: 1800 },
+  pp8r: { as: 'pom', guns: 8, tris: 7600, barrelTris: 4200 },
+  mg12r: { as: 'mg', guns: 4, tris: 1900, barrelTris: 1100 },
   // The German navy's (kriegsmarine.py).
   t38c34: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, t38c34a: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 },
   s15c28: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 }, dp105: { as: 'dp', guns: 2, tris: 6500, barrelTris: 2500 },

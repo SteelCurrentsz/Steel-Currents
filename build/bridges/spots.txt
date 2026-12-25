@@ -83,7 +83,7 @@ matsu 6.87 21.9 c
 deruyter 10.7 38.8 c
 soyuz 23.4 10.7 c
 ushakov 17.9 10.1 c
-arkhangelsk 21.5 23.4 c
+arkhangelsk 17.77 18.95 c
 stalingrad 19.2 24 c
 sevastopol 19.02 27.5 c
 slava 19.1 31.5 c

@@ -28398,10 +28398,6 @@ Object.assign(SHIP_CLASSES, {
       ],
     },
   },
-  // DONOTREDO: the Arkhangelsk is remade (Dec 2026 remake pass): her own model in the
-  // Satsuma's colours and look, the model's game traces and strays taken off,
-  // and checked (no holes, no misshapes, nothing extra; every mounting trains
-  // about its own seat). Leave her model and her files as they are.
   arkhangelsk: {
     // Arkhangelsk: HMS Royal Sovereign, the R-class battleship of 1916 --
     // eight 15-inch in four twin turrets on a steady, heavily armoured hull
@@ -28410,10 +28406,9 @@ Object.assign(SHIP_CLASSES, {
     // JW 59 and served in the Northern Fleet for the rest of the war, the
     // largest ship it had.
     //
-    // She is drawn from the owner's model of her (see arkhangelsk.js and
-    // build/prepare-arkhangelsk-hull.mjs) -- "Arkhangelsk" by
-    // KojfDiscord, https://skfb.ly/pLH9n, CC BY 4.0 -- credited on the Credits
-    // screen, armed as she was handed over: her eight 15-inch, eight 6-inch in
+    // She is the game's own model (build/ships/arkhangelsk.py), off the plan of
+    // her in Warships To-day (1936) and a photograph of her from the air in the
+    // war, armed as she was handed over: her eight 15-inch, eight 6-inch in
     // casemates, four twin 4-inch HA, two eight-barrelled pom-poms and her
     // quadruple .5-inch Vickers.
     id: 'arkhangelsk',
@@ -28426,7 +28421,7 @@ Object.assign(SHIP_CLASSES, {
     blurb: 'The Royal Sovereign under the Red Navy\'s flag: eight fifteen-inch guns, lent in 1944 for the Northern Fleet and the Arctic convoys.',
     hull: {
       // Where her one funnel comes out, [across, along, up].
-      funnels: [[0, 8, 25.5]], length: 189.2, beam: 31.2, draft: 9.0, superstructure: 1.3 },
+      funnels: [[0, 4.6, 24]], length: 189.2, beam: 31.2, draft: 9.0, superstructure: 1.3 },
     hp: 52000,
     // Twenty-one and a half knots as built; less, worn as she was in 1944.
     maxSpeed: 20 * KNOTS,
@@ -28446,18 +28441,24 @@ Object.assign(SHIP_CLASSES, {
     // thin decks she was built with.
     armor: { belt: 330, deck: 51, citadel: 330, bow: 102, superstructure: 25 },
     turrets: [
-      // A on her forecastle and B superfiring over it, trained ahead; X
-      // superfiring over Y aft, both trained astern.
-      { id: 0, name: 'A', x: -0.002, z: 51.022, angle: 0, arc: 2.6, rest: 0, guns: 2, my: 8.65 },
-      { id: 1, name: 'B', x: 0, z: 37.56, angle: 0, arc: 2.6, rest: 0, guns: 2, my: 11.63 },
-      { id: 2, name: 'X', x: 0, z: -35.49, angle: 3.14, arc: 2.6, rest: 3.1416, guns: 2, my: 9.15 },
-      { id: 3, name: 'Y', x: 0, z: -49.9, angle: 3.14, arc: 2.6, rest: 3.1416, guns: 2, my: 6.12 },
+      { id: 0, name: 'A', x: 0, z: 49.85, angle: 0, arc: 2.62, rest: 0, guns: 2, my: 9.42,
+        lift: [[-2.72, -2.66, 0.14], [2.66, 2.72, 0.14]],
+        mask: [[-2.72, -2.67, 0.14], [2.67, 2.72, 0.14]] },
+      { id: 1, name: 'B', x: 0, z: 35.1, angle: 0, arc: 2.62, rest: 0, guns: 2, my: 12.47,
+        lift: [[-2.82, -2.76, 0.14], [-2.77, -2.74, 0.123], [-2.75, -2.73, 0.105], [2.73, 2.75, 0.105], [2.74, 2.77, 0.123], [2.76, 2.82, 0.14]],
+        mask: [[-2.82, -2.74, 0.21], [-2.75, -2.73, -0.008], [2.73, 2.75, -0.008], [2.74, 2.82, 0.21]] },
+      { id: 2, name: 'X', x: 0, z: -39.75, angle: Math.PI, arc: 2.54, rest: Math.PI, guns: 2, my: 9.04,
+        lift: [[0.58, 0.64, 0.175], [0.63, 0.66, 0.088], [0.65, 0.68, 0.044], [2.59, 2.63, 0.027], [2.62, -2.62, 0.07], [-2.63, -2.59, 0.027], [-0.68, -0.65, 0.044], [-0.66, -0.63, 0.088], [-0.64, -0.58, 0.175]],
+        mask: [[0.58, 0.62, 0.175], [0.61, 0.64, 0.088], [0.63, 0.66, 0.044], [2.6, 2.65, 0.027], [2.64, -2.64, 0.07], [-2.65, -2.6, 0.027], [-0.66, -0.63, 0.044], [-0.64, -0.61, 0.088], [-0.62, -0.58, 0.175]] },
+      { id: 3, name: 'Y', x: 0, z: -54.45, angle: Math.PI, arc: 2.62, rest: Math.PI, guns: 2, my: 6.97,
+        lift: [[0.42, 0.48, 0.044], [-0.48, -0.42, 0.044]],
+        mask: [[0.42, 0.47, 0.044], [2.99, -2.99, -0.008], [-0.47, -0.42, 0.044]] },
     ],
     gun: {
       name: '15"/42 Mk I', role: 'surface',
       // Twenty degrees of elevation in her Mk I turrets: never rebuilt.
       elev: { min: -0.087, max: 0.349 },
-      reach: 15.3,
+      reach: 13.92,
       caliber: 381, reload: 32, traverse: 0.05, range: 21000, sigma: 1.4,
       shells: shells(381, 12300, 5600, 560, 752, 0.24),
     },
@@ -28468,45 +28469,65 @@ Object.assign(SHIP_CLASSES, {
     secondary: {
       name: '6"/45 BL Mk XII', role: 'surface', piece: 'sec',
       elev: { min: -0.122, max: 0.262 },
-      reach: 1.4,
+      reach: 5.97,
       caliber: 152, reload: 8.0, traverse: 0.14, range: 12400, sigma: 1.5,
       shells: shells(152, 2800, 2200, 140, 841, 0.10),
       mounts: [
-        { x: 11.729, z: 4.232, angle: 0.85, arc: 1.15, rest: 0.7505, guns: 1, my: 5.71 },
-        { x: -11.737, z: 4.243, angle: -0.85, arc: 1.15, rest: -0.7505, guns: 1, my: 5.71 },
-        { x: 11.693, z: -3.593, angle: 0.85, arc: 1.15, rest: 0.733, guns: 1, my: 5.69 },
-        { x: -11.707, z: -3.586, angle: -0.85, arc: 1.15, rest: -0.6981, guns: 1, my: 5.69 },
-        { x: 11.56, z: -12.603, angle: 2.2, arc: 1.0, rest: 2.7576, guns: 1, my: 5.69 },
-        { x: -11.562, z: -12.603, angle: -2.2, arc: 1.0, rest: -2.6878, guns: 1, my: 5.69 },
-        { x: 10.043, z: -20.216, angle: 2.2, arc: 1.0, rest: 2.6878, guns: 1, my: 5.69 },
-        { x: -10.068, z: -20.216, angle: -2.2, arc: 1.0, rest: -2.7053, guns: 1, my: 5.69 },
+        { x: 12.2, z: 8.8, angle: 1.19, arc: 1, rest: 0.36, guns: 1, my: 5.54,
+          lift: [[0.21, 0.31, -0.008]],
+          mask: [[0.23, 0.29, -0.008]] },
+        { x: 12.2, z: 0.9, angle: 1.19, arc: 1, rest: 0.36, guns: 1, my: 5.54 },
+        { x: 12.3, z: -7, angle: 1.23, arc: 1.06, rest: 0.36, guns: 1, my: 5.54,
+          lift: [[0.16, 0.26, 0]],
+          mask: [[0.18, 0.24, 0]] },
+        { x: 11.9, z: -16, angle: 2.29, arc: 0.96, rest: 2.72, guns: 1, my: 5.54,
+          lift: [[2.76, 2.86, -0.008]],
+          mask: [[2.78, 2.84, -0.008], [3.08, -3.11, 0], [-3.12, -3.06, 0.009], [-3.07, -3.01, 0.018]] },
+        { x: -12.2, z: 8.8, angle: -1.19, arc: 1, rest: -0.36, guns: 1, my: 5.54,
+          lift: [[-0.31, -0.21, -0.008]],
+          mask: [[-0.29, -0.23, -0.008]] },
+        { x: -12.2, z: 0.9, angle: -1.19, arc: 1, rest: -0.36, guns: 1, my: 5.54 },
+        { x: -12.3, z: -7, angle: -1.23, arc: 1.06, rest: -0.36, guns: 1, my: 5.54,
+          lift: [[-0.26, -0.16, 0]],
+          mask: [[-0.24, -0.18, 0]] },
+        { x: -11.9, z: -16, angle: -2.29, arc: 0.96, rest: -2.72, guns: 1, my: 5.54,
+          lift: [[-2.86, -2.76, -0.008]],
+          mask: [[3.01, 3.07, 0.018], [3.06, 3.12, 0.009], [3.11, -3.08, 0], [-2.84, -2.78, -0.008]] },
       ],
     },
     aa: {
       range: 5000, dps: 55,
       guns: [
-        // Her four twin 4-inch Mk XVI HA, two a side abreast her funnel.
+        // Her four twin 4-inch, two a side on her shelter deck.
         { name: '4" QF Mk XVI twin', caliber: 102, role: 'dp', reload: 3.0, range: 5000, piece: 'dp',
-          elev: { min: -0.175, max: 1.40 },
+          elev: { min: -0.175, max: 1.4 },
           mounts: [
-            { x: 10.438, z: 9.396, angle: 1.57, arc: 2.6, rest: -3.1416, guns: 2, my: 11.12 },
-            { x: -10.441, z: 9.396, angle: -1.57, arc: 2.6, rest: 3.1416, guns: 2, my: 11.12 },
-            { x: 10.297, z: -8.695, angle: 1.57, arc: 2.6, rest: -1.5708, guns: 2, my: 11.12 },
-            { x: -10.299, z: -8.695, angle: -1.57, arc: 2.6, rest: 1.5708, guns: 2, my: 11.12 },
+            { x: 10.5, z: 3.4, angle: 1.7, arc: 2.8, rest: 1.3, guns: 2, my: 11.06,
+              mask: [[-1.13, -1.07, 1.048], [-1.08, -1.05, 0.786], [-1.06, -1.02, 0.873], [-1.03, -1, 1.048], [-1.01, -0.89, 1.222], [-0.9, -0.75, 1.397], [-0.76, -0.54, 1.222], [-0.55, -0.47, 0.873], [-0.48, -0.37, 0.786], [-0.38, -0.3, 0.175], [-0.31, -0.21, 0.14], [-0.22, -0.18, 0.105], [-2.95, -2.78, 0.437], [-2.79, -2.67, 0.873], [-2.68, -2.62, 0.437], [-2.63, -2.45, 0.524], [-2.46, -2.38, 0.437], [-2.34, -2.27, 0.123], [-2.28, -2.06, 0.699], [-2.07, -1.91, 0.524], [-1.92, -1.89, 0.437], [-1.9, -1.77, 1.048]] },
+            { x: 10.5, z: -11.4, angle: 0.84, arc: 3.05, rest: 1.9, guns: 2, my: 11.06,
+              mask: [[-2.23, -2.06, 0.105], [-2.07, -1.91, 0.123], [-1.92, -1.8, 0.14], [-1.81, -1.49, 0.175], [-1.5, -1.35, 0.123], [-1.36, -1.3, 0.14], [-1.31, -1.16, 0.21], [-1.17, -1.12, 0.175], [-1.13, -1.05, 0.262], [-1.06, -1.03, 0.175], [-1.04, -0.81, 0.437], [-0.82, -0.77, 0.524], [-0.78, -0.51, 0.786], [-0.52, -0.42, 0.873], [-0.43, -0.37, 0.96], [-0.38, -0.27, 0.873], [-0.28, -0.21, 0.524], [-0.22, -0.16, 0.437], [-2.7, -2.67, 0.105], [-2.68, -2.48, 0.35], [-2.49, -2.46, 0.175], [-2.47, -2.41, 0.105]] },
+            { x: -10.5, z: 3.4, angle: -1.7, arc: 2.8, rest: -1.3, guns: 2, my: 11.06,
+              mask: [[1.77, 1.9, 1.048], [1.89, 1.92, 0.437], [1.91, 2.07, 0.524], [2.06, 2.28, 0.699], [2.27, 2.34, 0.123], [2.38, 2.46, 0.437], [2.45, 2.63, 0.524], [2.62, 2.68, 0.437], [2.67, 2.79, 0.873], [2.78, 2.95, 0.437], [0.18, 0.22, 0.105], [0.21, 0.31, 0.14], [0.3, 0.38, 0.175], [0.37, 0.48, 0.786], [0.47, 0.55, 0.873], [0.54, 0.76, 1.222], [0.75, 0.9, 1.397], [0.89, 1.01, 1.222], [1, 1.03, 1.048], [1.02, 1.06, 0.873], [1.05, 1.08, 0.786], [1.07, 1.13, 1.048]] },
+            { x: -10.5, z: -11.4, angle: -0.84, arc: 3.05, rest: -1.9, guns: 2, my: 11.06,
+              mask: [[2.41, 2.47, 0.105], [2.46, 2.49, 0.175], [2.48, 2.68, 0.35], [2.67, 2.7, 0.105], [0.16, 0.22, 0.437], [0.21, 0.28, 0.524], [0.27, 0.38, 0.873], [0.37, 0.43, 0.96], [0.42, 0.52, 0.873], [0.51, 0.78, 0.786], [0.77, 0.82, 0.524], [0.81, 1.04, 0.437], [1.03, 1.06, 0.175], [1.05, 1.13, 0.262], [1.12, 1.17, 0.175], [1.16, 1.31, 0.21], [1.3, 1.36, 0.14], [1.35, 1.5, 0.123], [1.49, 1.81, 0.175], [1.8, 1.92, 0.14], [1.91, 2.07, 0.123], [2.06, 2.23, 0.105]] },
           ] },
-        // Her two eight-barrelled pom-poms on platforms abreast her funnel.
+        // Her two eight-barrelled pom-poms, on their stages abaft her funnel.
         { name: '2-pdr Mk VIII octuple', caliber: 40, role: 'aa', reload: 0.35, range: 3600, piece: 'pom',
-          elev: { min: -0.17, max: 1.40 },
+          elev: { min: -0.17, max: 1.4 },
           mounts: [
-            { x: 6.906, z: 3.757, angle: 1.57, arc: 2.6, rest: 1.0472, guns: 8, my: 13.98 },
-            { x: -6.911, z: 3.683, angle: -1.57, arc: 2.6, rest: -0.8378, guns: 8, my: 13.98 },
+            { x: 6.7, z: -4, angle: 2.73, arc: 3.06, rest: 1.2, guns: 8, my: 14.05,
+              mask: [[-0.35, -0.18, 1.048], [-0.19, -0.11, 0.611], [-0.12, -0.07, 0.524], [-0.08, -0.04, 0.437], [-0.05, -0.02, 0.21], [-2.96, -2.83, 0.14], [-2.84, -2.78, 0.96], [-2.79, -2.69, 1.048], [-2.7, -2.67, 0.524], [-1.67, -1.64, 0.873], [-1.65, -1.54, 0.96], [-1.55, -0.47, 1.048]] },
+            { x: -6.7, z: -4, angle: -2.73, arc: 3.06, rest: -1.2, guns: 8, my: 14.05,
+              mask: [[0.47, 1.55, 1.048], [1.54, 1.65, 0.96], [1.64, 1.67, 0.873], [2.67, 2.7, 0.524], [2.69, 2.79, 1.048], [2.78, 2.84, 0.96], [2.83, 2.96, 0.14], [0.02, 0.05, 0.21], [0.04, 0.08, 0.437], [0.07, 0.12, 0.524], [0.11, 0.19, 0.611], [0.18, 0.35, 1.048]] },
           ] },
-        // And her two quadruple .5-inch Vickers, on B's roof and on X's.
+        // And her two quadruple .5-inch Vickers, on the roofs of B and X.
         { name: '0.5" Vickers Mk III quad', caliber: 12.7, role: 'aa', reload: 0.08, range: 1500, piece: 'mg',
-          elev: { min: -0.17, max: 1.40 },
+          elev: { min: -0.17, max: 1.4 },
           mounts: [
-            { x: -1.386, z: 32.528, angle: 0, arc: 2.8, rest: 0.0349, guns: 4, my: 17.14 },
-            { x: 1.384, z: -30.405, angle: 3.14, arc: 2.8, rest: -3.1241, guns: 4, my: 14.69 },
+            { x: 0, z: 31.65, angle: 0, arc: 3.01, rest: 0, guns: 4, my: 15.24, turret: 'B',
+              mask: [[-3.03, -2.97, 1.048], [-2.98, -2.95, 0.699], [-2.96, -2.87, 0.524], [-2.88, -2.85, 0.437], [-2.86, -2.83, 0.35], [2.83, 2.86, 0.35], [2.85, 2.88, 0.437], [2.87, 2.96, 0.524], [2.95, 2.98, 0.699], [2.97, 3.03, 1.048]] },
+            { x: 0, z: -36.3, angle: Math.PI, arc: 3.08, rest: Math.PI, guns: 4, my: 11.81, turret: 'X',
+              mask: [[0.04, 0.17, 0.699], [0.16, 0.21, 0.524], [0.2, 0.22, 0.14], [0.21, 0.33, 0.105], [0.32, 0.42, 0.35], [0.41, 0.47, 0.14], [-0.47, -0.41, 0.14], [-0.42, -0.32, 0.35], [-0.33, -0.21, 0.105], [-0.22, -0.2, 0.14], [-0.21, -0.16, 0.524], [-0.17, -0.04, 0.699]] },
           ] },
       ],
     },
