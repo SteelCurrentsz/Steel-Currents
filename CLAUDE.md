@@ -1626,8 +1626,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   (it wants `[...]`); her page in the shipyard throws on it (`armsSheet`).
 - 24 Dec 2026, full suite after the real sizes and lifts: nothing fails that is not listed above.
 - 25 Dec 2026, full suite after the Yamato, Shikishima and Satsuma were put to size: one fails that is not listed above, "a
-  helicopter drops her homing torpedoes by hand..." (passes run by itself). On the live branch merged after it, "every ship whose
-  model draws a catapult..." fails on the remade Wichita: her `run` wants measuring again (20 m out).
+  helicopter drops her homing torpedoes by hand..." (passes run by itself).
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
