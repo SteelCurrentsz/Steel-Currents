@@ -8,7 +8,8 @@
 # ones GitHub already has, so nothing of any size is sent and no file need be checked out.
 set -euo pipefail
 remote=${1:-origin} branch=${2:-render-live}
-KEEP=(client server shared vendor package.json package-lock.json render.yaml Procfile)
+# Render builds this service with the Dockerfile, not render.yaml: without it the deploy fails.
+KEEP=(client server shared vendor package.json package-lock.json Dockerfile .dockerignore render.yaml Procfile)
 
 for k in "${KEEP[@]}"; do git cat-file -e "HEAD:$k" || { echo "no $k at HEAD" >&2; exit 1; }; done
 from=$(git rev-parse HEAD)
