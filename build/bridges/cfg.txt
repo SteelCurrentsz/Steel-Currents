@@ -4,7 +4,7 @@ akizuki o D 3.4
 algerie o D 6
 amagi D 2.6
 aoba o D 5.5
-aquila D 4
+aquila o D 4
 b65 D 3.6
 bearn D 3.6
 beowulf D 5
@@ -60,7 +60,7 @@ missouri D 6
 mogami o D 5.5
 montana o D 6
 nevada o D 6
-morosini F 11.85 Z 31 o D 3.6
+morosini o D 4
 mutsu Z 36.6 D 4.6
 nagato o D 4
 nakhimov o D 6

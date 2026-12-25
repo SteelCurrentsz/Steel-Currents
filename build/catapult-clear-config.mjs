@@ -45,7 +45,6 @@ export const CLEAR = {
   // Her old girder, and the floats stowed beside it.
   // The crane lying across her stern.
   // Her crane, her ensign staff, and the stops that caught the car.
-  morosini: { take: [[0.405, 0.5, 5.13, 5.4, -97.5, -95.9], [-0.5, -0.405, 5.13, 5.4, -97.5, -95.9], [-8.3, 0.3, 5, 6, -100.8, -90.3], [-0.2, 0.2, 3.5, 10, -105.6, -105.2], [-0.4, 0.4, 5.05, 5.4, -95.9, -95.7]] },
   // Her ensign staff.
   // Her cranes, which stood in the wings' way.
   bismarck: { take: [[4.9, 16, 12.3, 22.7, -6.4, 8.2], [-16, -4.9, 12.3, 22.7, -6.4, 8.2]] },

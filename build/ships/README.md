@@ -47,6 +47,8 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `trento_lines.py`, `trento.py` | RN Trento as she fought in 1940 and 1941, off the US Navy's recognition plate of her sister the Trieste and photographs of the two; her guns are in `regia.py` |
 | `doria_lines.py`, `doria.py` | RN Andrea Doria: the US Navy's recognition plate of her class of 1943 (ONI 202), photographs of her at Malta in September 1943 and of the Caio Duilio |
 | `borgia_lines.py`, `borgia.py` | RN Cesare Borgia, never built: drawn for the game out of the Garibaldi (the US Navy's recognition plate of her, ONI 202 of June 1943), photographs of the Duca degli Abruzzi and the Littorios' ways of doing things |
+| `aquila_lines.py`, `aquila.py` | the carrier Aquila, off the photographs of her from 1943 to 1951 |
+| `morosini_lines.py`, `morosini.py` | the battleship Francesco Morosini, finished and rebuilt as she never was, on the Caracciolos' published sizes |
 | `northcarolina_lines.py`, `northcarolina.py` | USS North Carolina as she was in September 1944: off the Navy's outboard profile of her class, a plan of her in 1942 and the yard's photographs; her sections are worked out from the Montana's, between her own keel, belt and deck |
 | `louisiana.py` | USS Louisiana (BB-71), the last of the Montanas: her class's drawing with her own turrets, bridge, directors, masts and light guns |
 | `puertorico_lines.py`, `puertorico.py` | USS Puerto Rico, off the General Board's preliminary design CA2-D of January 1940, finished as the Alaskas were in 1944 |

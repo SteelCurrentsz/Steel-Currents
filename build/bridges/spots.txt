@@ -39,7 +39,7 @@ z57 11.4 24.4 c
 z1 10.0 29.8 o
 sboat 2.6 6.6 o
 roma 19.67 15.9 c
-morosini 14.4 26.5 c
+morosini 18.31 17.0 c
 doria 17.02 18.9 c
 napoli 12.5 28 c
 trento 12.12 37.1 c
@@ -145,7 +145,7 @@ enterprise 22.74 32.95 c -11.05
 ranger 25.04 2.26 c -12.39
 wasp 25.61 20.12 c -9.97
 grafzeppelin 17.8 47.5 c -13
-aquila 21.9 20.3 c -13
+aquila 26.32 20.4 c -15.95
 akagi 26.99 25.4 c 14.85
 shokaku 20.4 44.9 c -14.3
 hosho 8.0 57.9 c 0
