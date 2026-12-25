@@ -119,3 +119,4 @@ rodney F 23.6 Z -16.42 o D 4.2
 fiji F 16.77 Z 37.7 o D 6
 yodo o D 5.5
 n3 F 22.4 Z 11.75 o D 5.2
+akagi o D 5

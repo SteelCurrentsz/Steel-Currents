@@ -4779,9 +4779,8 @@ check('the Credits screen credits the Hōshō\'s model as its licence asks', () 
 });
 
 // ---- the Sōryū and the Akagi ------------------------------------------------------------
-// Off the owner's models of them by build/kriss-hull.mjs (prepare-soryu-hull.mjs,
-// prepare-akagi-hull.mjs), in the Shokaku's colours, put together by
-// carrier.js; Zeros, Vals and Kates in their hangars.
+// The Sōryū off the owner's model of her (prepare-soryu-hull.mjs), the Akagi the game's own
+// (build/ships/akagi.py), put together by carrier.js; Zeros, Vals and Kates in their hangars.
 check('the Sōryū comes after the Hōshō with fifty-seven aircraft, the Akagi after the Shokaku with ninety-one', () => {
   for (const [id, name, total] of [['soryu', 'IJN Sōryū', 57], ['akagi', 'IJN Akagi', 91]]) {
     const cls = SHIP_CLASSES[id];
@@ -4981,12 +4980,11 @@ check('the Val is drawn in her own texture, with her 250 kg bomb and two 60 kg, 
   assert.equal(gunsOf('val').length, 2, 'her Val does not have her two guns');
 });
 
-check('the Credits screen credits the Sōryū\'s and the Akagi\'s models as their licences ask', () => {
+check('the Credits screen credits the Sōryū\'s model as its licence asks', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   const screen = html.slice(html.indexOf('id="screen-credits"'));
   for (const m of [
     { title: 'IJN Soryu', link: 'pwnZy', by: '42manako' },
-    { title: 'CV IJN Akagi', link: 'pGusB', by: 'KojfDiscord' },
   ]) {
     const at = screen.indexOf(`${m.title}</a>`);
     assert.ok(at >= 0, `${m.title} is not credited`);

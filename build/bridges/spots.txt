@@ -146,7 +146,7 @@ ranger 25.04 2.26 c -12.39
 wasp 25.61 20.12 c -9.97
 grafzeppelin 17.8 47.5 c -13
 aquila 21.9 20.3 c -13
-akagi 27.0 12.6 c 15.8
+akagi 26.99 25.4 c 14.85
 shokaku 20.4 44.9 c -14.3
 hosho 8.0 57.9 c 0
 ryujo 11.6 66.2 c 0

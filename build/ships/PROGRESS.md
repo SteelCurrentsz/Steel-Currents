@@ -42,6 +42,7 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Mogami (25 Dec 2026)
 - [x] Yodo (25 Dec 2026)
 - [x] Ōyodo (25 Dec 2026)
+- [x] Akagi (25 Dec 2026)
 - [x] Bismarck (25 Dec 2026, her look approved by the owner)
 - [x] Tirpitz (25 Dec 2026)
 - [x] Scharnhorst (25 Dec 2026)
@@ -67,9 +68,8 @@ On 24 Dec 2026 the owner asked for far more detail on every bridge and superstru
 already done included. `fitout.py` is what does it (see the README); the ten were built again
 with it the same day, and the Nevada is the first drawn with it from the start.
 
-## To do: War Thunder (8 left of 43)
+## To do: War Thunder (7 left of 43)
 
-- [ ] Akagi
 - [ ] Arkhangelsk
 - [ ] Chapayev
 - [ ] Kuznetsov

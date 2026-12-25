@@ -123,7 +123,7 @@ def turret36a(b, g): return gunhouse(b, g, H36, True, True)
 
 
 # ---- the 14 cm single in her casemates ---------------------------------------------------------------------------------------------
-def case14(b, g, R=1.24, H=2.72, ty=1.42, y0=.62, y1=2.36, w=.33, gun=None):
+def case14(b, g, R=1.24, H=2.72, ty=1.42, y0=.62, y1=2.36, w=.33, gun=None, hoops=((1.38, .19), (2.23, .19))):
     """The gun's drum that turns in its opening in her side: a half-round of plate, its slot, the canvas in it, the long slim gun."""
     tz = .35
     b.lathe([(0, .02), (R-.06, .02), (R-.06, .1), (R, .12), (R, H-.1), (R-.05, H-.04), (0, H-.04)], ax='y', seg=44, mat='grey')
@@ -139,13 +139,20 @@ def case14(b, g, R=1.24, H=2.72, ty=1.42, y0=.62, y1=2.36, w=.33, gun=None):
     b.add([p for r in rows for p in r], [(j*(m+1)+i, j*(m+1)+i+1, (j+1)*(m+1)+i+1, (j+1)*(m+1)+i) for j in range(n) for i in range(m)], 'canvas')
     for q in (-1, 1): b.push(RY(q*.44)); b.box(.26, .2, .06, 0, ty+.3, R+.01, .015, 'grey'); b.cube(.16, .08, .02, 0, ty+.3, R+.045, 'black'); b.cube(.3, .03, .1, 0, ty+.43, R+.04, 'grey'); b.pop()              # the layer's and the trainer's slits
     g.lathe(gun or [(0, .7), (.2, .7), (.2, 1.35), (.18, 1.4), (.18, 2.2), (.155, 2.26), (.14, 3.6), (.112, 5.2), (.112, 5.3), (.135, 5.42), (.135, 5.56), (.125, 5.6), (.073, 5.6), (.07, 5.4), (.07, 4.8), (0, 4.8)], 0, ty, tz, 'z', 22, 'grey')
-    for z in (1.38, 2.23): g.ring(.19, .014, 0, ty, tz+z, 'z', 20, 4, 'grey')
+    for z, r in hoops: g.ring(r, .014, 0, ty, tz+z, 'z', 20, 4, 'grey')
     return ty, tz
 
 
 def case15(b, g):
     """The old 15.2 cm of the Fusōs, in a drum the like of it, taller, the gun half a metre longer."""
     return case14(b, g, 1.34, 2.86, 1.5, .64, 2.5, .36, [(0, .8), (.225, .8), (.225, 1.45), (.2, 1.5), (.2, 2.5), (.172, 2.56), (.155, 4.0), (.122, 5.7), (.122, 5.8), (.147, 5.93), (.147, 6.08), (.136, 6.12), (.079, 6.12), (.076, 5.9), (.076, 5.2), (0, 5.2)])
+
+
+def case20(b, g):
+    """The 20 cm of the Akagi's quarters: a drum broader than any other casemate's, a thick jacketed gun."""
+    r = case14(b, g, 1.78, 2.72, 1.42, .52, 2.42, .46, [(0, .9), (.4, .9), (.4, 2.05), (.365, 2.12), (.365, 3.2), (.32, 3.3), (.3, 5.0), (.235, 6.75), (.235, 6.9), (.27, 7.06), (.27, 7.3), (.25, 7.36), (.112, 7.36), (.106, 7.1), (.106, 6.4), (0, 6.4)], ((2.08, .385), (3.25, .345), (5.0, .305)))
+    for q in (-1, 1): b.push(RY(q*1.02)); [b.tube([(-.17, v, 1.79), (-.17, v, 1.91), (.17, v, 1.91), (.17, v, 1.79)], .015, 4, 'rail') for v in (.5, .86, 1.22, 1.58, 1.94)]; b.pop()
+    b.box(1.5, .1, .34, 0, 2.6, 1.78, .02, 'grey'); return r
 
 
 # ---- the 12.7 cm Type 89 twin -----------------------------------------------------------------------------------------------------------
@@ -422,6 +429,36 @@ def single120(b, g):
     b.box(2*w+.04, .4, .045, 0, ft+.2, 1.15, .01, 'grey'); b.tube([(-W, 2.6, -1.35), (W, 2.6, -1.35)], .026, 5, 'grey'); b.box(.5, .12, .5, -.72, 2.68, -.7, .02, 'grey')
     g.box(.46, .4, 1.3, 0, ty, tz-.1, .04, 'grey'); g.box(.4, .36, .34, 0, ty, tz-.92, .03, 'dark'); g.lathe([(.075, 0), (.075, .03), (0, .03)], 0, ty, tz-1.09, '-z', 12, 'brass'); [g.cyl(.075, 1.5, q*.12, ty+.29, tz+.35, 'z', 14, .015, 'grey') for q in (-1, 1)]; g.box(.4, .06, .8, .0, ty-.24, tz-1.1, .015, 'grey'); apron(g, 0, .37, ty, tz, 1.16, -.6, 1.15); g.box(.44, .62, .06, 0, ty+.06, tz+1.1, .015, 'grey')
     g.lathe([(0, .7), (.155, .7), (.155, 1.5), (.138, 1.56), (.128, 2.3), (.108, 3.0), (.09, 3.66), (.09, 3.72), (.104, 3.8), (.104, 3.92), (.094, 3.96), (.062, 3.96), (.06, 3.8), (.06, 3.3), (0, 3.3)], 0, ty, tz, 'z', 20, 'gun'); g.ring(.146, .012, 0, ty, tz+1.52, 'z', 18, 4, 'gun')
+    return ty, tz
+
+
+def twin120(b, g):
+    """The 12 cm high-angle twin of the Akagi's sponsons: two long guns in one low cradle, a broad shield laid back before them, cut down at the sides and open behind, the
+    platform its men ride on, a tray and a rammer behind each breech, the layers' seats outboard."""
+    ty, tz = 1.68, -.2; W = 1.62; w = .27; X_ = .46; ft = .26
+    b.lathe([(0, 0), (1.62, 0), (1.62, .08), (1.5, .13), (1.5, .22), (0, .22)], ax='y', seg=48, mat='grey'); b.bolts(30, 1.56, 0, .08, 0, r=.022); b.lathe([(.95, .2), (.8, .62), (.66, 1.0), (0, 1.0)], ax='y', seg=28, mat='grey')
+    b.prism(mirror([(1.05, -2.15), (W-.04, -1.75), (W-.04, 1.12)]), ft-.05, ft, 'dark')
+    P_ = [(1.2, ft), (1.3, .72), (1.16, 1.42), (.84, 2.02), (.48, 2.36), (.02, 2.52), (-.82, 2.5)]; SD = P_+[(-.98, 2.2), (-.9, 1.5), (-1.2, .95), (-1.2, ft)]; n = len(P_); cuts = [(-W, -X_-w), (-X_+w, X_-w), (X_+w, W)]
+    for d in (0, 1):
+        S = [(z-.035*d*(i < 4), y-.03*d*(i > 2)) for i, (z, y) in enumerate(P_)]
+        for x0, x1 in cuts: V = [(x0, y, z) for z, y in S]+[(x1, y, z) for z, y in S]; F = [(i, i+1, n+i+1, n+i) for i in range(n-1)]; b.add(V, [f if d else f[::-1] for f in F], 'grey')
+    for x in (-X_-w, -X_+w, X_-w, X_+w): b.tube([(x, y, z) for z, y in P_], .026, 5, 'grey')
+    for x in (-X_, X_): b.box(2*w+.05, .42, .05, x, ft+.2, 1.24, .012, 'grey'); b.beam((x-w, 2.5, -.82), (x+w, 2.5, -.82), .05, .05, 'grey')
+    for q in (-1, 1):
+        X = 'x' if q > 0 else '-x'
+        for d in (0, .035): V = [(q*(W-d), y, z) for z, y in SD]; b.add(V, [tuple(range(len(SD)))[::1 if (q < 0) == (not d) else -1]], 'grey')
+        b.tube([(q*W, y, z) for z, y in SD], .028, 5, 'grey', closed=True); b.beam((q*(W+.015), .32, .4), (q*(W+.015), 2.3, .14), .05, .045, 'grey'); b.beam((q*(W+.015), .32, -.55), (q*(W+.015), 2.35, -.5), .05, .045, 'grey')
+        rivets_(b, (q*(W+.004), .42, 1.08), (q*(W+.004), 1.35, 1.0), 8, X, .015); rivets_(b, (q*(W+.004), 2.4, -.7), (q*(W+.004), 2.42, .0), 6, X, .015); rivets_(b, (q*(W+.004), .36, -1.05), (q*(W+.004), .36, .95), 14, X, .015)
+        b.push(T(q*W, 1.62, -.06) @ RY(q*pi/2)); b.box(.4, .3, .07, 0, 0, .02, .014, 'grey'); b.cube(.26, .15, .02, 0, 0, .06, 'black'); b.cube(.46, .03, .15, 0, .19, .07, 'grey'); b.pop()
+        b.push(T(q*1.18, 1.66, 1.06) @ RX(-.44)); b.box(.42, .32, .06, 0, 0, .02, .012, 'grey'); b.cube(.28, .17, .02, 0, 0, .056, 'black'); b.cube(.5, .03, .14, 0, .21, .06, 'grey'); b.pop()
+        for k in range(6): v = .46+.31*k; b.tube([(q*(W-.01), v, -.62), (q*(W+.12), v, -.62), (q*(W+.12), v, -.9), (q*(W-.01), v, -.9)], .013, 4, 'rail') if False else None
+        b.box(.3, .5, .4, q*1.18, .95, .42, .025, 'grey'); b.handwheel(.19, q*1.18, 1.06, .1, ax='z', mat='dark', knob=True); b.rod((q*1.18, 1.06, .3), (q*1.18, 1.06, .1), .018, 6, 'dark'); b.rod((q*1.18, ft, -.42), (q*1.18, .74, -.42), .035, 8, 'grey'); b.lathe([(0, 0), (.16, 0), (.19, .035), (0, .045)], q*1.18, .74, -.42, 'y', 12, 'dark'); b.box(.3, .22, .035, q*1.18, 1.04, -.62, .01, 'canvas')
+        b.side([(-.5, .7), (.42, .7), (.14, ty+.18), (-.46, ty+.18)], .08, q*.84, mat='grey'); b.cyl(.16, .1, q*.9, ty, tz, 'x', 18, .012, 'grey')
+        b.tube([(q*1.5, ft, -1.72), (q*1.5, 1.2, -1.72), (q*1.0, 1.2, -2.08), (q*1.0, ft, -2.08)], .018, 5, 'rail'); b.tube([(q*1.0, 1.2, -2.08), (q*.15, 1.2, -2.08), (q*.15, ft, -2.08)], .018, 5, 'rail'); b.box(.34, .5, .3, q*1.3, ft+.27, -1.4, .02, 'grey')
+        x = q*X_; g.box(.42, .42, 1.4, x, ty, tz-.1, .04, 'grey'); g.box(.38, .38, .36, x, ty, tz-.98, .03, 'dark'); g.lathe([(.075, 0), (.075, .03), (0, .03)], x, ty, tz-1.16, '-z', 12, 'brass'); g.cyl(.085, 1.7, x, ty+.31, tz+.35, 'z', 14, .015, 'grey'); g.cyl(.07, 1.4, x, ty-.29, tz+.3, 'z', 12, .015, 'grey'); g.box(.34, .06, .9, x, ty-.25, tz-1.2, .015, 'grey'); g.tube([(x+q*.2, ty-.2, tz-1.5), (x+q*.2, ty+.2, tz-1.2)], .02, 5, 'grey')
+        apron(g, x, w-.02, ty, tz, 1.24, -.55, 1.2); g.box(.36, .56, .06, x, ty+.05, tz+1.2, .015, 'grey')
+        g.lathe([(0, .7), (.16, .7), (.16, 1.7), (.142, 1.77), (.132, 2.6), (.112, 3.5), (.092, 4.36), (.092, 4.44), (.107, 4.53), (.107, 4.68), (.096, 4.73), (.062, 4.73), (.06, 4.5), (.06, 4.0), (0, 4.0)], x, ty, tz, 'z', 20, 'gun'); g.ring(.15, .012, x, ty, tz+1.73, 'z', 18, 4, 'gun')
+    g.box(.56, .34, .7, 0, ty, tz-.05, .04, 'grey'); g.cyl(.12, 1.7, 0, ty, tz, 'x', 18, .015, 'grey')
     return ty, tz
 
 
@@ -814,7 +851,7 @@ def horns22(p, x, y, z):
         p.lathe([(.08, -.1), (.08, .12), (.12, .2), (.24, l*.75), (.33, l), (.34, l+.01), (.31, l), (.1, .24), (0, .22)], x+u, y+v, z+.05, 'z', 24, 'grey'); p.lathe([(.29, l-.06), (0, l*.4)], x+u, y+v, z+.05, 'z', 18, 'black'); p.tube([(x+u, y+v, z-.05), (x+u*.6, y+v-.2, z-.2)], .06, 7, 'grey')
 
 
-KINDS = {'t203e': (turret203, 2), 't203er': (turret203r, 2), 's120': (single120, 1), 'aa13d': (twin13j, 2), 's127': (single127, 1), 't100': (turret100, 2), 't127c': (turret127, 2), 'tt4j': (tubes61, 4), 't46': (turret46, 3), 't155': (turret155, 3), 't155m': (turret155m, 3), 't155p': (turret155p, 3), 't203em': (turret203m, 2), 't100s': (turret100, 2), 'm40t5': (twin40, 2), 'h127s': (twin127s, 2), 'aa25ts': (triple25s, 3), 't36a': (turret36a, 2), 't36': (turret36, 2), 't36r': (turret36r, 2), 't41a': (turret41a, 2), 't41': (turret41, 2), 't41r': (turret41r, 2), 'c14': (case14, 1), 'c15': (case15, 1), 'h127t': (twin127, 2), 'aa25t': (triple25, 3), 'aa25d': (twin25, 2), 'aa25s': (single25, 1)}
+KINDS = {'c20': (case20, 1), 'h120t': (twin120, 2), 't203e': (turret203, 2), 't203er': (turret203r, 2), 's120': (single120, 1), 'aa13d': (twin13j, 2), 's127': (single127, 1), 't100': (turret100, 2), 't127c': (turret127, 2), 'tt4j': (tubes61, 4), 't46': (turret46, 3), 't155': (turret155, 3), 't155m': (turret155m, 3), 't155p': (turret155p, 3), 't203em': (turret203m, 2), 't100s': (turret100, 2), 'm40t5': (twin40, 2), 'h127s': (twin127s, 2), 'aa25ts': (triple25s, 3), 't36a': (turret36a, 2), 't36': (turret36, 2), 't36r': (turret36r, 2), 't41a': (turret41a, 2), 't41': (turret41, 2), 't41r': (turret41r, 2), 'c14': (case14, 1), 'c15': (case15, 1), 'h127t': (twin127, 2), 'aa25t': (triple25, 3), 'aa25d': (twin25, 2), 'aa25s': (single25, 1)}
 
 
 # ---- what her upperworks are put together with -------------------------------------------------------------------------------------------
