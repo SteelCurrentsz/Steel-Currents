@@ -1,18 +1,14 @@
-// DONOTREDO: the N3 is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// N3, the 18-inch battleship the Washington Treaty kept off the slips, cut
-// from the owner's model of her as she might have been refitted.
+// The N3, the 18-inch battleship the Admiralty drew beside the G3 in 1921 and never ordered, as she
+// might have stood after a modernisation: nine 18-inch in three triples, A and B forward and X abaft
+// her tower with a catapult on its roof, sixteen 5.25-inch in eight twins, eight eight-barrelled
+// pom-poms and thirty-eight Oerlikons. Her two 24.5-inch tubes are in her bow, under the water.
 //
-// Nine 18-inch in three triples, all forward of her machinery -- A and B
-// forward, X abaft her tower -- six twin 5.25-inch, and Bofors and Oerlikons.
-//
-// She is cut from the model's own pieces by build/prepare-n3-hull.mjs --
-// "N3 Class Battleship Refit" by HMS Maid Nelson, used with the owner's permission -- and put
-// together by krissShip.js with her armour
-// and her insides, as any ship cut by build/kriss-hull.mjs is.
+// Her hull, her upperworks and every gun of hers were modelled in Blender for the game
+// (build/ships/n3.py), cut for it by build/prepare-n3-hull.mjs, and are put
+// together by krissShip.js with her armour and her insides.
 import * as D from './n3Hull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -20,12 +16,16 @@ import { SATSUMA_GEAR } from './satsumaLook.js';
 const SHIP = krissShip({
   id: 'n3', data: D,
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
-  // Her belt over her machinery and her magazines, from A's barbette aft,
-  // her armour deck over it, and her barbettes.
-  armour: { citadel: [-100, 66], deck: 5.2, foot: -3.6, inset: 0.5, barbette: 6.6 },
+  // Her rudder and shafts stand down where her bottom rises aft: her insides are held
+  // inside her plating.
+  holdBottom: true,
+  // Her citadel from A's barbette to abaft her machinery, her armour deck
+  // over it and the barbettes of her three turrets.
+  armour: { citadel: [-80, 61], deck: 3.6, foot: -1.8, inset: 0.6, barbette: 6.4 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;
 export const n3SurfaceY = SHIP.surfaceY;
 export const buildN3 = () => SHIP.build();
-export const n3Parts = SHIP.parts;
+/** Every piece of her and where it sits, for the tests. */
+export const n3Parts = () => SHIP.parts();

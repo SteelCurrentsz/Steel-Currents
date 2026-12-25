@@ -296,11 +296,14 @@ export const SEAPLANE_FITS = {
   // flew scouts with none to be seen. Each was measured off the model's own
   // girder and turntable (build/catapult-clear.mjs, LIST).
   // The cross-deck D-type between her funnels, as the King George V's.
-  lion: { aero: 'walrus', cross: true, at: [0, 7.43, -11.525], gauge: 1.53, front: 14.9, a: 6.9, draw: false },
+  // The Lion's, the King George V's again, built into her model (build/ships/lion.py).
+  lion: { aero: 'walrus', cross: true, at: [0, 7.62, -14.9], gauge: 2.0, front: 15.4, draw: false },
   // Built into her model (build/ships/fiji.py) from side to side of her between her funnels.
   fiji: { aero: 'walrus', cross: true, at: [0, 7.65, 2.06], gauge: 1.6, front: 10.2, a: 6.7, draw: false },
   // Flush across her quarterdeck, between her after deckhouses.
-  n3: { aero: 'walrus', cross: true, at: [0, 7.93, -74.75], gauge: 1.77, front: 12.9, a: 6.9, draw: false },
+  // The N3's on the roof of X turret, as the Nelsons carried theirs, a Walrus on it: it goes round with
+  // the turret and is swung out abeam to shoot.
+  n3: { aero: 'walrus', on: 2, at: [0, 11.63, -18.6], base: PI, sgn: 1, out: 1.5, back: -7.0, front: 9.6, a: -1.8 },
   // One on her centreline on the fantail, her scout stowed facing her guns (build/ships/nevada.py).
   nevada: { deep: 0.45, aero: 'kingfisher', at: [0, 6.94, -71.933], base: 0, rest: 0, out: 1.45, back: -10.4, front: 9.0, a: -3 },
   // The Standards' one on the fantail, stowed cornerwise across her.

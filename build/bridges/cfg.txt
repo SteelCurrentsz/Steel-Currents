@@ -24,7 +24,7 @@ evarts Z 20.6 W 1.9 D 4
 ford o D 6.5
 fuso o D 4
 furutaka o D 5.5
-g3 D 5.5
+g3 F 22.3 Z 23.88 o D 4.2
 grafzeppelin F 17.0 Z 58.5 X -12.7 o W 4.2 D 5
 guangzhou o D 5
 hagen o D 5
@@ -48,7 +48,7 @@ kurfurst F 15.32 Z 33.9 o D 5.5
 kuznetsov o D 6
 leviathan o D 5
 liberty W 5.4 D 4.4
-lion D 3.2
+lion F 22.4 Z 24.95 o D 5.2
 lorraine o D 5
 louisiana o D 6
 maine o D 5
@@ -116,3 +116,4 @@ satsuma D 4
 fubuki D 3.4
 rodney F 23.6 Z -16.42 o D 4.2
 fiji F 16.77 Z 37.7 o D 6
+n3 F 22.4 Z 11.75 o D 5.2

@@ -5,9 +5,7 @@
 // how big a thing (metres corner to corner) met on the way may be and still be
 // taken off without being named (6). `auto: false`: only what is named.
 export const CLEAR = {
-  // The model's own scouts, and the gear they stood on.
-  lion: { take: [[-7, 7, 7.45, 13, -19, -4]] },
-  n3: { take: [[-6, 1, 7.94, 10.5, -78, -72]] },
+  // The models' own scouts, and the gear they stood on.
   pennsylvania: { take: [[-8.5, 8.5, 5.6, 9, -84, -66]] },
   maryland: { take: [[-7, 6, 5.05, 9, -85, -70.5]] },
   newmexico: { take: [[-7, 9, 5.15, 9, -85, -71.5]] },
