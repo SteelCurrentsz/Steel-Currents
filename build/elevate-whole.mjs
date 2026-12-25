@@ -924,7 +924,6 @@ export const SHIPS = {
   // shield; one cradle turning between them, inside the shield.
   stalingrad: { aa45: { trunnion: [1.76, 0.6] } },
   // Read wrong on every mounting (sheets of 20 Dec 2026): left whole.
-  algerie: { sec: { skip: true } },
   frithjof: { aa30: { skip: true } },
   // No.1 and No.3 were cut standing backwards (No.1 reads so); No.3 (the
   // model draws her sleeve and no barrel) is turned, and its own reading,

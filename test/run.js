@@ -575,6 +575,7 @@ import { GUNS as ALASKA_GUNS } from '../client/js/render/alaskaHull.data.js';
 import { MOUNTS as IOWA_MOUNTS } from '../client/js/render/iowaHull.data.js';
 import { MOUNTS as MONTANA_MOUNTS } from '../client/js/render/montanaHull.data.js';
 import { MOUNTS as NEVADA_MOUNTS } from '../client/js/render/nevadaHull.data.js';
+import { MOUNTS as ALGERIE_MOUNTS } from '../client/js/render/algerieHull.data.js';
 import { MOUNTS as WICHITA_MOUNTS } from '../client/js/render/wichitaHull.data.js';
 import { Underwater, SEA_UNIFORMS, murk, sunInWater } from '../client/js/render/underwater.js';
 import * as THREE from '../vendor/three.module.js';
@@ -5188,13 +5189,12 @@ const NOV26 = [
   { id: 'oyodo', type: 'CL', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/pEsIT', title: 'IJN Oyodo', by: 'KojfDiscord' },
   { id: 'yubari', type: 'CL', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/pwovz', title: 'IJN Yubari', by: '42manako' },
   { id: 'kirov', type: 'CL', nation: 'sov', era: 'wwii', link: 'https://skfb.ly/ptMsq', title: 'Soviet Cruiser Voroshilov', by: 'kriss50' },
-  { id: 'algerie', type: 'CA', nation: 'fra', era: 'wwii', link: 'https://skfb.ly/pOtYK', title: 'Algerie', by: 'KojfDiscord' },
   { id: 'trento', type: 'CA', nation: 'ita', era: 'wwii', link: 'https://skfb.ly/pyzQZ', title: 'RN Trento', by: 'KojfDiscord' },
   { id: 'nakhimov', type: 'CA', nation: 'sov', era: 'modern', link: 'https://skfb.ly/pBNos', title: 'Kirov-class cruiser', by: 'SB-129' },
   { id: 'maine', type: 'BB', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pzRIK', title: 'Maine', by: 'vvmilleriii' },
   { id: 'tennessee', type: 'BB', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/oP7AS', title: 'USS California', by: 'HappySunpore' },
 ];
-check('the nineteen ships of November 2026 come in their yards, are credited, and build with every mounting their datasheets list', () => {
+check('the ships of November 2026 come in their yards, are credited, and build with every mounting their datasheets list', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   const screen = html.slice(html.indexOf('id="screen-credits"'));
   for (const m of NOV26) {
@@ -5761,6 +5761,21 @@ check('the Wichita is the game\'s own model of 1944, nine 8-inch in three triple
   assert.deepEqual(forty.map((g) => g.mounts.reduce((n, m) => n + m.guns, 0)), [16, 8]);
   assert.equal(cls.aa.guns.find((g) => g.caliber === 20).mounts.length, 18);
 });
+check('the Algérie is the game\'s own model of 1941, eight 203 mm in four twins, twelve 100 mm in six and her tubes under her gallery', () => {
+  const cls = SHIP_CLASSES.algerie;
+  assert.equal(cls.hull.length, 186.2);
+  assert.equal(cls.hull.beam, 20);
+  assert.deepEqual(cls.turrets.map((t) => t.guns), [2, 2, 2, 2]);
+  assert.ok(cls.turrets[1].my > cls.turrets[0].my + 2.5 && cls.turrets[2].my > cls.turrets[3].my + 2.5, 'her inner turrets do not superfire');
+  for (const [list, on] of [[cls.turrets, ALGERIE_MOUNTS.main], [cls.secondary.mounts, ALGERIE_MOUNTS.sec], [cls.torpedoes.mounts, ALGERIE_MOUNTS.tubes]]) {
+    assert.equal(list.length, on.length);
+    for (const t of list) assert.ok(on.some((m) => Math.hypot(m.x - t.x, m.z - t.z) < 0.05), `the mounting at ${t.x}, ${t.z} is not on the model's`);
+  }
+  assert.ok(cls.secondary.mounts.length === 6 && cls.secondary.mounts.every((m) => m.guns === 2), 'she does not carry six twin 100 mm');
+  // Her tubes stand on her main deck, under the gallery her 100 mm stand on.
+  for (const t of cls.torpedoes.mounts) assert.ok(!t.port && t.tubes === 3 && t.my < cls.secondary.mounts[0].my - 3, 'her tubes are not under her gallery');
+  assert.deepEqual(cls.aa.guns.map((g) => [g.caliber, g.mounts.reduce((n, m) => n + m.guns, 0)]), [[37, 8], [13.2, 16]]);
+});
 check('the Nevada is the game\'s own model of 1944, ten 14-inch in two triples and two twins and sixteen 5-inch on its seats', () => {
   const cls = SHIP_CLASSES.nevada;
   assert.equal(cls.hull.length, 177.7);
@@ -6081,7 +6096,7 @@ check('the Taihō flies a hundred and twenty-six Zeros, Suiseis and Tenzans off 
 // it builds with every mounting its datasheet lists, and that its model is
 // credited as its licence asks.
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['balao', 'USS-Balao-blender'], ['ranger', 'USS-Ranger-blender'], ['wasp', 'USS-Wasp-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
+const REMADE = [['algerie', 'Algerie-blender'], ['balao', 'USS-Balao-blender'], ['ranger', 'USS-Ranger-blender'], ['wasp', 'USS-Wasp-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
