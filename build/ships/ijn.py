@@ -287,6 +287,42 @@ def twin127(b, g):
     return ty, tz
 
 
+def single127(b, g):
+    """The escort destroyers' single 12.7 cm on her forecastle: one gun up the middle of a tall narrow shield, bent over the top of it and open behind; its cradle, its springs and
+    the fuze setter's box stand out ahead."""
+    ty, tz = 1.98, -.25; W = 1.36; w = .46; ft = .2
+    b.lathe([(0, 0), (1.72, 0), (1.72, .07), (1.6, .12), (1.6, .2), (0, .2)], ax='y', seg=52, mat='grey'); b.bolts(30, 1.66, 0, .07, 0, r=.022); b.lathe([(.7, .2), (.6, .7), (.5, 1.2), (0, 1.2)], ax='y', seg=26, mat='grey')
+    P_ = [(.98, ft), (1.0, 1.3)]+arc_(.1, 2.12, .9, .08, 1.45, 12)+[(-.7, 3.06), (-2.18, 3.0)]                        # from the foot of its face over the top to the lip of its roof
+    SD = P_+[(-1.5, ft)]; n = len(P_); m = len(SD); cut = (0, n-2)
+    for q in (-1, 1):
+        for d in (0, .04):                                                                                               # its cheek, plumb, and the face and roof bent in from it
+            V = [(q*(W-d), y, z) for z, y in SD]; b.add(V, [tuple(range(m))[::1 if (q < 0) == (not d) else -1]], 'grey')
+        bev = .16; O = [(W, 0), (W-bev*.3, 0), (W-bev, 0)]
+        for (x0, x1, idx) in ((W, w, range(n-1)), (w, 0, range(n-2, n-1))):
+            for d in (0, 1):
+                S = [(z-(.04 if i < 8 else .01)*d, y-(.035 if i > 5 else 0)*d) for i, (z, y) in enumerate(P_)]; V = [(q*x0, y, z) for z, y in S]+[(q*x1, y, z) for z, y in S]; F = [(i, i+1, n+i+1, n+i) for i in idx]; b.add(V, [f if (q > 0) == (not d) else f[::-1] for f in F], 'grey')
+        b.tube([(q*W, y, z) for z, y in P_], .035, 6, 'grey'); b.tube([(q*w, y, z) for z, y in P_[:-1]], .03, 5, 'grey'); b.tube([(q*W, 3.0, -2.18), (q*W, ft, -1.5)], .03, 5, 'grey'); X = 'x' if q > 0 else '-x'
+        for z in (-.98, -.22, .5): b.beam((q*(W+.02), ft+.02, z*.86-.08), (q*(W+.02), 2.98 if z < .3 else 2.6, z-.1), .05, .05, 'grey')
+        rivets_(b, (q*(W+.004), ft+.1, -1.35), (q*(W+.004), ft+.1, .85), 15, X, .016); rivets_(b, (q*(W+.004), 2.85, -1.95), (q*(W+.004), 2.93, .1), 13, X, .016); rivets_(b, (q*(W+.004), .5, .9), (q*(W+.004), 2.1, .92), 11, X, .016)
+        b.push(T(q*W, 1.95, .56) @ RY(q*pi/2)); b.box(.4, .32, .07, 0, 0, .02, .015, 'grey'); b.cube(.27, .17, .02, 0, 0, .06, 'black'); b.cube(.48, .035, .15, 0, .21, .07, 'grey'); b.pop()                # the sight's port in its cheek
+        b.push(T(q*.92, 2.05, .985)); b.box(.36, .3, .06, 0, 0, .02, .012, 'grey'); b.cube(.23, .16, .02, 0, 0, .056, 'black'); b.cube(.42, .03, .13, 0, .19, .06, 'grey'); b.pop()
+        for k in range(8): v = .42+.31*k; b.tube([(q*(W-.01), v, -1.02), (q*(W+.13), v, -1.02), (q*(W+.13), v, -1.36), (q*(W-.01), v, -1.36)], .014, 4, 'rail')
+        b.tube([(q*(W+.01), 1.5, -1.62), (q*(W+.12), 1.5, -1.6), (q*(W+.12), 2.1, -1.74), (q*(W+.01), 2.1, -1.78)], .02, 5, 'rail'); b.box(.1, .42, .34, q*(W+.05), 1.1, -.62, .02, 'grey'); b.lathe([(.12, 0), (.12, .04), (.1, .06), (0, .06)], q*W, 2.62, -.62, 'x' if q > 0 else '-x', 14, 'grey')
+        b.tube([(q*.95, 3.06, -.55), (q*.95, 3.22, -.55), (q*.95, 3.2, -1.7), (q*.95, 3.03, -1.7)], .015, 4, 'rail')
+        # layer and trainer: gear case, wheel, seat; their stand; what they stand at
+        b.box(.3, .55, .4, q*.98, 1.05, .32, .03, 'grey'); b.handwheel(.19, q*.98, 1.16, .02, ax='z', mat='dark', knob=True); b.rod((q*.98, 1.16, .25), (q*.98, 1.16, .02), .02, 6, 'dark'); b.rod((q*.98, ft, -.42), (q*.98, .8, -.42), .04, 8, 'grey'); b.lathe([(0, 0), (.16, 0), (.2, .04), (0, .05)], q*.98, .8, -.42, 'y', 14, 'dark'); b.box(.3, .22, .04, q*.98, 1.1, -.62, .012, 'canvas'); b.cyl(.05, .5, q*.98, 1.9, .5, 'z', 12, .008, 'dark')
+        b.side([(-.62, .9), (.42, .9), (.1, ty+.18), (-.5, ty+.18)], .08, q*.42, mat='grey'); b.tube([(q*.42, y, z) for z, y in ((-.62, .9), (-.5, ty+.18), (.1, ty+.18), (.42, .9))], .022, 5, 'grey'); b.cyl(.16, .1, q*.48, ty, tz, 'x', 18, .015, 'grey')
+    b.box(2*w+.1, .5, .05, 0, ft+.25, 1.0, .012, 'grey'); b.tube([(-W, 3.0, -2.18), (W, 3.0, -2.18)], .03, 5, 'grey'); b.box(.5, .1, .62, -.6, 3.08, -.35, .03, 'grey'); b.lathe([(.2, 0), (.2, .07), (.17, .1), (0, .11)], .55, 3.04, -.5, 'y', 18, 'grey')
+    # the step its loaders work from, out ahead of it: the fuze setter, the ready rounds
+    b.prism(mirror([(1.05, .9), (1.05, 2.0), (.8, 2.2)]), .06, .14, 'grey'); [b.beam((q*.95, .1, .9), (q*.95, .1, 2.0), .06, .1, 'grey') for q in (-1, 1)]; b.box(.52, .92, .62, .72, .62, 1.72, .05, 'grey'); b.box(.4, .1, .5, .72, 1.13, 1.72, .03, 'grey'); b.handwheel(.13, .72, .8, 2.09, ax='z', mat='dark', knob=False); b.tube([(-.95, .14, 1.0), (-.95, .95, 1.0), (-.95, .95, 2.0), (-.95, .14, 2.0)], .018, 5, 'rail'); b.tube([(-.95, .55, 1.0), (-.95, .55, 2.0)], .014, 4, 'rail')
+    b.box(.34, .5, .5, -.68, .4, 1.6, .03, 'grey'); [b.lathe([(.075, 0), (.075, .06), (.05, .08), (0, .08)], -.68, .65, 1.45+.22*k, 'y', 12, 'brass') for k in (0, 1)]
+    # what elevates: cradle, recuperator over it, the spring cases under, the apron in the slot, the barrel
+    g.box(.6, .46, 1.7, 0, ty, tz-.1, .05, 'grey'); g.box(.5, .4, .34, 0, ty, tz-1.1, .04, 'dark'); g.box(.32, .38, .5, 0, ty, tz-1.28, .03, 'grey'); g.lathe([(.085, 0), (.085, .03), (0, .03)], 0, ty, tz-1.53, '-z', 12, 'brass'); g.cyl(.115, 2.3, 0, ty+.35, tz+.6, 'z', 18, .02, 'grey'); g.cyl(.075, .16, 0, ty+.35, tz+1.8, 'z', 12, .01, 'dark'); [g.cyl(.075, 1.7, q*.2, ty-.27, tz+.75, 'z', 14, .015, 'grey') for q in (-1, 1)]; [g.box(.56, .74, .07, 0, ty+.04, tz+e, .02, 'grey') for e in (.9, 1.5)]
+    apron(g, 0, .43, ty, tz, 1.02, -.72, 1.2); g.tube([(e*.43, ty+1.02*math.sin(a), tz+1.02*math.cos(a)) for e in (-1,) for a in [lerp(-.72, 1.2, i/12) for i in range(13)]], .018, 5, 'grey'); g.tube([(.43, ty+1.02*math.sin(a), tz+1.02*math.cos(a)) for a in [lerp(-.72, 1.2, i/12) for i in range(13)]], .018, 5, 'grey')
+    g.lathe([(0, .9), (.17, .9), (.17, 1.62), (.15, 1.68), (.15, 2.4), (.128, 2.46), (.115, 3.4), (.096, 4.35), (.108, 4.42), (.108, 4.58), (.098, 4.62), (.0655, 4.62), (.0635, 4.5), (.0635, 3.9), (0, 3.9)], 0, ty, tz, 'z', 20, 'gun'); g.ring(.158, .014, 0, ty, tz+1.65, 'z', 20, 4, 'gun')
+    return ty, tz
+
+
 # ---- the 25 mm Type 96 ---------------------------------------------------------------------------------------------------------------------
 def gun25(g, x, ty, tz):
     """One of them: a square breech with its box of rounds standing in it, a ribbed barrel, the cone at its muzzle."""
@@ -649,7 +685,7 @@ def horns22(p, x, y, z):
         p.lathe([(.08, -.1), (.08, .12), (.12, .2), (.24, l*.75), (.33, l), (.34, l+.01), (.31, l), (.1, .24), (0, .22)], x+u, y+v, z+.05, 'z', 24, 'grey'); p.lathe([(.29, l-.06), (0, l*.4)], x+u, y+v, z+.05, 'z', 18, 'black'); p.tube([(x+u, y+v, z-.05), (x+u*.6, y+v-.2, z-.2)], .06, 7, 'grey')
 
 
-KINDS = {'t100': (turret100, 2), 't127c': (turret127, 2), 'tt4j': (tubes61, 4), 't46': (turret46, 3), 't155': (turret155, 3), 'h127s': (twin127s, 2), 'aa25ts': (triple25s, 3), 't36a': (turret36a, 2), 't36': (turret36, 2), 't36r': (turret36r, 2), 't41a': (turret41a, 2), 't41': (turret41, 2), 't41r': (turret41r, 2), 'c14': (case14, 1), 'c15': (case15, 1), 'h127t': (twin127, 2), 'aa25t': (triple25, 3), 'aa25d': (twin25, 2), 'aa25s': (single25, 1)}
+KINDS = {'s127': (single127, 1), 't100': (turret100, 2), 't127c': (turret127, 2), 'tt4j': (tubes61, 4), 't46': (turret46, 3), 't155': (turret155, 3), 'h127s': (twin127s, 2), 'aa25ts': (triple25s, 3), 't36a': (turret36a, 2), 't36': (turret36, 2), 't36r': (turret36r, 2), 't41a': (turret41a, 2), 't41': (turret41, 2), 't41r': (turret41r, 2), 'c14': (case14, 1), 'c15': (case15, 1), 'h127t': (twin127, 2), 'aa25t': (triple25, 3), 'aa25d': (twin25, 2), 'aa25s': (single25, 1)}
 
 
 # ---- what her upperworks are put together with -------------------------------------------------------------------------------------------

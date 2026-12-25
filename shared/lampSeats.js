@@ -84,7 +84,7 @@ export const LAMP_SEATS = {
   maine: [['sl_us36',1.88,20.05,18.49,1,'Bridge, port'],['sl_us36',-1.88,20.05,18.49,-1,'Bridge, starboard'],['sl_us36',1.88,17.4,-24.41,1,'After platform, port'],['sl_us36',-1.88,17.4,-24.41,-1,'After platform, starboard']],
   maryland: [['sl_us36',3.12,19.59,21.29,1,'Bridge, port'],['sl_us36',-3.18,19.59,21.29,-1,'Bridge, starboard'],['sl_us24',6.57,18.69,4.04,1,'Amidships, port'],['sl_us24',-6.62,18.69,4.04,-1,'Amidships, starboard']],
   massachusetts: [['sl_us36',2.38,20.04,16.38,1,'Bridge, port'],['sl_us36',-2.43,20.04,16.38,-1,'Bridge, starboard'],['sl_us36',4.02,20.66,-25.02,1,'After platform, port'],['sl_us36',-4.08,20.66,-25.02,-1,'After platform, starboard']],
-  matsu: [['sl_jpn60',1.15,9.2,20.9,1,'Bridge, port'],['sl_jpn60',-1.15,9.2,20.9,-1,'Bridge, starboard'],['sl_jpn60',0.0,8.9,16.5,0,'Amidships']],
+  matsu: [['sl_jpn60',1.45,9.75,17.75,1,'Bridge, port'],['sl_jpn60',-1.45,9.75,17.75,-1,'Bridge, starboard'],['sl_jpn110',0.00,5.38,-17.75,0,'After platform']],
   maya: [['sl_jpn110',6.52,14.35,23.98,1,'Bridge, port'],['sl_jpn110',-6.52,14.35,23.38,-1,'Bridge, starboard'],['sl_jpn110',2.03,12.86,-0.92,1,'Amidships, port'],['sl_jpn110',-2.03,12.86,-0.92,-1,'Amidships, starboard']],
   midwaycv: [['sl_us36',-17.88,25.94,20.73,-1,'Island, after'],['sl_us36',-20.73,25.81,22.07,-1,'Island, forward']],
   missouri: [['sl_us12',2.32,19.31,23.31,1,'Bridge, port'],['sl_us12',-2.32,19.31,23.31,-1,'Bridge, starboard'],['sl_us12',7.27,18.44,-20.04,1,'Amidships, port'],['sl_us12',-7.42,18.44,-20.04,-1,'Amidships, starboard']],

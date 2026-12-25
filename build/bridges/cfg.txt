@@ -54,6 +54,7 @@ louisiana o D 6
 maine o D 5
 maryland F 19.5 Z 18 o D 5
 massachusetts o D 5.5
+matsu o W 2.52 D 3.4
 midwaycv D 5
 missouri D 6
 mogami D 4.6
