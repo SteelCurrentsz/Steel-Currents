@@ -9,6 +9,11 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Work on `claude/quirky-sagan-3od3en`.
 - Render deploys from `claude/steel-currents-warship-game-ddpcli` (set in the
   Render dashboard, not in the repo).
+- **Render's download of that branch timed out** (25 Dec 2026: 1.9 GB packed, "Operation too slow", "Unable to
+  clone"). `.github/workflows/render-branch.yml` (`build/render-branch.sh`) keeps `render-live`, only what the
+  server needs (~530 MB), in step with it on every push. Once the owner has set it in the dashboard (Settings >
+  Build & Deploy > Branch) Render deploys from `render-live`. Never push to `render-live` by hand; go on pushing
+  to the branch above. A new top folder the server reads goes in `KEEP` in the script.
 - **Push every change to the Render branch, every time** (the owner's standing
   instruction). The owner's other accounts push there too, so first bring
   their work in, then push to both branches:
