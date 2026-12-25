@@ -66,7 +66,7 @@ export const SEAPLANE_FITS = {
     rest: 0, out: 1.0, back: -10.6, front: 9.6, a: -1,
   },
   wichita: {
-    deep: 0.55, aero: 'kingfisher', pair: true, at: [5.974, 8.04, -72.933], base: 0,
+    deep: 0.55, aero: 'kingfisher', pair: true, at: [5.974, 8.04, -72.663], base: 0,
     rest: 0, out: 1.0, back: -10.58, front: 10.58, a: -1,
   },
   // Her two on her quarterdeck's edges, on her model's own turntables, as her sister's
@@ -76,11 +76,11 @@ export const SEAPLANE_FITS = {
     rest: 0.32, out: 1.1, back: -10.8, front: 10.8, a: -1,
   },
 
-  // Her two on the fantail with a Kingfisher on each, and two more on deck.
+  // Her two on her quarterdeck, either side of her crane, stowed along her sides
+  // (build/ships/northcarolina.py).
   northcarolina: {
-    deep: 0.93, aero: 'kingfisher', pair: true, at: [8.3, 7.1, -89.25], a: 1.5,
-    base: 0.12, out: 1.0, back: -7.7, front: 13.5,
-    cut: [[2.5, 10, 5.4, 12, -103, -72], [-10, -2.5, 5.4, 12, -103, -72], [-6, 6, 5.4, 12, -95, -80]],
+    deep: 0.55, aero: 'kingfisher', pair: true, at: [7.803, 7.47, -90.321], base: 0,
+    rest: 0.14, out: 1.1, back: -10.8, front: 10.8, a: -1,
   },
   // The Iowa's pair on her quarterdeck, either side of her crane, each on its turntable
   // halfway along its girder (build/ships/iowa.py): stowed pointing ahead and trained

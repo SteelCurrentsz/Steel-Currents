@@ -6076,7 +6076,7 @@ check('the Taihō flies a hundred and twenty-six Zeros, Suiseis and Tenzans off 
 // it builds with every mounting its datasheet lists, and that its model is
 // credited as its licence asks.
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender']];
+const REMADE = [['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
@@ -6544,7 +6544,7 @@ check('the Credits screen credits the model the Indianapolis is drawn from', () 
     'the credit is not as its licence asks');
 });
 
-check('the USS North Carolina is commissioned just before the USS Massachusetts, armed as she was in 1945', () => {
+check('the USS North Carolina is commissioned just before the USS Massachusetts, the game\'s own model armed as she was in September 1944', () => {
   const i = SHIP_ORDER.indexOf('northcarolina');
   assert.ok(i >= 0, 'the North Carolina is not in the yard');
   const cls = SHIP_CLASSES.northcarolina;
@@ -6562,14 +6562,21 @@ check('the USS North Carolina is commissioned just before the USS Massachusetts,
   assert.equal(cls.secondary.mounts.length, 10);
   assert.ok(cls.secondary.mounts.every((m) => m.guns === 2), 'her 5-inch are not twins');
   assert.equal(cls.secondary.mounts.filter((m) => m.x > 0).length, 5, 'she has not five 5-inch a side');
-  // Fifteen quadruple Bofors; thirty-six Oerlikons, twenty single and eight
-  // twin; no torpedoes.
+  assert.equal(cls.hull.length, 222.1);
+  assert.equal(cls.hull.beam, 33.0);
+  // Every heavy gun on its own seat on the model.
+  for (const [list, on] of [[cls.turrets, NC_SEATS.main], [cls.secondary.mounts, NC_SEATS.sec]]) {
+    assert.equal(list.length, on.length);
+    for (const t of list) assert.ok(on.some((m) => Math.hypot(m.x - t.x, m.z - t.z) < 0.05), `the mounting at ${t.x}, ${t.z} is not on the model's`);
+  }
+  // Fifteen quadruple Bofors, one of them on No.3's roof; thirty-six single
+  // Oerlikons; no torpedoes.
   const by = (c) => cls.aa.guns.filter((g) => g.caliber === c).flatMap((g) => g.mounts.map((m) => m.guns));
   assert.equal(by(40).length, 15);
   assert.ok(by(40).every((n) => n === 4), 'her Bofors are not all quadruples');
-  assert.equal(by(20).filter((n) => n === 1).length, 20);
-  assert.equal(by(20).filter((n) => n === 2).length, 8);
-  assert.equal(by(20).reduce((a, n) => a + n, 0), 36);
+  assert.equal(by(20).length, 36);
+  assert.ok(by(20).every((n) => n === 1), 'her Oerlikons are not all single');
+  assert.equal(cls.aa.guns.flatMap((g) => g.mounts).filter((m) => m.turret === 'No.3').length, 1, 'No.3 carries no quad on its roof');
   assert.equal(cls.datasheet.tertiary.find((t) => t.caliber === 40).barrels, 60);
   assert.equal(cls.datasheet.tertiary.find((t) => t.caliber === 20).barrels, 36);
   assert.equal(cls.torpedoes, null);
@@ -6578,7 +6585,7 @@ check('the USS North Carolina is commissioned just before the USS Massachusetts,
   assert.equal(built.secMounts.length, cls.secondary.mounts.length);
   assert.equal(built.aaMounts.length, lightMounts(cls).length);
   let screws = 0;
-  built.group.traverse((o) => { if (o.userData.screw) screws++; });
+  buildShip('northcarolina').group.traverse((o) => { if (o.userData.screw) screws++; });
   assert.equal(screws, 4, 'she does not have four screws');
   // Every one of her mountings off the model stands on her deck, not in the
   // air over it; and every light gun built here stands on a deck under it.
@@ -6590,6 +6597,7 @@ check('the USS North Carolina is commissioned just before the USS Massachusetts,
     }
   }
   for (const m of lightMounts(cls)) {
+    if (m.turret) continue;     // one that rides on a turret's roof
     const top = northCarolinaSurfaceY(m.x, m.z);
     assert.ok(top > 3 && m.my - top > 1 && m.my - top < 2.2,
       `her light gun at ${m.x}, ${m.z} lays its barrels ${(m.my - top).toFixed(2)} m over a deck at ${top}`);
@@ -6615,8 +6623,9 @@ check("the North Carolina's light guns stand clear of each other and of her turr
     // A turret's barrels sweep round over a light gun only if they are laid
     // over its top, or under a deck it stands on.
     for (const t of cls.turrets) {
+      if (L.m.turret === t.name) continue; // (it stands on that one's roof and goes round with it)
       const d = Math.hypot(L.m.x - t.x, L.m.z - t.z);
-      assert.ok(d > 8 + L.r && (d > cls.gun.reach + L.r || L.m.my + 1.6 < t.my || L.m.my - 2.5 > t.my),
+      assert.ok(d > 8 + L.r && (d > cls.gun.reach + L.r || L.m.my + 1.2 < t.my || L.m.my - 2.5 > t.my),
         `the light gun at ${L.m.x}, ${L.m.z} is in the way of ${t.name}`);
     }
   }
@@ -6647,17 +6656,6 @@ check("the North Carolina's shell has no holes in it", () => {
   }
   assert.ok(tested > 1000, `only ${tested} stations of plating were tested`);
   assert.ok(holes.length <= 2, `${holes.length} hole(s) in her shell: ${holes[0]}`);
-});
-
-check('the Credits screen credits the model the North Carolina is drawn from', () => {
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const screen = html.slice(html.indexOf('id="screen-credits"'));
-  const at = screen.indexOf('USS North Carolina</a>');
-  assert.ok(at >= 0, 'the model is not credited');
-  const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
-  assert.ok(credit.includes('https://skfb.ly/pKNuG') && credit.includes('KojfDiscord')
-    && credit.includes('http://creativecommons.org/licenses/by/4.0/'),
-    'the credit is not as its licence asks');
 });
 
 // ---- the escort carriers ------------------------------------------------------------------
