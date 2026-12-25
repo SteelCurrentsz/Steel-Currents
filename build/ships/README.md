@@ -375,3 +375,16 @@ rudder. *Worked out*: the fittings of her walls, and the depth of her houses whe
 
 Her triple 4-inch (`tri4`), her high-angle 4-inch (`ha4`) and her half-inch Vickers (`vick05`) are new, and the navy's other
 ships can carry them. Her searchlights are the game's own, on her after funnel's platform and her mainmast's.
+
+## HMS Warspite
+
+As she was in 1943, six years after she was rebuilt: eight 15-inch in four twins, eight 6-inch in the ports of her battery,
+four twin 4-inch, four eight-barrelled pom-poms, twenty-five Oerlikons.
+
+*Measured* off the Office of Naval Intelligence's side view and plan of her (ONI 201, to scale) and the side view, the plan of her
+midships and the plan of her bridge in the sheets of a 1:350 kit of her (Academy, 2011). *Looked at*: that kit's building
+stages, for how her houses stand on each other. *Worked out*: her sections, for which no drawing was found: they are the Iron
+Duke's, off that ship's own yard plans, opened out to her length, breadth and depth with her bulges laid over them (she weighs 34,000
+tons at this draught); and the fittings of her walls. Her cranes stand with their jibs raised, clear of her aeroplane.
+
+Her guns are kinds the navy's other ships here carry (`royalnavy.py`). Her two 44-inch searchlights are the game's own, on her funnel.

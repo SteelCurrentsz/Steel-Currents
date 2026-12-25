@@ -156,7 +156,7 @@ export const LAMP_SEATS = {
   ushakov: [['sl_eu120',2.12,25.26,3.83,1,'Bridge, port'],['sl_eu120',-2.08,25.26,3.83,-1,'Bridge, starboard'],['sl_eu120',2.72,14.1,-32.02,1,'After platform, port'],['sl_eu120',-2.68,14.1,-32.02,-1,'After platform, starboard']],
   vanguard: [['sl_gb44',3.32,21.47,32.18,1,'Bridge, port'],['sl_gb44',-3.43,21.47,32.18,-1,'Bridge, starboard'],['sl_gb44',11.12,16.02,6.68,1,'Amidships, port'],['sl_gb44',-11.08,16.02,6.68,-1,'Amidships, starboard']],
   victory: [['sl_us24',1.28,14.19,2.98,1,'Bridge, port'],['sl_us24',-1.28,14.2,2.98,-1,'Bridge, starboard'],['sl_us36',1.58,12.97,-5.42,1,'Amidships, port'],['sl_us36',-1.57,12.98,-5.42,-1,'Amidships, starboard']],
-  warspite: [['sl_gb20',4.47,21.63,21.97,1,'Bridge, port'],['sl_gb20',-4.53,21.63,21.97,-1,'Bridge, starboard'],['sl_gb44',7.77,15.63,1.12,1,'Amidships, port'],['sl_gb44',-7.83,15.63,1.12,-1,'Amidships, starboard']],
+  warspite: [['sl_gb44',3.1,20.45,6.7,1,'Funnel, port'],['sl_gb44',-3.1,20.45,6.7,-1,'Funnel, starboard']],
   wasp: [['sl_us36',-5.82,31.88,-5.12,1,'Her uptakes, port'],['sl_us36',-14.11,31.88,-5.12,-1,'Her uptakes, starboard'],['sl_us24',-6.64,25.03,8.66,1,'Navigating bridge, port'],['sl_us24',-13.93,25.03,8.66,-1,'Navigating bridge, starboard']],
   wichita: [['sl_us36',2.25,13.93,-6.12,1,'Between her funnels, port'],['sl_us36',-2.25,13.93,-6.12,-1,'Between her funnels, starboard']],
   yamato: [['sl_modern',1.48,35.0,-4.94,1,'Bridge, port'],['sl_modern',-1.38,35.0,-4.94,-1,'Bridge, starboard'],['sl_jpn60',4.93,23.47,-37.78,1,'After platform, port'],['sl_jpn60',-4.82,23.51,-37.78,-1,'After platform, starboard']],
