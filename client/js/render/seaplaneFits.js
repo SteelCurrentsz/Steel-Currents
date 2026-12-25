@@ -302,8 +302,8 @@ export const SEAPLANE_FITS = {
   // girder and turntable (build/catapult-clear.mjs, LIST).
   // The cross-deck D-type between her funnels, as the King George V's.
   lion: { aero: 'walrus', cross: true, at: [0, 7.43, -11.525], gauge: 1.53, front: 14.9, a: 6.9, draw: false },
-  // Hers between her funnels, abaft her bridge.
-  fiji: { aero: 'walrus', cross: true, at: [0, 8.2, -1.01], front: 12.4, a: 6.7, draw: false },
+  // Built into her model (build/ships/fiji.py) from side to side of her between her funnels.
+  fiji: { aero: 'walrus', cross: true, at: [0, 7.65, 2.06], gauge: 1.6, front: 10.2, a: 6.7, draw: false },
   // Flush across her quarterdeck, between her after deckhouses.
   n3: { aero: 'walrus', cross: true, at: [0, 7.93, -74.75], gauge: 1.77, front: 12.9, a: 6.9, draw: false },
   // One on her centreline on the fantail, her scout stowed facing her guns (build/ships/nevada.py).

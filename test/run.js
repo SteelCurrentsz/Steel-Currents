@@ -5357,7 +5357,7 @@ const LATE_NOVEMBER_FIVE = [
   { id: 'gato', type: 'SS', nation: 'usa', order: 'WWII_ORDER', link: 'https://skfb.ly/6WYUF', title: 'Gato Sub', by: 'AcesWild1965' },
   { id: 'akizuki', type: 'DD', nation: 'jpn', order: 'WWII_ORDER', link: 'https://skfb.ly/pLHuN', title: 'IJN Akizuki', by: 'KojfDiscord' },
   { id: 'arkhangelsk', type: 'BB', nation: 'sov', order: 'WWII_ORDER', link: 'https://skfb.ly/pLH9n', title: 'Arkhangelsk', by: 'KojfDiscord' },
-  { id: 'fiji', type: 'CL', nation: 'gbr', order: 'WWII_ORDER', link: 'https://skfb.ly/pEsIV', title: 'HMS Fiji', by: 'KojfDiscord' },
+  { id: 'fiji', type: 'CL', nation: 'gbr', order: 'WWII_ORDER' },              // her own model now (build/ships/fiji.py): no credit
   { id: 'lion', type: 'BB', nation: 'gbr', order: 'WWII_ORDER', link: 'https://skfb.ly/pOtYP', title: 'HMS Lion', by: 'KojfDiscord' },
 ];
 check('the Gato, the Akizuki, the Arkhangelsk, the Fiji and the Lion come in their yards, are credited, and build with every mounting their datasheets list', () => {
@@ -5369,11 +5369,13 @@ check('the Gato, the Akizuki, the Arkhangelsk, the Fiji and the Lion come in the
     assert.equal(cls.nation, m.nation, `${m.id}: her nation`);
     assert.equal(cls.type, m.type, `${m.id}: her type`);
     assert.ok(SHIP_ORDER.includes(m.id) && ORDERS[m.order].includes(m.id), `${m.id} is not in her yard`);
-    const at = screen.indexOf(`>${m.title}</a>`);
-    assert.ok(at >= 0, `${m.title} is not credited`);
-    const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
-    assert.ok(credit.includes(m.link) && credit.includes(m.by)
-      && credit.includes('http://creativecommons.org/licenses/by/4.0/'), `${m.title}'s credit is not as its licence asks`);
+    if (m.link) {
+      const at = screen.indexOf(`>${m.title}</a>`);
+      assert.ok(at >= 0, `${m.title} is not credited`);
+      const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
+      assert.ok(credit.includes(m.link) && credit.includes(m.by)
+        && credit.includes('http://creativecommons.org/licenses/by/4.0/'), `${m.title}'s credit is not as its licence asks`);
+    }
     const built = buildShip(m.id);
     assert.equal(built.group.userData.classId, m.id);
     assert.equal(built.turrets.length, cls.turrets.length, `${m.id}: turrets`);
@@ -6099,7 +6101,7 @@ check('the Taihō flies a hundred and twenty-six Zeros, Suiseis and Tenzans off 
 // it builds with every mounting its datasheet lists, and that its model is
 // credited as its licence asks.
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['wasp', 'USS-Wasp-blender'], ['hood', 'HMS-Hood-blender'], ['ranger', 'USS-Ranger-blender'], ['kgv', 'HMS-King-George-V-blender'], ['balao', 'USS-Balao-blender'], ['rodney', 'HMS-Rodney-blender'], ['algerie', 'Algerie-blender']];
+const REMADE = [['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['wasp', 'USS-Wasp-blender'], ['hood', 'HMS-Hood-blender'], ['ranger', 'USS-Ranger-blender'], ['kgv', 'HMS-King-George-V-blender'], ['balao', 'USS-Balao-blender'], ['rodney', 'HMS-Rodney-blender'], ['algerie', 'Algerie-blender'], ['fiji', 'HMS-Fiji-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },

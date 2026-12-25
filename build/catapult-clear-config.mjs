@@ -7,7 +7,6 @@
 export const CLEAR = {
   // The model's own scouts, and the gear they stood on.
   lion: { take: [[-7, 7, 7.45, 13, -19, -4]] },
-  fiji: { take: [[-7, 7, 8.3, 14, -9, 7]] },
   n3: { take: [[-6, 1, 7.94, 10.5, -78, -72]] },
   pennsylvania: { take: [[-8.5, 8.5, 5.6, 9, -84, -66]] },
   maryland: { take: [[-7, 6, 5.05, 9, -85, -70.5]] },
