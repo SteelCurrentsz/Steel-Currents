@@ -125,11 +125,12 @@ export { TYPES as DECK_TYPES };
  * A carrier. `id` her class; `data` her hull data module; `lifts` her lifts,
  * `{ z, x?, hw, hd, ch }`, the after one last; `hangar` `{ y, z: [z0, z1],
  * hw }`; `citadel` `{ z: [z0, z1], deck, top, foot }`; `paints` for what is
- * built here. `look: 'satsuma'`, `weathered` and `lift` as krissShip.js takes
+ * built here. A lift with `x` runs on the outside of her hull, one with `well` too in a
+ * well through her deck. `look: 'satsuma'`, `weathered` and `lift` as krissShip.js takes
  * them: the Satsuma's plating and teak, at full strength, and her paint not
  * lightened as a dark ship's is.
  */
-export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, paints = {}, look = null, weathered = false, lift = true, insideInset = [], dress = null, ends = {} }) {
+export function carrier({ id, data: D, lifts: LIFTS, strike = null, hangar: H, citadel: CIT, paints = {}, look = null, weathered = false, lift = true, insideInset = [], dress = null, ends = {} }) {
   const CLS = SHIP_CLASSES[id];
   const LOA = CLS.hull.length;
   const BEAM = CLS.hull.beam;
@@ -167,8 +168,9 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
   }
   const guns = new Map();
   function gunPiece(kind, ix = -1) {
-    // Each mounting as her model draws it, where it has its own piece.
-    const own = ix >= 0 && D.GUNS[kind] && D.GUNS[kind].each && D.GUNS[kind].each[ix];
+    // Each mounting as her model draws it, where it has its own piece; a number, the one it is drawn as.
+    let own = ix >= 0 && D.GUNS[kind] && D.GUNS[kind].each && D.GUNS[kind].each[ix];
+    if (typeof own === 'number') { ix = own; own = D.GUNS[kind].each[ix]; }
     const key = own ? `${kind}#${ix}` : kind;
     if (!guns.has(key)) {
       const p = own || D.GUNS[kind];
@@ -247,6 +249,8 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
     return FD;
   }
   const liftX = (l) => l.x || 0;
+  // One that runs up the outside of her hull, and not in a well through her deck.
+  const atEdge = (l) => !!l.x && !l.well;
   // Where her deck stands at a station: a sloping deck (the Akagi's runs
   // up from her stern) carries her lifts, and an aeroplane on it, up its
   // slope; a flat one is her flight deck's height all along, round-downs
@@ -262,7 +266,7 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
     if (a <= l.hd - l.ch) return l.hw;
     return l.hw - (a - (l.hd - l.ch));
   }
-  const inWell = (z, margin = 0) => LIFTS.some((l) => !l.x && Math.abs(z - l.z) < l.hd + margin);
+  const inWell = (z, margin = 0) => LIFTS.some((l) => !atEdge(l) && Math.abs(z - l.z) < l.hd + margin);
 
   /** Her runway over the outline of her flight deck, her lift wells cut out of it. */
   function runway(g) {
@@ -345,8 +349,8 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
   /** The wells through her flight deck: coamings and trunks down to her hangar. */
   function liftWells(g) {
     for (const l of LIFTS) {
-      if (l.x) continue;
-      const pts = liftOutline(l.hw + 0.05, l.hd + 0.05, l.ch);
+      if (atEdge(l)) continue;
+      const pts = liftOutline(l.hw + 0.05, l.hd + 0.05, l.ch).map(([px, pz]) => [px + liftX(l), pz]);
       for (let i = 0; i < pts.length; i++) {
         const [ax, az] = pts[i], [bx, bz] = pts[(i + 1) % pts.length];
         const len = Math.hypot(bx - ax, bz - az) + 0.2;
@@ -362,7 +366,7 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
       for (const sgn of [-1, 1]) {
         for (const dz of [-l.hd + 1.6, l.hd - 1.6]) {
           const top = deckAt(l.z + dz) - TRUNK_HEAD;
-          box(g, M.gunDark, 0.3, top - HANGAR, 0.3, sgn * (l.hw + 0.12), (top + HANGAR) / 2, l.z + dz).userData.inside = true;
+          box(g, M.gunDark, 0.3, top - HANGAR, 0.3, liftX(l) + sgn * (l.hw + 0.12), (top + HANGAR) / 2, l.z + dz).userData.inside = true;
         }
       }
     }
@@ -396,9 +400,9 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
       for (let k = -3; k <= 3; k++) box(lift, M.steelDark, 0.26, 0.16, 2 * l.hd - 2.4, k * (l.hw / 4), -0.33, 0);
       box(lift, M.steelDark, 2 * l.hw - 1.2, 0.16, 0.5, 0, -0.33, 0);
       // A deck-edge lift runs on rails up the outside of her hull.
-      if (l.x) for (const dz of [-l.hd + 1.0, l.hd - 1.0]) box(lift, M.steel, 0.5, 0.5, 0.5, -Math.sign(l.x) * (l.hw - 0.3), -0.3, dz);
+      if (atEdge(l)) for (const dz of [-l.hd + 1.0, l.hd - 1.0]) box(lift, M.steel, 0.5, 0.5, 0.5, -Math.sign(l.x) * (l.hw - 0.3), -0.3, dz);
       mergeStatic(lift);
-      return { group: lift, phase: i / LIFTS.length, edge: !!l.x, top, drop: top - HANGAR, z: l.z, hw: l.hw, hd: l.hd, ch: l.ch };
+      return { group: lift, phase: i / LIFTS.length, edge: atEdge(l), top, drop: top - HANGAR, z: l.z, hw: l.hw, hd: l.hd, ch: l.ch };
     });
   }
   // A reading that is the model's own girders or lift trunk inside her, not
@@ -408,7 +412,7 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
   const own = (z, y, w) => {
     const s = shellAt((2 * z) / LOA, y);
     if (w < 0.5 * s) return true;
-    const l = LIFTS.find((q) => !q.x && Math.abs(z - q.z) < q.hd + 3.5);
+    const l = LIFTS.find((q) => !atEdge(q) && Math.abs(z - q.z) < q.hd + 3.5);
     return !!l && w < l.hw + 1.5 && s > l.hw + 2;
   };
   function hangarHalf(z, y0, y1) {
@@ -428,19 +432,19 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
     sheet(g, M.deckSteel, z0, z1, half, () => y0, N).userData.inside = true;
     // `hangar.open`: her deckhead is cut away under her lifts' wells, so a lift
     // is seen going down into her hangar and not into a dark lid.
-    const wells = H.open ? LIFTS.filter((l) => !l.x).map((l) => [l.z - l.hd - 0.1, l.z + l.hd + 0.1, l.hw + 0.1]).sort((a, b) => a[0] - b[0]) : [];
+    const wells = H.open ? LIFTS.filter((l) => !atEdge(l)).map((l) => [l.z - l.hd - 0.1, l.z + l.hd + 0.1, l.hw + 0.1, liftX(l)]).sort((a, b) => a[0] - b[0]) : [];
     if (!wells.length) sheet(g, M.steelDark, z0, z1, half, () => y1, N, false).userData.inside = true;
     else {
       const lid = strip();
-      const lay = (a, b, k = 0) => {
+      const lay = (a, b, k = 0, x = 0) => {
         const n = Math.max(1, Math.round((b - a) / 2));
         for (let i = 0; i < n; i++) {
           const za = a + ((b - a) * i) / n, zb = a + ((b - a) * (i + 1)) / n;
-          for (const sgn of [-1, 1]) if (half(za) > k && half(zb) > k) lid.quad([sgn * k, y1, za], [sgn * half(za), y1, za], [sgn * half(zb), y1, zb], [sgn * k, y1, zb], [0, -1, 0]);
+          for (const sgn of [-1, 1]) if (half(za) > k && half(zb) > k) lid.quad([x + sgn * k, y1, za], [sgn * half(za), y1, za], [sgn * half(zb), y1, zb], [x + sgn * k, y1, zb], [0, -1, 0]);
         }
       };
       let at = z0;
-      for (const [a, b, w] of wells) { lay(at, a); lay(a, b, w); at = b; }
+      for (const [a, b, w, x] of wells) { lay(at, a); lay(a, b, w, x); at = b; }
       lay(at, z1);
       const m = lid.mesh(g, M.steelDark);
       if (m) m.userData.inside = true;
@@ -474,7 +478,7 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
     if (H.gallery === false) return;
     // Beside a lift whose trunk is the model's own, just inside its line,
     // behind the model's walls: outboard of them it stood in her open gallery.
-    const own = LIFTS.filter((l) => l.trunk === false && !l.x);
+    const own = LIFTS.filter((l) => l.trunk === false && !atEdge(l));
     const gh = (z) => {
       const w = hangarHalf(z, HANGAR + 0.5, FD - 0.2);
       const l = own.find((q) => Math.abs(z - q.z) < q.hd + 1.5);
@@ -699,15 +703,16 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
    * The lift that works each of her aeroplanes, and how she stands on it: the
    * aftmost on her centreline that she fits, straight if any will take her so
    * and turned across it if not. A Val was struck down by the Akagi's midships
-   * lift, being too long for the after one.
+   * lift, being too long for the after one. `strike` names the lift they are struck down by
+   * where it is not the aftmost: the Enterprise's stands right at her stern, abaft her wires.
    */
   const WORKS = {};
   const FAR = 60;
   for (const [role, kind] of Object.entries(KINDS)) {
     const T = TYPES[kind] || TYPES.avenger;
-    const order = LIFTS.map((l, i) => i).filter((i) => !LIFTS[i].x).reverse();
+    const order = LIFTS.map((l, i) => i).filter((i) => !atEdge(LIFTS[i])).reverse();
     const aft = order.length ? order[0] : LIFTS.length - 1;
-    const near = order.find((i) => i === aft && liftFit(T, LIFTS[i]))
+    const near = (strike != null && liftFit(T, LIFTS[strike]) ? strike : undefined) ?? order.find((i) => i === aft && liftFit(T, LIFTS[i]))
       ?? order.find((i) => liftFit(T, LIFTS[i]) === 'on') ?? order.find((i) => liftFit(T, LIFTS[i])) ?? aft;
     const across = liftFit(T, LIFTS[near]) === 'across';
     const mid = (T.nose + T.tail) / 2, home = LIFTS[near].z - mid;
@@ -795,7 +800,9 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
         // Turned across the lift over the last of the way to it, her wings in by then.
         const q = work.yaw * (at.lift > 0 ? 1 : ease(1 - (HOME - at.z) / 9));
         const [qx, qz] = stand(work, q);
-        p.position.set(q ? qx : 0, (at.lift > 0 ? ly : deckAt(at.z)) + ON, q ? qz + (at.z - HOME) : at.z);
+        // One off her centreline is steered for over the last of the way too.
+        const side = aft.group.position.x * ease(1 - (HOME - at.z) / 12);
+        p.position.set(q ? qx : side, (at.lift > 0 ? ly : deckAt(at.z)) + ON, q ? qz + (at.z - HOME) : at.z);
         p.rotation.set(at.lift > 0 ? 0 : -slope(at.z), q, 0);
         if (at.lift > 0) stopProps(Math.min(1, at.lift * 4)); else turnProps(at.turning);
         return;
@@ -841,7 +848,9 @@ export function carrier({ id, data: D, lifts: LIFTS, hangar: H, citadel: CIT, pa
         const q = work.back ? Math.PI * (1 - ease(((run - up) / (taxied - up) - 0.8) / 0.2)) : work.yaw * (1 - ease(u / 0.35));
         const [qx, qz] = q ? stand(work, q) : [0, HOME];
         const z = qz + (spot - HOME) * (work.back ? ease((run - up) / (taxied - up) / 0.85) : u);
-        p.position.set(qx, deckAt(z) + ON, z);
+        // And off one that stands to one side she comes back to her centreline as she goes.
+        const side = aft.group.position.x * (1 - ease(((run - up) / (taxied - up) - 0.1) / 0.55));
+        p.position.set(q ? qx - aft.group.position.x + side : side, deckAt(z) + ON, z);
         p.rotation.set(-slope(z), q, 0.006 * Math.sin(run * 9));
         power = 0.22;
       } else {
