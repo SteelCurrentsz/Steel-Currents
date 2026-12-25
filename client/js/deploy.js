@@ -559,7 +559,7 @@ export class DeployMap {
       + `${Math.abs(r.lon).toFixed(2)}&deg;${ew}</span>`
       + `<span>${yd(r.w).toLocaleString('en-US')} &times; `
       + `${yd(r.h).toLocaleString('en-US')} yd`
-      + `${confined ? ' &mdash; confined water' : ''}</span>`;
+      + `${confined ? ', confined water' : ''}</span>`;
   }
 
   // ------------------------------------------------------------------ paint --

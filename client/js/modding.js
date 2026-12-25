@@ -119,7 +119,7 @@ async function locksOk(bp) {
   return true;
 }
 
-const lockLabel = (lock) => (lock ? ` · ${lock === 'ships' ? 'Premium' : 'Modern'}${ADS_REQUIRED && !gateOpen(lock) ? ' 🔒' : ''}` : '');
+const lockLabel = (lock) => (lock ? ` · ${lock === 'ships' ? 'Premium' : 'Modern'}${ADS_REQUIRED && !gateOpen(lock) ? ' (locked)' : ''}` : '');
 
 // ------------------------------------------------------------- design --
 
@@ -166,9 +166,9 @@ function renderDesign(body) {
   const hull = SHIP_CLASSES[bp.hull];
   const variants = turretVariants(bp.main.gun);
   const gunOpts = (list, sel, none) => (none ? option('', 'None', !sel) : '')
-    + list.map((g) => option(g.key, `${g.name} (${g.caliber} mm${g.perMount ? `, ${g.perMount}/mount` : ''}${g.variants ? `, ${g.variants.join('/')}-gun` : ''}) — ${g.from}`, g.key === sel, g.lock)).join('');
+    + list.map((g) => option(g.key, `${g.name} (${g.caliber} mm${g.perMount ? `, ${g.perMount}/mount` : ''}${g.variants ? `, ${g.variants.join('/')}-gun` : ''}), ${g.from}`, g.key === sel, g.lock)).join('');
   const torpOpts = option('', 'None', !bp.torp.gun)
-    + cat.torpedoes.map((t) => option(t.key, `${t.name} (${t.tubes} tubes) — ${t.from}`, t.key === bp.torp.gun, t.lock)).join('');
+    + cat.torpedoes.map((t) => option(t.key, `${t.name} (${t.tubes} tubes), ${t.from}`, t.key === bp.torp.gun, t.lock)).join('');
   const slots = hull.turrets.map((t, i) => `<label class="mod-slot"><span>Turret ${esc(t.name ?? i + 1)}</span>
       <select data-slot="${i}">${[0, ...variants].map((n) => option(n, n ? `${n}-gun turret` : 'Removed', bp.main.slots[i] === n)).join('')}</select></label>`).join('');
   const aaRows = [0, 1, 2].map((k) => {
@@ -185,13 +185,13 @@ function renderDesign(body) {
     <div class="mod-form">
       <label class="field"><span>Name</span><input id="md-name" maxlength="32" value="${esc(bp.name)}"></label>
       <fieldset class="mod-set"><legend>Hull</legend>
-        <select id="md-hull">${byType(cat.hulls, bp.hull, (h) => `${h.name} — ${fmt(h.displacement)} t`)}</select>
+        <select id="md-hull">${byType(cat.hulls, bp.hull, (h) => `${h.name}, ${fmt(h.displacement)} t`)}</select>
         <small class="mod-note">Her plating, decks and barbettes. Choosing one starts from that ship as she was built.</small></fieldset>
       <fieldset class="mod-set"><legend>Superstructure</legend>
-        <select data-k="superstructure">${byType(cat.superstructures, bp.superstructure, (b) => `${b.name} — radar ${(b.radar / 1000).toFixed(1)} km`)}</select>
+        <select data-k="superstructure">${byType(cat.superstructures, bp.superstructure, (b) => `${b.name}, radar ${(b.radar / 1000).toFixed(1)} km`)}</select>
         <small class="mod-note">Bridge, fire control, funnels and masts off another ship, scaled to fit. A bigger one sees further and lays the guns better, but it is heavy, carried high, and easy to spot.</small></fieldset>
       <fieldset class="mod-set"><legend>Machinery</legend>
-        <select data-k="plant">${byType(cat.plants, bp.plant, (p) => `${p.name} — ${fmt(p.power)} shp, ${fmt(p.weight)} t`)}</select>
+        <select data-k="plant">${byType(cat.plants, bp.plant, (p) => `${p.name}, ${fmt(p.power)} shp, ${fmt(p.weight)} t`)}</select>
         <small class="mod-note">Boilers and turbines off another ship. More power is more weight.</small></fieldset>
       <fieldset class="mod-set"><legend>Main battery</legend>
         <select data-k="main">${gunOpts(cat.main, bp.main.gun, false)}</select>
@@ -211,7 +211,7 @@ function renderDesign(body) {
         <small class="mod-note">${lim.torp ? `Banks (up to ${lim.torp}).` : 'This hull has no room for torpedo banks.'}</small>
       </fieldset>
       <fieldset class="mod-set"><legend>Armour</legend>
-        <label class="field"><span>Copy a ship's armour scheme</span><select id="md-armor-from">${option('', 'Choose a ship…', true)}${byType(cat.hulls, '', (h) => `${h.name} — ${SHIP_CLASSES[h.key].armor.belt} mm belt`)}</select></label>
+        <label class="field"><span>Copy a ship's armour scheme</span><select id="md-armor-from">${option('', 'Choose a ship…', true)}${byType(cat.hulls, '', (h) => `${h.name}, ${SHIP_CLASSES[h.key].armor.belt} mm belt`)}</select></label>
         ${range('belt', 'Belt', lim.armor.belt, bp.armor.belt)}
         ${range('deck', 'Deck', lim.armor.deck, bp.armor.deck)}
         ${range('bow', 'Bow and stern', lim.armor.bow, bp.armor.bow)}

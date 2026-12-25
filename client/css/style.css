@@ -373,11 +373,6 @@ input[type="range"] { accent-color: var(--red); }
 }
 .btn:disabled:hover { filter: none; transform: none; }
 
-.keys { width: 100%; border-collapse: collapse; font-size: 1rem; }
-.keys td { padding: 0.3rem 0.6rem 0.3rem 0; color: var(--steel); }
-.keys td:first-child {
-  color: var(--sand); font-weight: 700; letter-spacing: 0.08em; white-space: nowrap; width: 8.5rem;
-}
 
 /* -------------------------- ship picker -------------------------- */
 
@@ -4278,7 +4273,6 @@ body:not(.in-battle) .mp-chat { display: none; }
 .panel-body > *, .panel-body.two-col > * { min-width: 0; }
 .field input, .field select { width: 100%; max-width: 100%; min-width: 0; }
 select { max-width: 100%; text-overflow: ellipsis; }
-.keys td:last-child { overflow-wrap: anywhere; }
 
 /* A panel is held to the screen the browser actually shows, not the one it
    would show with its toolbars put away, so its foot is never under them. */
@@ -4300,7 +4294,6 @@ select { max-width: 100%; text-overflow: ellipsis; }
   .panel-body { padding: 1.1rem 1.15rem; }
   .panel-foot { padding: 0.8rem 1.15rem; }
   .panel-foot .btn { padding: 0.65rem 1.1rem; letter-spacing: 0.12em; }
-  .keys td:first-child { width: 6.4rem; white-space: normal; }
 }
 /* On its side a phone has height for the head of a panel or its body, not
    both at full size. */
@@ -4903,3 +4896,8 @@ select { max-width: 100%; text-overflow: ellipsis; }
   background: rgba(8, 19, 31, 0.72); border: 1px solid var(--panel-line); color: var(--sand);
   font-family: var(--ui); font-size: clamp(0.66rem, 1.4vw, 0.84rem); letter-spacing: 0.04em;
 }
+
+/* Button marks drawn by the game (js/icons.js), so no device shows an emoji. */
+.ic { width: 0.8em; height: 0.8em; fill: currentColor; vertical-align: -0.04em; pointer-events: none; }
+.for-touch { display: none; }
+@media (pointer: coarse) { .for-mouse { display: none; } .for-touch { display: inline; } }

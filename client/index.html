@@ -80,7 +80,7 @@
     <nav class="menu menu-right">
       <button class="menu-item" data-action="premium">Premium Equipment</button>
       <button class="menu-item" data-action="modding">Modding</button>
-      <button class="menu-item" data-action="options">Options / Help</button>
+      <button class="menu-item" data-action="options">Options</button>
       <button class="menu-item" data-action="credits">Credits</button>
       <button class="menu-item" data-action="account">Account Settings</button>
     </nav>
@@ -173,16 +173,15 @@
   <div class="panel">
     <header class="panel-head">
       <h2>Account</h2>
-      <p>Who this device is signed in as, and what that is worth.</p>
     </header>
     <div class="panel-body">
       <div class="grid-2">
-        <label class="field"><span>Signed in with</span><b id="acc-provider">&mdash;</b></label>
-        <label class="field"><span>Since</span><b id="acc-since">&mdash;</b></label>
+        <label class="field"><span>Signed in with</span><b id="acc-provider">-</b></label>
+        <label class="field"><span>Since</span><b id="acc-since">-</b></label>
       </div>
       <label class="field"><span>Captain</span>
         <input type="text" id="acc-name" maxlength="24" /></label>
-      <label class="field"><span>Account</span><b id="acc-id" class="acc-id">&mdash;</b></label>
+      <label class="field"><span>Account</span><b id="acc-id" class="acc-id">-</b></label>
       <p class="help" id="acc-note"></p>
     </div>
     <footer class="panel-foot">
@@ -199,7 +198,6 @@
   <div class="panel">
     <header class="panel-head">
       <h2>Premium Equipment</h2>
-      <p>Choose a department.</p>
     </header>
     <div class="panel-body">
       <div class="premium-cats">
@@ -229,7 +227,7 @@
   <div class="panel">
     <header class="panel-head">
       <h2>Tutorial</h2>
-      <p>Learn every battle button by using it. Each part you finish pays <b id="tut-reward">20</b> Steel Scraps the first time.</p>
+      <p>Each part pays <b id="tut-reward">20</b> Steel Scraps the first time.</p>
     </header>
     <div class="panel-body">
       <div class="premium-cats tut-lessons" id="tut-lessons"></div>
@@ -248,7 +246,6 @@
   <div class="panel wide mod-panel">
     <header class="panel-head">
       <h2>Modding</h2>
-      <p>Design your own ship. Every tonne counts: armour, guns and machinery all come out of the hull's budget.</p>
     </header>
     <nav class="mod-tabs" role="tablist">
       <button type="button" class="mod-tab" data-mod-tab="design" role="tab">Design</button>
@@ -287,7 +284,6 @@
   <div class="panel">
     <header class="panel-head">
       <h2>Special</h2>
-      <p>Not a ship.</p>
     </header>
     <div class="panel-body">
       <div class="premium-ships" id="premium-special-list"></div>
@@ -305,7 +301,6 @@
   <div class="panel">
     <header class="panel-head">
       <h2>Premium Aircraft</h2>
-      <p>Jets and a gunship. They go in with their guns.</p>
     </header>
     <div class="panel-body">
       <div class="premium-ships" id="premium-aircraft-list"></div>
@@ -323,7 +318,6 @@
   <div class="panel">
     <header class="panel-head">
       <h2>Premium Ships</h2>
-      <p>Hulls you will not find in the yard.</p>
     </header>
     <div class="panel-body">
       <div class="premium-ships" id="premium-ships-list"></div>
@@ -339,7 +333,6 @@
   <div class="panel">
     <header class="panel-head">
       <h2 id="pvp-title">Staged Battle</h2>
-      <p id="pvp-blurb">Pick a hull, take a side, and fight an AI fleet for the map.</p>
     </header>
     <div class="panel-body">
       <label class="field">
@@ -352,7 +345,7 @@
       </div>
       <div class="field">
         <span>Opposition</span>
-        <div class="room-list" id="room-list"><p class="muted">Four enemy captains, three of your own, all crewed on this device. No connection needed.</p></div>
+        <div class="room-list" id="room-list"><p class="muted">Four enemy ships, three allies.</p></div>
       </div>
     </div>
     <footer class="panel-foot">
@@ -370,7 +363,6 @@
   <div class="panel wide">
     <header class="panel-head">
       <h2>Multiplayer Battle</h2>
-      <p>Against other captains, or beside them, over the battle service. Every other battle in the game is fought alone, on this device.</p>
     </header>
     <div class="panel-body">
       <label class="field">
@@ -381,7 +373,7 @@
         <span>Host a battle</span>
         <div class="mp-host">
           <button class="btn" id="mp-host" type="button">Host a Battle</button>
-          <span class="muted">You get a four-character code straight away. Send it to your friends, and choose the battle while they come aboard.</span>
+          <span class="muted">You get a code to send to your friends.</span>
         </div>
       </div>
       <div class="field">
@@ -417,10 +409,10 @@
         <span>Battle</span>
         <p class="muted" id="mpl-mode-wait">The host is choosing the battle…</p>
         <div class="mp-modes" id="mpl-modes">
-          <button class="mp-mode" type="button" data-mp="arcadeFleet"><b>Arcade Fleet Multiplayer</b><span>Each captain commissions his own side &mdash; ships, guns, tanks, bombers, towns &mdash; and both sides see everything.</span></button>
-          <button class="mp-mode" type="button" data-mp="customFleet"><b>Custom Fleet Multiplayer</b><span>The same, under custom battle rules: each side sees only what its own lookouts find.</span></button>
-          <button class="mp-mode" type="button" data-mp="fvf"><b>Fleet VS Fleet</b><span>One ship each, whatever she launches and up to three bomber squadrons. One against one, up to a dozen against a dozen.</span></button>
-          <button class="mp-mode" type="button" data-mp="stations"><b>Battle Stations Co-Op</b><span>All of you aboard one Yamato against the American carriers. Sink them all, or stay afloat ten minutes.</span></button>
+          <button class="mp-mode" type="button" data-mp="arcadeFleet"><b>Arcade Fleet Multiplayer</b><span>Build your own fleet. Both sides see everything.</span></button>
+          <button class="mp-mode" type="button" data-mp="customFleet"><b>Custom Fleet Multiplayer</b><span>Build your own fleet. You only see what you spot.</span></button>
+          <button class="mp-mode" type="button" data-mp="fvf"><b>Fleet VS Fleet</b><span>One ship each, plus up to three bomber squadrons.</span></button>
+          <button class="mp-mode" type="button" data-mp="stations"><b>Battle Stations Co-Op</b><span>Everyone on one Yamato against the American carriers.</span></button>
         </div>
       </div>
       <div class="field" id="mpl-side-field">
@@ -476,7 +468,7 @@
 <!-- The chat over a multiplayer battle: Enter to talk. -->
 <div id="mp-chat" class="mp-chat" hidden>
   <div class="mp-chat-log" id="mp-chat-log"></div>
-  <form id="mp-chat-form" autocomplete="off"><input id="mp-chat-input" maxlength="140" placeholder="Talk to everyone in the battle (Enter)" /></form>
+  <form id="mp-chat-form" autocomplete="off"><input id="mp-chat-input" maxlength="140" placeholder="Talk to everyone in the battle" /></form>
   <button class="mp-chat-open" id="mp-chat-open" type="button" aria-label="Chat">Chat</button>
 </div>
 
@@ -576,32 +568,10 @@
 <section id="screen-options" class="screen panel-screen">
   <div class="panel wide">
     <header class="panel-head">
-      <h2>Options / Help</h2>
+      <h2>Options</h2>
       <p>Steel Currents v1.25</p>
     </header>
-    <div class="panel-body two-col">
-      <div>
-        <h3>Bridge controls</h3>
-        <table class="keys">
-          <tr><td>W / S</td><td>Engine telegraph up / down</td></tr>
-          <tr><td>A / D</td><td>Rudder port / starboard</td></tr>
-          <tr><td>Q</td><td>Rudder amidships</td></tr>
-          <tr><td>Mouse</td><td>Train the guns / aim</td></tr>
-          <tr><td>Left click</td><td>Fire the ready salvo</td></tr>
-          <tr><td>Right hold</td><td>Gunnery scope</td></tr>
-          <tr><td>1 / 2</td><td>Armour-piercing / high explosive</td></tr>
-          <tr><td>3</td><td>Launch torpedoes</td></tr>
-          <tr><td>4</td><td>Air strike (carriers)</td></tr>
-          <tr><td>R</td><td>Damage control party</td></tr>
-          <tr><td>T</td><td>Make smoke (destroyers)</td></tr>
-          <tr><td>G</td><td>Let go a depth charge pattern (destroyers)</td></tr>
-          <tr><td>C</td><td>Cycle camera</td></tr>
-          <tr><td>M</td><td>Enlarge the plot, and give the mouse back to it</td></tr>
-          <tr><td>Click the plot</td><td>Watch that hull or that shore battery</td></tr>
-          <tr><td>Tab</td><td>Scoreboard</td></tr>
-          <tr><td>Esc</td><td>Leave the battle</td></tr>
-        </table>
-      </div>
+    <div class="panel-body">
       <div>
         <h3>Settings</h3>
         <label class="field"><span>Captain name</span><input id="opt-name" maxlength="18" /></label>
@@ -611,23 +581,23 @@
           <input type="range" id="opt-sens" min="20" max="300" value="100" /></label>
         <label class="field"><span>Enemy skill</span>
           <select id="opt-skill">
-            <option value="rookie">Green — slow to find the range</option>
+            <option value="rookie">Rookie</option>
             <option value="regular" selected>Regular</option>
-            <option value="veteran">Veteran — shoots straight and manoeuvres</option>
+            <option value="veteran">Veteran</option>
           </select>
         </label>
         <label class="field"><span>Main screen</span>
           <select id="opt-title">
-            <option value="tengo" selected>Operation Ten-Go — Yamato against the carrier planes, 1945</option>
-            <option value="denmark">Battle of the Denmark Strait — Hood and Prince of Wales against Bismarck, 1941</option>
-            <option value="midway">Battle of Midway — the Japanese carriers against the American carriers, 1942</option>
+            <option value="tengo" selected>Operation Ten-Go, 1945</option>
+            <option value="denmark">Battle of the Denmark Strait, 1941</option>
+            <option value="midway">Battle of Midway, 1942</option>
           </select>
         </label>
         <label class="field"><span>Render quality</span>
           <select id="opt-quality">
-            <option value="low">Low — long draw distance, calm sea</option>
+            <option value="low">Low</option>
             <option value="medium" selected>Medium</option>
-            <option value="high">High — dense swell and spray</option>
+            <option value="high">High</option>
           </select>
         </label>
         <label class="check"><input type="checkbox" id="opt-shadows" checked /> <span>Shadows</span></label>
@@ -1022,7 +992,7 @@
       <div class="human-stick-knob" id="human-stick-knob"></div>
     </div>
     <div class="ship-plate">
-      <div class="name" id="own-name">—</div>
+      <div class="name" id="own-name">-</div>
       <!-- Her integrity in three: her hull and upperworks, the sea in her,
            and what is inside her and working. -->
       <div class="integrity" id="integrity" title="Any one bar destroyed she survives; two destroyed and she sinks">
@@ -1061,7 +1031,7 @@
     <div class="msl-head"><span>MISSILE RADAR</span><b id="msl-mode">OWN SHIP</b></div>
     <canvas id="msl-scope" width="300" height="300"></canvas>
     <div class="msl-target"><span>TGT</span><b id="msl-target">AUTO &middot; NEAREST</b>
-      <button type="button" id="msl-next" aria-label="Next target">&#9654;</button></div>
+      <button type="button" id="msl-next" aria-label="Next target"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 2.5 L13.5 8 L4 13.5 Z" /></svg></button></div>
     <div class="msl-fire" id="msl-fire">
     </div>
     <div class="msl-air" id="msl-air"></div>
@@ -1276,7 +1246,7 @@
       <button class="fly-salvo" id="fly-salvo" type="button" aria-label="Single or ripple release"><i></i><span>RIPPLE</span></button>
     </div>
     <button class="fly-leave" id="fly-leave" type="button">LEAVE THE COCKPIT</button>
-    <p class="fly-hint" id="fly-hint">Drag to look — she flies where you look, loops and all · two fingers or right-drag to look around · Q/E roll · X dive brakes · T/1-9 weapon · G release · Y single/ripple · R lock · F missile · V chaff</p>
+    <p class="fly-hint" id="fly-hint">Drag to steer, two fingers to look around<span class="for-mouse"> · Q/E roll · X dive brakes · T/1-9 weapon · G release · Y single/ripple · R lock · F missile · V chaff</span></p>
     <!-- Her name, and her condition along the bottom: which aeroplane this is
          and how much of her is left. -->
     <div class="fly-ident" id="fly-ident">
@@ -1439,8 +1409,8 @@
          or off completely (nothing acts unless ordered). Pressed round.
          Not in a multiplayer or campaign battle. -->
     <button class="conn-key" id="ai-ctl" type="button" aria-pressed="true"
-            aria-label="AI Control: on" title="AI Control is on: press to take both sides yourself" hidden>
-      <b class="warp-n">AI</b>
+            aria-label="Bot Control: on" title="Bot Control is on: press to take both sides yourself" hidden>
+      <b class="warp-n">BOTS</b>
       <span id="ai-ctl-s">ON</span>
     </button>
   </div>
@@ -1455,7 +1425,7 @@
         <div class="deploy-zoom plot-zoom">
           <button id="plot-in" type="button" aria-label="Zoom in">+</button>
           <button id="plot-out" type="button" aria-label="Zoom out">&minus;</button>
-          <button id="plot-fit" type="button" aria-label="Whole battlefield">&#9723;</button>
+          <button id="plot-fit" type="button" aria-label="Whole battlefield"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.500 2.500 H13.5 V13.5 H2.500 Z M4.300 4.300 V11.700 H11.700 V4.300 Z" /></svg></button>
         </div>
       </div>
       <p class="plot-table-hint">Drag to pan &middot; scroll or pinch to zoom &middot; tap a contact to watch it</p>
@@ -1631,7 +1601,7 @@
   <div class="sink-overlay" id="sink-overlay">
     <button class="leave-key" id="btn-leave" type="button">Return to port</button>
     <h2>Your ship has gone down</h2>
-    <p>The flag shifts to your next ship. Con your division from the chart.</p>
+    <p>The flag shifts to your next ship. </p>
   </div>
 
   <!-- The director's chair: a staged battle or a replay. The bar takes the
@@ -1687,7 +1657,7 @@
   <div class="deploy-zoom lay-zoom">
     <button id="lay-in" type="button" aria-label="Zoom in">+</button>
     <button id="lay-out" type="button" aria-label="Zoom out">&minus;</button>
-    <button id="lay-fit" type="button" aria-label="Fit the whole battlefield">&#9723;</button>
+    <button id="lay-fit" type="button" aria-label="Fit the whole battlefield"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.500 2.500 H13.5 V13.5 H2.500 Z M4.300 4.300 V11.700 H11.700 V4.300 Z" /></svg></button>
   </div>
   <!-- The works ashore: towns and sea walls, each raised off a seed. A press
        and then a tap on the chart puts one down there, as many as are
@@ -1772,21 +1742,21 @@
   <!-- What she embarks. Opens off either air-group row on the armament sheet. -->
   <div class="airgroup" id="airgroup" hidden>
     <h3>Air Group</h3>
-    <p class="ag-sub" id="ag-sub">Balance the hangar as you like.</p>
+    <p class="ag-sub" id="ag-sub"></p>
     <div class="ag-row" data-kind="fighters">
-      <span class="ag-name">Fighters<em>Wildcat &mdash; escort</em></span>
+      <span class="ag-name">Fighters<em>Wildcat</em></span>
       <button class="ag-step" type="button" data-kind="fighters" data-step="-1" aria-label="Fewer fighters">&minus;</button>
       <span class="ag-n" id="ag-n-fighters">4</span>
       <button class="ag-step" type="button" data-kind="fighters" data-step="1" aria-label="More fighters">+</button>
     </div>
     <div class="ag-row" data-kind="dive">
-      <span class="ag-name">Dive bombers<em>Dauntless &mdash; bombs</em></span>
+      <span class="ag-name">Dive bombers<em>Dauntless</em></span>
       <button class="ag-step" type="button" data-kind="dive" data-step="-1" aria-label="Fewer dive bombers">&minus;</button>
       <span class="ag-n" id="ag-n-dive">4</span>
       <button class="ag-step" type="button" data-kind="dive" data-step="1" aria-label="More dive bombers">+</button>
     </div>
     <div class="ag-row" data-kind="torpedo">
-      <span class="ag-name">Torpedo bombers<em>Avenger &mdash; torpedoes</em></span>
+      <span class="ag-name">Torpedo bombers<em>Avenger</em></span>
       <button class="ag-step" type="button" data-kind="torpedo" data-step="-1" aria-label="Fewer torpedo bombers">&minus;</button>
       <span class="ag-n" id="ag-n-torpedo">4</span>
       <button class="ag-step" type="button" data-kind="torpedo" data-step="1" aria-label="More torpedo bombers">+</button>
@@ -1794,7 +1764,7 @@
     <!-- A deckload ranged over her flight deck, outside her hangar: the
          Hornet's B-25s. Shown only for a carrier that has one. -->
     <div class="ag-row" data-kind="deckload" id="ag-row-deckload" hidden>
-      <span class="ag-name">Deck bombers<em>B-25 Mitchell &mdash; bombs</em></span>
+      <span class="ag-name">Deck bombers<em>B-25 Mitchell</em></span>
       <button class="ag-step" type="button" data-kind="deckload" data-step="-1" aria-label="Fewer deck bombers">&minus;</button>
       <span class="ag-n" id="ag-n-deckload">16</span>
       <button class="ag-step" type="button" data-kind="deckload" data-step="1" aria-label="More deck bombers">+</button>
@@ -1815,7 +1785,7 @@
        with a VLS; the rows are built for her kinds when it opens. -->
   <div class="airgroup" id="vlspanel" hidden>
     <h3>VLS Loadout</h3>
-    <p class="ag-sub" id="vls-sub">Load her cells as you like.</p>
+    <p class="ag-sub" id="vls-sub"></p>
     <div id="vls-rows"></div>
     <div class="ag-total" id="vls-total"><span>Cells loaded</span><span id="vls-total-n">90 / 90</span></div>
     <p class="ag-note" id="vls-note"></p>
@@ -1830,9 +1800,9 @@
        or off her row in a fleet. -->
   <div class="airgroup" id="troopspanel" hidden>
     <h3>Soldiers</h3>
-    <p class="ag-sub" id="troops-sub">As many men as you like, up to what her well holds.</p>
+    <p class="ag-sub" id="troops-sub"></p>
     <div class="ag-row" data-kind="troops">
-      <span class="ag-name">Soldiers<em>Infantry &mdash; ashore over the ramp</em></span>
+      <span class="ag-name">Soldiers<em>Infantry</em></span>
       <button class="ag-step troops-step" type="button" data-step="-1" aria-label="Fewer soldiers">&minus;</button>
       <span class="ag-n" id="troops-n">36</span>
       <button class="ag-step troops-step" type="button" data-step="1" aria-label="More soldiers">+</button>
@@ -1912,15 +1882,14 @@
   <!-- Aboard her: the camera at a man's eye on her floor. -->
   <button class="btn ghost yard-extra yard-walk" id="bomber-walk" type="button"
           aria-pressed="false">Walk aboard</button>
-  <p class="yard-walk-hint" id="bomber-walk-hint">WASD or arrows to walk, Shift to hurry, drag to look.
-    On a touch screen, the left half walks and the right half looks.</p>
+  <p class="yard-walk-hint" id="bomber-walk-hint"><span class="for-mouse">WASD to walk, Shift to hurry, drag to look.</span><span class="for-touch">Left side walks, right side looks.</span></p>
 </section>
 
 <section id="screen-fleet" class="screen panel-screen">
   <div class="panel">
     <header class="panel-head">
       <h2 id="fleet-title">Add a ship</h2>
-      <p id="fleet-sub">Pick a hull to join the fleet.</p>
+      <p id="fleet-sub"></p>
     </header>
     <div class="panel-body">
       <div class="ship-picker" id="fleet-list"></div>

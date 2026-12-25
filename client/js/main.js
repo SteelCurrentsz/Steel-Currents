@@ -29,6 +29,7 @@ import { ScriptEditor } from './scripteditor.js';
 import { DeployMap } from './deploy.js';
 import { paintTitleChart } from './worldmap.js';
 import { audio } from './audio.js';
+import { ICON } from './icons.js';
 import * as account from './account.js';
 import { STORE_SAFE, NO_MONSTER, EVENT } from './storesafe.js';
 import { getSettings, setSettings, currentQuality } from './settings.js';
@@ -573,7 +574,7 @@ function watchContext(c) {
     goSafe();
     // Dropped with Ultra on and being checked: it was too much for it.
     if (ultraCheck) ultraFailed();
-    toast('The graphics card dropped the picture — putting it back.');
+    toast('The graphics card dropped the picture, putting it back.');
     // Given back by the browser, three.js picks it up again by itself (see
     // below). Not given back in a moment, it is built again from nothing.
     clearTimeout(rebuildTimer);
@@ -620,7 +621,7 @@ function rebuild() {
   applyQuality();
   resize();
   if (battle && battle.scene && battle.scene.cutWarm) battle.scene.cutWarm = null;
-  toast(`Picture rebuilt — graphics lightened to keep it (level ${GPU.level} of 3).`);
+  toast(`Picture rebuilt, graphics lightened to keep it (level ${GPU.level} of 3).`);
 }
 
 // --------------------------------------------------------------- screens --
@@ -797,18 +798,18 @@ function gateNote() {
       + 'buttons make an account on this device. It is kept, and you will not '
       + 'be asked again.'
     : 'This browser is refusing to keep site data, so an account cannot be '
-      + 'remembered here — you will be asked again next time. A normal window, '
+      + 'remembered here, you will be asked again next time. A normal window, '
       + 'or allowing site data for this page, fixes it.';
 }
 
 /** The account screen, off the title menu. */
 function openAccount() {
   const acc = account.current();
-  const provider = acc ? (account.PROVIDERS[acc.provider]?.label || acc.provider) : '—';
+  const provider = acc ? (account.PROVIDERS[acc.provider]?.label || acc.provider) : '-';
   document.getElementById('acc-provider').textContent = provider;
   document.getElementById('acc-since').textContent = acc?.since
-    ? new Date(acc.since).toLocaleDateString() : '—';
-  document.getElementById('acc-id').textContent = acc?.id || '—';
+    ? new Date(acc.since).toLocaleDateString() : '-';
+  document.getElementById('acc-id').textContent = acc?.id || '-';
   const nameEl = document.getElementById('acc-name');
   nameEl.value = acc?.name || getSettings().name || 'Captain';
   nameEl.oninput = () => {
@@ -818,20 +819,8 @@ function openAccount() {
     if (cur) account.remember({ ...cur, name: nm });
   };
   const note = document.getElementById('acc-note');
-  if (!acc) {
-    note.textContent = 'Nobody is signed in on this device.';
-  } else if (acc.local) {
-    note.textContent = acc.provider === 'guest'
-      ? 'A guest account lives on this device and nowhere else. Clear this '
-        + 'page\u2019s site data and it is gone; there is nothing to restore it from.'
-      : `${provider} sign-in is not wired up in this build \u2014 it needs a `
-        + 'developer account and a server to verify the token. This account was '
-        + 'made locally instead, so it is kept on this device but cannot be '
-        + 'carried to another one.';
-  } else {
-    note.textContent = `Signed in with ${provider}. Signing in again on another `
-      + 'device, or after a reinstall, finds this same account.';
-  }
+  note.textContent = !acc ? 'Nobody is signed in on this device.'
+    : acc.local ? 'Your progress is saved on this device.' : `Signed in with ${provider}.`;
   document.getElementById('acc-signout').onclick = () => {
     audio.click();
     account.signOut();
@@ -850,7 +839,7 @@ function buildShipPicker(container, selectedId, onPick) {
     const el = document.createElement('button');
     el.className = 'ship-card' + (id === selectedId ? ' selected' : '');
     el.innerHTML = `<div class="type">${c.type} · ${c.typeName}</div>
-      <div class="nm">${c.name}</div><div class="bl">${c.blurb}</div>`;
+      <div class="nm">${c.name}</div>`;
     el.onclick = () => {
       [...container.children].forEach((x) => x.classList.remove('selected'));
       el.classList.add('selected');
@@ -879,7 +868,7 @@ function bomberPass(id) {
   const era = BOMBERS[id]?.era;
   return era === 'modern' ? 'modern' : era === 'premium' ? 'aircraft' : null;
 }
-const lockTag = (pass) => (pass && ADS_REQUIRED && !gateOpen(pass) ? ' <span class="mp-lock" title="Needs its pass">&#128274;</span>' : '');
+const lockTag = (pass) => (pass && ADS_REQUIRED && !gateOpen(pass) ? ` <span class="mp-lock" title="Needs its pass">${ICON.lock}</span>` : '');
 
 /** Fleet VS Fleet's ship picker: every hull, the locked ones asking first. */
 function buildMpShipPicker(container, selectedId, onPick) {
@@ -891,7 +880,7 @@ function buildMpShipPicker(container, selectedId, onPick) {
     const el = document.createElement('button');
     el.className = 'ship-card' + (id === selectedId ? ' selected' : '') + (pass ? ' mp-pass' : '');
     el.innerHTML = `<div class="type">${c.type} · ${c.typeName}${lockTag(pass)}</div>
-      <div class="nm">${c.name}</div><div class="bl">${c.blurb}</div>`;
+      <div class="nm">${c.name}</div>`;
     el.onclick = async () => {
       audio.click();
       if (pass && !(await askGate(pass, PASS_TITLE[pass]))) return;
@@ -1172,10 +1161,8 @@ function renderAirGroup() {
   const SL = SHIP_CLASSES[yardShip()]?.planes?.slots || null;
   const fixed = AG_KINDS.every((k) => spec.min[k] === spec.max[k]);
   document.getElementById('ag-sub').textContent = fixed && spec.total === 1
-    ? 'One helicopter, on her pad. Choose what she is armed with.'
-    : fixed
-    ? `${spec.total} aircraft in the hangar, her air wing as it sails. Choose what each type is armed with.`
-    : `${spec.total} aircraft in the hangar. Any mix you like, all of one kind or none of another.`;
+    ? 'One helicopter.'
+    : `${spec.total} aircraft in the hangar.`;
   // Each row named for the machine it is, on a carrier that says so.
   for (const k of AG_KINDS) {
     const nm = document.querySelector(`.ag-row[data-kind="${k}"] .ag-name`);
@@ -1203,7 +1190,7 @@ function renderAirGroup() {
   const ROLES = { fighters: ['fighter', 'Hellcat', 'escort'], dive: ['dive', 'Dauntless', 'bombs'],
     torpedo: ['torpedo', 'Avenger', 'torpedoes'] };
   for (const k of AG_KINDS) {
-    const [role, fallback, job] = ROLES[k];
+    const [role, fallback] = ROLES[k];
     const em = document.querySelector(`.ag-row[data-kind="${k}"] em`);
     const sl = SL && SL[k];
     const loaded = sl && sl.loadouts ? sl.loadouts[(g.load && g.load[k]) || sl.default] : null;
@@ -1213,7 +1200,7 @@ function renderAirGroup() {
     if (em && subs.length) {
       const own = g[k] - subs.reduce((a, q) => a + q.n, 0);
       em.textContent = [`${own} ${sl.label}`, ...subs.map((q) => `${q.n} ${q.label}`)].join(' \u00b7 ');
-    } else if (em) em.textContent = sl ? (loaded ? loaded.name : sl.note || '') : `${NAMES[types[role]] || fallback} \u2014 ${job}`;
+    } else if (em) em.textContent = sl ? (loaded ? loaded.name : sl.note || '') : `${NAMES[types[role]] || fallback}`;
   }
   for (const k of AG_KINDS) document.getElementById(`ag-n-${k}`).textContent = g[k];
   // Her deckload, if she has one: on her flight deck, not in her hangar, so
@@ -1340,7 +1327,7 @@ function renderTroops() {
   if (!cls?.cargo?.adjustable || n == null) return;
   const most = cls.cargo.troops;
   document.getElementById('troops-sub').textContent =
-    `Her well holds ${most} men. Embark as many as you like.`
+    `Room for ${most} men.`
     + (cls.cargo.ready ? '' : ' They go ashore in a future update.');
   document.getElementById('troops-n').textContent = n;
   document.getElementById('troops-total-n').textContent = `${n} / ${most}`;
@@ -1349,7 +1336,7 @@ function renderTroops() {
     const to = n + Number(btn.dataset.step);
     btn.disabled = to < 0 || to > most;
   }
-  document.getElementById('troops-note').textContent = n === 0 ? 'Her well is empty: she goes in with nobody to put ashore.' : '';
+  document.getElementById('troops-note').textContent = n === 0 ? 'No soldiers aboard.' : '';
 }
 
 function stepTroops(d) {
@@ -1387,7 +1374,7 @@ function openVls() {
   const role = { sam: 'aircraft and missiles', abm: 'missiles', surface: 'ships', asroc: 'submarines and ships' };
   const rows = document.getElementById('vls-rows');
   rows.innerHTML = vlsKinds(cls).map((k) => `<div class="ag-row" data-kind="${k}">`
-    + `<span class="ag-name">${K[k].short}<em>${K[k].name} &mdash; ${role[K[k].role] || 'ships'}</em></span>`
+    + `<span class="ag-name">${K[k].short}<em>${K[k].name}, for ${role[K[k].role] || 'ships'}</em></span>`
     + `<button class="ag-step vls-step" type="button" data-kind="${k}" data-step="-1" aria-label="Fewer ${K[k].short}">&minus;</button>`
     + `<span class="ag-n" id="vls-n-${k}">0</span>`
     + `<button class="ag-step vls-step" type="button" data-kind="${k}" data-step="1" aria-label="More ${K[k].short}">+</button>`
@@ -1412,7 +1399,7 @@ function renderVls() {
   const cells = vlsCells(cls);
   const total = vlsKinds(cls).reduce((n, k) => n + (g[k] || 0), 0);
   document.getElementById('vls-sub').textContent =
-    `${cells} Mk 41 cells, one missile to a cell. Any mix you like.`;
+    `${cells} missile cells.`;
   for (const k of vlsKinds(cls)) document.getElementById(`vls-n-${k}`).textContent = g[k] || 0;
   document.getElementById('vls-total-n').textContent = `${total} / ${cells}`;
   document.getElementById('vls-total').classList.toggle('full', total === cells);
@@ -1423,7 +1410,7 @@ function renderVls() {
   const sam = (g.sm2 || 0) + (g.sm2er || 0);
   const note = document.getElementById('vls-note');
   if (total < cells) note.textContent = `${cells - total} cells empty.`;
-  else if (!sam) note.textContent = 'No Standards: her Aegis has nothing to stop aircraft with.';
+  else if (!sam) note.textContent = 'Nothing aboard to stop aircraft.';
   else note.textContent = '';
 }
 
@@ -1981,7 +1968,6 @@ function renderPremiumAircraft() {
     card.className = 'ship-card premium-ship';
     card.innerHTML = `<div class="type">${b.role} · Bomber section</div>
       <div class="nm">${b.fullName}</div>
-      <div class="bl">${b.blurb}</div>
       <div class="ps-stats">${premiumStats(b)}</div>
       <div class="ps-foot"><span class="ps-badge">${ADS_REQUIRED ? (open ? 'Unlocked' : 'Locked') : 'Free to fly'}</span>
       <span class="ps-btns"><button class="btn" type="button">${open ? 'Your side' : 'Unlock'}</button>`
@@ -2016,7 +2002,6 @@ function renderPremiumSpecial() {
     card.className = 'ship-card premium-ship special';
     card.innerHTML = `<div class="type">${c.type} · ${c.typeName}</div>
       <div class="nm">${c.fullName || c.name}</div>
-      <div class="bl">${c.blurb}</div>
       <div class="ps-stats">100 m tall · ${MONSTER.speed.deep} kn deep · ${B.kt} kt breath, ${B.range / 1000} km · `
       + `${Math.floor(B.cooldown / 60)}:${String(B.cooldown % 60).padStart(2, '0')} cooldown</div>
       <div class="ps-foot"><span class="ps-badge">${ADS_REQUIRED ? (open ? 'Unlocked' : 'Locked') : 'Free to sail'}</span>
@@ -2048,7 +2033,6 @@ function renderPremiumShips() {
     card.className = 'ship-card premium-ship';
     card.innerHTML = `<div class="type">${c.type} · ${c.typeName}</div>
       <div class="nm">${c.fullName || c.name}</div>
-      <div class="bl">${c.blurb}</div>
       <div class="ps-stats">${guns} × ${inches}" · ${Math.round(c.maxSpeed / KNOTS)} kn · `
       + `${Math.round(c.armor.belt / 25.4)}" belt · ${c.datasheet.displacement.toLocaleString('en-US')} t</div>
       <div class="ps-foot"><span class="ps-badge">${ADS_REQUIRED ? (open ? 'Unlocked' : 'Locked') : 'Free to sail'}</span>
@@ -2536,8 +2520,8 @@ if (optPotato) {
     applyQuality();
     try { title?.setUltra(ultraWanted()); } catch { ultraFailed(); }
     toast(optPotato.checked
-      ? 'Potato mode on — a lighter sea and fewer effects from the next battle, for a smoother game.'
-      : 'Potato mode off — full detail from the next battle.');
+      ? 'Potato mode on from the next battle.'
+      : 'Potato mode off from the next battle.');
   };
 }
 optRecoil.onchange = () => setSettings({ recoil: optRecoil.checked });
@@ -2907,7 +2891,7 @@ function frame(now) {
     // the screen, so nobody is left wondering whether the game has hung.
     if (frameErrors === 1) {
       console.error('Steel Currents: a frame failed', e);
-      toast('Something went wrong drawing that frame — carrying on.');
+      toast('Something went wrong drawing that frame, carrying on.');
     }
   } finally {
     requestAnimationFrame(frame);
@@ -3124,7 +3108,7 @@ requestAnimationFrame(() => requestAnimationFrame(() => {
   } catch (e) {
     console.error('Steel Currents: the title battle would not build', e);
     boot.el?.classList.add('stuck');
-    boot.say('Could not put to sea — reload to try again', 1);
+    boot.say('Could not put to sea, reload to try again', 1);
   }
 }));
 
@@ -3160,7 +3144,7 @@ function openTutorial() {
     b.type = 'button';
     b.className = `premium-cat tut-lesson ${cls}`;
     const i = document.createElement('i');
-    i.textContent = mark;
+    i.innerHTML = mark;
     const t = document.createElement('b');
     t.textContent = title;
     const d = document.createElement('span');
@@ -3176,7 +3160,7 @@ function openTutorial() {
   // The whole of it first, and it takes up where he left off.
   const at = PARTS.findIndex((q) => !done[q.id]);
   const all = n === PARTS.length;
-  card(all ? 'tut-full done' : 'tut-full', '\u25b6', FULL.title, FULL.blurb,
+  card(all ? 'tut-full done' : 'tut-full', ICON.play, FULL.title, FULL.blurb,
     all ? 'Completed. Tap to play it again' : n ? `Continue with part ${at + 1} of ${PARTS.length}` : `Start here. ${PARTS.length} short parts`,
     () => startLesson(FULL, Math.max(0, at)));
   const head = document.createElement('h3');

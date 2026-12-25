@@ -785,8 +785,8 @@ export const PARTS = [
   },
   {
     id: 'time',
-    title: 'Time and AI buttons',
-    blurb: 'Fast forward, slow motion and AI Control',
+    title: 'Time and BOTS buttons',
+    blurb: 'Fast forward, slow motion and Bot Control',
     steps: [
       {
         text: 'SPEED makes the whole battle run faster, up to 5 times. It is good for long trips.',
@@ -817,8 +817,8 @@ export const PARTS = [
         help: (b) => b.net.send({ t: 'warp', s: 1 }),
       },
       {
-        text: 'AI decides if the computer moves the other ships. ON means they fight by themselves. SHIPS OFF means they only sail where you send them. ALL OFF means nothing happens without your order.',
-        act: 'It is on ALL OFF for this tutorial. Tap AI to turn it ON.',
+        text: 'BOTS decides if the computer moves the other ships. ON means they fight by themselves. SHIPS OFF means they only sail where you send them. ALL OFF means nothing happens without your order.',
+        act: 'It is on ALL OFF for this tutorial. Tap BOTS to turn it ON.',
         target: '#ai-ctl',
         when: (b) => b.aiShown && b.aiMode !== 'on',
         done: (b) => b.aiMode === 'on',
