@@ -407,6 +407,15 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   turn round the sight's point by herself (`steerAim`); the drag goes to the
   sight, and the cockpit's other controls are hidden (`.cockpit.gs-on`).
 
+## Where a battle may be fought (25 Dec 2026, owner's asking: any or all of the four pins on land)
+
+- `DeployMap.checkPins` (client/js/deploy.js) raises the battlefield the box makes and asks `hasSeaRoom` (shared/world.js):
+  one place, `SHIP_ROOM` (375 m) off every shore, where any ship in the game floats. No other rule on the pins. A box without it goes red and
+  is not handed to the briefing (the last good one stands).
+- `mainWater(world)` is the one body of water both fleets form up on (`spawnPoint`, `LayoutMap.float`, by `nearestSea` when the line is
+  miles inland), never one either side of an isthmus or on top of each other. **A longer or deeper hull may need a bigger `SHIP_ROOM`** (a test).
+- The Caspian is the one inland water in the world's data; no other lake is in it, so those are refused.
+
 ## Docking (23 Dec 2026, owner's asking: she sails to the dock and stops, never glides and clicks in)
 
 - `stepDock` (sim.js) steams her in on her own screws and rudder along a track
