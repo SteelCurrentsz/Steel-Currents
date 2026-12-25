@@ -111,3 +111,4 @@ musashi D 3
 yamato D 3.6
 satsuma D 4
 fubuki D 3.4
+rodney F 23.6 Z -16.42 o D 4.2

@@ -482,26 +482,29 @@ def boats(out):
 
 
 # ---- her two cranes, for her aeroplanes and her boats --------------------------------------------------------------------------------------
+def crane_rn(C, x, y, z, post=0.0):
+    """One of them: the house on its pivot, the lattice jib laid forward."""
+    with C.at(T(x, y, z)):
+        C.lathe([(1.25, 0), (1.25, .14), (1.05, .22), (1.0, .9), (1.12, 1.0), (1.12, 1.16), (0, 1.16)], ax='y', seg=40, mat='grey'); C.bolts(22, 1.17, 0, .14, 0, r=.028); C.box(2.2, .3, 2.4, 0, 1.3, -.1, .05, 'grey'); C.box(1.7, 1.5, 1.2, 0, 2.2, -.75, .06, 'grey'); [C.port(s_*.85, 2.4, -.75, X_(s_), .15) for s_ in (1, -1)]; C.door(0, 1.45, -1.35, 'z-', .6, 1.3)
+        for q in (1, -1): C.side([(-.9, 1.4), (1.2, 1.4), (1.35, 2.2), (.2, 3.9), (-.35, 3.9)], .1, q*.95, mat='grey'); C.cyl(.2, .16, q*1.02, 1.95, 1.05, 'x', 18, .015, 'dark'); C.cyl(.3, .12, q*.7, 3.8, -.1, 'x', 20, .02, 'dark')
+        C.cyl(.34, 1.5, 0, 2.0, .45, 'x', 20, .02, 'dark'); C.cyl(.1, 1.9, 0, 3.8, -.1, 'x', 12, .01, 'dark')
+        # its jib, laid forward along her: a lattice that rises to an elbow and falls to its head
+        J = [((0, 1.95, 1.05), .8, .22), ((0, 3.55, 6.0), .78, .62), ((0, 4.65, 11.2), .62, .85), ((0, 3.95, 15.6), .46, .55), ((0, 3.35, 19.0), .26, .2)]; n = 20; at = lambda t: next((tuple(lerp(a[0][k], b[0][k], u) for k in range(3))+(lerp(a[1], b[1], u), lerp(a[2], b[2], u)) for a, b, z0, z1 in ((J[i], J[i+1], J[i][0][2], J[i+1][0][2]) for i in range(4)) for u in ((lerp(1.05, 19.0, t)-z0)/(z1-z0),) if -1e-6 <= u <= 1+1e-6))
+        N = [at(i/n) for i in range(n+1)]; c = lambda i, q, e: (q*N[i][3], N[i][1]+e*N[i][4], N[i][2])
+        for q in (1, -1):
+            for e in (1, -1): C.tube([c(i, q, e) for i in range(n+1)], .075, 8, 'grey')
+            for i in range(n): C.beam(c(i, q, -1), c(i, q, 1), .06, .06, 'grey'); C.beam(c(i, q, 1 if i % 2 else -1), c(i+1, q, -1 if i % 2 else 1), .05, .05, 'grey')
+        for i in range(0, n+1, 1):
+            for e in (1, -1): C.beam(c(i, 1, e), c(i, -1, e), .05, .05, 'grey')
+            if i < n: C.beam(c(i, 1 if i % 2 else -1, 1), c(i+1, -1 if i % 2 else 1, 1), .04, .04, 'grey')
+        for z, y in ((11.2, 5.75), (11.2, 3.6), (19.1, 3.35)): [C.lathe([(.38, -.035), (.38, .035), (.31, .03), (.31, -.03), (.38, -.035)], q*.18, y, z, 'x', 20, 'dark') for q in (1, -1)]
+        C.box(1.0, .55, .8, 0, 4.0, 4.9, .05, 'dark') if False else None
+        for q in (1, -1): C.rod((q*.18, 3.95, -.1), (q*.18, 6.05, 11.2), .018, 5, 'rail'); C.rod((q*.18, 6.05, 11.3), (q*.18, 3.7, 19.1), .018, 5, 'rail'); C.rod((q*.5, 3.95, 0), (q*.6, 5.5, 11.0), .018, 5, 'rail')
+        C.rod((0, 3.2, 19.45), (0, 1.9, 19.45), .02, 5, 'rail'); C.box(.26, .42, .2, 0, 1.75, 19.45, .04, 'dark'); C.tube([(0, 1.55, 19.45), (.1, 1.4, 19.45), (0, 1.27, 19.45), (-.11, 1.38, 19.45)], .03, 6, 'dark')
+
+
 def cranes(out):
-    for sg, s in ((1, 'Port'), (-1, 'Starboard')):
-        C = P(f'Crane_{s}'); out.append(C); C.crease = 28
-        with C.at(T(sg*7.75, BD, -21.7)):
-            C.lathe([(1.25, 0), (1.25, .14), (1.05, .22), (1.0, .9), (1.12, 1.0), (1.12, 1.16), (0, 1.16)], ax='y', seg=40, mat='grey'); C.bolts(22, 1.17, 0, .14, 0, r=.028); C.box(2.2, .3, 2.4, 0, 1.3, -.1, .05, 'grey'); C.box(1.7, 1.5, 1.2, 0, 2.2, -.75, .06, 'grey'); [C.port(s_*.85, 2.4, -.75, X_(s_), .15) for s_ in (1, -1)]; C.door(0, 1.45, -1.35, 'z-', .6, 1.3)
-            for q in (1, -1): C.side([(-.9, 1.4), (1.2, 1.4), (1.35, 2.2), (.2, 3.9), (-.35, 3.9)], .1, q*.95, mat='grey'); C.cyl(.2, .16, q*1.02, 1.95, 1.05, 'x', 18, .015, 'dark'); C.cyl(.3, .12, q*.7, 3.8, -.1, 'x', 20, .02, 'dark')
-            C.cyl(.34, 1.5, 0, 2.0, .45, 'x', 20, .02, 'dark'); C.cyl(.1, 1.9, 0, 3.8, -.1, 'x', 12, .01, 'dark')
-            # its jib, laid forward along her: a lattice that rises to an elbow and falls to its head
-            J = [((0, 1.95, 1.05), .8, .22), ((0, 3.55, 6.0), .78, .62), ((0, 4.65, 11.2), .62, .85), ((0, 3.95, 15.6), .46, .55), ((0, 3.35, 19.0), .26, .2)]; n = 20; at = lambda t: next((tuple(lerp(a[0][k], b[0][k], u) for k in range(3))+(lerp(a[1], b[1], u), lerp(a[2], b[2], u)) for a, b, z0, z1 in ((J[i], J[i+1], J[i][0][2], J[i+1][0][2]) for i in range(4)) for u in ((lerp(1.05, 19.0, t)-z0)/(z1-z0),) if -1e-6 <= u <= 1+1e-6))
-            N = [at(i/n) for i in range(n+1)]; c = lambda i, q, e: (q*N[i][3], N[i][1]+e*N[i][4], N[i][2])
-            for q in (1, -1):
-                for e in (1, -1): C.tube([c(i, q, e) for i in range(n+1)], .075, 8, 'grey')
-                for i in range(n): C.beam(c(i, q, -1), c(i, q, 1), .06, .06, 'grey'); C.beam(c(i, q, 1 if i % 2 else -1), c(i+1, q, -1 if i % 2 else 1), .05, .05, 'grey')
-            for i in range(0, n+1, 1):
-                for e in (1, -1): C.beam(c(i, 1, e), c(i, -1, e), .05, .05, 'grey')
-                if i < n: C.beam(c(i, 1 if i % 2 else -1, 1), c(i+1, -1 if i % 2 else 1, 1), .04, .04, 'grey')
-            for z, y in ((11.2, 5.75), (11.2, 3.6), (19.1, 3.35)): [C.lathe([(.38, -.035), (.38, .035), (.31, .03), (.31, -.03), (.38, -.035)], q*.18, y, z, 'x', 20, 'dark') for q in (1, -1)]
-            C.box(1.0, .55, .8, 0, 4.0, 4.9, .05, 'dark') if False else None
-            for q in (1, -1): C.rod((q*.18, 3.95, -.1), (q*.18, 6.05, 11.2), .018, 5, 'rail'); C.rod((q*.18, 6.05, 11.3), (q*.18, 3.7, 19.1), .018, 5, 'rail'); C.rod((q*.5, 3.95, 0), (q*.6, 5.5, 11.0), .018, 5, 'rail')
-            C.rod((0, 3.2, 19.45), (0, 1.9, 19.45), .02, 5, 'rail'); C.box(.26, .42, .2, 0, 1.75, 19.45, .04, 'dark'); C.tube([(0, 1.55, 19.45), (.1, 1.4, 19.45), (0, 1.27, 19.45), (-.11, 1.38, 19.45)], .03, 6, 'dark')
+    for sg, s in ((1, 'Port'), (-1, 'Starboard')): C = P(f'Crane_{s}'); out.append(C); C.crease = 28; crane_rn(C, sg*7.75, BD, -21.7)
 
 
 # ---- her mainmast ----------------------------------------------------------------------------------------------------------------------------

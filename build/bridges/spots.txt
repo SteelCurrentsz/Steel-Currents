@@ -115,7 +115,7 @@ alaska 14.2 25 c
 puertorico 15.2 28.6 c
 cleveland 13.8 28.6 c
 fargo 14.5 18.42 c
-rodney 24.2 -17.8 c
+rodney 23.6 -17.8 c
 nakhimov 22.0 13.4 c
 victory 11.6 6.9 c
 liberty 8.1 5.4 c
