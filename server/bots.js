@@ -467,6 +467,9 @@ function stepCaptain(state, ship, brain, dt, conned = false, staff = null) {
  */
 function flyOff(state, ship, cls, staff, conned) {
   if (!cls.planes || (conned && !ship.autoLaunch)) return;
+  // The tutorial's battle: nothing flies until the captain sends it. Planes
+  // beside a carrier's mark on the plot take the tap that was meant for her.
+  if (state.drill && !ship.autoLaunch) return;
   const reach = cls.planes.strikeRange * 1.5;
   let mark = staff && staff.strikeAt
     ? state.ships.find((q) => q.id === staff.strikeAt && q.alive && q.spottedBy[ship.team] && !heardOnly(q, ship.team)) : null;

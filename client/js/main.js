@@ -39,7 +39,7 @@ import { MONSTER } from '../../shared/monster.js';
 import { ADS_REQUIRED, gateOpen, gateState, watchAdForGate, afterBattle, SCRAPS, onScraps, scrapsBalance, scrapsState, watchAdForScraps } from './premium.js';
 import { registerAll as registerDesigns, designIds } from './designs.js';
 import { openModding, initModding, pauseModding } from './modding.js';
-import { LESSONS, LESSON_REWARD, TutorialCoach, lessonsDone } from './tutorial.js';
+import { DRILL, FULL, LESSON_REWARD, PARTS, TutorialCoach, lessonsDone, onePart } from './tutorial.js';
 import { KNOTS } from '../../shared/math.js';
 import { MAP_PRESETS } from '../../shared/world.js';
 import { normaliseAirGroup, defaultAirGroup, normaliseVls, defaultVls, vlsKinds, vlsCells } from '../../shared/sim.js';
@@ -3146,24 +3146,40 @@ window.__tutorial = coach;   // a handle for the console, like __battle
 function openTutorial() {
   const list = document.getElementById('tut-lessons');
   const done = lessonsDone();
+  const n = PARTS.filter((q) => done[q.id]).length;
   document.getElementById('tut-reward').textContent = String(LESSON_REWARD);
   list.innerHTML = '';
-  LESSONS.forEach((lesson, i) => {
+  const card = (cls, mark, title, blurb, state, go) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'premium-cat tut-lesson' + (done[lesson.id] ? ' done' : '');
-    const n = document.createElement('i');
-    n.textContent = String(i + 1);
+    b.className = `premium-cat tut-lesson ${cls}`;
+    const i = document.createElement('i');
+    i.textContent = mark;
     const t = document.createElement('b');
-    t.textContent = lesson.title;
+    t.textContent = title;
     const d = document.createElement('span');
-    d.textContent = lesson.blurb;
+    d.textContent = blurb;
     const st = document.createElement('small');
     st.className = 'gate-state';
-    st.textContent = done[lesson.id] ? 'Completed' : `+${LESSON_REWARD} Steel Scraps`;
-    b.append(n, t, d, st);
-    b.onclick = () => { audio.resume(); audio.click(); startLesson(lesson); };
+    st.textContent = state;
+    b.append(i, t, d, st);
+    b.onclick = () => { audio.resume(); audio.click(); go(); };
     list.appendChild(b);
+    return b;
+  };
+  // The whole of it first, and it takes up where he left off.
+  const at = PARTS.findIndex((q) => !done[q.id]);
+  const all = n === PARTS.length;
+  card(all ? 'tut-full done' : 'tut-full', '\u25b6', FULL.title, FULL.blurb,
+    all ? 'Completed. Tap to play it again' : n ? `Continue with part ${at + 1} of ${PARTS.length}` : `Start here. ${PARTS.length} short parts`,
+    () => startLesson(FULL, Math.max(0, at)));
+  const head = document.createElement('h3');
+  head.className = 'tut-or';
+  head.textContent = 'Or practice one part';
+  list.appendChild(head);
+  PARTS.forEach((part, k) => {
+    card(done[part.id] ? 'done' : '', String(k + 1), part.title, part.blurb,
+      done[part.id] ? 'Completed' : `+${LESSON_REWARD} Steel Scraps`, () => startLesson(onePart(part)));
   });
   show('tutorial');
 }
@@ -3172,24 +3188,24 @@ function openTutorial() {
 // his own briefing: a coastline is a lesson of its own.
 const TUTORIAL_SEA = {
   lon: -30, lat: 45, name: 'North Atlantic Ocean',
-  km: 32.0, w: 32.0, h: 32.0, room: 64.0, pins: null,
+  km: DRILL.km, w: DRILL.km, h: DRILL.km, room: 64.0, pins: null,
 };
 
-function startLesson(lesson) {
+function startLesson(lesson, at = 0) {
   // The briefing builds the request, so the lesson's battle is raised the
   // same way a custom one is. The captain's own custom battle is put back
   // as it was afterwards.
   const keep = JSON.parse(JSON.stringify(briefing.state));
-  briefing.loadState({ ...lesson.fleet, deploy: TUTORIAL_SEA });
+  briefing.loadState({ ...DRILL.fleet, deploy: TUTORIAL_SEA });
   const req = briefing.request();
   briefing.loadState(keep);
   fullscreen.enterBattleView(document.documentElement);
-  coach.begin(lesson);
+  coach.begin(lesson, at);
   net.send({
     ...req,
     roomName: `Tutorial: ${lesson.title}`,
     botSkill: 'rookie',
-    ...(lesson.extra || {}),
+    ...DRILL.extra,
   });
-  toast(`Lesson: ${lesson.title}`);
+  toast(`Tutorial: ${lesson.title}`);
 }

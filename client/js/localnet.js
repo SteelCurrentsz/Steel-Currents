@@ -238,6 +238,7 @@ export class LocalNet extends EventTarget {
           ar: !!msg.ar,
           arcade: !!msg.arcade,
           staged: !!msg.staged,
+          drill: !!msg.drill,
           seed: msg.seed,
           half: msg.half,
           lon: msg.lon,
@@ -301,6 +302,8 @@ export class LocalNet extends EventTarget {
       works: cleanAsk(opts.works),
       onEmpty: () => { this.room = null; },
     });
+    // The tutorial's battle is not won or lost: it goes on until he leaves it.
+    if (opts.drill) room.state.drill = true;
     this.room = room;
 
     this.player.name = String(msg.name || 'Captain').slice(0, 18);

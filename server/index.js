@@ -18,7 +18,7 @@ import { OpusCommander, opusWanted } from './opus.js';
 import { poolDoctrine } from '../shared/infantry.js';
 import { createMultiplayer } from './mp.js';
 import { createMarket } from './market.js';
-import { handleEvent, eventPage, atTheEnd, isOver, ENDS } from './event.js';
+import { handleEvent, eventPage, atTheEnd, isOver, ENDS, WELCOME_TAG } from './event.js';
 import { setHitboxes } from '../shared/hitbox.js';
 import { HITBOXES } from '../client/js/render/hitboxes.data.js';
 
@@ -332,7 +332,7 @@ function contentTag(file, st) {
   return tag;
 }
 function tagOf(file, st) {
-  return `"${contentTag(file, st)}${file === INDEX ? `-${PRELOAD_TAG}-${ENDS.toString(36)}` : ''}"`;
+  return `"${contentTag(file, st)}${file === INDEX ? `-${PRELOAD_TAG}-${ENDS.toString(36)}-${WELCOME_TAG}` : ''}"`;
 }
 
 function serveFile(req, res, file) {

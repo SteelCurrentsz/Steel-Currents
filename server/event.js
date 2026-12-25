@@ -10,11 +10,12 @@
 //  * nothing is saved on the player's device for offline play. The live page
 //    fetches every ship behind the game, over 400 MB for each visitor; here a
 //    battle brings in only the ships it needs;
-//  * a visitor is met by a Christmas letter, which says the game shows war
-//    violence, and the menus and panels are dressed for Christmas
+//  * a visitor is met by a Christmas letter,
+//    and the menus and panels are dressed for Christmas
 //    (client/event/christmas.css).
 //
 // To move the end, set EVENT_ENDS on the host, e.g. 2026-12-29T00:00:00+08:00.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 
 const DEFAULT_ENDS = '2026-12-29T00:00:00+08:00'; // midnight at the end of Monday the 28th, in Manila
@@ -29,6 +30,8 @@ export const isOver = () => msLeft() === 0;
 const read = (f) => fs.readFileSync(new URL(`../client/event/${f}`, import.meta.url), 'utf8');
 const OVER = read('over.html');
 const WELCOME = read('welcome.html');
+/** Of the welcome, for the page's own tag: a browser that kept the page is told when the letter in it changes. */
+export const WELCOME_TAG = crypto.createHash('sha1').update(WELCOME).digest('hex').slice(0, 8);
 
 /** The game's page, marked for the event and with its welcome in front. */
 export function eventPage(html) {

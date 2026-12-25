@@ -25752,6 +25752,7 @@ export function torpedoVisible(state, tp, team) {
 // fleet is on the bottom.
 
 function checkElimination(state) {
+  if (state.drill) return;   // the tutorial's battle (see client/js/tutorial.js)
   const aliveByTeam = [0, 0];
   for (const s of state.ships) if (s.alive) aliveByTeam[s.team]++;
   if (aliveByTeam[0] === 0 && aliveByTeam[1] === 0) finish(state, -1, 'mutual');
