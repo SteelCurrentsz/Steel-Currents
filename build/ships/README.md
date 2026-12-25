@@ -390,3 +390,16 @@ Duke's, off that ship's own yard plans, opened out to her length, breadth and de
 tons at this draught); and the fittings of her walls. Her cranes stand with their jibs raised, clear of her aeroplane.
 
 Her guns are kinds the navy's other ships here carry (`royalnavy.py`). Her two 44-inch searchlights are the game's own, on her funnel.
+
+## HMS Vanguard
+
+As she was completed in 1946: eight 15-inch in four twins, sixteen 5.25-inch in eight, ten sextuple Bofors, a self-aiming twin on
+the roof of B turret, eleven power-worked singles.
+
+*Measured* off a sheet of her in three views with her body plan (Dr Dan Saranga's, as in 1946), her deck's breadth checked against
+her sections at every ordinate, and off the plan of her decks in the sheets of a 1:450 kit (Hasegawa). *Looked at*: the building
+stages of that kit and of a 1:700 one, for her houses, her directors, her masts and her light guns. *Worked out*: the fittings of
+her walls. The kits and the drawing do not put her fore funnel in quite the same place; the drawing is followed.
+
+New here and in `royalnavy.py`: the sextuple Bofors Mark VI, the STAAG twin, the single Mark VII, the 15-inch house with the twin's
+stand on it. Her two 44-inch searchlights are the game's own, on brackets off her bridge tower.

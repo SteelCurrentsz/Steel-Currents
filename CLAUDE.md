@@ -1682,7 +1682,7 @@ Fletcher, Tone, Atlanta, Aoba, Furutaka,
 Chapayev, Cleveland, Hipper, Dido, Kitakami, Yubari, Tenryu, Fubuki,
 Samidare, Shimakaze, Yugumo, Z1, Tribal, Soldati, Evarts, Condé, Agano, Aki, B-65,
 H-class, Andrea Doria, Tosa, Napoli, Amagi, Nagato, Musashi, Roma, Dunkerque,
-Richelieu, Lorraine, Surcouf, Revenge, Vanguard, Lion,
+Richelieu, Lorraine, Surcouf, Revenge, Lion,
 Victory, U-class, Akagi, Hōshō, Ryūjō, Sōryū, Taihō, Shinano, Aquila,
 Béarn, Implacable, Mutsu, Takao (and the Maya, off the same model),
 Shōkaku, Mogami, Suzuya, Yodo, Borgia, Morosini, Agincourt, Ajax, County, Leviathan, Charles de Gaulle
@@ -2581,7 +2581,7 @@ The recipe, per ship:
   Fourteen ships' banks fired from their breeches until they were turned.
   A turned bank lies stowed (`rest`) as the model has it, often outside its arc.
 - Barrel counts follow the model. Guns borrowed where the model draws none:
-  Vanguard (Dido 5.25-inch), Mogami and Yodo (B-65), Frithjof and Hagen (Hildebrand's quad), Beowulf
+  Mogami and Yodo (B-65), Frithjof and Hagen (Hildebrand's quad), Beowulf
   (Hipper's 3.7 cm twin). Things taken for guns (searchlights, directors,
   rafts, the Kitakami's telescopes) were given back to the hull.
 - Railings, nets and gratings a model paints on see-through strips were built
@@ -2867,6 +2867,10 @@ of 1941. She takes her hull's lines, her forecastle's gear, her barbettes and wh
 (`renown_lines.py`, `renown.py`): change those and rebuild both. `S` is her shelter deck, `D2` the deck over it, `P3`, `P5` and
 `P6` her bridge's platforms, `BD` her boat deck, `R1` and `R2` the roofs of her after superstructure. New guns in `royalnavy.py`:
 `tri4` (the triple 4-inch), `ha4` (the single high-angle 4-inch) and `vick05` (the quadruple half-inch, that trains; `quad05` is fixed).
+
+The Vanguard (`build/ships/vanguard.py`, `render/vanguard.js`) is as completed in 1946, off three views of her with her body plan. She brought
+`bof6` (the sextuple Bofors), `staag` (the self-aiming twin) and `bof1` (the power-worked single) to `royalnavy.py`; her B turret is `bl15v`, the
+15-inch house with the stand for the twin. `S1` to `S3` are her superstructure's decks, `B1` and `B2` her bridge tower's galleries, `OB` her open bridge.
 
 The Warspite (`build/ships/warspite.py`, `render/warspite.js`) is as in 1943, off ONI 201 and a 1:350 kit's plans of her. No body plan
 of her turned up, so `warspite_lines.py` opens out the Iron Duke's sections to her size and lays her bulge over them: change

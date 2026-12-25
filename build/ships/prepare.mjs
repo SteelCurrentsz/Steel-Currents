@@ -69,6 +69,8 @@ const GUNS = {
   bl135: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, bl6c: { as: 'sec', guns: 1, tris: 4500, barrelTris: 1600 }, ha3: { as: 'aa', guns: 1, tris: 4500, barrelTris: 1600 },
   bl6t: { as: 'main', guns: 3, stagger: 0.8, tris: 9000, barrelTris: 3500 }, bl6x: { as: 'main', guns: 3, stagger: 0.8, tris: 10000, barrelTris: 3500 },
   tt3b: { as: 'tubes', tubes: 3, tris: 13000 },
+  bl15v: { as: 'main', guns: 2, tris: 18000, barrelTris: 5000 }, bof6: { as: 'aa2', guns: 6, tris: 9000, barrelTris: 11000 },
+  staag: { as: 'aa3', guns: 2, tris: 7000, barrelTris: 5000 }, bof1: { as: 'aa1', guns: 1, tris: 4500, barrelTris: 2500 },
   bl16: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 }, bl16t: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 },
   bl6: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 }, ha47: { as: 'ha', guns: 1, tris: 6000, barrelTris: 3000 },
   t28c34: { as: 'main', guns: 3, tris: 17000, barrelTris: 6500 }, t28c34a: { as: 'main', guns: 3, tris: 17000, barrelTris: 6500 }, s15m: { as: 'sec', guns: 1, tris: 7000, barrelTris: 1800 },

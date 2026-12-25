@@ -8,7 +8,7 @@ algerie 14.52 35.21 c
 hood 18.1 37.6 c
 g3 21.5 25 c
 n3 26.6 19 c
-vanguard 19.5 34.5 c
+vanguard 22.5 31.9 o
 lion 21.4 26 c
 renown 20.8 37.2 c
 repulse 22.3 27.6 c
