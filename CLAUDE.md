@@ -1678,7 +1678,7 @@ The owner asked for every ship off a Sketchfab model to be remade off that
 model, in the Satsuma's textures, free of War Thunder / World of Warships
 traces, and marked `DONOTREDO` (header in her build script and render file,
 a line over her class in `shared/ships.js`) once checked. Done so far:
-Fletcher, Tone, Akizuki, Atlanta, Aoba, Furutaka,
+Fletcher, Tone, Atlanta, Aoba, Furutaka,
 Ōyodo, Fargo, New Orleans, Pensacola, Wichita, Trento, Fiji, Algérie,
 Chapayev, Cleveland, Hipper, Dido, Kitakami, Yubari, Tenryu, Fubuki,
 Samidare, Shimakaze, Yugumo, Z1, Tribal, Soldati, Evarts, Condé, Agano, Aki, B-65,
@@ -2827,7 +2827,7 @@ through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
 survey and the gun sight see through the model's embrasures. The old
 `assets/models/kongo-*.glb` are no longer used.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi and the Yukikaze are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze and the Akizuki are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
