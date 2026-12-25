@@ -179,3 +179,21 @@ KMS Bismarck shown on Sketchfab (kms-bismarck-battleship-b6e5641126a248f39e37a0b
 was not downloaded, opened or used.
 
 946,000 faces with her mountings. Her kit is `kriegsmarine.py`, for every German ship.
+
+## KMS Tirpitz
+
+As she lay in the Altafjord in the winter of 1943-44. Her hull, houses and turrets are her sister's
+(`tirpitz.py` imports `bismarck.py`), and what differed on her is drawn anew: both after flak
+directors in their balls, the longer cranes lying fore and aft along her boat deck, the 10.5 cm pair
+beside her funnel moved out over her side, two quadruple banks of 53.3 cm tubes on her upper deck, the
+mainmast with no crow's nest and a long gaff, the radar's cabin over her foretop's rangefinder,
+ten fourfold 2 cm and twelve single.
+
+*Measured* off the American navy's recognition plate of her (profile and plan, declassified): the
+cranes', directors', tubes' and guns' places. *Off photographs* of her broadside in the Altafjord: the
+gaff and its struts, the radar cabin, the after balls. *Off the published tables of her refits*: how
+many 2 cm she had. *Worked out*: where some of the fourfold 2 cm stood (the two on her turrets' roofs are
+certain, those on her upper deck and hangar less so), the insides of the tubes' carriage. Her 10.5 cm
+are all on the LC/31 mounting like her sister's, at the owner's asking.
+
+1,053,000 faces with her mountings.

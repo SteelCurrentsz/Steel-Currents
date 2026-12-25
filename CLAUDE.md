@@ -1802,10 +1802,7 @@ before picking, and take only your own side's:
   render file wears the look and is marked in her script and class.
 - Not in the pass: Iowa, Ise, Kongō, Montana, Owari, Yumihari, Hyūga.
 - New models (12 Dec 2026, the owner's uploads for ships that had only the
-  old hand sculpts): Tirpitz (KojfDiscord's Bismarck, `bismarck2Hull.data.js`
-  from `prepare-tirpitz-hull.mjs`, `render/tirpitz.js`; her quadruple banks are
-  the Hagen's tubes planted at (±14.6, -14.6) between her catapult and her after
-  15 cm); the Bismarck was on it too until her own model (below). The old sculpts'
+  old hand sculpts): the Tirpitz and the Bismarck, until their own models (below). The old sculpts'
   data (`bismarckSculpt.js` on `bismarckSculptHull.data.js`, `scharnhorstSculpt.js`)
   stay only while the Graf Zeppelin's script reads their guns. Turrets turn
   on the barbettes the ring survey found (`pivots` in each script).
@@ -2820,6 +2817,9 @@ The Bismarck is the game's own model too (`build/ships/bismarck.py`, her guns an
 and her middle 15 cm turrets have rangefinder arms the others lack (`s15c28r`), one battery with
 them in `SHEET`. Her Arados' wings clear her hangars and cranes by a hand (`seaplaneFits.js`): run
 `build/catapult-audit.mjs bismarck` if any of the three moves.
+The Tirpitz (`build/ships/tirpitz.py`, `render/tirpitz.js`) is built on her: it imports bismarck.py and draws
+anew what differed on her, so a change to the Bismarck's hull or houses is a change to both (run both). Two of
+her fourfold 2 cm ride on Bruno's and Caesar's roofs (`on` in her SHEET).
 Every shell, bomb and missile is the game's own (see Shells, bombs and missiles made in
 Blender); the owner's aerial bomb (`assets/models/AerialBomb-balanced-compressed.glb`) is no longer drawn.
 

@@ -280,10 +280,9 @@ export const SEAPLANE_FITS = {
   bismarck: {
     aero: 'arado', cross: true, at: [0, 9.25, -7.4], gauge: 1.9, front: 17, a: 6.75, draw: false,
   },
-  // The Tirpitz's, her model's own girder; the model's Arado is left off her at build time
-  // (build/prepare-tirpitz-hull.mjs).
+  // Her sister's is the same, with four aboard.
   tirpitz: {
-    aero: 'arado', cross: true, at: [0, 9.57, -8.86], gauge: 1.14, high: 1.4, front: 11.3, a: 6.75, draw: false,
+    aero: 'arado', cross: true, at: [0, 9.25, -7.4], gauge: 1.9, front: 17, a: 6.75, draw: false,
   },
   // The Aki's pair on her flight deck abaft her lift, one either side of her
   // centreline: her model carries no catapult (the lattice girders along her

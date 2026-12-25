@@ -416,7 +416,50 @@ def flak20q(b, g):
     slate(b, g); return ty, tz
 
 
-KINDS = {'t38c34': (turret38, 2), 't38c34a': (turret38a, 2), 's15c28': (turret15, 2), 's15c28r': (turret15r, 2), 'dp105': (flak105, 2), 'dp105b': (flak105b, 2), 'aa37d': (flak37, 2), 'aa20': (flak20, 1), 'aa20q': (flak20q, 4)}
+def tubes533(b, g):
+    """A quadruple bank of 53.3 cm tubes, as the light cruisers' and the Tirpitz's: four tubes side by side on a low
+    carriage, spoons at their mouths, the training number's plated cab over their after half."""
+    h, d, r = 1.12, .66, .3; X = [(i-1.5)*d for i in range(4)]; Z0, Z1 = -2.62, 5.4
+    b.lathe([(0, 0), (1.3, 0), (1.3, .08), (1.16, .12), (1.16, .3), (1.24, .34), (1.24, .46), (0, .46)], ax='y', seg=44, mat='grey'); b.bolts(28, 1.23, 0, .08, 0, r=.024)
+    # her bed: two long girders, cross frames with a cradle under each tube
+    for q in (-1, 1): b.beam((q*.95, .58, -2.3), (q*.95, .58, 3.0), .12, .24, 'grey'); b.beam((q*.95, .58, 3.0), (q*.95, .72, 3.7), .1, .14, 'grey')
+    for z in (-2.0, -.75, .75, 2.1, 3.3): b.front([(-1.4, h-.06), (-1.34, .7), (-1.0, .52), (1.0, .52), (1.34, .7), (1.4, h-.06)], .1, z, mat='grey')
+    for i, x in enumerate(X):
+        b.lathe([(0, Z0-.16), (.16, Z0-.15), (.27, Z0-.07), (.33, Z0-.04), (.33, Z0+.1), (r, Z0+.12), (r, -1.42), (.325, -1.4), (.325, -1.3), (r, -1.28), (r, .7), (.325, .72), (.325, .82), (r, .84), (r, 2.05), (.325, 2.07), (.325, 2.17), (r, 2.19),
+                 (r, 3.75), (.318, 3.77), (.318, 3.87), (.285, 3.87), (.28, 2.9), (0, 2.9)], x, h, 0, 'z', 20, 'grey'); b.lathe([(.27, 3.1), (0, 3.12)], x, h, 0, 'z', 16, 'black')
+        # her spoon: the upper half of the tube run on, its lip drawn in
+        n, m = 5, 10; V = []; F = []; M = 2*(m+1)
+        for k in range(n+1):
+            t = k/n; z = lerp(3.85, Z1, t); A = lerp(pi*.5, pi*.3, t*t)
+            for q_ in (r, r-.02): V += [(x+q_*math.cos(pi/2-A+2*A*j/m), h+q_*math.sin(pi/2-A+2*A*j/m), z) for j in range(m+1)]
+        for k in range(n):
+            a, c = k*M, (k+1)*M
+            for j in range(m): F += [(a+j, a+j+1, c+j+1, c+j), (a+m+1+j, c+m+1+j, c+m+2+j, a+m+2+j)]
+            F += [(a, c, c+m+1, a+m+1), (a+m, a+2*m+1, c+2*m+1, c+m)]
+        F += [(n*M+j, n*M+j+1, n*M+m+2+j, n*M+m+1+j) for j in range(m)]; b.add(V, F, 'grey')
+        # breech door: its hinge, clips and wheel; the air flask on her back, the gyro box, stop and depth gear
+        b.handwheel(.13, x, h, Z0-.24, ax='z', mat='dark', knob=False); b.box(.1, .14, .16, x, h+.33, Z0+.03, .015, 'dark')
+        for k in range(8): a = 2*pi*k/8+.2; b.cube(.05, .05, .1, x+.315*math.cos(a), h+.315*math.sin(a), Z0+.03, 'dark')
+        b.box(.2, .1, .34, x, h+.32, 1.4, .015, 'grey'); b.cyl(.05, .07, x, h+.36, 1.0, 'y', 10, .008, 'dark'); b.box(.14, .06, .3, x, h+.31, 2.7, .012, 'grey')
+        b.lathe([(0, 2.35), (.06, 2.37), (.085, 2.42), (.085, 3.3), (.06, 3.36), (0, 3.38)], x+.0, h+.38, 0, 'z', 12, 'grey') if i in (0, 3) else None
+    for z in (-1.35, .77, 2.12): b.tube([(X[0]-.34, h-.06, z)]+[(x+.335*math.cos(a), h+.335*math.sin(a), z) for x in X for a in (2.2, pi/2, .94)]+[(X[3]+.34, h-.06, z)], .03, 5, 'grey')
+    b.cyl(.035, 2.7, 0, h+.42, 1.4, 'x', 8, .005, 'dark')
+    # the cab: plated sides, a sloped face with its sight ports, open behind but for a rail
+    t = h+.33; S = mirror([(1.18, -2.25), (1.18, -.55), (.8, -.05)]); b.prism(S, t-.02, t+.03, 'dark')
+    for q in (-1, 1): [b.beam((q*x, h+.1, z), (q*x, t, z), .08, .08, 'grey') for x, z in ((1.0, -2.0), (1.0, -.7))]
+    o = [(1.18, -1.9), (1.18, -.55), (.8, -.05), (-.8, -.05), (-1.18, -.55), (-1.18, -1.9)]; b.wall(o, t, t+1.42, .03); b.tube([(x, t+.03, z) for x, z in o], .025, 5, 'grey'); b.tube([(x, t+1.42, z) for x, z in o], .025, 5, 'grey')
+    b.prism([(1.2, -1.95), (1.2, -.54), (.81, -.03), (-.81, -.03), (-1.2, -.54), (-1.2, -1.95)][::-1], t+1.42, t+1.46, 'grey'); b.tube([(q_*1.12, t+v, -2.2) for q_, v in ((-1, .03), (-1, .95), (1, .95), (1, .03))], .02, 5, 'rail')
+    for x in (-.45, 0, .45): b.box(.3, .2, .06, x, t+1.12, -.04, .015, 'grey'); b.cube(.22, .12, .02, x, t+1.12, -.005, 'glass'); b.cube(.32, .025, .09, x, t+1.24, 0, 'grey')
+    for q in (-1, 1):
+        with b.at(T(q*.99, t+1.12, -.3) @ RY(q*.86)): b.box(.3, .2, .06, 0, 0, .02, .015, 'grey'); b.cube(.22, .12, .02, 0, 0, .055, 'glass')
+        for v in (.12, 1.32): [b.lathe([(.02, 0), (.016, .015), (0, .018)], q*1.195, t+v, lerp(-1.85, -.6, k/6), 'x' if q > 0 else '-x', 5, 'grey') for k in range(7)]
+        b.rod((q*.5, t, -1.3), (q*.5, t+.42, -1.3), .035, 8, 'grey'); b.box(.38, .06, .34, q*.5, t+.45, -1.3, .02, 'canvas'); b.box(.36, .28, .05, q*.5, t+.66, -1.48, .02, 'canvas')
+        b.lathe([(.12, 0), (.1, .6), (.14, .64), (.14, .74), (0, .76)], q*.5, t, -.62, 'y', 12, 'grey'); b.handwheel(.18, q*.5, t+.66, -.8, ax='z', mat='dark', knob=False)
+    b.lathe([(.2, 0), (.2, .16), (.26, .2), (.26, .26), (0, .32)], 0, t+1.46, -1.2, 'y', 16, 'grey'); b.box(.5, .1, .4, .55, t+1.5, -1.3, .02, 'grey')
+    return h, 0.0
+
+
+KINDS = {'t38c34': (turret38, 2), 't38c34a': (turret38a, 2), 's15c28': (turret15, 2), 's15c28r': (turret15r, 2), 'dp105': (flak105, 2), 'dp105b': (flak105b, 2), 'aa37d': (flak37, 2), 'aa20': (flak20, 1), 'aa20q': (flak20q, 4), 'tt4g': (tubes533, 4)}
 
 
 # ---- directors ------------------------------------------------------------------------------------------------------
