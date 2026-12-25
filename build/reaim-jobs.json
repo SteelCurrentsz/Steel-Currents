@@ -111,7 +111,6 @@
 {"hull": "bearnHull", "kind": "mg", "scrap": [0, 1, 2, 3]},
 {"hull": "condeHull", "kind": "aa2", "scrap": [0, 1, 2, 3, 4, 5]},
 {"hull": "newmexicoHull", "kind": "mg", "scrap": [0, 1, 2, 3]},
-{"hull": "sanmartinHull", "kind": "aa3", "scrap": [0, 1, 2, 3, 4, 5, 6, 7]},
 {"hull": "ajaxHull", "kind": "oer", "scrap": [0, 1]},
 {"hull": "pennsylvaniaHull", "kind": "aa2", "scrap": [0, 1, 2, 3]},
 {"hull": "pennsylvaniaHull", "kind": "mg", "scrap": [0, 1, 2, 3]},

@@ -63,7 +63,9 @@ def placed(f, y0, z0, y1, z1, k=1.0, ky=1.0):
     """A part drawn for another ship of hers, set down here `k` times as broad and `ky` times as tall about (y0, z0)."""
     def g(out):
         t = []; f(t)
-        for p in t: p.V = [(x*k, (y-y0)*ky+y1, (z-z0)*k+z1) for x, y, z in p.V]
+        m = lambda q: (q[0]*k, (q[1]-y0)*ky+y1, (q[2]-z0)*k+z1)
+        mv = lambda o: m(o) if isinstance(o, tuple) and len(o) == 3 and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in o) else [mv(v) for v in o] if isinstance(o, list) else o
+        for p in t: p.V = [m(q) for q in p.V]; p.rec = [tuple(mv(v) for v in r) for r in p.rec]                                  # and what is noted of her walls and decks for her fitting out goes with it
         out.extend(t)
     g.__name__ = f.__name__; return g
 

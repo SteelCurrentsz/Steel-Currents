@@ -119,7 +119,7 @@ export const LAMP_SEATS = {
   roma: [['sl_eu120',2.10,24.00,6.30,1,'Abaft her tower, port'],['sl_eu120',-2.10,24.00,6.30,-1,'Abaft her tower, starboard'],['sl_eu120',2.15,18.20,-15.00,1,'Between her funnels, port'],['sl_eu120',-2.15,18.20,-15.00,-1,'Between her funnels, starboard'],['sl_eu120',2.20,18.70,-29.00,1,'After tower, port'],['sl_eu120',-2.20,18.70,-29.00,-1,'After tower, starboard']],
   ryujo: [['sl_jpn110',13.45,11.37,45.20,1,'Gallery, port'],['sl_jpn110',12.64,12.17,-34.00,1,'Gallery, port'],['sl_jpn110',-13.44,11.37,46.00,-1,'Gallery, starboard']],
   samidare: [['sl_jpn60',1.58,7.75,19.96,1,'Bridge, port'],['sl_jpn60',-1.58,7.75,19.96,-1,'Bridge, starboard'],['sl_jpn60',2.17,7.18,0.31,1,'Amidships, port'],['sl_jpn60',-2.18,7.18,0.31,-1,'Amidships, starboard']],
-  sanmartin: [['sl_modern',2.07,16.8,19.58,1,'Bridge, port'],['sl_modern',-2.12,16.8,19.58,-1,'Bridge, starboard'],['sl_modern',1.62,14.69,10.27,1,'Amidships, port'],['sl_modern',-1.68,14.69,10.27,-1,'Amidships, starboard']],
+  sanmartin: [['sl_us36',2.99,16.79,-1.17,1,'Fore funnel, port'],['sl_us36',-2.99,16.79,-1.17,-1,'Fore funnel, starboard'],['sl_us36',2.99,16.00,-14.01,1,'After funnel, port'],['sl_us36',-2.99,16.00,-14.01,-1,'After funnel, starboard']],
   satsuma: [['sl_jpn60',2.68,43.6,-2.54,1,'Bridge, port'],['sl_jpn60',-2.57,43.6,-2.54,-1,'Bridge, starboard'],['sl_jpn60',5.38,25.3,-40.64,1,'After platform, port'],['sl_jpn60',-5.27,25.3,-40.64,-1,'After platform, starboard']],
   satsuma2: [['sl_jpn60',2.82,44.41,10.28,1,'Bridge, port'],['sl_jpn60',-2.73,44.41,10.28,-1,'Bridge, starboard'],['sl_jpn110',4.62,20.49,-4.42,1,'Amidships, port'],['sl_jpn110',-4.38,20.49,-4.72,-1,'Amidships, starboard']],
   sboat: [['sl_modern',0.0,3.68,3.72,0,'Bridge']],

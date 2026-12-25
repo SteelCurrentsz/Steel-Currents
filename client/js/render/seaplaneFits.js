@@ -327,7 +327,8 @@ export const SEAPLANE_FITS = {
   texas: { deep: 0.55, aero: 'kingfisher', on: 2, at: [-1.65, 10.86, -20.8], base: 0.155, sgn: -1, out: 1.5, back: -8.2, front: 8.2, a: -4.6 },
   // On her port quarter; the ring to starboard never had its girder. Her scout is
   // the Walrus, as the Argentine Navy's cruisers flew.
-  sanmartin: { deep: 0.801, aero: 'walrus', at: [6.29, 7.51, -82.2], base: 0.086, out: 1.15, back: -9.3, front: 9.65, a: -2 },
+  // On her turntable on her port quarter (build/ships/sanmartin.py), stowed pointing ahead.
+  sanmartin: { deep: 0.55, aero: 'walrus', at: [6.31, 8.49, -78.00], base: 0.041, rest: 0, out: 1.1, back: -9.8, front: 9.6, a: -1.5 },
   desmoines: { deep: 0.851, aero: 'kingfisher', pair: true, at: [7.18, 9.82, -85.2], base: 0, out: 1.1, back: -10.5, front: 10.4, a: -2 },
   // On her model's own turntables, toed in as her design sheet draws them (build/ships/puertorico.py).
   puertorico: { deep: 0.55, aero: 'kingfisher', pair: true, at: [7.132, 7.76, -116.92], base: 0, rest: 0.23, out: 1.1, back: -7.1, front: 10.8, a: -1 },

@@ -33,7 +33,5 @@
 {"hull":"matsuHull","kind":"aa3","n":3,"back":1.46,"drop":0.85,"trunnion":0.0,"low":-0.1,"r":0.12,"body":[[-1.25,-0.25,-1.3,1.25,1.8,1.3]],"from":-1.2,"of":[3],"bore":{"az":0,"x":0,"y":0.915,"z":1.81,"gap":0.28,"tilt":2.5}},
 {"hull":"yugumoHull","kind":"aa3","of":[5],"n":1,"bore":{"az":180,"x":-0.865,"y":1.74,"z":-1.48,"gap":0,"tilt":30},"back":1.5,"drop":0.95,"trunnion":0,"low":-0.1,"body":[[-1.25,-0.25,-1.3,1.25,1.8,1.6]]},
 {"hull":"furutakaHull","kind":"sec","of":[0,1],"n":1,"back":4.0,"drop":1.6,"trunnion":0.3,"body":[[-1.7,-0.45,-2,1.7,3.2,1.7]],"near":20,"bore":{"gap":0,"y":1.62},"bores":{"0":{"az":0,"x":-13.25,"z":4.1},"1":{"az":0,"x":13.25,"z":4.1}}},
-{"hull":"sanmartinHull","kind":"main","of":[3],"n":2,"bore":{"az":0,"x":0.03,"y":1.0,"z":7.0,"gap":2.53},"back":7.0,"drop":1.0,"trunnion":2.6,"low":-3,"split":"own","body":[[-5.5,-2,-7,5.5,5,6]],"from":0.5,"own":true,"r":0.35},
-{"hull":"sanmartinHull","kind":"main","of":[1],"n":2,"bore":{"az":0,"x":0,"y":1.0,"z":7.17,"gap":2.53},"back":7.17,"drop":1.0,"trunnion":2.6,"low":-3,"split":"own","body":[[-5.5,-2,-7,5.5,5,6]],"from":0.5,"own":true,"r":0.35},
 {"hull":"maineHull","kind":"dp","n":2,"L":[3.5,4.6],"up":[1,3],"fat":[0.05,0.25],"reach":9,"back":6.42,"drop":1.85,"trunnion":0.9,"body":[[-2.45,-0.3,-2.7,2.45,4.4,2.6]],"lift":[[-1.2,-0.85,-0.95,1.2,0.85,2.2]]}
 ]

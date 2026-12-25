@@ -469,7 +469,7 @@ def capped_funnel(A, zc, a_, b_, yb, yr, yt, ca, cb, foot='plain', N=56, hoops=6
     for q in (-.6, -.2, .2, .6): w = ca*math.sqrt(max(0, 1-abs(q)**2.4))*.9; A.beam((-w, top(q*cb)-.16, zc+q*cb*.95), (w, top(q*cb)-.16, zc+q*cb*.95), .05, .1, 'black')
     at = lambda i, y, e: ring(y, 1, e)[i % N]
     for i, r_, y1 in ((12, .12, yr+.9), (16, .12, yr+.9), (9, .09, yr-1.2), (19, .09, yr-1.2), (40, .14, yr+.8), (44, .14, yr+.8), (37, .1, yr-.8), (47, .1, yr-.8)):
-        pts = [at(i, y, r_+.04) for y in (lv[0]+.02, lerp(lv[0], yr, .4), lerp(lv[0], yr, .75), min(y1, yr-.35))]
+        top_ = min(y1, yr-.35); pts = [at(i, y, r_+.04) for y in (lv[0]+.02, lerp(lv[0], yr, .4), lerp(lv[0], yr, .75)) if y < top_-.05]+[at(i, top_, r_+.04)]
         if y1 > yr: pts += [at(i, yr-.1, r_+.26), at(i, y1, r_+.26)]
         A.tube(pts, r_, 10, 'grey'); [A.box(r_*2+.1, .06, r_*2+.12, *at(i, lerp(lv[0], yr, t), r_*.7), .01, 'grey') for t in (.2, .5, .8)]; A.ring(r_+.01, .022, *pts[-1], 'y', 10, 4, 'black')
     for s, i in ((1, 0), (-1, N//2)):

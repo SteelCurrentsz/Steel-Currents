@@ -51,6 +51,7 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Cesare Borgia (25 Dec 2026)
 - [x] Aquila (25 Dec 2026)
 - [x] Morosini (25 Dec 2026)
+- [x] San Martín (25 Dec 2026)
 - [x] Bismarck (25 Dec 2026, her look approved by the owner)
 
 On 24 Dec 2026 the owner asked for far more detail on every bridge and superstructure, the ten
@@ -77,14 +78,13 @@ with it the same day, and the Nevada is the first drawn with it from the start.
 - [ ] Tirpitz
 - [ ] Warspite
 
-## To do: World of Warships (9 left of 23)
+## To do: World of Warships (8 left of 23)
 
 - [ ] G3
 - [ ] Großer Kurfürst
 - [ ] Hannover
 - [ ] Leviathan
 - [ ] N3
-- [ ] San Martín
 - [ ] Vanguard
 
 ## Who borrows from the old models
