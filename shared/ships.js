@@ -23588,11 +23588,6 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 9436, aircraft: 2, mainRounds: 900, torpedoesCarried: 6, secondary: { caliber: 100, label: '100mm', barrels: 6, rounds: 1800 } },
   },
 
-  // DONOTREDO: the Algérie is remade (Dec 2026 remake pass): her own model in the
-  // Satsuma's colours and look, the model's game traces and strays taken off,
-  // and checked (no holes, no misshapes, nothing extra; every mounting trains
-  // about its own seat). Leave her model and this file as they are.
-  //
   algerie: {
     // Algérie, the best-protected treaty cruiser of any navy: eight 203 mm in
     // four twins on a belt of 110 mm, a single funnel and a tower bridge, by
@@ -23600,8 +23595,8 @@ Object.assign(SHIP_CLASSES, {
     // was the Toulon squadron's flagship, and was scuttled there with the
     // fleet on 27 November 1942.
     //
-    // She is drawn from the owner's model (see algerie.js and build/prepare-algerie-hull.mjs)
-    // -- "Algerie" by KojfDiscord, https://skfb.ly/pOtYK, CC BY 4.0 -- credited on the Credits screen.
+    // She is drawn as she steamed in 1941, the game's own model off the US Navy's plate of
+    // her, her published sizes and photographs of the time (build/ships/algerie.py).
     id: 'algerie',
     name: "Algérie",
     fullName: "Algérie",
@@ -23611,9 +23606,8 @@ Object.assign(SHIP_CLASSES, {
     nation: 'fra',
     blurb: "Eight 203 mm guns behind the thickest belt of any treaty cruiser: the Toulon squadron's flagship.",
     hull: {
-      // Where her funnels come out, [across, along, up] in metres off her
-      // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0, 16, 18]], length: 186.2, beam: 20, draft: 6.15, superstructure: 1.2 },
+      // Where her funnel comes out, [across, along, up] in metres: what she makes smoke from.
+      funnels: [[0, 16.7, 19]], length: 186.2, beam: 20, draft: 6.15, superstructure: 1.2 },
     hp: 29000,
     maxSpeed: 31 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -23629,10 +23623,14 @@ Object.assign(SHIP_CLASSES, {
     smokeCharges: 0,
     armor: { belt: 110, deck: 80, citadel: 110, bow: 20, superstructure: 20 },
     turrets: [
-      { id: 0, name: 'No.1', x: 0, z: 51.58, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 7.66 },
-      { id: 1, name: 'No.2', x: 0, z: 41.4, angle: 0, arc: 2.5, rest: 0, guns: 2, my: 8.5 },
-      { id: 2, name: 'No.3', x: 0, z: -33.8, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 2, my: 7.82 },
-      { id: 3, name: 'No.4', x: 0, z: -42.2, angle: 3.14, arc: 2.5, rest: -3.1416, guns: 2, my: 6.19 },
+      { id: 0, name: 'No.1', x: 0, z: 51.7, angle: 0, arc: 2.62, rest: 0, guns: 2, my: 8.04,
+        mask: [[-0.43, -0.35, -0.008], [-0.31, -0.25, -0.008], [-0.26, -0.14, 0.009], [-0.15, -0.09, 0.018], [-0.1, -0.07, 0.009], [-0.08, -0.04, 0.018], [-0.05, 0.05, 0.027], [0.04, 0.08, 0.018], [0.07, 0.1, 0.009], [0.09, 0.15, 0.027], [0.14, 0.26, 0.009], [0.25, 0.31, -0.008], [0.35, 0.42, -0.008]] },
+      { id: 1, name: 'No.2', x: 0, z: 42, angle: 0, arc: 2.49, rest: 0, guns: 2, my: 10.98 },
+      { id: 2, name: 'No.3', x: 0, z: -36, angle: Math.PI, arc: 2.62, rest: Math.PI, guns: 2, my: 10.98,
+        mask: [[0.49, 0.59, 0.105], [-0.59, -0.49, 0.105]] },
+      { id: 3, name: 'No.4', x: 0, z: -45.8, angle: Math.PI, arc: 2.62, rest: Math.PI, guns: 2, my: 7.98,
+        lift: [[0.46, 0.59, 0.105], [0.58, 0.62, 0.053], [-0.62, -0.58, 0.053], [-0.59, -0.46, 0.105]],
+        mask: [[0.46, 0.57, 0.105], [0.56, 0.61, 0.053], [2.95, 3.09, -0.008], [3.08, -3.08, 0], [-3.09, -2.95, -0.008], [-0.61, -0.56, 0.053], [-0.57, -0.46, 0.105]] },
     ],
     gun: {
       name: '203 mm/50 Model 1924', role: 'surface',
@@ -23643,19 +23641,19 @@ Object.assign(SHIP_CLASSES, {
     },
     torpedoes: {
       mounts: [
-        { id: 0, port: true, x: 8.6, z: -24, angle: 1.57, arc: 0.35, rest: 1.57, tubes: 3, my: 5 },
-        { id: 1, port: true, x: -8.6, z: -24, angle: -1.57, arc: 0.35, rest: -1.57, tubes: 3, my: 5 },
+        { id: 0, x: 8.12, z: 0.35, angle: 1.57, arc: 0.9, rest: 0, tubes: 3, my: 6.59 },
+        { id: 1, x: -8.12, z: 0.35, angle: -1.57, arc: 0.9, rest: 0, tubes: 3, my: 6.59 },
       ],
       // The m1923d: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
       type: 'm1923d',
       name: '550 mm Model 1923D torpedo', role: 'surface', caliber: 550,
       tubeLabel: '550 mm',
-      reach: 3.4,
+      reach: 3.14,
       traverse: 0.3,
       reload: 90,
       detection: 1100, arming: 400, spread: 0.07, floodChance: 0.34,
       launch: {
-        eject: 9, stagger: 0.4, lanes: [-0.7,0,0.7], lie: -0.2, muzzle: 3.4, wet: true, clear: 4.5,
+        eject: 9, stagger: 0.4, lanes: [-0.72, 0, 0.72], lie: 0.12, muzzle: 3.04,
         fish: { len: 7.2, r: 0.275, kind: 'mle26' },
       },
     },
@@ -23664,21 +23662,57 @@ Object.assign(SHIP_CLASSES, {
       name: '100 mm/45 Model 1930', role: 'dp', elev: { min: -0.175, max: 1.40 }, caliber: 100, reload: 4.0, traverse: 0.3, range: 9000, sigma: 1.2, shells: shells(100, 1300, 1100, 50, 765, 0.06), piece: 'sec',
       reach: 2.76,
       mounts: [
-        { x: 7.903, z: -13.755, angle: 1.57, arc: 1.8, rest: 0.0011, guns: 2, my: 10.22 },
-        { x: -7.926, z: -13.755, angle: -1.57, arc: 1.8, rest: -0.0121, guns: 2, my: 10.22 },
-        { x: 7.942, z: -6.786, angle: 1.57, arc: 1.8, rest: 1.4333, guns: 2, my: 10.26 },
-        { x: -7.966, z: -6.786, angle: -1.57, arc: 1.8, rest: -0.2464, guns: 2, my: 10.21 },
-        { x: 8.835, z: 27.039, angle: 1.57, arc: 1.8, rest: 1.57, guns: 2, my: 9.27 },
-        { x: -8.858, z: 27.036, angle: -1.57, arc: 1.8, rest: -1.57, guns: 2, my: 9.27 },
+        { x: 8.05, z: 25.5, angle: 1.57, arc: 1.85, rest: 0, guns: 2, my: 10.01,
+              mask: [[-0.33, -0.27, 0.175], [-0.28, -0.25, 0.14], [-0.26, -0.23, 0.123], [-0.24, -0.21, 0.044], [-0.22, -0.2, 0], [-0.21, -0.16, -0.008], [-0.17, -0.09, -0.017], [3.02, 3.07, 0.009], [3.06, -3.06, 0.123], [-3.07, -3.02, 0.14], [-3.03, -2.99, 0.262], [-3, -2.85, 0.35], [-2.86, -2.8, 0.611]] },
+        { x: 8.05, z: -5.05, angle: 1.57, arc: 1.85, rest: 0, guns: 2, my: 10.01,
+              mask: [[-0.33, -0.13, 0.699], [-0.14, -0.07, 0.262], [-0.08, -0.04, 0.21], [-0.05, 0.1, 0.175], [0.09, 0.14, 0.009], [2.8, 2.82, -0.017], [2.81, 2.84, 0.088], [2.83, 2.88, 0.123], [2.87, 2.93, 0.14], [2.92, 3.1, 0.175], [3.09, 3.12, 0.14], [-3.12, -3.09, 0.14], [-3.1, -2.92, 0.175], [-2.93, -2.9, 0.14], [-2.91, -2.85, 0.175], [-2.86, -2.76, 0.524]] },
+        { x: 8.05, z: -11.8, angle: 1.57, arc: 1.85, rest: 0, guns: 2, my: 10.01,
+              mask: [[-0.33, -0.3, 0.35], [-0.31, -0.27, 0.524], [-0.28, -0.23, 0.611], [-0.24, -0.18, 0.699], [-0.19, -0.11, 0.611], [-0.12, -0.02, 0.21], [-0.03, 0, 0.14], [-0.01, 0.01, 0.088], [0, 0.03, 0.14], [0.02, 0.26, 0.21], [0.25, 0.36, 0.175], [-3.03, -2.99, -0.008], [-3, -2.94, 0.175], [-2.95, -2.88, 0.21], [-2.89, -2.8, 0.262]] },
+        { x: -8.05, z: 25.5, angle: -1.57, arc: 1.85, rest: 0, guns: 2, my: 10.01,
+              mask: [[2.8, 2.86, 0.611], [2.85, 3, 0.35], [2.99, 3.03, 0.262], [3.02, 3.1, 0.053], [3.09, 3.12, 0.044], [3.11, -3.06, 0.035], [-3.07, -3.04, -0.017], [0.09, 0.17, -0.017], [0.16, 0.21, -0.008], [0.2, 0.22, 0], [0.21, 0.24, 0.044], [0.23, 0.26, 0.123], [0.25, 0.28, 0.14], [0.27, 0.33, 0.175]] },
+        { x: -8.05, z: -5.05, angle: -1.57, arc: 1.85, rest: 0, guns: 2, my: 10.01,
+              mask: [[2.76, 2.86, 0.524], [2.85, 2.91, 0.175], [2.9, 2.93, 0.14], [2.92, 3.1, 0.175], [3.09, 3.12, 0.14], [-3.12, -3.09, 0.14], [-3.1, -2.92, 0.175], [-2.93, -2.87, 0.14], [-2.88, -2.83, 0.123], [-2.84, -2.81, 0.088], [-2.82, -2.8, -0.017], [-0.1, -0.07, -0.008], [-0.08, -0.06, 0.035], [-0.07, 0.05, 0.044], [0.04, 0.08, 0.21], [0.07, 0.14, 0.262], [0.13, 0.33, 0.699]] },
+        { x: -8.05, z: -11.8, angle: -1.57, arc: 1.85, rest: 0, guns: 2, my: 10.01,
+              mask: [[2.8, 2.89, 0.262], [2.88, 2.95, 0.21], [2.94, 3, 0.175], [2.99, 3.03, -0.008], [-0.36, -0.25, 0.175], [-0.26, -0.02, 0.21], [-0.03, 0, 0.14], [-0.01, 0.01, 0.035], [0, 0.03, 0.14], [0.02, 0.12, 0.21], [0.11, 0.19, 0.611], [0.18, 0.24, 0.699], [0.23, 0.28, 0.611], [0.27, 0.31, 0.524], [0.3, 0.33, 0.35]] },
       ],
     },
     aa: {
-      range: 3000, dps: 24,
+      range: 3000, dps: 32,
       guns: [
+        // Her four twin 37 mm: abreast her No.2 turret, and on the platform before her after mast.
+        { name: '37mm Mle 1933 twin', caliber: 37, role: 'aa', reload: 0.35, range: 3000, piece: 'aa37',
+          elev: { min: -0.26, max: 1.4 },
+          mounts: [
+            { x: 5.05, z: 35.3, angle: 0.82, arc: 2.24, rest: 0.5, guns: 2, my: 9.59,
+              mask: [[-1.43, -1.38, 0.14], [-1.38, -1.33, 0.437], [-1.34, -1.21, 1.397], [-1.22, -1.19, 0.611], [-1.2, -1.1, 0.699], [-1.04, -0.96, 0.786], [-0.97, -0.67, 0.873], [-0.68, -0.61, 0.96], [-0.62, -0.47, 0.873], [-0.48, -0.39, 0.786], [-0.4, -0.32, 0.699], [-0.33, -0.28, 0.611], [-0.29, -0.25, 0.524], [-0.26, -0.2, 0.437], [-0.21, -0.18, 0.35], [2.64, 2.67, 0.123], [2.66, 2.72, 0.14], [2.71, 2.79, 0.175], [2.78, 2.81, 0.105], [2.83, 3.02, 0.175], [3.01, 3.05, 0.14], [3.04, 3.09, 1.397]] },
+            { x: 3.75, z: -19.6, angle: 0.42, arc: 3.08, rest: 1.7, guns: 2, my: 12.14,
+              mask: [[-0.94, -0.88, 0.14], [-0.89, -0.84, 0.123], [-0.59, -0.53, 0.524], [-0.54, -0.49, 0.699], [-0.5, -0.18, 0.786], [-0.19, 0, 0.699], [-0.01, 0.01, 0.14], [0, 0.05, 0.123], [2.99, 3.14, 0.105], [-2.95, -2.92, 0.175], [-2.93, -2.9, 0.35], [-2.91, -2.85, 0.437], [-2.86, -2.8, 0.105]] },
+            { x: -5.05, z: 35.3, angle: -0.82, arc: 2.24, rest: -0.5, guns: 2, my: 9.59,
+              mask: [[-3.09, -3.04, 1.397], [-3.05, -3.01, 0.14], [-3.02, -2.83, 0.175], [-2.81, -2.78, 0.105], [-2.79, -2.71, 0.175], [-2.72, -2.66, 0.14], [-2.67, -2.64, 0.123], [0.18, 0.21, 0.35], [0.2, 0.26, 0.437], [0.25, 0.29, 0.524], [0.28, 0.33, 0.611], [0.32, 0.4, 0.699], [0.39, 0.47, 0.786], [0.46, 0.62, 0.873], [0.61, 0.68, 0.96], [0.67, 0.97, 0.873], [0.96, 1.04, 0.786], [1.1, 1.2, 0.699], [1.19, 1.22, 0.611], [1.21, 1.34, 1.397], [1.33, 1.38, 0.437], [1.38, 1.43, 0.105]] },
+            { x: -3.75, z: -19.6, angle: -0.42, arc: 3.08, rest: -1.7, guns: 2, my: 12.14,
+              mask: [[2.8, 2.86, 0.105], [2.85, 2.91, 0.437], [2.9, 2.93, 0.35], [2.92, 2.95, 0.175], [-3.14, -2.99, 0.105], [-0.05, 0, 0.123], [-0.01, 0.01, 0.14], [0, 0.19, 0.699], [0.18, 0.5, 0.786], [0.49, 0.54, 0.699], [0.53, 0.59, 0.524], [0.84, 0.89, 0.123], [0.88, 0.94, 0.14]] },
+          ] },
+        // Four quadruple 13.2 mm Hotchkiss: on the wings of her bridge and on that platform.
+        { name: '13.2mm Hotchkiss quad', caliber: 13.2, role: 'aa', reload: 0.12, range: 1500, piece: 'aa20q',
+          elev: { min: -0.17, max: 1.5 },
+          mounts: [
+            { x: 4.75, z: 20.7, angle: 1.9, arc: 1.85, rest: 1.57, guns: 4, my: 13.23,
+              mask: [[-0.01, 0.05, 1.222], [0.04, 0.12, 0.873], [-3.1, -3.06, 0.262], [-3.07, -3.01, 0.437], [-3.02, -2.99, 0.35], [-3, -2.95, 0.262], [-2.96, -2.88, 0.35], [-2.89, -2.87, 0.262], [-2.7, -2.66, 0.873], [-2.67, -2.57, 0.96], [-2.58, -2.43, 1.048]] },
+            { x: 3.9, z: -24.3, angle: 0.77, arc: 3.01, rest: 1.9, guns: 4, my: 12.08,
+              mask: [[-0.55, -0.53, 0.262], [-0.54, -0.41, 0.437], [-0.42, -0.34, 0.524], [-0.35, -0.28, 0.611], [-0.29, 0.01, 0.524], [0, 0.03, 0.123], [0.02, 0.07, 0.105], [-3.14, -3.09, 0.105], [-3.1, -2.83, 0.175], [-2.84, -2.8, 0.14], [-2.81, -2.78, 0.175], [-2.79, -2.76, 0.35], [-2.77, -2.74, 0.437], [-2.75, -2.69, 0.524], [-2.7, -2.67, 0.262], [-2.68, -2.66, 0.35], [-2.67, -2.6, 0.437], [-2.61, -2.57, 0.175], [-2.58, -2.48, 0.123]] },
+            { x: -4.75, z: 20.7, angle: -1.9, arc: 1.85, rest: -1.57, guns: 4, my: 13.23,
+              mask: [[2.43, 2.58, 1.048], [2.57, 2.67, 0.96], [2.66, 2.7, 0.873], [2.87, 2.89, 0.262], [2.88, 2.96, 0.35], [2.95, 3, 0.262], [2.99, 3.02, 0.35], [3.01, 3.07, 0.437], [3.06, 3.1, 0.262], [-0.12, -0.04, 0.873], [-0.05, 0.01, 1.222]] },
+            { x: -3.9, z: -24.3, angle: -0.82, arc: 3.07, rest: -1.9, guns: 4, my: 12.08,
+              mask: [[2.38, 2.42, 1.397], [2.41, 2.47, 1.571], [2.46, 2.49, 1.397], [2.48, 2.51, 0.96], [2.5, 2.58, 0.123], [2.57, 2.61, 0.175], [2.6, 2.67, 0.437], [2.66, 2.68, 0.35], [2.67, 2.7, 0.262], [2.69, 2.75, 0.524], [2.74, 2.77, 0.437], [2.76, 2.79, 0.35], [2.78, 2.81, 0.175], [2.8, 2.84, 0.14], [2.83, 3.1, 0.175], [3.09, 3.14, 0.105], [-0.07, -0.02, 0.105], [-0.03, 0.01, 0.123], [0, 0.03, 0.437], [0.02, 0.14, 0.524], [0.13, 0.22, 0.611], [0.21, 0.29, 0.524], [0.28, 0.35, 0.611], [0.34, 0.42, 0.524], [0.41, 0.54, 0.437], [0.53, 0.55, 0.262]] },
+          ] },
       ],
     },
     planes: null,
-    datasheet: { displacement: 13900, aircraft: 2, mainRounds: 1200, torpedoesCarried: 6, secondary: { caliber: 100, label: '100mm', barrels: 12, rounds: 3600 }, tertiary: null },
+    datasheet: { displacement: 13900, aircraft: 2, mainRounds: 1200, torpedoesCarried: 6, secondary: { caliber: 100, label: '100mm', barrels: 12, rounds: 3600 },
+      tertiary: [
+        { caliber: 37, label: '37mm', barrels: 8, rounds: 16000 },
+        { caliber: 13.2, label: '13.2mm', barrels: 16, rounds: 32000 },
+      ] },
   },
 
   // DONOTREDO: the Trento is remade (Dec 2026 remake pass): her own model in the

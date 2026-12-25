@@ -1,17 +1,16 @@
-// DONOTREDO: the Algérie is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// Algérie, drawn from the owner's model of her.
+// Algérie, the best-protected treaty cruiser of any navy, as she steamed out of Toulon in
+// 1941: eight 203 mm in four twins behind a 110 mm belt, twelve 100 mm in six, two triple
+// banks of tubes under her gallery, one funnel under its hood and the tower that no French
+// cruiser before her had.
 //
-// The best-protected treaty cruiser of any navy: eight 203 mm in four twins
-// behind a 110 mm belt.
-//
-// Her hull, her upperworks and her mountings are the model -- "Algerie" by KojfDiscord,
-// under Creative Commons Attribution 4.0 -- cut by build/prepare-algerie-hull.mjs
-// (see build/kriss-hull.mjs), and put together by krissShip.js with her
-// armour and her insides.
+// Her hull, her upperworks and every gun of hers were modelled in Blender off the US Navy's
+// recognition plate of her of October 1942 and her published sizes, with photographs of 1935
+// and 1941 to look at (build/ships/algerie.py), cut for the game by
+// build/prepare-algerie-hull.mjs, and are put together by krissShip.js with her armour and
+// her insides.
 import * as D from './algerieHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -20,9 +19,8 @@ const SHIP = krissShip({
   id: 'algerie', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
-  // Her belt over her machinery and her magazines, her armour deck over it,
-  // and her barbettes.
-  armour: { citadel: [-50, 58], deck: 5.8, foot: -2.6, inset: 0.5, barbette: 3.6 },
+  // Her belt over her machinery and her magazines, her armour deck over it, and her barbettes.
+  armour: { citadel: [-43, 57], deck: 4.2, foot: -1.6, inset: 0.6, barbette: 2.9 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;

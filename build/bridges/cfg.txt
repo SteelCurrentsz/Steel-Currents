@@ -1,7 +1,7 @@
 agincourt D 3.4
 ajax D 5
 akizuki D 3.2
-algerie o D 5
+algerie o D 6
 amagi D 2.6
 aoba D 4
 aquila D 4
