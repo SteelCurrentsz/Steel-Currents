@@ -22,10 +22,10 @@ export const SEAPLANE_FITS = {
     aero: 'walrus', cross: true, at: [0, 7.28, -27.735], gauge: 1.275, a: 6.85, front: 10.8, draw: false,
     cut: [[-7.5, 7.5, 8.3, 14, -37, -21]],
   },
-  // The King George V's, on the Lion's model: the model's cross-deck girder
+  // The King George V's, built into her model (build/ships/kgv.py) from side to side of her
   // between her funnels, a Walrus out either way along it.
   kgv: {
-    aero: 'walrus', cross: true, at: [0, 6.96, -10.8], gauge: 1.455, front: 14.6, draw: false,
+    aero: 'walrus', cross: true, at: [0, 6.42, -11.3], gauge: 2.0, front: 15, draw: false,
   },
   // Her cross-deck catapult between the hangars and her funnel, the same.
   // One Walrus on her girder: her boat cranes' booms lie where a second one's

@@ -54,7 +54,7 @@ for i, (x, z) in enumerate(SU):
     for sg, s in ((1, 'P'), (-1, 'S')): SEATS.append(('up20', f'Up_{s}{i+1}', sg*x, D1+.06, z, sg*pi/2))
 SEATS.sort(key=lambda s: s[1])          # as Blender writes them out, so the sheet and the model stand in one order
 
-SHEET = {'main': ['bl15', 'bl15u'], 'sec': [], 'names': ['A', 'B', 'X', 'Y'], 'on': {'Up_B': 'turret 1'}, 'aa': [
+SHEET = {'main': ['bl15', 'bl15u'], 'sec': [], 'names': ['A', 'B', 'X', 'Y'], 'on': {'Up_B': 'B'}, 'aa': [
     ('qf4', '4" QF Mk XVI twin', 102, 3.0, 5500, 'sec', (-.175, 1.40), ['Her seven twin 4-inch Mk XVI HA in their Mk XIX mountings: three a side along her shelter', 'deck and one on her centreline forward of X.'], 'dp'),
     ('pom8', '2-pdr Mk VIII octuple', 40, .35, 3600, 'pompom', (-.17, 1.40), ['Her three eight-barrelled pom-poms: one a side abreast her funnels, and one on its own', 'platform abaft her after control.'])]}
 VIEWS = {'plan': ((-900, 14, -2), (0, 20, -2), 6.9), 'bow': ((104, 36, 206), (0, 8, 36), 32), 'quarter': ((-108, 42, -212), (0, 8, -34), 32), 'port': ((380, 20, 0), (0, 12, 0), 42), 'stbd': ((-380, 20, 0), (0, 12, 0), 42), 'top': ((0, 390, 0), (0, 0, .01), 40), 'bridge': ((36, 32, 78), (0, 17, 34), 36),

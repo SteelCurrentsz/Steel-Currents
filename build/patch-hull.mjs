@@ -14,7 +14,7 @@ const E = process.env, WIDE = Number(E.WIDE || 0.35) * 100, OVER = Number(E.OVER
 const [, , dir, ...ships] = process.argv, sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], X = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = (a) => Math.hypot(...a);
 const within = (b, p) => p.every((v, c) => v >= b[c] && v <= b[c + 3]);
 const files = Object.fromEntries(fs.readdirSync(new URL('../client/js/render/', import.meta.url)).filter((f) => f.endsWith('Hull.data.js')).map((f) => [f.slice(0, -12), f]));
-const DATA = JSON.parse(E.DATA || '{}'), alias = { ...{ hood: 'hood', baltimore: 'baltimore2', massachusetts: 'massachusetts2', kgv: 'kgv2', grafzeppelin: 'grafzeppelin2', yukikaze: 'yukikaze2', spee: 'scheer', maya: 'takao' }, ...DATA };
+const DATA = JSON.parse(E.DATA || '{}'), alias = { ...{ hood: 'hood', baltimore: 'baltimore2', massachusetts: 'massachusetts2', grafzeppelin: 'grafzeppelin2', yukikaze: 'yukikaze2', spee: 'scheer', maya: 'takao' }, ...DATA };
 // Whether the line from o along d (as far as 1) goes through a face, and how far along.
 const through = (o, d, a, b, c) => { const e = sub(b, a), f = sub(c, a), p = X(d, f), k = dot(e, p); if (Math.abs(k) < 1e-9) return -1; const t = sub(o, a), u = dot(t, p) / k; if (u < -1e-6 || u > 1.000001) return -1; const q = X(t, e), v = dot(d, q) / k; if (v < -1e-6 || u + v > 1.000001) return -1; const s = dot(f, q) / k; return s > 0 && s < 1 ? s : -1; };
 for (const id of ships) {

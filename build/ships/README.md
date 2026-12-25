@@ -268,3 +268,15 @@ arrangement as corrected to 1931 (conning tower, bridge, funnels, after control,
 platform, the lowered topmast, the lamps. *Worked out*: her walls' fittings, the insides of her bridge.
 
 Her sections come to 42,300 cubic metres at 9.0 m, 1.6 per cent over her sheet's weight.
+
+## HMS King George V
+
+As she was in 1943, her two hangars and her Walruses still aboard: ten 14-inch in two fours and a pair, eight 5.25-inch
+twins, four eight-barrelled pom-poms, thirty-six Oerlikons.
+
+*Measured* off the yard's body plan of 1938 (her sections, the ledge over her belt) and her profile as fitted, 1941 (every
+height, her turrets in profile, her directors, masts, funnels, cranes), with the widths of her houses, her boats and what
+stands on her decks off a coloured side and deck plan. *From photographs*: her turrets' faces and roofs, the 5.25-inch, her
+bridge's front. *Worked out*: her walls' fittings, the insides of her bridge.
+
+Her sections come to 41,400 cubic metres at 9.9 m, within half a per cent of her sheet's weight.

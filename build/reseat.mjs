@@ -2,7 +2,7 @@
 // and her class in shared/ships.js after them. SINCE=<dir of old hull data>: only brings the ship list after seats moved since those files. DRY=1 says only.
 import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
 const DRY = !!process.env.DRY, dir = new URL('../client/js/render/', import.meta.url), SINCE = process.env.SINCE, mounts = (f) => JSON.parse(/export const MOUNTS = (.*?);\n/s.exec(fs.readFileSync(f, 'utf8'))[1]);
-const ALIAS = { baltimore2Hull: ['baltimore'], massachusetts2Hull: ['massachusetts'], kgv2Hull: ['kgv'], grafzeppelin2Hull: ['grafzeppelin'], yukikaze2Hull: ['yukikaze'], scheerHull: ['scheer', 'spee'], takaoHull: ['takao', 'maya'], desmoinesHull: ['desmoines', 'salem'] };
+const ALIAS = { baltimore2Hull: ['baltimore'], massachusetts2Hull: ['massachusetts'], grafzeppelin2Hull: ['grafzeppelin'], yukikaze2Hull: ['yukikaze'], scheerHull: ['scheer', 'spee'], takaoHull: ['takao', 'maya'], desmoinesHull: ['desmoines', 'salem'] };
 const by = new Map(), moved = []; const names = new Set();
 if (SINCE) for (const f of fs.readdirSync(SINCE)) { if (!/Hull\.data\.js$/.test(f)) continue; let a, b; try { a = mounts(`${SINCE}/${f}`); b = mounts(new URL(f, dir)); } catch { continue; } for (const [kind, ss] of Object.entries(a)) ss.forEach((s, i) => { const t = b[kind]?.[i]; if (t && (Math.abs(s.x - t.x) > 0.004 || Math.abs(s.z - t.z) > 0.004 || Math.abs(s.my - t.my) > 0.004)) moved.push({ name: f.replace('.data.js', ''), kind, i, old: s, now: t }); }); }
 else { for (const l of fs.readFileSync(process.argv[2], 'utf8').trim().split('\n')) { const q = JSON.parse(l); (by.get(q.name) || by.set(q.name, []).get(q.name)).push(q); }

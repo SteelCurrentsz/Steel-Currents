@@ -1846,14 +1846,7 @@ before picking, and take only your own side's:
   two on No.2's and No.3's roofs ride them, `turret`) and fifty-two
   Oerlikons (`oer`, one drawing). Pivots off the ring survey. The model's
   catapult girders are `removeFaces`; seaplaneFits.js's stand in.
-  King George V: the Lion's model brought to her 227.1 m
-  (`prepare-kgv2-hull.mjs`, `kgv2Hull.data.js`; boxes in the Lion's metres
-  scaled by `K`), at the owner's asking (ignore `KingGeorgeV.glb`). The
-  model's 5.25-inch and four pom-poms (the after pair `remove`d); her 14-inch
-  are the old sculpts' (`build/kgv-sculpt-guns.json`, repainted, `each` on
-  `main`); her Bofors and Oerlikons the sculpts' too, stood by `copy` with
-  `y` on seats picked flat and clear. The model's Walrus, car, flag and the
-  director over X's roof are `removeFaces`; her screws are a `screw` kind.
+  King George V: her own model now (below).
   Graf Zeppelin: Mixmamo.studio's model (`prepare-grafzeppelin2-hull.mjs`,
   `grafzeppelin2Hull.data.js`, `render/grafzeppelin2.js`, a carrier.js
   carrier like the Sōryū's), `shiftX` 2.68, her nine parked aircraft
@@ -1943,9 +1936,9 @@ before picking, and take only your own side's:
 - krissShip's armour deck and barbette feet now sit under the deck the
   surface reports (`topAt`), so the bluish armour sheet no longer stands
   above a lower deck (the Napoli's and Warspite's "deck plates").
-- The KGV's and Lion's 5.25-inch: the model draws no barrels, so the Dido's
+- The Lion's 5.25-inch: the model draws no barrels, so the Dido's
   twin 5.25-inch is borrowed (`borrowGuns(..., { retrain: false })` keeps
-  the model's rests). The KGV has no Bofors now (owner's asking).
+  the model's rests). The KGV has no Bofors (owner's asking).
 - Taller hulls (Lorraine +2.0 m, owner's asking):
   `raised(cfg, { by, deck })` (build/raise-freeboard.mjs) stretches her side
   between the waterline and `deck` and lifts everything above it whole; her
@@ -1985,13 +1978,10 @@ before picking, and take only your own side's:
     `removeFaces`. The Frithjof's rigging is `upright: true` with `not` boxes
     round her mast poles.
   - Muzzle reaches brought to the models ("a shell leaves the muzzle"):
-    KGV 14-inch 20.1, Lion 16-inch 17.2, both ships' borrowed 5.25-inch
+    Lion 16-inch 17.2, her borrowed 5.25-inch
     6.42; the Yamato's 46 cm 19.62 and the Musashi's 19.1 (their turrets
     moved onto their barbettes), the Soyuz's 16-inch 19.3; the Fusō's after four 15.2 cm take the
     battery's 4.92.
-  - KGV Oerlikons: arcs, lifts and masks surveyed (`ONLY=aa IDX=a-b SAVE=`
-    in chunks, then `FROM=`). The pair on her bridge platform at (±4, 5)
-    take a 6 deg floor at ±70 deg, where the layer's sight is blocked.
   - Still failing before this pass, not looked into: the old sculpt's
     Scharnhorst armour test, and "cutting a ship's plating up" (`Image is
     not defined` under node).
@@ -2018,9 +2008,6 @@ before picking, and take only your own side's:
     Nimitz's (`fordAs`).
   - Balao and Gato: their tube doors and bores sit inside her bow and stern
     (`my`, `bores`, `lie`, `muzzle` on her tube mounts in ships.js).
-  - KGV: B's barbette rim is raised 0.2 m to meet his gunhouse (reshape,
-    `y >= 9.6`); his seat is pinned (`MOUNTS.main[1].y = 10.163`), as
-    raising the barbette raised it.
   - Revenge rework: `loftBottom` with `hull: [3, 4, 13], aft: -76, fore: 88,
     fineBow: 14` (new options: `fore` stops the skin short of her stem and
     overlaps her own plating a metre; `fineBow` eases it back to her own
@@ -2089,8 +2076,6 @@ before picking, and take only your own side's:
   so they carry the Renown's 4.5-inch twins (borrowed, repainted; the
   Dido's 5.25-inch were tried first). Ryūjō and Sōryū: the Mogami's Type 89 twin (the Suzuya's stood
   up through the Sōryū's deck edge aft; her after-port one `sinks` 0.35).
-  KGV: B's barbette was the Lion's, wider than her twin's gunhouse; a
-  `reshape` draws it in to 4.9 m (only above y 6.0, under that her deck).
   Repulse: `noWires` as the Renown (her tripod legs and mainmast topmast
   kept). Tosa: a centreline plate closes her stern walk's passage.
   `build/shot.html` takes `bg=rrggbb`: a loud background shows gaps.
@@ -2813,6 +2798,9 @@ The Hood (`build/ships/hood.py`, lines in `hood_lines.py`, `render/hood.js`) is 
 navy's guns are in `royalnavy.py`: the 15-inch Mk II twin (`bl15`, and `bl15u` with the UP's platform on its
 roof), the twin 4-inch Mk XIX, the eight-barrelled pom-pom and the UP. Her hull has a break (`hullform.Broken`),
 so the deck helpers' own `MD` is set to hers.
+The King George V (`build/ships/kgv.py`, lines in `kgv_lines.py`, `render/kgv.js`) is as in 1943, off the yard's plans.
+Her 14-inch quadruple and twin (`bl14q`, `bl14`) are one function, her 5.25-inch twin is `qf525`; her directors are
+`dct` and `hacs4` in her own file. The ledge over her belt is a fold in her sections (`hullform.Form(knots=)`).
 Every shell, bomb and missile is the game's own (see Shells, bombs and missiles made in
 Blender); the owner's aerial bomb (`assets/models/AerialBomb-balanced-compressed.glb`) is no longer drawn.
 
