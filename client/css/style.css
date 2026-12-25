@@ -3186,6 +3186,8 @@ body.in-battle .fs-toggle:hover { opacity: 1; }
 /* The glass: black but for the round of it, its edge soft, with the wires across. */
 .scope-sight { --glass: min(43vh, 43vw); z-index: 1; }
 body.at-scope #human-sight { display: none; }
+/* Its keys must be over the layer a finger drags the glass on, or no tap reaches them. */
+body.at-scope .touch-controls { z-index: 0; }
 .scope-glass {
   position: absolute; inset: 0;
   background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) calc(var(--glass) * 0.9),
@@ -3234,6 +3236,12 @@ body.at-scope #human-sight { display: none; }
 }
 .scope-read strong { font-size: 1.15rem; letter-spacing: 0.1em; }
 .scope-other { bottom: calc(16vh + 96px); }
+/* On a phone's height the two go side by side, clear of the Attack key, and
+   the bearing stands over the key that lowers the glass. */
+@media (max-height: 500px) {
+  .scope-other { bottom: 16vh; right: calc(max(1.2rem, env(safe-area-inset-right)) + 96px); }
+  .scope-read { top: auto; bottom: calc(max(9vh, calc(env(safe-area-inset-bottom) + 4.6rem)) + 46px); }
+}
 
 /* The prompt to turn a phone or tablet on its side. Never seen otherwise: it
    is at the foot of the page, and with nothing over it -- a battle whose

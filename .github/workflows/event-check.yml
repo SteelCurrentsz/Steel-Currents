@@ -44,6 +44,9 @@ jobs:
       - run: npm ci --omit=dev
       - run: npm i --no-save playwright-core
       - run: node test/tutorial-check.mjs
+      # A submarine's own keys and her periscope's, tapped for real.
+      - run: node test/periscope-check.mjs
+        if: ${{ !matrix.HELP }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

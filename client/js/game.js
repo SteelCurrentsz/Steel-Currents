@@ -10717,6 +10717,11 @@ export class Battle {
    * looking at her took the con off the division still fighting.
    */
   conned() {
+    // Aboard another captain's ship on foot -- on her bridge, at her
+    // periscope -- it is the ship he is standing on: the keys along the foot
+    // are hers, a boat's DIVE key among them.
+    if (this.man && this.man.aboard && this.man.ship != null && this.man.ship !== this.shipId
+      && !this.shipGone(this.man.ship)) return this.man.ship;
     if (this.watching && this.watching.kind === 'ship'
       && this.watching.id !== this.shipId) return this.watching.id;
     if (this.sunk && this.flag != null) return this.flag;
