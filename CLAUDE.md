@@ -1356,6 +1356,10 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   ring, too deep below periscope depth). An eye down among the crests: the sea's fan starts
   12 m behind it (`low` in `Ocean.aim`), or there is a gap in the sea before the glass.
 
+- **Aboard any ship, on foot or at her gun, `conned()` is that ship** (25 Dec 2026): her plate and keys, her dive
+  key too. A key pressed while a thumb may be on the stick goes through `onTap` (`client/js/tap.js`), not `click`:
+  Safari makes no click of a second finger. The scope's keys show from the moment it is asked for (`.rising`).
+
 ## Sonar (22 Dec 2026, owner's asking)
 
 - `SONARS` in `shared/ships.js` fits a set to each class that carried one
@@ -1513,6 +1517,11 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   `build/true-beam.mjs <ship>` puts that right **in her hull data** (so the fleet scan's mending is kept) and marks the file:
   run it again, once, on a hull cut afresh; but not on the Lorraine, whose script does the same to her model
   (`build/broaden.mjs`). `turns` in a carrier's `citadel` lets her belt follow a side that turns out.
+- **Yamato, Shikishima, Satsuma** (24 Dec 2026, owner's asking, though donotredo: size only). Bulges 38.9 m across (drawn 40.4;
+  `build/yamato-beam.mjs`, nothing over 3.5 m up moves), screws 5.0 m across (4.3 before), the outer shafts carried out and down to clear
+  them (`build/shaft-out.mjs`). Both are run on her Hull and Skin data and mark it: run them again, shafts first, on a hull cut afresh.
+  The two grown ships were never built, so their hulls are the design's size; what is a real gun on them is its own size: `trueSize`
+  (krissShip.js) for the 25 mm and the Shikishima's 15.5 cm, `slimBarrels` (satsuma.js) for the 100 mm. Arcs in surveyedArcs.js. A test holds all of it.
 - Checked and left: tanks, coast guns, heavies and men are within a few percent; some hulls are 1-3% short. The
   Ticonderoga is a design never built, at her modeller's size.
 
@@ -1619,6 +1628,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   Since then "the arsenal lists every weapon aboard..." fails on the Pensacola, whose `datasheet.tertiary` is no list
   (it wants `[...]`); her page in the shipyard throws on it (`armsSheet`).
 - 24 Dec 2026, full suite after the real sizes and lifts: nothing fails that is not listed above.
+- 25 Dec 2026, full suite after the Yamato, Shikishima and Satsuma were put to size: one fails that is not listed above, "a
+  helicopter drops her homing torpedoes by hand..." (passes run by itself).
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
@@ -1997,7 +2008,7 @@ before picking, and take only your own side's:
   - Ford: `build/deck-clean.mjs` (`cleanDeck`) takes what lay over her
     flight deck picture, so her runway lines show; her greys map as the
     Nimitz's (`fordAs`).
-  - Balao and Gato: their tube doors and bores sit inside her bow and stern
+  - Balao and Gato: their tube doors and bores sit inside their bows and sterns
     (`my`, `bores`, `lie`, `muzzle` on her tube mounts in ships.js).
   - Revenge rework: `loftBottom` with `hull: [3, 4, 13], aft: -76, fore: 88,
     fineBow: 14` (new options: `fore` stops the skin short of her stem and
@@ -2636,7 +2647,7 @@ The recipe, per ship:
   The Kitakami's two twin 25 mm, beside her fore funnel, are that (the Aoba's cut,
   in her own tubs); what she had for guns before were telescopes.
 - The San Martín's "twin Oerlikons" were gun directors; she has Bofors only.
-- The Implacable, Lexington, Ryūjō, Sōryū and Wasp stand 0.3-0.9 m off their
+- The Implacable, Lexington, Ryūjō and Sōryū stand 0.3-0.9 m off their
   centreline, hull, deck and guns together. Left so.
 - A turret starts a battle at its `rest` (it started at the middle of its arc).
 - krissShip's cards are cloned per ship: shared, one ship's hits cut the other's.
@@ -2737,7 +2748,7 @@ through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
 survey and the gun sight see through the model's embrasures. The old
 `assets/models/kongo-*.glb` are no longer used.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina and the Enterprise are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie and the Béarn are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
@@ -2763,6 +2774,20 @@ The Enterprise (`enterprise.py`) is drawn where she stands in the game, her midd
 deck: `asMade` keeps her there. `carrier.js` lays her planking over the outline of her `Flight_Deck`
 piece alone (`carrier.deck`), and a lift with `well: true` runs in a well through her deck though it
 stands off her centreline (her middle one). Her island's places are feet from its own middle line (`I`).
+The Wasp (`wasp.py`) is drawn the same way; her two sides differ (`L.on(sg)`, `W(sg, f)`), so nothing
+of hers may be mirrored blindly. `ends.lap` carries the planking on under a deck's rolled-down ends.
+The Ranger (`ranger.py`) has three lifts in wells, the two amidships hard against her hangar's side (`hangar.inset`); her
+funnels stand up through steps in her flight deck's edge, and all of her outboard of her walls hangs off `W(sg, f)`.
+The Balao (`balao.py`) is a submarine: `balao_lines.py` writes her side out as a function of height and place, her casing over her
+round hull. Her sides are in the Satsuma's greys and her deck near black (`mats` in `prepare.mjs` gives a material a paint of its
+own); `edgeSeal` stops at y 1.2, short of her planking, or cutting her takes minutes. Her periscopes rise out of her two shears.
+The Algérie (`algerie.py`, the French guns and directors in `marine.py`) is off the US Navy's recognition plate of October 1942
+and her published sizes; no body plan of her is to be had, so `algerie_lines.py` fills out her sections to her displacement. Frames
+there are metres. Her tubes stand on her main deck under the gallery her after 100 mm stand on.
+The Béarn (`bearn.py`) is measured off the photograph of her at Le Havre in July 1928 and her side in 1935, by her published
+sizes; her flight deck is level amidships and slopes 4.5 degrees down to each end (`FDY(z)`, and `carrier.profile` in
+`prepare-bearn-hull.mjs`: keep the two the same). Her side is carried up over her upper deck by `W(z)`, and her island stands out
+to starboard on the chamber `cham(f, y)`. She carries eight 155 mm, as she did; the model she had before had six.
 The Bismarck is the game's own model too (`build/ships/bismarck.py`, her guns and fittings in
 `kriegsmarine.py`): her eight 10.5 cm are all one sort of mounting (`dp105`; the owner's word)
 and her middle 15 cm turrets have rangefinder arms the others lack (`s15c28r`), one battery with

@@ -1,7 +1,7 @@
 agincourt D 3.4
 ajax D 5
 akizuki D 3.2
-algerie o D 5
+algerie o D 6
 amagi D 2.6
 aoba D 4
 aquila D 4
@@ -96,7 +96,7 @@ tribal o W 2.2 D 4.4
 ushakov o D 5
 vanguard Z 34.3 D 4.4
 victory F 11.6 Z 5.7 W 2.9 D 4.4
-wasp o W 3.2 D 5
+wasp o D 6
 wichita o D 6
 yubari o D 5.4
 yugumo D 2.8

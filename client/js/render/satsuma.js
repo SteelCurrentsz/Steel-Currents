@@ -144,6 +144,24 @@ function inPlating(geo) {
 }
 
 /**
+ * The 100 mm/65's own barrels: 6.73 m long and slim. Both sculpts are the older
+ * 12.7 cm's, so from `from` ahead of the trunnions each is drawn out to `to`
+ * and drawn in to `thin` of its thickness about its bore.
+ */
+function slimBarrels(geo, muzzles, { from, to, thin }) {
+  const out = geo.clone(), p = out.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const z = p.getZ(i);
+    if (z <= from) continue;
+    const m = muzzles.reduce((a, b) => (Math.abs(b[0] - p.getX(i)) < Math.abs(a[0] - p.getX(i)) ? b : a));
+    const dx = p.getX(i) - m[0], dy = p.getY(i) - m[1];
+    const k = 1 - (1 - thin) * Math.min(1, (z - from) / 0.5);
+    p.setXYZ(i, m[0] + dx * k, m[1] + dy * k, from + (z - from) * ((to - from) / (m[2] - from)));
+  }
+  return { guns: out, muzzles: muzzles.map(([x, y]) => [x, y, to]) };
+}
+
+/**
  * A super Yamato as the Shikishima is built: her 51 cm twins, her 100 mm,
  * her 40 mm in the Yamato's pods and the 25 mm on her turret roofs, each on
  * the seat her cut finds for it -- off her hull data `data` and her model's
@@ -151,7 +169,7 @@ function inPlating(geo) {
  * is built below; the Satsuma's, lengthened aft for a fourth turret, in
  * satsuma2.js.
  */
-export function shikishimaShip({ id, data, skin: SKIN, armour }) {
+export function shikishimaShip({ id, data, skin: SKIN, armour, trueSize }) {
   let plateMat = null;
   function plating() {
     if (!plateMat) {
@@ -181,9 +199,18 @@ export function shikishimaShip({ id, data, skin: SKIN, armour }) {
     return m;
   };
 
+  let destroyerTwin = null;
+  function lowerPiece() {
+    if (!destroyerTwin) {
+      const p = yukikazeGun('twin');
+      const muzzles = p.muzzles.map((m) => (Array.isArray(m) ? m : [m.x, m.y, m.z]));
+      destroyerTwin = { ...p, ...slimBarrels(p.guns, muzzles, { from: 0.9, to: 4.6, thin: 0.8 }) };
+    }
+    return destroyerTwin;
+  }
   /** A 100 mm twin in its gunhouse, on the seat of the 12.7 cm it stands in place of. */
   function hundred(g, seat, spec, M) {
-    const piece = yukikazeGun('twin');
+    const piece = lowerPiece();
     const m = new THREE.Group();
     m.position.set(seat.x, seat.y, seat.z);
     m.rotation.y = stowedOf(spec);
@@ -204,7 +231,8 @@ export function shikishimaShip({ id, data, skin: SKIN, armour }) {
     if (!mogamiTwin) {
       const p = MOGAMI_SEC;
       // Drawn in the Yamato's plating, as the 100 mm beside it are (see inPlating).
-      mogamiTwin = { house: decodePiece(p.house), guns: decodePiece(p.guns), trunnion: p.trunnion, muzzles: p.muzzles, pitch: p.pitch };
+      mogamiTwin = { house: decodePiece(p.house), trunnion: p.trunnion, pitch: p.pitch,
+        ...slimBarrels(decodePiece(p.guns), p.muzzles, { from: 0.9, to: 5.1, thin: 0.68 }) };
     }
     return mogamiTwin;
   }
@@ -488,7 +516,7 @@ export function shikishimaShip({ id, data, skin: SKIN, armour }) {
     return null;
   }
 
-  const SHIP = krissShip({
+  const SHIP = krissShip({ trueSize,
     id, data,
     paints: { steel: 0x6e7175, steelDark: 0x4d5155, gun: 0x6e7175, gunDark: 0x4d5155, deckDark: 0x6b5242 },
     armour,
@@ -501,6 +529,9 @@ export function shikishimaShip({ id, data, skin: SKIN, armour }) {
 
 const SHIP = shikishimaShip({
   id: 'satsuma', data: D, skin: SKIN,
+  // Her 15.5 cm turrets and her 25 mm are the Yamato's very guns: at their own
+  // size on her, not grown with her hull.
+  trueSize: { sec: [1 / SATSUMA_SCALE, 1 / SATSUMA_SCALE, 1 / SATSUMA_SCALE], aa2: [1 / SATSUMA_SCALE, 1 / SATSUMA_SCALE, 1 / SATSUMA_SCALE] },
   // The Yamato's citadel, deck, foot and barbettes, grown with her.
   armour: { citadel: [-75 * SATSUMA_SCALE, 66 * SATSUMA_SCALE], deck: 3.2 * SATSUMA_SCALE, foot: -3.6 * SATSUMA_SCALE, inset: 1.6 * SATSUMA_SCALE, barbette: 6.2 * SATSUMA_SCALE },
 });

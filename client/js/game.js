@@ -66,6 +66,7 @@ import { Lens } from './render/lens.js';
 import { buildBridge } from './render/bridgeroom.js';
 import { bridgeKitReady, kitMaterial, KIT_UNIFORMS, loadBridgeKit, paintNear, superAtOf } from './render/bridgeKit.js';
 import { PeriscopeView } from './periscope.js';
+import { onTap } from './tap.js';
 import {
   MAN, manFov, freshMan, stepDeck, stepWater, deckAt, onPlan, roughPlan, placeOn,
 } from './walker.js';
@@ -1483,7 +1484,7 @@ export class Battle {
     this.hud.onHumanBridge = () => this.deployBridge();
     this.hud.onHumanAshore = (where) => this.deployAshore(where);
     this.hud.bindHumanStick(() => { this.jumpAsked = true; });
-    document.getElementById('human-leave')?.addEventListener('click', () => (this.cabin ? this.leaveCabin() : this.leaveMan()), mine);
+    onTap(document.getElementById('human-leave'), () => (this.cabin ? this.leaveCabin() : this.leaveMan()), mine);
     const fireKey = document.getElementById('gun-fire');
     if (fireKey) {
       fireKey.addEventListener('pointerdown', (e) => { e.preventDefault(); this.pullTrigger(); }, mine);
@@ -2592,9 +2593,10 @@ export class Battle {
     const off = !kind || (this.gun && this.gun.kind === kind && this.gun.index === index);
     if (off) {
       if (!this.gun) return;
+      const ship = this.conned();
       this.gun = null;
       this.gunFire = false;
-      this.net.send({ t: 'man', ship: this.conned(), k: null });
+      this.net.send({ t: 'man', ship, k: null });
       this.hud.setGunSight(null);
       this.input.orbiting = false;
       this.hud.alert('Gun handed back to the director');
@@ -2617,6 +2619,8 @@ export class Battle {
           : null;
     this.gun = {
       kind, index, spec,
+      // Whose it is: the camera comes off watching her, and he is still aboard.
+      ship: this.conned(),
       // What the ship calls this mounting. Her main and secondary batteries
       // and her tubes are numbered the way the arsenal lists them; her
       // close-range mountings are numbered across the whole light battery, so
@@ -10787,6 +10791,10 @@ export class Battle {
    * looking at her took the con off the division still fighting.
    */
   conned() {
+    // At a gun, or aboard on foot (her bridge, her periscope), it is the ship
+    // he is standing on: her keys along the foot, her dive key among them.
+    if (this.gun && this.gun.ship != null && !this.shipGone(this.gun.ship)) return this.gun.ship;
+    if (this.man && this.man.aboard && this.man.ship != null && !this.shipGone(this.man.ship)) return this.man.ship;
     if (this.watching && this.watching.kind === 'ship'
       && this.watching.id !== this.shipId) return this.watching.id;
     if (this.sunk && this.flag != null) return this.flag;
@@ -11127,7 +11135,7 @@ export class Battle {
             x: Math.round(at.x), z: Math.round(at.z), y: Math.round(at.y),
           });
         }
-        this.hud.setGunReading(this.gun, at, ownForHud);
+        this.hud.setGunReading(this.gun, at, shown);
       }
     }
     // The board only turns while it is being looked at.

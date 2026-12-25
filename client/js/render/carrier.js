@@ -168,8 +168,9 @@ export function carrier({ id, data: D, lifts: LIFTS, strike = null, hangar: H, c
   }
   const guns = new Map();
   function gunPiece(kind, ix = -1) {
-    // Each mounting as her model draws it, where it has its own piece.
-    const own = ix >= 0 && D.GUNS[kind] && D.GUNS[kind].each && D.GUNS[kind].each[ix];
+    // Each mounting as her model draws it, where it has its own piece; a number, the one it is drawn as.
+    let own = ix >= 0 && D.GUNS[kind] && D.GUNS[kind].each && D.GUNS[kind].each[ix];
+    if (typeof own === 'number') { ix = own; own = D.GUNS[kind].each[ix]; }
     const key = own ? `${kind}#${ix}` : kind;
     if (!guns.has(key)) {
       const p = own || D.GUNS[kind];
@@ -422,7 +423,8 @@ export function carrier({ id, data: D, lifts: LIFTS, strike = null, hangar: H, c
         if (w > 0 && !own(z + dz, y, w)) plating = Math.min(plating, w);
       }
     }
-    return Math.max(0.5, Math.min(HANGAR_HW, plating - 1.2));
+    // `hangar.inset`: how far inside her plating it stands (a lift hard against her side needs all of it).
+    return Math.max(0.5, Math.min(HANGAR_HW, plating - (H.inset ?? 1.2)));
   }
   function hangar(g) {
     const [z0, z1] = HANGAR_Z, y0 = HANGAR, y1 = HANGAR_TOP;

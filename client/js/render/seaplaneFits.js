@@ -250,11 +250,10 @@ export const SEAPLANE_FITS = {
     deep: 1, aero: 'loire', at: [0, 9.6, -91], base: PI, back: -11.5, front: 11.5, out: 1.0,
     cut: [[-2, 2, 8.4, 10.8, -104, -78]],
   },
-  // Trained out over her port side, as the model stood it.
+  // Hers along her port side on its column abreast her funnel (build/ships/algerie.py),
+  // stowed pointing ahead and trained out over her port bow.
   algerie: {
-    // Hers along her port side, on her model's own turntable.
-    deep: 1, aero: 'loire', at: [7.57, 10.2, 6.33], base: 0, back: -8.2, front: 13.5, a: -1, out: 1.2,
-    cut: [[1.6, 17, 10.2, 14.5, -4, 14]],
+    deep: 0.55, aero: 'loire', at: [7.95, 10.82, 8.6], base: 0, back: -8.3, front: 11.1, a: -1, out: 1.2,
   },
   lorraine: {
     deep: 0.83, aero: 'loire', at: [0, 6.0, -68], base: PI, back: -3, front: 11, out: 0.9,
