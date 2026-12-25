@@ -13,19 +13,19 @@ import { SHIP_CLASSES } from '../../shared/ships.js';
 export const MP_MODES = {
   arcadeFleet: {
     name: 'Arcade Fleet Multiplayer', fleet: true, arcade: true,
-    blurb: 'Each captain commissions his own side: ships, coast guns, tanks, bombers, towns, air bases and barracks. Both sides see everything.',
+    blurb: 'Build your own fleet. Both sides see everything.',
   },
   customFleet: {
     name: 'Custom Fleet Multiplayer', fleet: true, arcade: false,
-    blurb: 'The same, under custom battle rules: each side sees only what its lookouts, radar and aircraft find.',
+    blurb: 'Build your own fleet. You only see what you spot.',
   },
   fvf: {
     name: 'Fleet VS Fleet', fleet: false,
-    blurb: 'One ship each and whatever she launches, and up to three bomber squadrons. Premium hulls and aircraft once you have unlocked them. One against one, or as many against as many as turn up. No bots.',
+    blurb: 'One ship each, plus up to three bomber squadrons.',
   },
   stations: {
     name: 'Battle Stations Co-Op', coop: true,
-    blurb: 'Every captain aboard one Yamato, and every one of you can work any of her. Sink the American carriers, or stay afloat ten minutes.',
+    blurb: 'Everyone on one Yamato against the American carriers.',
   },
 };
 
@@ -386,17 +386,17 @@ export class Multiplayer {
     const $ = (id) => document.getElementById(id);
     if (!M) {
       const list = L.members.map((p) => `<li class="${p.id === L.you ? 'you' : ''}"><span class="nm">${esc(p.name)}`
-        + `${p.host ? ' <i title="Host">&#9733;</i>' : ''}</span><span class="what"></span><span class="rdy"></span></li>`).join('');
+        + `${p.host ? ' <i>Host</i>' : ''}</span><span class="what"></span><span class="rdy"></span></li>`).join('');
       $('mpl-team-0').innerHTML = `<h4>Aboard</h4><ul>${list}</ul>`;
       $('mpl-team-1').innerHTML = '<h4>Sides</h4><ul><li class="muted">Taken once the battle is chosen</li></ul>';
       return;
     }
     const row = (p) => `<li class="${p.id === L.you ? 'you' : ''}">`
-      + `<span class="nm">${esc(p.name)}${p.host ? ' <i title="Host">&#9733;</i>' : ''}</span>`
+      + `<span class="nm">${esc(p.name)}${p.host ? ' <i>Host</i>' : ''}</span>`
       + `<span class="what">${M.fleet ? (p.forces ? `${p.forces} commissioned` : 'commissioning…')
         : L.mode === 'fvf' ? esc(SHIP_CLASSES[p.cls]?.name || '') + (p.bm?.length ? ` + ${p.bm.length} squadron${p.bm.length > 1 ? 's' : ''}` : '')
           : 'at her stations'}</span>`
-      + `<span class="rdy">${p.ready || p.host ? '&#10003;' : ''}</span></li>`;
+      + `<span class="rdy">${p.ready || p.host ? 'Ready' : ''}</span></li>`;
     const side = (t) => L.members.filter((p) => (M.coop ? true : p.team === t)).map(row).join('') || '<li class="muted">Nobody yet</li>';
     $('mpl-team-0').innerHTML = `<h4>${M.coop ? 'Yamato\'s crew' : 'Allied side'}</h4><ul>${side(0)}</ul>`;
     $('mpl-team-1').innerHTML = M.coop

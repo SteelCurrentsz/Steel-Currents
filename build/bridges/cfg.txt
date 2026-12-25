@@ -101,7 +101,7 @@ wasp o D 6
 wichita o D 6
 yubari o D 5.4
 yugumo D 2.8
-yukikaze D 3.2
+yukikaze o D 3.4
 yumihari D 2.4
 z1 D 5
 z57 o D 4
