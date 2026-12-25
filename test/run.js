@@ -575,6 +575,7 @@ import { GUNS as ALASKA_GUNS } from '../client/js/render/alaskaHull.data.js';
 import { MOUNTS as IOWA_MOUNTS } from '../client/js/render/iowaHull.data.js';
 import { MOUNTS as MONTANA_MOUNTS } from '../client/js/render/montanaHull.data.js';
 import { MOUNTS as NEVADA_MOUNTS } from '../client/js/render/nevadaHull.data.js';
+import { MOUNTS as NAGATO_MOUNTS } from '../client/js/render/nagatoHull.data.js';
 import { MOUNTS as ALGERIE_MOUNTS } from '../client/js/render/algerieHull.data.js';
 import { MOUNTS as BEARN_MOUNTS, DECK as BEARN_DECK } from '../client/js/render/bearnHull.data.js';
 import { MOUNTS as WICHITA_MOUNTS } from '../client/js/render/wichitaHull.data.js';
@@ -5432,26 +5433,30 @@ check('the Lion carries nine 16-inch in three triples, the King George V\'s 5.25
 });
 
 // ---- the Nagato ------------------------------------------------------------
-// The Nagato off KojfDiscord's model, cut by build/prepare-nagato-hull.mjs and
-// put together by krissShip.js. (The I-53 and her Kaiten are in ToBeAdded/.)
-check('the Nagato comes in her yard, is credited, and builds with every mounting her datasheet lists', () => {
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const screen = html.slice(html.indexOf('id="screen-credits"'));
-  const at = screen.indexOf('>IJN Nagato</a>');
-  assert.ok(at >= 0, 'the Nagato is not credited');
-  const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
-  assert.ok(credit.includes('KojfDiscord') && credit.includes('http://creativecommons.org/licenses/by/4.0/'), 'the Nagato\'s credit is not as its licence asks');
-  const i = SHIP_ORDER.indexOf('nagato');
+// The game's own model of her (build/ships/nagato.py), cut by
+// build/prepare-nagato-hull.mjs and put together by krissShip.js. (The I-53 and
+// her Kaiten are in ToBeAdded/.)
+check('the Nagato is the game\'s own model of 1944, eight 41 cm in four twins, her 14 cm in casemates and her 25 mm on the model\'s seats', () => {
+  const cls = SHIP_CLASSES.nagato, at = (list, on) => {
+    assert.equal(list.length, on.length);
+    for (const t of list) assert.ok(on.some((m) => Math.hypot(m.x - t.x, m.z - t.z) < 0.05), `the mounting at ${t.x}, ${t.z} is not on the model's`);
+  };
   assert.ok(WWII_ORDER.includes('nagato'), 'she is not in the Second World War yard');
-  for (const id of ['nagato']) {
-    const cls = SHIP_CLASSES[id];
-    const built = buildShip(id);
-    assert.equal(built.group.userData.classId, id);
-    assert.equal(built.turrets.length, cls.turrets.length, `${id}: turrets`);
-    assert.equal((built.secMounts || []).length, cls.secondary ? cls.secondary.mounts.length : 0, `${id}: secondaries`);
-    assert.equal(built.aaMounts.length, lightMounts(cls).length, `${id}: light guns`);
-    assert.equal(built.torpMounts.length, cls.torpedoes ? cls.torpedoes.mounts.length : 0, `${id}: tubes`);
-  }
+  assert.equal(cls.hull.length, 224.94);
+  assert.equal(cls.hull.beam, 34.6);
+  at(cls.turrets, NAGATO_MOUNTS.main);
+  at(cls.secondary.mounts, NAGATO_MOUNTS.sec);
+  assert.ok(cls.turrets[1].my > cls.turrets[0].my + 2.5 && cls.turrets[2].my > cls.turrets[3].my + 2.5, 'her inner turrets do not superfire');
+  assert.deepEqual(cls.aa.guns.map((g) => [g.caliber, g.mounts.reduce((n, m) => n + m.guns, 0)]), [[127, 8], [25, 48], [25, 20], [25, 30]]);
+  // The triples on the roofs of No.2 and No.3 train with them.
+  assert.deepEqual(cls.aa.guns[1].mounts.filter((m) => m.turret).map((m) => m.turret), ['No.2', 'No.2', 'No.3', 'No.3']);
+  // Six of her casemates a side low on her side, three a deck higher.
+  const y = cls.secondary.mounts.map((m) => m.my);
+  assert.equal(y.filter((v) => v > Math.min(...y) + 2.5).length, 6);
+  const built = buildShip('nagato');
+  assert.equal(built.turrets.length, 4);
+  assert.equal(built.secMounts.length, 18);
+  assert.equal(built.aaMounts.length, lightMounts(cls).length);
 });
 
 check('the Nagato carries eight 41 cm in four twins, eighteen casemate 14 cm, four twin 12.7 cm and her 25 mm', () => {
@@ -6114,7 +6119,7 @@ check('the Taihō flies a hundred and twenty-six Zeros, Suiseis and Tenzans off 
 // it builds with every mounting its datasheet lists, and that its model is
 // credited as its licence asks.
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['bearn', 'Bearn-blender'], ['algerie', 'Algerie-blender'], ['balao', 'USS-Balao-blender'], ['ranger', 'USS-Ranger-blender'], ['wasp', 'USS-Wasp-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
+const REMADE = [['nagato', 'IJN-Nagato-blender'], ['bearn', 'Bearn-blender'], ['algerie', 'Algerie-blender'], ['balao', 'USS-Balao-blender'], ['ranger', 'USS-Ranger-blender'], ['wasp', 'USS-Wasp-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },

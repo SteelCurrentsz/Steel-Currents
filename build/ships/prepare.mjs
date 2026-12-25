@@ -31,6 +31,14 @@ const GUNS = {
   aa37f: { as: 'aa37', guns: 2, tris: 4500, barrelTris: 2500 }, aa13q: { as: 'aa20q', guns: 4, tris: 6000, barrelTris: 4400 },
   d155f: { as: 'main', guns: 1, tris: 7000, barrelTris: 1500 }, h75f: { as: 'dp', guns: 1, tris: 5500, barrelTris: 1900 },
   aa37s: { as: 'aa37', guns: 1, tris: 3000, barrelTris: 1700 }, aa13t: { as: 'aa13', guns: 2, tris: 3200, barrelTris: 2400 },
+  // The Imperial Navy's (ijn.py).
+  t41: { as: 'main', guns: 2, tris: 17000, barrelTris: 3200 },
+  t41a: { as: 'main', guns: 2, tris: 19000, barrelTris: 3200 },
+  c14: { as: 'sec', guns: 1, tris: 4000, barrelTris: 1100 },
+  h127t: { as: 'ha', guns: 2, tris: 6500, barrelTris: 2400 },
+  aa25t: { as: 'aa', guns: 3, tris: 5200, barrelTris: 3000 },
+  aa25d: { as: 'aa25d', guns: 2, tris: 4200, barrelTris: 2200 },
+  aa25s: { as: 'aa25s', guns: 1, tris: 2000, barrelTris: 1300 },
   // The German navy's (kriegsmarine.py).
   t38c34: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, t38c34a: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 },
   s15c28: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 }, dp105: { as: 'dp', guns: 2, tris: 6500, barrelTris: 2500 },
