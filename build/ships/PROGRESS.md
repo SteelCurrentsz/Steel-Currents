@@ -91,8 +91,6 @@ with it the same day, and the Nevada is the first drawn with it from the start.
 
 An old model may only go once nothing else is drawn off it.
 
-- Off the list: HMS Implacable (the Renown's 4.5-inch). The Sōryū has the game's own 12.7 cm and 25 mm twins now, the Tone's
-  and the Suzuya's.
-- On it: Akagi (Suzuya's guns), Ryūjō (Mogami's and Suzuya's).
+- On the list: Ryūjō (Mogami's and Suzuya's). HMS Implacable has the new Renown's 4.5-inch, the Sōryū the game's own guns.
 - The spade rudder shape measured on the Kuznetsov is also hung on the Nimitz, Nakhimov,
   Sovremenny and Charles de Gaulle (`sternGearFits.js`).
