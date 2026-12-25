@@ -114,10 +114,10 @@ const LATE_EVENTS = new Set([
 /** What a loss is called on the alert line, by how she went. */
 function downSay(ev, what) {
   switch (ev.hw) {
-    case 'pilot': return `${what} down -- pilot killed`;
-    case 'wing': return `${what} down -- wing shot off`;
-    case 'tail': return `${what} down -- tail shot off`;
-    case 'broke': return `${what} down -- broke in two`;
+    case 'pilot': return `${what} down, pilot killed`;
+    case 'wing': return `${what} down, wing shot off`;
+    case 'tail': return `${what} down, tail shot off`;
+    case 'broke': return `${what} down, broke in two`;
     case 'blown': return `${what} blown up`;
     default: return ev.why === 'fire' ? `${what} down in flames` : `${what} down`;
   }
@@ -125,19 +125,19 @@ function downSay(ev, what) {
 
 // What a pilot did wrong putting a seaplane down (see shared/alight.js).
 const SEA_FAULT = {
-  'dropped in': 'Crashed — came down too hard: settle her on gently',
-  'too fast': 'Crashed — too fast onto the water: under 200 knots, nose level',
-  'wing in': 'Crashed — a wing down: put her on wings level',
-  'nose in': 'Crashed — nose in: hold her nose level or up as she touches',
+  'dropped in': 'Crashed, came down too hard: settle her on gently',
+  'too fast': 'Crashed, too fast onto the water: under 200 knots, nose level',
+  'wing in': 'Crashed, a wing down: put her on wings level',
+  'nose in': 'Crashed, nose in: hold her nose level or up as she touches',
 };
 // What the batsman saw, for a captain watching one of his own go round.
 const WAVE_OFF = {
-  launch: 'Aircraft waved off — launch on deck',
-  deck: 'Aircraft waved off — deck fouled',
-  fire: 'Aircraft waved off — fire on the flight deck',
-  holed: 'Aircraft waved off — flight deck holed',
-  lineup: 'Aircraft waved off — not lined up',
-  long: 'Aircraft waved off — too high, going round',
+  launch: 'Aircraft waved off, launch on deck',
+  deck: 'Aircraft waved off, deck fouled',
+  fire: 'Aircraft waved off, fire on the flight deck',
+  holed: 'Aircraft waved off, flight deck holed',
+  lineup: 'Aircraft waved off, not lined up',
+  long: 'Aircraft waved off, too high, going round',
 };
 // And when one is later than that, how far a ship is carried on past the last
 // snapshot on her own course and speed before she is held where she is. She
@@ -644,8 +644,8 @@ const GUN_V = 810;
 
 /** Why a missile off an aeroplane's rail did not go, as the pilot is told it. */
 const NOMSL = {
-  range: 'Out of reach — fly closer',
-  cone: 'Lost it off the nose — hold her on it',
+  range: 'Out of reach, fly closer',
+  cone: 'Lost it off the nose, hold her on it',
   lost: 'Target gone',
   kind: 'Wrong missile for that target',
   none: 'No missiles of that kind left',
@@ -1413,7 +1413,7 @@ export class Battle {
     this.hud.bindTimeWarp?.(() => this.cycleWarp());
     // And the slow key beside that: three quarters, half and a quarter of life.
     this.hud.bindTimeSlow?.(() => this.cycleSlow());
-    // And AI Control: off, the captain has both lines to himself. Only in a
+    // And Bot Control: off, the captain has both lines to himself. Only in a
     // battle of his own -- not a multiplayer one, a director's or a replay --
     // and the battle service has the last word (see 'aiCtl' in room.js).
     this.aiMode = 'on';
@@ -1537,8 +1537,8 @@ export class Battle {
         const f = this.flight;
         if (!f || f.id !== m.i) return;
         f.asked = 0;
-        this.hud.alert(f.load?.alcm ? 'Lock lost — no missile away'
-          : f.hog ? 'Nothing away — no target for it, or nothing left' : 'She could not drop — press home');
+        this.hud.alert(f.load?.alcm ? 'Lock lost, no missile away'
+          : f.hog ? 'Nothing away, no target for it, or nothing left' : 'She could not drop, press home');
       }),
       // A missile off her rail that did not go: the simulation says why, and
       // the count goes back to what the wire says.
@@ -1557,7 +1557,7 @@ export class Battle {
       // A launch ordered while the last one is still going off her deck: it
       // goes when that one is up, and the key does nothing till then.
       this.net.on('nostrike', (m) => {
-        this.hud.alert(m && m.why === 'launching' ? 'Deck busy — a launch is still going off'
+        this.hud.alert(m && m.why === 'launching' ? 'Deck busy, a launch is still going off'
           : 'Deck not ready to launch');
       }),
       // And the racks refusing. Either there is nothing left in the stowage or
@@ -1566,7 +1566,7 @@ export class Battle {
       // Monster One, saying why not.
       this.net.on('nomo', (m) => {
         const why = { cooling: 'not ready yet', busy: 'busy', none: m?.a === 'crush' ? 'nothing in her hands' : 'nothing in reach', close: 'too close',
-          far: 'out of reach — close in first', ashore: 'not on land',
+          far: 'out of reach, close in first', ashore: 'not on land',
           bad: 'cannot', dead: 'cannot' }[m?.why] || 'cannot';
         const what = { breath: 'Atomic breath', tail: 'Tail', grab: 'Grab', throw: 'Throw', pose: 'Posture', roar: 'Roar', bite: 'Bite', crush: 'Crush', mark: 'Mark', gnaw: 'Gnaw', spit: 'Throw' }[m?.a] || 'Order';
         this.hud.alert(`${what}: ${why}`);
@@ -1628,7 +1628,7 @@ export class Battle {
   }
 
   /**
-   * Press the AI Control key: round from on, to off for the ships only (they
+   * Press the Bot Control key: round from on, to off for the ships only (they
    * go where they are sent; everything else fights itself), to off completely
    * (nothing acts unless it is ordered), and back on.
    */
@@ -1640,7 +1640,7 @@ export class Battle {
     audio.click();
   }
 
-  /** The battle service saying which AI Control setting the battle is on. */
+  /** The battle service saying which Bot Control setting the battle is on. */
   onAiControl(on, mode) {
     const was = this.aiMode;
     this.aiMode = mode === 'ships' || mode === 'all' ? mode : on === 0 || on === false ? 'ships' : 'on';
@@ -1649,11 +1649,11 @@ export class Battle {
     this.hud.setAiControl?.(this.aiMode, this.aiShown);
     // Answered for somebody else's battle: nobody here asked.
     if (asked === undefined || !this.aiShown) return;
-    if (asked !== 'on' && this.aiMode === 'on') this.hud.alert('AI Control cannot be turned off in this battle');
+    if (asked !== 'on' && this.aiMode === 'on') this.hud.alert('Bot Control cannot be turned off in this battle');
     else if (was !== this.aiMode) {
-      this.hud.alert(this.aiMode === 'on' ? 'AI Control on: everything fights itself again'
-        : this.aiMode === 'ships' ? 'AI Control off for ships: every ship goes only where you send her'
-          : 'AI Control off completely: nothing acts unless you order it');
+      this.hud.alert(this.aiMode === 'on' ? 'Bot Control on: everything fights itself again'
+        : this.aiMode === 'ships' ? 'Bot Control off for ships: every ship goes only where you send her'
+          : 'Bot Control off completely: nothing acts unless you order it');
     }
   }
 
@@ -2649,7 +2649,7 @@ export class Battle {
     // came for.
     if (this.hud.panel) this.hud.togglePanel(this.hud.panel);
     this.hud.setGunSight(this.gun);
-    this.hud.alert(`${this.gun.name} — drag to lay, ${this.gun.auto ? 'she fires herself' : 'press FIRE'}`);
+    this.hud.alert(`${this.gun.name}: drag to lay, ${this.gun.auto ? 'she fires herself' : 'press FIRE'}`);
     this.net.send({ t: 'man', ship: this.conned(), k: kind, i: this.gun.id });
     audio.click();
   }
@@ -3565,7 +3565,7 @@ export class Battle {
     m.swimming = false;
     this.manSaid = null;
     this.hud.setHumanSight({ where: this.manWhere() });
-    this.hud.alert(where === 'town' ? 'Ashore in the town -- stick or WASD to walk' : 'Ashore -- stick or WASD to walk');
+    this.hud.alert(where === 'town' ? 'Ashore in the town' : 'Ashore');
   }
 
   /** Stand on her deck at (x, z) in her frame, facing her bow. */
@@ -3719,7 +3719,7 @@ export class Battle {
     this.roam = null;
     if (this.hud.panel) this.hud.togglePanel(this.hud.panel);
     this.hud.setHumanSight({ where: this.manWhere() });
-    this.hud.alert('Stick or WASD to walk, drag to look');
+    this.hud.alert(this.input?.touch ? 'Left side walks, right side looks' : 'WASD to walk, drag to look');
     audio.click();
   }
 
@@ -3861,7 +3861,7 @@ export class Battle {
         // up out of the sea, or off the beach, onto the town or the walkway.
         ladder: (x, z) => !!works && worksHard(this.world, x, z),
       });
-      if (r === 'splash') { audio.splash(60, null); this.hud.alert('In the water — swim'); }
+      if (r === 'splash') { audio.splash(60, null); this.hud.alert('In the water, swim'); }
       if (r === 'climbed') this.hud.alert('Up the steps');
       const h = her(m.x, m.z);
       if (h && h.rise <= MAN.climb && (move.fwd || move.side)) {
@@ -3926,7 +3926,7 @@ export class Battle {
     this.freeCamera(false);
     if (this.hud.panel) this.hud.togglePanel(this.hud.panel);
     this.hud.setLampSight({ name: this.lamp.name, on: true });
-    this.hud.alert(`${this.lamp.name} — drag to train`);
+    this.hud.alert(`${this.lamp.name}: drag to train`);
     audio.click();
   }
 
@@ -4065,13 +4065,13 @@ export class Battle {
       const me = (ev.out || []).find((o) => o.ship === this.shipId);
       const what = me ? me.what : 'scrape';
       const rose = ev.kind === 'rise';
-      this.hud.alert(what === 'scratch' ? `Collision with ${name} — plating scraped`
-        : what === 'smash' ? `Collision with ${name} — our bow is stove in`
-        : what === 'gash' ? `Rammed by ${name} — holed`
+      this.hud.alert(what === 'scratch' ? `Collision with ${name}, plating scraped`
+        : what === 'smash' ? `Collision with ${name}, our bow is stove in`
+        : what === 'gash' ? `Rammed by ${name}, holed`
           : what === 'dent' ? `We have rammed ${name}`
-            : what === 'split' ? (rose ? `Surfaced under ${name} — our hull has broken in two` : `Run down by ${name} — our hull has broken in two`)
-              : what === 'crush' ? (rose ? `Surfaced under ${name} — tower and casing crushed` : `Run down by ${name} — tower and casing crushed`)
-                : what === 'keel' ? (rose ? `${name} surfaced under us — bottom holed` : `We have run over ${name} — bottom holed`)
+            : what === 'split' ? (rose ? `Surfaced under ${name}, our hull has broken in two` : `Run down by ${name}, our hull has broken in two`)
+              : what === 'crush' ? (rose ? `Surfaced under ${name}, tower and casing crushed` : `Run down by ${name}, tower and casing crushed`)
+                : what === 'keel' ? (rose ? `${name} surfaced under us, bottom holed` : `We have run over ${name}, bottom holed`)
                   : `Collision with ${name}`);
       this.shake = Math.max(this.shake, 0.4 + big * 0.5);
       audio.alarm();
@@ -4529,7 +4529,7 @@ export class Battle {
         // A missile pulled off its mark by one of them: said to the pilot it
         // was coming for.
         case 'decoyed':
-          if (this.flight && this.flight.id === ev.pl) this.hud.alert('Missile decoyed — it went for the flares');
+          if (this.flight && this.flight.id === ev.pl) this.hud.alert('Missile decoyed, it went for the flares');
           break;
         case 'samBurst':
           fx.flakBurst(ev.x, ev.y, ev.z, 260);
@@ -4565,14 +4565,14 @@ export class Battle {
           // One of a B-52's cruise missiles away, and what it is going for.
           const ours = ev.tm === this.team;
           const at = { s: 'ship', b: 'ground target', g: 'ground target', a: 'aircraft', m: 'missile' }[ev.tk] || 'target';
-          this.hud.alert(ours ? `Nuclear cruise missile away — ${at} (${ev.left} left)`
-            : 'Enemy B-52 — nuclear cruise missile launched');
+          this.hud.alert(ours ? `Nuclear cruise missile away, ${at} (${ev.left} left)`
+            : 'Enemy B-52, nuclear cruise missile launched');
           break;
         }
         case 'nukeAway': {
           // The one weapon of a Silverplate formation, gone from her bay.
           const ours = ev.tm === this.team;
-          this.hud.alert(ours ? 'Atomic bomb away' : 'Enemy B-29 — atomic bomb away');
+          this.hud.alert(ours ? 'Atomic bomb away' : 'Enemy B-29, atomic bomb away');
           break;
         }
         case 'nuke': {
@@ -4664,16 +4664,16 @@ export class Battle {
           // The shock has reached one of ours.
           if (ev.ship === this.shipId) {
             this.shake = Math.max(this.shake, 1.8);
-            this.hud.alert(ev.b >= 1 ? 'Caught in the blast' : 'Blast wave — heavy damage');
+            this.hud.alert(ev.b >= 1 ? 'Caught in the blast' : 'Blast wave, heavy damage');
           }
           break;
         case 'nukeWave':
           // The third thing it does: the sea it shoved aside, coming back.
           if (ev.ship === this.shipId) {
             this.shake = Math.max(this.shake, Math.min(1.6, 0.3 + ev.h / 16));
-            this.hud.alert(ev.cap === 2 ? `Capsized by the wave — ${Math.round(ev.h)} m sea`
-              : ev.cap === 1 ? `Laid on her beam ends — ${Math.round(ev.h)} m sea`
-                : `Wave from the burst — ${Math.round(ev.h)} m sea`);
+            this.hud.alert(ev.cap === 2 ? `Capsized by the wave, ${Math.round(ev.h)} m sea`
+              : ev.cap === 1 ? `Laid on her beam ends, ${Math.round(ev.h)} m sea`
+                : `Wave from the burst, ${Math.round(ev.h)} m sea`);
           } else if (ev.cap === 2) {
             const who = this.names.get(ev.ship);
             if (who) this.hud.alert(`${who} capsized by the wave`);
@@ -4693,14 +4693,14 @@ export class Battle {
         }
         case 'moCharge': {
           const ours = ev.tm === this.team;
-          if (ev.up) this.hud.alert(ours ? 'Monster One is under her keel, gathering her breath' : 'Blue light under the water — Monster One is beneath us');
-          else this.hud.alert(ours ? 'Monster One is gathering her atomic breath' : 'Monster One is charging her atomic breath — take cover');
+          if (ev.up) this.hud.alert(ours ? 'Monster One is under her keel, gathering her breath' : 'Blue light under the water, Monster One is beneath us');
+          else this.hud.alert(ours ? 'Monster One is gathering her atomic breath' : 'Monster One is charging her atomic breath, take cover');
           const v = this.scene.shipViews.get(ev.ship);
           if (v) audio.breathCharge({ x: v.group.position.x, y: ev.up ? -20 : 60, z: v.group.position.z }, ev.up ? MONSTER.under.charge : MONSTER.breath.climb + MONSTER.breath.throat);
           break;
         }
         case 'moFire': {
-          this.hud.alert(ev.up ? 'Atomic breath — up through her keel' : 'Atomic breath');
+          this.hud.alert(ev.up ? 'Atomic breath, up through her keel' : 'Atomic breath');
           // Up through a ship: the sea over her thrown up around the beam.
           if (ev.up) fx.splash(ev.x, ev.z, 1400, { kind: 'bomb' });
           const v = this.scene.shipViews.get(ev.ship);
@@ -5201,14 +5201,14 @@ export class Battle {
           fx.splash(ev.x, ev.z, 90, { kind: 'bow' });
           audio.hit('ricochet', 203, { x: ev.x, y: 0, z: ev.z });
           if (ev.owner === this.shipId) this.hud.ribbon('TORPEDO NOT ARMED');
-          if (ev.victim === this.shipId) this.hud.alert('Torpedo struck us before it armed — it sank, no damage');
+          if (ev.victim === this.shipId) this.hud.alert('Torpedo struck us before it armed, no damage');
           break;
         case 'torpGlance':
           // Too slantwise for its pistol: it slides off along her and runs on.
           fx.splash(ev.x, ev.z, 60, { kind: 'bow' });
           audio.hit('ricochet', 203, { x: ev.x, y: 0, z: ev.z });
           if (ev.owner === this.shipId) this.hud.ribbon('TORPEDO GLANCED OFF');
-          if (ev.victim === this.shipId) this.hud.alert('Torpedo glanced off our side — no damage');
+          if (ev.victim === this.shipId) this.hud.alert('Torpedo glanced off our side, no damage');
           break;
         case 'bombhit':
           // On a ship: what it does to her is bombPen's to show. On a wreck, or
@@ -5257,8 +5257,8 @@ export class Battle {
             const slow = own && Math.abs(own.v || 0) < 5;
             const shallow = own && (own.dcs ?? 99) <= 20;
             this.hud.alert(slow && shallow
-              ? `Pattern away — ${ev.n} charges. GET WAY ON HER`
-              : `Pattern away — ${ev.n} charges`);
+              ? `Pattern away, ${ev.n} charges. GET WAY ON HER`
+              : `Pattern away, ${ev.n} charges`);
           }
           // The cans going over the stern and the throwers' charges into the sea.
           audio.splash(80, { x: ev.x, y: 1, z: ev.z });
@@ -5279,7 +5279,7 @@ export class Battle {
           // Her parties got enough of the sea out of her in time: she has
           // come back up and she steams on.
           const who = ev.ship === this.shipId ? 'We have' : `${this.names.get(ev.ship) || 'A ship'} has`;
-          this.hud.alert(`${who} been saved -- ship stabilised`);
+          this.hud.alert(`${who} been saved, ship stabilised`);
           break;
         }
         case 'sinking': {
@@ -5287,7 +5287,7 @@ export class Battle {
           // fighting, and she has as long as the sea gives her.
           const who = ev.ship === this.shipId ? 'We are' : `${this.names.get(ev.ship) || 'A ship'} is`;
           const mins = Math.max(1, Math.round((ev.T || 60) / 60));
-          this.hud.alert(`${who} sinking${ev.kind === 'capsize' ? ' and capsizing' : ''} -- ${mins} min`);
+          this.hud.alert(`${who} sinking${ev.kind === 'capsize' ? ' and capsizing' : ''}, ${mins} min`);
           break;
         }
         case 'break': {
@@ -5619,9 +5619,9 @@ export class Battle {
           // damaged, which the wire's gun states draw.
           const name = ev.k === 'main' ? 'Turret' : ev.k === 'sec' ? 'Secondary mount' : 'AA mount';
           if (ev.ship === this.shipId) {
-            this.hud.alert(!ev.pen ? `Bomb on ${name.toLowerCase()} -- armour held, gun damaged`
-              : ev.roof > 0 ? `Bomb through ${name.toLowerCase()} armour -- gun blown up`
-                : `Bomb on unprotected ${name.toLowerCase()} -- gun blown up`);
+            this.hud.alert(!ev.pen ? `Bomb on ${name.toLowerCase()}, armour held, gun damaged`
+              : ev.roof > 0 ? `Bomb through ${name.toLowerCase()} armour, gun blown up`
+                : `Bomb on unprotected ${name.toLowerCase()}, gun blown up`);
           }
           break;
         }
@@ -5652,8 +5652,8 @@ export class Battle {
           if (ev.ship !== this.shipId) break;
           const say = () => {
             if (this.disposed) return;
-            this.hud.alert(ev.how === 2 ? 'Bomb blew out her bottom -- flooding'
-              : 'Bomb sprung her bottom plating -- taking on water');
+            this.hud.alert(ev.how === 2 ? 'Bomb blew out her bottom, flooding'
+              : 'Bomb sprung her bottom plating, taking on water');
           };
           if (ev.t > 0) setTimeout(say, ev.t * 1000 + 600); else say();
           break;
@@ -5711,14 +5711,14 @@ export class Battle {
               if (ev.on === 'gun') return;
               if (ev.on === 'works' && ev.lv <= 1) {
                 this.hud.alert(ev.lv === 0 ? 'Bomb burst on the superstructure'
-                  : 'Bomb through the superstructure -- burst in her upperworks');
+                  : 'Bomb through the superstructure, burst in her upperworks');
                 return;
               }
               const plate = { w: 'weather deck', d: 'armoured deck', s: 'splinter deck', i: 'lower deck', u: 'superstructure' };
               const last = (ev.m || [])[(ev.m || []).length - 1];
-              this.hud.alert(ev.lv === 0 ? 'Bomb burst on the deck -- it did not get through'
-                : ev.lv >= ev.of ? 'Bomb burst inside her -- every deck pierced'
-                  : `Bomb through the ${plate[(ev.m || [])[0]?.k] || 'deck'} -- the ${plate[last?.k] || 'deck'} held`);
+              this.hud.alert(ev.lv === 0 ? 'Bomb burst on the deck, it did not get through'
+                : ev.lv >= ev.of ? 'Bomb burst inside her, every deck pierced'
+                  : `Bomb through the ${plate[(ev.m || [])[0]?.k] || 'deck'}, the ${plate[last?.k] || 'deck'} held`);
             }
           };
           if (ev.t > 0) setTimeout(show, ev.t * 1000);
@@ -5798,12 +5798,12 @@ export class Battle {
           fx.splash(ev.x, ev.z, 50, { kind: 'bow' });
           break;
         case 'hoisting':
-          if (ev.ship === this.shipId) { this.hud.alert('Seaplane alongside — crane hooked on'); this.hud.ribbon('SEAPLANE ALONGSIDE — CRANE HOOKED ON'); }
+          if (ev.ship === this.shipId) { this.hud.alert('Seaplane alongside, crane hooked on'); this.hud.ribbon('SEAPLANE ALONGSIDE, CRANE HOOKED ON'); }
           else if (this.flight && this.flight.id === ev.i) {
             // The crane has her: the pilot is back on his bridge, and she is
             // drawn going up the ship's side off the plot.
-            this.hud.alert('Hooked on — she is being hoisted in');
-            this.hud.ribbon('HOOKED ON — HOISTING IN');
+            this.hud.alert('Hooked on, she is being hoisted in');
+            this.hud.ribbon('HOOKED ON, HOISTING IN');
             this.leaveFlight();
           }
           break;
@@ -5816,8 +5816,8 @@ export class Battle {
           }
           if (this.flight && this.flight.id === ev.i) this.leaveFlight(true);
           if (ev.ship === this.shipId) {
-            this.hud.alert(ev.own ? 'Seaplane hoisted in — refuelling and rearming' : 'Seaplane hoisted in — she is ours now, refuelling and rearming');
-            this.hud.ribbon(ev.own ? 'SEAPLANE ABOARD — REARMING' : 'SEAPLANE TAKEN ABOARD AS OURS — REARMING');
+            this.hud.alert(ev.own ? 'Seaplane hoisted in, refuelling and rearming' : 'Seaplane hoisted in, she is ours now, refuelling and rearming');
+            this.hud.ribbon(ev.own ? 'SEAPLANE ABOARD, REARMING' : 'SEAPLANE TAKEN ABOARD AS OURS, REARMING');
           }
           break;
         }
@@ -5846,7 +5846,7 @@ export class Battle {
           // Waved off: the deck was not fit to land on, or she was not fit to
           // land on it, and she goes round.
           if (ev.ship === this.shipId) {
-            this.hud.alert(WAVE_OFF[ev.why] || 'Aircraft waved off — going round');
+            this.hud.alert(WAVE_OFF[ev.why] || 'Aircraft waved off, going round');
           }
           break;
         }
@@ -6026,8 +6026,8 @@ export class Battle {
             role, kind, why: 'nodeck', span: (AERO[kind] || AERO.avenger).span,
           });
           if (ev.ship === this.shipId) {
-            this.hud.alert(off ? 'Aircraft lost over the side — she is listing too far'
-              : 'Aircraft lost off the bow — not enough deck');
+            this.hud.alert(off ? 'Aircraft lost over the side, she is listing too far'
+              : 'Aircraft lost off the bow, not enough deck');
           }
           break;
         }
@@ -6036,7 +6036,7 @@ export class Battle {
           // She goes into it, and there is a fire on the deck where she went.
           fx.impact(ev.x, 20, ev.z, { heading: ev.h, speed: 45, scale: 0.9, dive: 0 });
           audio.explosion(1.2, { x: ev.x, y: 20, z: ev.z });
-          if (ev.ship === this.shipId) this.hud.alert('Crash on deck — flight deck out');
+          if (ev.ship === this.shipId) this.hud.alert('Crash on deck, flight deck out');
           break;
         }
         case 'ram': {
@@ -6047,7 +6047,7 @@ export class Battle {
           fx.impact(ev.x, ev.y, ev.z, { heading: ev.h, speed: ev.v, armed: !!ev.armed });
           audio.explosion(big, { x: ev.x, y: ev.y, z: ev.z });
           if (ev.ship === this.shipId) {
-            this.hud.alert(ev.armed ? 'Aircraft into the ship — she was carrying'
+            this.hud.alert(ev.armed ? 'Aircraft into the ship, she was carrying'
               : 'Aircraft into the ship');
           } else if (ev.team === this.team) {
             this.hud.ribbon(`RAM  ${ev.dmg}`, 'cit');
@@ -6075,8 +6075,8 @@ export class Battle {
           if (ev.i === this.shipId) this.shake = Math.max(this.shake, 0.5 + Math.min(1, (ev.v || 0) / 12));
           if (ev.i === this.shipId) {
             this.hud.alert(ev.at >= 0
-              ? 'AGROUND forward — go astern to come off'
-              : 'AGROUND aft — go ahead to come off');
+              ? 'AGROUND forward, go astern to come off'
+              : 'AGROUND aft, go ahead to come off');
           }
           break;
         }
@@ -6085,7 +6085,7 @@ export class Battle {
           break;
         case 'stranded':
           if (ev.i === this.shipId) {
-            this.hud.alert('STRANDED — screws out of the water, she will not come off');
+            this.hud.alert('STRANDED, screws out of the water, she will not come off');
           } else if (ev.team === this.team) {
             this.hud.ribbon('SHIP STRANDED', 'cit');
           }
@@ -6117,7 +6117,7 @@ export class Battle {
         case 'flakOut':
           if (ev.ship === this.shipId) {
             this.hud.alert(ev.dead ? 'Close-range mounting wrecked'
-              : 'Close-range mounting out — crew down');
+              : 'Close-range mounting out, crew down');
           }
           break;
         case 'planeDown': {
@@ -6158,7 +6158,7 @@ export class Battle {
           if (ev.team === this.team) this.hud.alert('Aircraft on fire');
           break;
         case 'planeCrippled':
-          if (ev.team === this.team) this.hud.alert('Aircraft hit — turning back');
+          if (ev.team === this.team) this.hud.alert('Aircraft hit, turning back');
           break;
         case 'planesLost':
           // Nothing falls here. Every machine of her still in the air was
@@ -7329,7 +7329,7 @@ export class Battle {
     if (air.heavy) {
       const n = this.heavyTurrets(air).length;
       this.hud.alert(`${TURRET_NAME[row.turret] || row.turret} turret`
-        + (n > 1 ? ` — B or 1–${n} to change, Esc to leave` : ' — Esc to leave'));
+        + (this.input?.touch ? '' : n > 1 ? `, B or 1–${n} to change, Esc to leave` : ', Esc to leave'));
     }
     audio.click();
   }
@@ -7423,7 +7423,7 @@ export class Battle {
       held: false, sentAt: 0, firedAt: 0, hold: 0,
     };
     this.gsUi(true);
-    this.hud.alert('Gun sight — drag to aim, Space or FIRE to shoot, 1–2 or T for the gun, Z or wheel to zoom, Esc to leave');
+    this.hud.alert(this.input?.touch ? 'Drag to aim, press FIRE to shoot' : 'Drag to aim, Space to shoot, T for the gun, wheel to zoom, Esc to leave');
     audio.click();
   }
 
@@ -8084,7 +8084,7 @@ export class Battle {
     // centre of the screen whatever the mouse did.
     this.input.releaseLock();
     this.hud.setFlyMissiles(hasRack(this.flight.rack), rackLabel(this.flight.rack));
-    if (hasRack(this.flight.rack)) this.hud.alert('Missiles armed — nose on a target, R to lock, F to fire');
+    if (hasRack(this.flight.rack)) this.hud.alert(this.input?.touch ? 'Missiles armed, nose on a target' : 'Missiles armed, nose on a target, R to lock, F to fire');
     this.hud.setChaff(this.flight.chaff);
     // Her dive brakes, on a type that has them -- and out already, if the
     // autopilot was half way down a dive with them when she was taken.
@@ -8116,7 +8116,7 @@ export class Battle {
     if (this.flight.stores.length > 1) this.hud.alert('Weapons: T or tap the selector to switch · G or DROP to release · Y single or ripple');
     this.hud.setFlightIdent(PLANE_NAME[kind] || 'Aircraft',
       (ship ? `off ${ship.n || 'the fleet'}` : 'off the fleet') + (oneWay ? ' · one way' : ''));
-    if (oneWay) this.hud.alert('Catapult launch: no way back aboard — go in when she is done');
+    if (oneWay) this.hud.alert('Catapult launch: no way back aboard, go in when she is done');
     if (!this.planeBoard) {
       const cv = document.getElementById('fly-damage-board');
       if (cv) this.planeBoard = new PlaneBoard(cv);
@@ -8626,7 +8626,7 @@ export class Battle {
       f.only = null;
       this.paintStores();
     }
-    if (spec.gunship) this.hud.alert('Her crew fight the guns — B, DROP or GUN SIGHT to lay them yourself');
+    if (spec.gunship) this.hud.alert('Her crew fight the guns, GUN SIGHT to lay them yourself');
     // Nothing that size is rolled or looped.
     this.hud.setMoves(false);
     this.hud.setFlightIdent(spec.name || 'Heavy bomber',
@@ -8679,9 +8679,9 @@ export class Battle {
       // the missile goes at that one thing (see alcmLocked in sim.js).
       if (f.asked > 0) return;
       const L = f.lock;
-      if (!L || !L.at) { this.hud.alert('No target — put her nose on one'); return; }
-      if (!L.locked) { this.hud.alert('Not locked yet — hold her on it'); return; }
-      if (!L.kind) { this.hud.alert('Out of reach — fly closer'); return; }
+      if (!L || !L.at) { this.hud.alert('No target, put her nose on one'); return; }
+      if (!L.locked) { this.hud.alert('Not locked yet, hold her on it'); return; }
+      if (!L.kind) { this.hud.alert('Out of reach, fly closer'); return; }
       f.asked = 1.5;
       this.net.send({ t: 'dropb', i: f.id, tk: L.tk, tg: L.id });
       audio.click();
@@ -8724,12 +8724,12 @@ export class Battle {
     if (!f || (f.heavy && !f.hog)) return;
     const s = stationOf(f.stores, f.sel);
     if (!s) {
-      this.hud.alert(f.stores.length ? 'No weapon selected — T to pick one' : 'Nothing on her rack — her guns are her weapon');
+      this.hud.alert(f.stores.length ? 'No weapon selected' : 'Nothing on her rack, her guns are her weapon');
       return;
     }
     if (s.kind === 'missile') { if (f.hog) this.hogMissile(); else this.fireLockedMissile(); return; }
     if (s.n <= 0) {
-      this.hud.alert(`No ${s.label.toLowerCase()} left — T for the next weapon`);
+      this.hud.alert(`No ${s.label.toLowerCase()} left`);
       return;
     }
     if (f.asked > 0) return;
@@ -8750,9 +8750,9 @@ export class Battle {
     if (!f || !f.hog) return;
     if (!hasRack(f.rack)) { this.hud.alert('No Mavericks left'); return; }
     const L = f.lock;
-    if (!L || !L.at) { this.hud.alert('No target — put her nose on one'); return; }
-    if (!L.locked) { this.hud.alert('Not locked yet — hold her on it'); return; }
-    if (!L.kind) { this.hud.alert('Out of reach — fly closer'); return; }
+    if (!L || !L.at) { this.hud.alert('No target, put her nose on one'); return; }
+    if (!L.locked) { this.hud.alert('Not locked yet, hold her on it'); return; }
+    if (!L.kind) { this.hud.alert('Out of reach, fly closer'); return; }
     if (f.asked > 0) return;
     f.asked = 0.8;
     this.net.send({ t: 'dropb', i: f.id, w: 'agm65', n: 1, tk: L.tk, tg: L.id });
@@ -8764,7 +8764,7 @@ export class Battle {
   pickStore(id = null) {
     const f = this.flight;
     if (!f || (f.heavy && !f.hog) || !f.stores.length) {
-      if (f && !f.heavy) this.hud.alert('Nothing on her rack — her guns are her weapon');
+      if (f && !f.heavy) this.hud.alert('Nothing on her rack, her guns are her weapon');
       return;
     }
     const to = id ? stationOf(f.stores, id) : stationOf(f.stores, nextStore(f.stores, f.sel));
@@ -8785,7 +8785,7 @@ export class Battle {
     const f = this.flight;
     if (!f || (f.heavy && !f.hog)) return;
     f.salvo = f.salvo === 'single' ? 'all' : 'single';
-    this.hud.alert(f.salvo === 'single' ? 'Release: SINGLE — one bomb, or a pair of rockets, a press' : 'Release: RIPPLE — the whole load at once');
+    this.hud.alert(f.salvo === 'single' ? 'Release: SINGLE, one bomb, or a pair of rockets, a press' : 'Release: RIPPLE, the whole load at once');
     this.paintStores();
     audio.click();
   }
@@ -8929,7 +8929,7 @@ export class Battle {
       w: { x: walk.start[0], z: walk.start[2], y: walk.start[1] + 1.6, yaw: 0, pitch: -0.05, bob: 0 },
     };
     this.hud.setHumanSight({ where: `Aboard the ${BOMBERS[kind]?.name || 'bomber'}` });
-    this.hud.alert('Aboard her -- stick or WASD to walk, drag to look, I to come away');
+    this.hud.alert(this.input?.touch ? 'Left side walks, right side looks' : 'WASD to walk, drag to look, I to leave');
     audio.click();
   }
 
@@ -9069,7 +9069,7 @@ export class Battle {
     const on = f.pilot.setHover(!f.pilot.hover);
     f.hoverThr = this.hud.fly ? this.hud.fly.throttle : null;
     this.hud.setHover(true, on);
-    if (on) this.hud.alert('Hover hold — move the throttle to fly on');
+    if (on) this.hud.alert('Hover hold, move the throttle to fly on');
     audio.click();
   }
 
@@ -9183,7 +9183,7 @@ export class Battle {
         this.pieces.spawn(this.scene.flights, f.kind, groups, m,
           { x: n.x * fp.v, y: n.y * fp.v, z: n.z * fp.v }, { seed: f.id || 1 });
         const lost = f.cut & ~was;
-        this.hud.alert(lost & (CUT.tailL | CUT.tailR) ? 'Tailplane shot away -- she turns badly' : 'Wing shot away');
+        this.hud.alert(lost & (CUT.tailL | CUT.tailR) ? 'Tailplane shot away, she turns badly' : 'Wing shot away');
       }
     }
     // And how many of her are left in the air beside you.
@@ -9207,8 +9207,8 @@ export class Battle {
         // A load has gone. The pilot is told once, and the key comes back
         // alive only if there is another run in her.
         if (left < f.loads && f.load?.cannon) {
-          this.hud.alert(left > 0 ? `Guns firing — ${left} ${left === 1 ? 'burst' : 'bursts'} left` : 'Guns firing — last of her rounds');
-        } else if (left < f.loads) this.hud.alert(left > 0 ? 'Sticks away — one load left' : 'Sticks away');
+          this.hud.alert(left > 0 ? `Guns firing, ${left} ${left === 1 ? 'burst' : 'bursts'} left` : 'Guns firing, last of her rounds');
+        } else if (left < f.loads) this.hud.alert(left > 0 ? 'Sticks away, one load left' : 'Sticks away');
         // The aimer stays at the bay long enough to see where they went, and
         // then the view comes back up to the cockpit by itself.
         if (left < f.loads && this.bombSight && !f.load?.cannon) {
@@ -9270,7 +9270,7 @@ export class Battle {
     // the pilot's again.
     if (p.depart > 0 && !f.spun) {
       f.spun = true;
-      this.hud.alert('She has departed — spinning');
+      this.hud.alert('She has departed, spinning');
     } else if (!(p.depart > 0)) f.spun = false;
     // And the ailerons under the pilot's own hand: Q and E roll her for as
     // long as they are held, which is an aileron roll, a barrel roll with the
@@ -9439,8 +9439,8 @@ export class Battle {
     // Down on the water, or off it again: the pilot is told what he can do.
     if (!f.heavy && p.afloat !== !!f.wasAfloat) {
       if (p.afloat) {
-        this.hud.alert('Down on the water — taxi alongside a ship with a crane and stop there for 5 seconds to be hoisted in, or open up and pull back to take off');
-        this.hud.ribbon('ON THE WATER — STOP ALONGSIDE A CRANE SHIP');
+        this.hud.alert('Down on the water, taxi alongside a ship with a crane and stop there for 5 seconds to be hoisted in, or open up and pull back to take off');
+        this.hud.ribbon('ON THE WATER, STOP ALONGSIDE A CRANE SHIP');
         this.hud.ribbon('OPEN UP AND PULL BACK TO TAKE OFF', 'miss');
       } else if (f.wasAfloat !== undefined) {
         this.hud.alert('Off the water');
@@ -9451,7 +9451,7 @@ export class Battle {
     // Stopped alongside under a crane: how long until it is swung out to her.
     const cw = !f.heavy && p.afloat && pl && Number.isFinite(pl.cw) ? pl.cw : null;
     if (cw !== f.craneWait) {
-      if (cw !== null && cw > 0) this.hud.ribbon(`ALONGSIDE — HOLD HER THERE, CRANE IN ${cw}s`);
+      if (cw !== null && cw > 0) this.hud.ribbon(`ALONGSIDE, HOLD HER THERE, CRANE IN ${cw}s`);
       f.craneWait = cw;
     }
     f.sent -= dt;
@@ -9763,7 +9763,7 @@ export class Battle {
       const at = project(hit.x, hit.y, hit.z);
       const bs = this.bombSight;
       this.hud.placeBombSight(at, bs.away, bs.away ? 'BOMBS AWAY'
-        : f.armed ? 'BOMB BAY — DROP AGAIN TO RELEASE · G' : 'BOMB BAY');
+        : f.armed ? 'BOMB BAY, DROP AGAIN TO RELEASE' : 'BOMB BAY');
       this.hud.placeSights(null, null, null, false);
       return;
     }
@@ -9856,7 +9856,7 @@ export class Battle {
     const f = this.flight;
     if (!f || (f.heavy && !f.load?.alcm && !f.hog)) return;
     if (!hasRack(f.rack)) { this.hud.alert('No missiles aboard'); return; }
-    if (!nextLock(this, f, f.pilot)) this.hud.alert('Nothing in the seeker — put her nose on a target');
+    if (!nextLock(this, f, f.pilot)) this.hud.alert('Nothing in the seeker, put her nose on a target');
     audio.click();
   }
 
@@ -9893,9 +9893,9 @@ export class Battle {
     if (!f || f.heavy) return;
     if (!hasRack(f.rack)) { this.hud.alert('No missiles left'); return; }
     const L = f.lock;
-    if (!L || !L.at) { this.hud.alert('No target — put her nose on one'); return; }
-    if (!L.locked) { this.hud.alert('Not locked yet — hold her on it'); return; }
-    if (!L.kind) { this.hud.alert('Out of reach — fly closer'); return; }
+    if (!L || !L.at) { this.hud.alert('No target, put her nose on one'); return; }
+    if (!L.locked) { this.hud.alert('Not locked yet, hold her on it'); return; }
+    if (!L.kind) { this.hud.alert('Out of reach, fly closer'); return; }
     this.net.send({ t: 'amsl', i: f.id, k: L.kind, tk: L.tk, tg: L.id });
     f.rack = { ...f.rack, [L.kind]: Math.max(0, (f.rack[L.kind] || 0) - 1) };
     f.rackHeld = 1.2;
@@ -10627,7 +10627,7 @@ export class Battle {
       // What she is, not what she has been sent to do. A cruiser's Arado has
       // the role of a dive bomber because that is the nearest job on the
       // datasheet, and calling her one on the screen is wrong twice over.
-      name: `${FLIGHT_NAME[typeOf(pick.k, pick.r)] || 'her aircraft'} — drag to look round them`,
+      name: `${FLIGHT_NAME[typeOf(pick.k, pick.r)] || 'her aircraft'}: drag to look round them`,
     };
     this.watchPov = false;
     this.watchYaw = 2.5;              // over her port quarter, looking forward
@@ -10707,7 +10707,7 @@ export class Battle {
       this.roam = { x: here.x, z: here.z };
       if (this.watching) this.lookAt(null);
       this.hud.setWatchBanner({ name: 'the battlefield' }, false);
-      this.hud.alert('Free camera — pick anything on the plot to come back');
+      this.hud.alert('Free camera, pick anything on the plot to come back');
     } else {
       this.roam = null;
       if (!this.watching) this.hud.setWatchBanner(null);
@@ -12989,7 +12989,7 @@ export class Battle {
       if (mine) {
         const lost = now & ~had;
         this.hud.alert(lost & (CUT.tail | CUT.aft) ? 'Tail shot away'
-          : lost & (CUT.tailL | CUT.tailR) ? 'Tailplane shot away -- she turns badly'
+          : lost & (CUT.tailL | CUT.tailR) ? 'Tailplane shot away, she turns badly'
             : 'Wing shot away');
       }
     }

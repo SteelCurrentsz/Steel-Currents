@@ -12,6 +12,7 @@
 // server/stage.js. Nothing here talks to a room: it hands the script to the
 // briefing's request when the director calls Action.
 
+import { ICON } from './icons.js';
 import {
   CUES, SHOTS, VIEWS, unitKey, cleanScript, clockOf, previewAt, STAGE_MAX_T,
 } from '../../shared/stage.js';
@@ -207,7 +208,7 @@ export class ScriptEditor {
 
   hint() {
     const m = this.mode;
-    if (m?.kind === 'path') return `Tap the chart to lay ${this.nameOf(m.cue.u)}'s course — ${m.pts.length} point${m.pts.length === 1 ? '' : 's'}. Done when she has it.`;
+    if (m?.kind === 'path') return `Tap the chart to lay ${this.nameOf(m.cue.u)}'s course, ${m.pts.length} point${m.pts.length === 1 ? '' : 's'}. Done when she has it.`;
     if (m?.kind === 'target') return `Tap the ship ${this.nameOf(m.cue.u)} is to ${CUES[m.cue.a].label.toLowerCase()}.`;
     if (m?.kind === 'place') return 'Tap the chart where the camera stands.';
     if (m?.kind === 'aim') return 'Tap a ship for the camera to watch, or a point of sea to look at.';
@@ -483,7 +484,7 @@ export class ScriptEditor {
       return `<li class="sp-row${CUES[c.a].outcome ? ' outcome' : ''}">
         <button type="button" class="sp-t" data-goto="${c.t}">${clockOf(c.t)}</button>
         <span>${what}</span>
-        <button type="button" class="sp-x" data-now-cue="${i}" title="Move to ${clockOf(this.t)}">⏱</button>
+        <button type="button" class="sp-x" data-now-cue="${i}" title="Move to ${clockOf(this.t)}">Now</button>
         <button type="button" class="sp-x" data-del-cue="${i}" aria-label="Delete">×</button></li>`;
     }).join('');
     const shotRows = this.script.shots.map((s, i) => {
@@ -493,7 +494,7 @@ export class ScriptEditor {
       return `<li class="sp-row">
         <button type="button" class="sp-t" data-goto="${s.t}">${clockOf(s.t)}</button>
         <span>${what}${s.glide ? ` · glide ${s.glide}s` : ''}</span>
-        <button type="button" class="sp-x" data-now-shot="${i}" title="Move to ${clockOf(this.t)}">⏱</button>
+        <button type="button" class="sp-x" data-now-shot="${i}" title="Move to ${clockOf(this.t)}">Now</button>
         <button type="button" class="sp-x" data-del-shot="${i}" aria-label="Delete">×</button></li>`;
     }).join('');
 
@@ -525,7 +526,7 @@ export class ScriptEditor {
         <p class="sp-sub">A shot at <b class="sp-at">${clockOf(this.t)}</b>:</p>
         <div class="sp-field"><span>View</span><div class="sp-notch">${Object.entries(VIEWS).map(([k, v]) => `<button type="button" class="sp-chip${this.view === k ? ' on' : ''}" data-view="${k}">${v.label}</button>`).join('')}</div></div>
         <div class="sp-field"><span>Glide in</span><div class="sp-notch">${[0, 1, 2, 4, 8].map((g) => `<button type="button" class="sp-chip${this.glide === g ? ' on' : ''}" data-glide="${g}">${g ? `${g}s` : 'Cut'}</button>`).join('')}</div></div>
-        <div class="sp-field"><span>Orbit</span><div class="sp-notch">${[-12, -4, 0, 4, 12].map((g) => `<button type="button" class="sp-chip${this.spin === g ? ' on' : ''}" data-spin="${g}">${g ? `${g > 0 ? '↻' : '↺'} ${Math.abs(g)}°/s` : 'Still'}</button>`).join('')}</div></div>
+        <div class="sp-field"><span>Orbit</span><div class="sp-notch">${[-12, -4, 0, 4, 12].map((g) => `<button type="button" class="sp-chip${this.spin === g ? ' on' : ''}" data-spin="${g}">${g ? `${g > 0 ? 'Right' : 'Left'} ${Math.abs(g)}°/s` : 'Still'}</button>`).join('')}</div></div>
         <div class="sp-field"><span>Camera height</span><div class="sp-notch">${[6, 15, 40, 120, 400].map((g) => `<button type="button" class="sp-chip${this.camY === g ? ' on' : ''}" data-camy="${g}">${g} m</button>`).join('')}</div></div>
         <div class="sp-cues">
           <button type="button" class="sp-cue" id="sp-follow" ${sel ? '' : 'disabled'}>${SHOTS.follow.label} ${sel ? esc(sel.tok.name) : '(pick a unit)'}</button>
@@ -537,7 +538,7 @@ export class ScriptEditor {
 
     P.innerHTML = `
       <div class="sp-time">
-        <button type="button" class="sp-play" id="sp-play" aria-label="${this.playing ? 'Stop' : 'Run the scene'}">${this.playing ? '❚❚' : '▶'}</button>
+        <button type="button" class="sp-play" id="sp-play" aria-label="${this.playing ? 'Stop' : 'Run the scene'}">${this.playing ? ICON.pause : ICON.play}</button>
         <span class="sp-clock" id="sp-clock">${clockOf(this.t)}</span>
         <input type="range" id="sp-scrub" min="0" max="${this.length}" step="0.5" value="${this.t}" aria-label="Moment in the scene">
         <span class="sp-len">${clockOf(this.length)}</span>

@@ -163,7 +163,7 @@ export const LAMP_SEATS = {
   yodo: [['sl_jpn110',5.98,15.71,23.36,1,'Bridge, port'],['sl_jpn110',-6.03,15.71,23.36,-1,'Bridge, starboard'],['sl_jpn110',5.38,18.78,-25.69,1,'After platform, port'],['sl_jpn110',-5.28,18.78,-25.69,-1,'After platform, starboard']],
   yubari: [['sl_modern',1.88,14.39,17.38,1,'Bridge, port'],['sl_modern',-1.88,14.39,17.38,-1,'Bridge, starboard'],['sl_jpn60',0.67,9.78,-33.61,0,'After platform']],
   yugumo: [['sl_jpn60',1.42,11.38,27.3,1,'Bridge, port'],['sl_jpn60',-1.43,11.38,27.3,-1,'Bridge, starboard'],['sl_jpn110',0.07,7.53,10.35,0,'Amidships']],
-  yukikaze: [['sl_jpn60',1.68,11.73,28.21,1,'Bridge, port'],['sl_jpn60',-1.62,11.73,28.21,-1,'Bridge, starboard'],['sl_jpn60',4.22,7.55,14.1,1,'Amidships, port'],['sl_jpn60',-4.17,7.55,14.1,-1,'Amidships, starboard']],
+  yukikaze: [['sl_jpn110',0.00,7.13,-4.75,0,'Lamp tower']],
   yumihari: [['sl_jpn60',3.57,25.21,30.35,1,'Bridge, port'],['sl_jpn60',-3.62,25.21,30.35,-1,'Bridge, starboard'],['sl_jpn110',4.62,17.13,-35.5,1,'After platform, port'],['sl_jpn110',-4.67,17.13,-35.5,-1,'After platform, starboard']],
   z1: [['sl_ger60',1.47,9.4,30.79,1,'Bridge, port'],['sl_ger60',-1.53,9.4,30.94,-1,'Bridge, starboard'],['sl_modern',0.72,9.62,14.14,0,'Amidships']],
   z57: [['sl_ger60',1.7,10.0,27.2,1,'Bridge, port'],['sl_ger60',-1.7,10.0,27.2,-1,'Bridge, starboard'],['sl_ger60',0.0,8.5,-8.1,0,'Amidships']],

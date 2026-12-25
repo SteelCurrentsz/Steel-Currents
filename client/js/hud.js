@@ -1237,7 +1237,7 @@ class HudBase {
     };
     // A bar past the point the simulation counts it destroyed says so: two
     // of the three destroyed and she goes down (see barsDestroyed).
-    const gone = ' \u2014 DESTROYED';
+    const gone = ' DESTROYED';
     paint(rs, st, pc(st) + (st <= 2 ? gone : ''), st < 55, st < 25);
     // The part of her structure she can never be mended back to.
     if (el.integrityLost) el.integrityLost.style.width = `${100 - cap}%`;
@@ -1292,7 +1292,7 @@ class HudBase {
     if (this.panel === 'air') {
       const ready = (own.sq || []).filter((q) => q === 0).length;
       const soon = (own.sq || []).filter((q) => q > 0);
-      set('air', ready > 0 ? `×${ready}` : soon.length ? `${Math.ceil(Math.min(...soon))}s` : '—',
+      set('air', ready > 0 ? `×${ready}` : soon.length ? `${Math.ceil(Math.min(...soon))}s` : '-',
         ready > 0 ? 'ready' : 'spent');
       // Said on the key the moment it is pressed; the battle confirms it a
       // moment later, and until then the key is not argued with.
@@ -1456,7 +1456,7 @@ class HudBase {
       if (text != null) e.textContent = text;
       return e;
     };
-    const pc = (v) => (v >= 10 ? `${Math.round(v)}%` : v >= 0.1 ? `${v.toFixed(1)}%` : v > 0 ? '<0.1%' : '\u2014');
+    const pc = (v) => (v >= 10 ? `${Math.round(v)}%` : v >= 0.1 ? `${v.toFixed(1)}%` : v > 0 ? '<0.1%' : '-');
     const out = document.createDocumentFragment();
     if (r.wet.length || r.heads.length) {
       out.append(make('br-head', 'Watertight compartments'));
@@ -2268,8 +2268,8 @@ class HudBase {
       const out = dead(k.t);
       k.el.classList.toggle('off', out);
       k.el.title = `${k.t.group} ${k.t.label}`
-        + (lost.includes(`${k.t.kind}:${k.t.i}`) ? ' -- out of action'
-          : out ? ' -- switched off (double-tap to switch on)' : ' -- double-tap to switch off');
+        + (lost.includes(`${k.t.kind}:${k.t.i}`) ? ', out of action'
+          : out ? ', switched off (double-tap to switch on)' : ', double-tap to switch off');
     }
   }
 
@@ -2782,7 +2782,7 @@ class HudBase {
     for (let k = own.kg || 0; k; k >>= 1) gone += k & 1;
     const left = Math.max(0, K.carried - gone);
     if (entry.el) {
-      entry.el.textContent = left <= 0 ? 'All launched' : `${left} of ${K.carried} on deck · X to launch`;
+      entry.el.textContent = left <= 0 ? 'All launched' : `${left} of ${K.carried} on deck`;
       entry.el.classList.toggle('masked', left <= 0);
     }
     if (entry.fireEl) {
@@ -3318,7 +3318,7 @@ class HudBase {
       if (w.band === 'Main battery') { onMain = on; ofMain = w.barrels; }
       el.textContent = on === w.barrels
         ? 'All bearing'
-        : on === 0 ? 'Masked — cannot bear' : `${on} of ${w.barrels} bearing`;
+        : on === 0 ? 'Masked, cannot bear' : `${on} of ${w.barrels} bearing`;
       el.classList.toggle('masked', on === 0);
       el.classList.toggle('part', on > 0 && on < w.barrels);
     }
@@ -3396,9 +3396,9 @@ class HudBase {
     const [what, a, b] = on.split(':');
     const name = (k) => (SECTIONS.find((q) => q.k === k)?.name || k).toLowerCase();
     if (what === 'pump') return `Pumping out the ${name(a)}`;
-    if (what === 'trim') return `Counter-flooding -- ${name(a)}`;
-    if (what === 'fire') return `Fighting a fire -- ${name(a)}`;
-    if (what === 'hole') return `Patching holes -- ${name(a)}`;
+    if (what === 'trim') return `Counter-flooding, ${name(a)}`;
+    if (what === 'fire') return `Fighting a fire, ${name(a)}`;
+    if (what === 'hole') return `Patching holes, ${name(a)}`;
     if (what === 'hull') return `Repairing the ${name(a)}`;
     if (what === 'engine') return 'Repairing the engines';
     if (what === 'steering') return 'Repairing the steering gear';
@@ -3523,7 +3523,7 @@ class HudBase {
   }
 
   /**
-   * The AI Control key: shown only where it can be used (a battle of his own),
+   * The Bot Control key: shown only where it can be used (a battle of his own),
    * and showing which of its three settings the battle is on -- 'on', 'ships'
    * (off for the ships only) or 'all' (off completely).
    */
@@ -3534,15 +3534,15 @@ class HudBase {
     el.hidden = !shown;
     el.setAttribute('aria-pressed', m === 'on' ? 'true' : 'false');
     el.dataset.mode = m;
-    el.setAttribute('aria-label', m === 'on' ? 'AI Control: on'
-      : m === 'ships' ? 'AI Control: off for ships' : 'AI Control: off completely');
-    el.title = m === 'on' ? 'AI Control is on. Press to turn it off for the ships'
-      : m === 'ships' ? 'AI Control is off for the ships: they go only where you send them. Press to turn it off completely'
-        : 'AI Control is off completely: nothing acts unless you order it. Press to turn it back on';
+    el.setAttribute('aria-label', m === 'on' ? 'Bot Control: on'
+      : m === 'ships' ? 'Bot Control: off for ships' : 'Bot Control: off completely');
+    el.title = m === 'on' ? 'Bot Control is on. Press to turn it off for the ships'
+      : m === 'ships' ? 'Bot Control is off for the ships: they go only where you send them. Press to turn it off completely'
+        : 'Bot Control is off completely: nothing acts unless you order it. Press to turn it back on';
     if (this.el.aiCtlS) this.el.aiCtlS.innerHTML = m === 'on' ? 'ON' : m === 'ships' ? 'SHIPS<br>OFF' : 'ALL<br>OFF';
   }
 
-  /** What the AI Control key does when it is pressed. */
+  /** What the Bot Control key does when it is pressed. */
   bindAiControl(fn) {
     if (this.el.aiCtl) this.el.aiCtl.onclick = () => fn();
   }
@@ -3631,7 +3631,7 @@ class HudBase {
       .slice()
       .sort((a, b) => a.team - b.team || b.dmg - a.dmg)
       .map((r) => `<tr class="t${r.team === this.team ? 0 : 1}${r.alive ? '' : ' dead'}${r.id === ownId ? ' you' : ''}">
-        <td>${r.type}</td><td>${r.name}${r.bot ? ' <span class="muted">AI</span>' : ''}</td>
+        <td>${r.type}</td><td>${r.name}${r.bot ? ' <span class="muted">Bot</span>' : ''}</td>
         <td>${SHIP_CLASSES[r.cls].name}</td><td>${r.kills} kills</td>
         <td>${r.dmg.toLocaleString()} dmg</td><td>${r.hits} hits</td><td>${r.cits} cit</td></tr>`)
       .join('');

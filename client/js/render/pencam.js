@@ -671,7 +671,7 @@ export class PenCam {
     c.shadowBlur = 6 * dpr;
     c.font = `600 ${15 * dpr}px "Inter", system-ui, sans-serif`;
     c.fillStyle = '#e6cf9c';
-    c.fillText(`${s.ev.cal || ''} mm ${s.ev.ap ? 'AP' : 'HE'} — ${s.cls.name}`, W / 2, 64 * dpr);
+    c.fillText(`${s.ev.cal || ''} mm ${s.ev.ap ? 'AP' : 'HE'}, ${s.cls.name}`, W / 2, 64 * dpr);
     c.font = `${12 * dpr}px "Inter", system-ui, sans-serif`;
     let ly = 86 * dpr;
     s.plates.forEach((p, i) => {

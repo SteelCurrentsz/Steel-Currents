@@ -55,7 +55,7 @@ LAMPS = [(3.05, 17.6, 8.6, 1), (3.15, 14.0, -45.2, 1)]
 
 def build():
     out = []; H = P('Hull'); top, low, dk = L.shell(H, STATIONS, STERN, rows=44, up=9, across=12); H.crease = 40; out.append(H)
-    dk(top, lambda z: 'wood' if z < 107 else 'deck'); dk(low, lambda z: 'wood')
+    dk(top, lambda z: 'wood' if z < 84.2 else 'deck'); dk(low, lambda z: 'wood')
     underwater(out); sides(out); forecastle(out); barbettes(out); shelter(out); tower(out); bridge(out); foremast(out); funnels(out); block(out); boats(out); cranes(out); catapult(out); after(out); mainmast(out); quarterdeck(out); rigging(out)
     return out, stand(out, SEATS, KINDS, crease_by={'bl15m': 28, 'bl15mu': 28, 'qf45': 28, 'pom8': 30, 'aa1': 35})
 
