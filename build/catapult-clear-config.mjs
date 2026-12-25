@@ -43,7 +43,6 @@ export const CLEAR = {
   // Two spare floats, and the derricks' booms over the scout with their lifts.
   b65: { part: [[-7.3, -7.2, 8.3, 9.1, -20.7, -14.9]], take: [[-2.2, 3, 8.2, 9.8, -31, -9.7]] },
   // Her old girder, and the floats stowed beside it.
-  oyodo: { take: [[-5.4, -3.3, 7.4, 8.4, -81.7, -79.5], [-2.4, 2.4, 7.1, 8.45, -78.1, -59.8]] },
   // The crane lying across her stern.
   roma: { take: [[-10, 0.4, 7, 8.45, -116.3, -100.4], [-0.4, 0.4, 7, 7.45, -108.2, -87.2]] },
   // Her crane, her ensign staff, and the stops that caught the car.
@@ -63,7 +62,6 @@ export const CLEAR = {
     take: [[9.7, 13.7, 10.9, 15, -144.9, -123.2], [-13.7, -9.7, 10.3, 15, -144.9, -123.2]],
     keep: [[10, 13.2, 11.1, 11.5, -137.6, -134.4], [-13.2, -10, 10.4, 11, -137.6, -134.2]],
   },
-  yodo: { take: [[-6.7, -4.5, 5.8, 9.2, -104.6, -85.8]] },
   dunkerque: { take: [[-1.6, 1.6, 8.1, 9.7, -105, -77], [1.1, 2.55, 7.6, 8.9, -92.7, -89.7], [-2.6, 2.6, 9.4, 11.5, -99, -90]] },
   kirov: { take: [[-3.05, 3.05, 8.35, 10.1, -10.7, 13.2]] },
   ajax: { take: [[-0.5, 0.6, 9, 9.85, -17.6, -3]] },

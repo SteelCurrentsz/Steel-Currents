@@ -224,15 +224,14 @@ export const SEAPLANE_FITS = {
     legacy: true, aero: 'jake', pair: true, at: [11.56, 11.92, -136], base: 0, rest: 0.04, out: 0.9, back: -7.2, front: 12.4,
     cut: [[10.09, 13.88, 10.65, 12.84, -144.1, -122.1], [-13.88, -10.09, 10.65, 12.84, -144.1, -122.1]],
   },
-  // Her great catapult on her quarterdeck, and the scout on it.
+  // Her great catapult on its column along her quarterdeck, and the scout on it (build/ships/oyodo.py).
   oyodo: {
-    deep: 0.64, aero: 'jake', at: [0, 8.8, -70], base: 0, back: -14, front: 14, out: 1.2,
-    cut: [[-1.6, 1.6, 7.4, 9.2, -86, -54.5], [-8, 8, 8.8, 13, -82, -68]],
+    deep: 0.64, aero: 'jake', at: [0, 8.30, -72], base: 0, back: -21, front: 21, out: 1.2,
   },
+  // One at either side of her aircraft deck on its column (build/ships/yodo.py), stowed
+  // pointing aft and trained out over her side.
   yodo: {
-    // One, to starboard, on the ring her model has there.
-    deep: 0.936, aero: 'jake', at: [-5.53, 7.2, -97.61], base: -0.04, sgn: -1, out: 1.1, back: -6.9, front: 11.7, a: 2,
-    cut: [[-7.5, -3.5, 6.2, 9, -106, -84]],
+    deep: 0.55, aero: 'jake', pair: true, at: [9.55, 9.55, -35.6], rest: 0, a: 4.3, base: PI, out: -1.2, back: -7.0, front: 11.4,
   },
 
   // ----------------------------------------------------- the others ----

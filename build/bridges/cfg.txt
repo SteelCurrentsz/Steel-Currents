@@ -68,7 +68,7 @@ nimitz o D 6 W 4.2
 northcarolina o D 6
 oregon o D 6
 owari o D 5.5
-oyodo o D 4.6
+oyodo o D 5.5
 pensacola D 4
 puertorico o D 6
 ranger o D 5
@@ -112,3 +112,4 @@ musashi o D 4
 yamato D 3.6
 satsuma D 4
 fubuki D 3.4
+yodo o D 5.5

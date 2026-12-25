@@ -10,6 +10,8 @@ of its own along her (yodo_lines.at). Metres: x to port, z ahead of her middle, 
 girders and her searchlights are the game's own (seaplaneFits.js, lampSeats.js)."""
 import os, sys, types
 
+from mathutils import Matrix
+
 import yodo_lines as Y
 import suzuya as Z
 
@@ -83,6 +85,7 @@ LAMPS = []
 def build():
     out = []; H = P('Hull'); L.shell(H, STATIONS, STERN, rows=34, camber=CAM, across=12, paint=lambda z: 'lino' if -103.2 < z < 88.0 else 'grey'); H.crease = 40; out.append(H); LAMPS.clear()
     for f in PARTS: f(out)
+    for p in out: p.stack = [Matrix.Identity(4)]                                             # what is fitted to them after this is in her own places, not each lot's
     return out, stand(out, SEATS, KINDS, crease_by={'t155m': 34, 't155p': 34, 'h127t': 34, 'm40t5': 34})
 
 

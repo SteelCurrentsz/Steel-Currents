@@ -40,13 +40,15 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Tone (25 Dec 2026)
 - [x] Suzuya (25 Dec 2026)
 - [x] Mogami (25 Dec 2026)
+- [x] Yodo (25 Dec 2026)
+- [x] Ōyodo (25 Dec 2026)
 - [x] Bismarck (25 Dec 2026, her look approved by the owner)
 
 On 24 Dec 2026 the owner asked for far more detail on every bridge and superstructure, the ten
 already done included. `fitout.py` is what does it (see the README); the ten were built again
 with it the same day, and the Nevada is the first drawn with it from the start.
 
-## To do: War Thunder (22 left of 43)
+## To do: War Thunder (21 left of 43)
 
 - [ ] Akagi
 - [ ] Arkhangelsk
@@ -58,7 +60,6 @@ with it the same day, and the Nevada is the first drawn with it from the start.
 - [ ] King George V
 - [ ] Kuznetsov
 - [ ] Lion
-- [ ] Ōyodo
 - [ ] Renown
 - [ ] Repulse
 - [ ] Rodney
@@ -71,7 +72,7 @@ with it the same day, and the Nevada is the first drawn with it from the start.
 - [ ] Trento
 - [ ] Warspite
 
-## To do: World of Warships (15 left of 23)
+## To do: World of Warships (14 left of 23)
 
 - [ ] Andrea Doria
 - [ ] Aquila
@@ -85,14 +86,13 @@ with it the same day, and the Nevada is the first drawn with it from the start.
 - [ ] San Martín
 - [ ] Shinano
 - [ ] Vanguard
-- [ ] Yodo
 
 ## Who borrows from the old models
 
 An old model may only go once nothing else is drawn off it.
 
 - Off the list: HMS Implacable (the Renown's 4.5-inch), the Liberty ship (King George V's
-  Oerlikons), Sōryū (the Mogami's 12.7 cm twins, the Suzuya's 25 mm twins).
+  Oerlikons). The Sōryū has the game's own 12.7 cm and 25 mm twins now, the Tone's and the Suzuya's.
 - On it: Akagi (Suzuya's guns), Ryūjō (Mogami's and Suzuya's), Illustrious (Renown's),
   King George V (the Lion's). The Tirpitz stays on the old model of the Bismarck, by herself
   (`render/tirpitz.js`), until her own is made.

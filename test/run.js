@@ -5196,7 +5196,8 @@ const NOV26 = [
   { id: 'furutaka', type: 'CA', nation: 'jpn', era: 'wwii' },
   { id: 'kitakami', type: 'CL', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/ptTKo', title: 'Japanese Cruiser Kitakami', by: 'kriss50' },
   { id: 'tenryu', type: 'CL', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/ptRpM', title: 'Japanese Cruiser Tatsuta', by: 'kriss50' },
-  { id: 'oyodo', type: 'CL', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/pEsIT', title: 'IJN Oyodo', by: 'KojfDiscord' },
+  // Nor for the Ōyodo.
+  { id: 'oyodo', type: 'CL', nation: 'jpn', era: 'wwii' },
   { id: 'yubari', type: 'CL', nation: 'jpn', era: 'wwii', link: 'https://skfb.ly/pwovz', title: 'IJN Yubari', by: '42manako' },
   { id: 'kirov', type: 'CL', nation: 'sov', era: 'wwii', link: 'https://skfb.ly/ptMsq', title: 'Soviet Cruiser Voroshilov', by: 'kriss50' },
   { id: 'trento', type: 'CA', nation: 'ita', era: 'wwii', link: 'https://skfb.ly/pyzQZ', title: 'RN Trento', by: 'KojfDiscord' },
@@ -6137,7 +6138,7 @@ check('the list of measured bridges holds the whole fleet, not the last ship mea
 });
 
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['mogami', 'IJN-Mogami-blender.glb'], ['suzuya', 'IJN-Suzuya-blender.glb'], ['tone', 'IJN-Tone-blender.glb'], ['aoba', 'IJN-Aoba-blender'], ['furutaka', 'IJN-Furutaka-blender'], ['matsu', 'IJN-Matsu-blender'], ['akizuki', 'IJN-Akizuki-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['bearn', 'Bearn-blender'], ['algerie', 'Algerie-blender'], ['balao', 'USS-Balao-blender'], ['ranger', 'USS-Ranger-blender'], ['wasp', 'USS-Wasp-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
+const REMADE = [['oyodo', 'IJN-Oyodo-blender.glb'], ['yodo', 'IJN-Yodo-blender.glb'], ['mogami', 'IJN-Mogami-blender.glb'], ['suzuya', 'IJN-Suzuya-blender.glb'], ['tone', 'IJN-Tone-blender.glb'], ['aoba', 'IJN-Aoba-blender'], ['furutaka', 'IJN-Furutaka-blender'], ['matsu', 'IJN-Matsu-blender'], ['akizuki', 'IJN-Akizuki-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['bearn', 'Bearn-blender'], ['algerie', 'Algerie-blender'], ['balao', 'USS-Balao-blender'], ['ranger', 'USS-Ranger-blender'], ['wasp', 'USS-Wasp-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
@@ -7298,9 +7299,8 @@ check('the Credits screen credits the model the Cesare Borgia is drawn from', ()
     'the credit is not as its licence asks');
 });
 
-// Three Japanese cruisers armed as the owner asked: the Suzuya and the Mogami, the game's own
-// models (build/ships/), and the Yodo, off the owner's, in the order Suzuya, Yodo, Mogami
-// just before the Takao.
+// Three Japanese cruisers armed as the owner asked, the game's own models (build/ships/): the
+// Suzuya, the Yodo and the Mogami, in that order just before the Takao.
 const JPN_CRUISERS = {
   suzuya: {
     M: SUZUYA_SHIP, GUNS: SUZUYA_GUNS, next: 'yodo', fullName: 'IJN Suzuya', type: 'CL',
@@ -7310,8 +7310,7 @@ const JPN_CRUISERS = {
   yodo: {
     M: YODO_SHIP, GUNS: YODO_GUNS, next: 'mogami', fullName: 'IJN Yodo', type: 'CL',
     main: 150, turrets: [3, 3, 3, 3], sec: 127, secMounts: 6,
-    light: { 40: [20, [2]], 25: [20, [1]] }, kinds: ['main', 'sec'],
-    model: 'Japanese Light Cruiser X-九头龙（Kuzuryu）', url: 'https://skfb.ly/owptS',
+    light: { 40: [20, [2]], 25: [20, [1]] }, kinds: ['main', 'ha'],
   },
   mogami: {
     M: MOGAMI_SHIP, GUNS: MOGAMI_GUNS, next: 'takao', fullName: 'IJN Mogami', type: 'CA',
@@ -7352,9 +7351,19 @@ for (const [id, J] of Object.entries(JPN_CRUISERS)) {
     assert.equal(built.torpMounts.length, 4);
     // Every one of her mountings stands on her deck, not in the air over it.
     const surf = J.M[`${id}SurfaceY`];
+    built.group.updateMatrixWorld(true);
+    const decks = [];
+    built.group.traverse((o) => {
+      if (!o.isMesh || o.userData.inside) return;
+      for (let n = o; n; n = n.parent) if (n.userData && n.userData.dynamic) return;
+      decks.push(o);
+    });
+    // Under her compass bridge, the deck a gun stands on is the first below it.
+    const under = (x, y, z) => new THREE.Raycaster(new THREE.Vector3(x, y + 0.3, z), new THREE.Vector3(0, -1, 0), 0, 3)
+      .intersectObjects(decks, false)[0]?.point.y ?? -99;
     for (const [kind, list] of Object.entries(J.M.MOUNT_SEATS)) {
       for (const st of list) {
-        const top = surf(st.x, st.z);
+        const over = surf(st.x, st.z), top = over > st.y + 3 ? under(st.x, st.y, st.z) : over;
         assert.ok(Math.abs(top - st.y) < 1.5 || top < st.y + 0.05,
           `her ${kind} at ${st.x}, ${st.z} stands ${st.y} m up over a deck at ${top}`);
       }
@@ -7487,6 +7496,8 @@ for (const [id, J] of Object.entries(JPN_CRUISERS)) {
         // which her lines read as her side: from a third of her length abaft
         // her middle.
         if (t < -0.64 && y < -2) continue;
+        // And the openings in her side her tubes fire through.
+        if (y > 4.8 && cls.torpedoes.mounts.some((m) => Math.abs(m.z - zAt(t)) < 4)) continue;
         tested++;
         for (const side of [-1, 1]) {
           const x = outermost(side, y, zAt(t));
@@ -7496,18 +7507,6 @@ for (const [id, J] of Object.entries(JPN_CRUISERS)) {
     }
     assert.ok(tested > 1000, `only ${tested} stations of plating were tested`);
     assert.equal(holes.length, 0, `${holes.length} hole(s) in her shell: ${holes[0]}`);
-  });
-
-  // The Suzuya and the Mogami are the game's own.
-  if (J.model) check(`the Credits screen credits the model the ${cls.name} is drawn from`, () => {
-    const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-    const screen = html.slice(html.indexOf('id="screen-credits"'));
-    const at = screen.indexOf(`${J.model}</a>`);
-    assert.ok(at >= 0, 'the model is not credited');
-    const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
-    assert.ok(credit.includes(J.url) && credit.includes('全斗焕')
-      && credit.includes('http://creativecommons.org/licenses/by/4.0/'),
-      'the credit is not as its licence asks');
   });
 }
 
@@ -18409,7 +18408,7 @@ check('the arsenal lists every weapon aboard, with what each may engage', () => 
     const least = cls.type === 'LC' ? 1 : cls.cargo || cls.type === 'SS' || (cls.type === 'CV' && cls.planes) ? 2 : 3;
     // And the ships whose models draw them no light guns, or no deck gun, as
     // nothing is drawn on a ship that her model has not got.
-    const fewer = { tenryu: 2, oyodo: 2 };
+    const fewer = { tenryu: 2 };
     assert.ok(rows.length >= (fewer[cls.id] ?? least), `${cls.id} lists only ${rows.length} weapons`);
     for (const w of rows) {
       assert.ok(w.name && w.name.length > 2, `${cls.id} has an unnamed weapon`);
