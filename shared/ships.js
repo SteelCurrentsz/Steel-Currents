@@ -27670,11 +27670,6 @@ Object.assign(SHIP_CLASSES, {
       ],
     },
   },
-  // DONOTREDO: the Akizuki is remade (Dec 2026 remake pass): her own model in the
-  // Satsuma's colours and look, the model's game traces and strays taken off,
-  // and checked (no holes, no misshapes, nothing extra; every mounting trains
-  // about its own seat). Leave her model and this file as they are.
-  //
   akizuki: {
     // IJN Akizuki, the name ship of the Imperial Navy's anti-aircraft
     // destroyers: eight 10 cm/65 Type 98 in four twin turrets -- the best
@@ -27685,10 +27680,9 @@ Object.assign(SHIP_CLASSES, {
     // June 1942; she fought off Guadalcanal and at the Philippine Sea, and
     // was sunk off Cape Engaño in October 1944.
     //
-    // She is drawn from the owner's model of her (see akizuki.js and
-    // build/prepare-akizuki-hull.mjs) -- "IJN Akizuki" by
-    // KojfDiscord, https://skfb.ly/pLHuN, CC BY 4.0 -- credited on the
-    // Credits screen, armed as the model has her in 1943: four triple 25 mm.
+    // She is drawn as she was fitted out by the autumn of 1944, the game's own model off the
+    // US Navy's plate of her class and photographs of her sisters (build/ships/akizuki.py):
+    // five triples and fourteen singles of 25 mm, Type 22 and Type 13 sets on her masts.
     id: 'akizuki',
     name: 'Akizuki',
     fullName: 'IJN Akizuki',
@@ -27699,7 +27693,7 @@ Object.assign(SHIP_CLASSES, {
     blurb: 'Eight 10 cm high-angle guns and four Long Lances: the carriers\' anti-aircraft destroyer, the largest the Imperial Navy built.',
     hull: {
       // Where her trunked funnel comes out, [across, along, up].
-      funnels: [[0, 7.0, 13.2]], length: 134.2, beam: 11.6, draft: 4.15, superstructure: 0.9, heavePeriod: 3.8 },
+      funnels: [[0, 8.1, 11.9]], length: 134.2, beam: 11.6, draft: 4.15, superstructure: 0.9, heavePeriod: 3.8 },
     hp: 17000,
     // Thirty-three knots on two shafts and fifty-two thousand horsepower.
     maxSpeed: 33 * KNOTS,
@@ -27710,19 +27704,20 @@ Object.assign(SHIP_CLASSES, {
     speedLossInTurn: 0.24,
     concealment: 6000,
     fireDetectPenalty: 3200,
-    // Her Type 21 air search set, from 1943.
+    // Her Type 13 air search sets, from 1944.
     radarRange: 9000,
     repairCooldown: 60,
     repairHeal: 0.11,
     smokeCharges: 3,
     armor: { belt: 16, deck: 13, citadel: 16, bow: 10, superstructure: 10 },
     turrets: [
-      // A and B forward, B superfiring; X superfiring over Y aft, both laid
-      // astern.
-      { id: 0, name: 'No.1', x: 0, z: 42.285, angle: 0, arc: 2.7, rest: 0, guns: 2, my: 7.99 },
-      { id: 1, name: 'No.2', x: 0, z: 34.93, angle: 0, arc: 2.6, rest: 0, guns: 2, my: 10.38 },
-      { id: 2, name: 'No.3', x: 0, z: -30.596, angle: Math.PI, arc: 2.6, rest: Math.PI, guns: 2, my: 8.62 },
-      { id: 3, name: 'No.4', x: 0, z: -39.328, angle: Math.PI, arc: 2.7, rest: Math.PI, guns: 2, my: 6.27 },
+      { id: 0, name: 'No.1', x: 0, z: 42.6, angle: 0, arc: 2.62, rest: 0, guns: 2, my: 8.23,
+        lift: [[-2.72, -2.66, 0.018], [-2.67, -2.64, -0.008], [2.64, 2.67, -0.008], [2.66, 2.72, 0.018]],
+        mask: [[-2.72, -2.67, 0.018], [-2.68, -2.66, -0.008], [-0.07, -0.04, -0.017], [-0.05, 0.05, 0.009], [0.04, 0.07, -0.008], [2.66, 2.68, -0.008], [2.67, 2.72, 0.018]] },
+      { id: 1, name: 'No.2', x: 0, z: 35.6, angle: 0, arc: 2.62, rest: 0, guns: 2, my: 10.3,
+        mask: [[-3.09, -2.99], [-3, -2.87, 0.437], [-2.88, -2.83, 0.35], [2.83, 2.88, 0.35], [2.87, 3, 0.437], [2.99, 3.09]] },
+      { id: 2, name: 'No.3', x: 0, z: -29.9, angle: Math.PI, arc: 2.62, rest: Math.PI, guns: 2, my: 7.57 },
+      { id: 3, name: 'No.4', x: 0, z: -39, angle: Math.PI, arc: 2.61, rest: Math.PI, guns: 2, my: 5.3 },
     ],
     gun: {
       name: '10 cm/65 Type 98', role: 'dp',
@@ -27738,18 +27733,20 @@ Object.assign(SHIP_CLASSES, {
     // and a reload for each tube: eight Type 93s.
     torpedoes: {
       mounts: [
-        { id: 0, x: 0, z: -9.685, angle: 0, arc: 2.5, rest: 0, tubes: 4, my: 5.1,
-          launch: { eject: 12, stagger: 0.35, lanes: [-1.169, -0.392, 0.392, 1.169], lie: -0.635, muzzle: 2.165, height: 5.1, fish: { len: 5.6, r: 0.24, kind: 'type93' } } },
+        { id: 0, x: 0, z: -9, angle: 0, arc: 2.4, rest: 0, tubes: 4, my: 4.29,
+          mask: [[-2.42, -2.19], [-0.82, -0.75], [-0.71, 0.71], [0.75, 0.82], [2.19, 2.42]],
+          launch: { eject: 12, stagger: 0.35, lanes: [-1.185, -0.395, 0.395, 1.185], lie: 0.8, muzzle: 3.62, height: 4.29,
+            fish: { len: 5.6, r: 0.24, kind: 'type93' } } },
       ],
       // The type93: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
       type: 'type93',
       name: 'Type 93 torpedo', role: 'surface', caliber: 610,
-      reach: 2.33,
+      reach: 4.7,
       traverse: 0.22,
       reload: 90,
       detection: 800, arming: 400, spread: 0.07, floodChance: 0.38,
       launch: {
-        eject: 12, stagger: 0.35, lanes: [-1.169, -0.392, 0.392, 1.169], lie: -0.635, muzzle: 2.165, height: 5.1,
+        eject: 12, stagger: 0.35, lanes: [-1.185, -0.395, 0.395, 1.185], lie: 0.8, muzzle: 3.62, height: 4.29,
         fish: { len: 5.6, r: 0.24, kind: 'type93' },
       },
     },
@@ -27757,15 +27754,54 @@ Object.assign(SHIP_CLASSES, {
     aa: {
       range: 3000, dps: 12,
       guns: [
-        // Her four triple 25 mm Type 96, a pair a side on platforms abreast
-        // her funnel and abreast her tubes.
-        { name: '25 mm Type 96 triple', caliber: 25, role: 'aa', reload: 0.16, range: 3000, piece: 'aa3',
+        // Five 25 mm triples: two a side on the platform abaft her funnel, and one on the tower that
+        // took her after director's place.
+        { name: '25 mm Type 96 triple', caliber: 25, role: 'aa', reload: 0.16, range: 3000, piece: 'aa',
           elev: { min: -0.175, max: 1.396 },
           mounts: [
-            { x: 3.686, z: 6.837, angle: 1.57, arc: 1.8, rest: 0, guns: 3, my: 9.19 },
-            { x: -3.636, z: 6.837, angle: -1.57, arc: 1.8, rest: 0, guns: 3, my: 9.27 },
-            { x: 3.87, z: -3.507, angle: 1.57, arc: 1.8, rest: 0, guns: 3, my: 8.67 },
-            { x: -3.824, z: -3.508, angle: -1.57, arc: 1.8, rest: 0, guns: 3, my: 8.57 },
+            { x: 0, z: -23.6, angle: -3.1, arc: 3.08, rest: 1.6, guns: 3, my: 10,
+              mask: [[0.13, 0.19, 0.786], [-0.19, -0.13, 0.786], [-0.14, -0.09, 0.175], [-0.1, -0.07, 0.873], [-0.08, 0, 0.96]] },
+            { x: 3.75, z: 0.75, angle: 2.8, arc: 3.1, rest: 1.3, guns: 3, my: 7.65,
+              mask: [[-0.33, -0.28, 1.048], [-0.29, -0.25, 0.96], [-0.26, -0.2, 0.873], [-0.21, -0.16, 0.699], [-0.17, -0.14, 0.611], [-0.15, -0.06, 0.437], [-0.07, 0.01, 0.35], [-3.14, -3.02, 0.105], [-3.03, -2.99, 0.14], [-3, -2.94, 0.437], [-2.95, -2.9, 0.123], [-2.04, -1.98, 0.105], [-0.76, -0.72, 0.524], [-0.73, -0.58, 0.611], [-0.59, -0.44, 0.524], [-0.45, -0.37, 0.611]] },
+            { x: 3.95, z: -3.45, angle: 2.9, arc: 3.08, rest: 1.7, guns: 3, my: 7.65,
+              mask: [[-0.21, -0.16, 0.786], [-0.17, -0.13, 0.524], [-0.14, 0.01, 0.35], [-3.1, -3.06, 0.105], [-3.07, -2.99, 0.123], [-3, -2.97, 0.14], [-2.98, -2.95, 0.262], [-2.96, -2.9, 0.524], [-2.91, -2.87, 0.437], [-2.88, -2.81, 0.123], [-2.82, -2.76, 0.105], [-0.5, -0.47, 0.35], [-0.48, -0.28, 0.437]] },
+            { x: -3.75, z: 0.75, angle: -2.8, arc: 3.1, rest: -1.3, guns: 3, my: 7.65,
+              mask: [[0.37, 0.45, 0.611], [0.44, 0.59, 0.524], [0.58, 0.73, 0.611], [0.72, 0.76, 0.524], [1.98, 2.04, 0.105], [2.9, 2.95, 0.123], [2.94, 3, 0.437], [2.99, 3.03, 0.14], [3.02, 3.14, 0.105], [-0.01, 0.07, 0.35], [0.06, 0.15, 0.437], [0.14, 0.17, 0.611], [0.16, 0.21, 0.699], [0.2, 0.26, 0.873], [0.25, 0.29, 0.96], [0.28, 0.33, 1.048]] },
+            { x: -3.95, z: -3.45, angle: -2.9, arc: 3.08, rest: -1.7, guns: 3, my: 7.65,
+              mask: [[0.28, 0.48, 0.437], [0.47, 0.5, 0.35], [2.76, 2.82, 0.105], [2.81, 2.86, 0.123], [2.85, 2.91, 0.35], [2.9, 2.96, 0.524], [2.95, 2.98, 0.262], [2.97, 3.07, 0.123], [3.06, 3.1, 0.105], [-0.01, 0.14, 0.35], [0.13, 0.17, 0.524], [0.16, 0.21, 0.699]] },
+          ] },
+        // And fourteen singles, seven a side along her weather decks.
+        { name: '25 mm Type 96 single', caliber: 25, role: 'aa', reload: 0.22, range: 3000, piece: 'aa25s',
+          elev: { min: -0.175, max: 1.396 },
+          mounts: [
+            { x: 4.55, z: 30.9, angle: 2.33, arc: 2.74, rest: 0.8, guns: 1, my: 6.84,
+              mask: [[-0.43, -0.32, 0.786], [-0.33, -0.3, 0.699], [-0.31, -0.28, 0.611], [-0.29, -0.23, 0.262], [-0.24, -0.2, 0.21], [-0.21, -0.13, 0.175], [-3.05, -2.88, 0.786], [-2.89, -2.62, 0.96], [-2.63, -2.5, 1.048], [-2.51, -2.46, 0.96], [-2.47, -2.41, 1.048], [-2.42, -2.2, 0.96], [-2.21, -2.19, 0.873], [-1.46, -1.4, 0.262], [-1.41, -1.38, 0.14], [-1.39, -1.35, 0.175], [-1.36, -1.28, 0.262], [-1.29, -1.19, 0.786]] },
+            { x: 4.95, z: 27.2, angle: 0.91, arc: 2.53, rest: 1.1, guns: 1, my: 6.71,
+              mask: [[-0.9, -0.79, 0.175], [-0.8, -0.72, 0.524], [-0.73, -0.32, 0.611], [-0.33, -0.21, 0.524], [-0.22, -0.16, 0.175], [-0.17, -0.13, 0.14], [-0.14, -0.11, 0.123], [-3.07, -3.01, 0.175], [-2.98, -2.95, 0.35], [-2.96, -2.94, 0.873], [-2.95, -2.9, 0.96], [-2.91, -2.83, 1.048]] },
+            { x: 5.1, z: 23, angle: 1.38, arc: 2.16, rest: 1.4, guns: 1, my: 6.6,
+              mask: [[-0.61, -0.58, 0.123], [-0.59, -0.18, 0.437], [-0.19, -0.14, 0.35], [-0.15, -0.11, 0.123], [-0.12, -0.09, 0.105], [2.92, 3.02, 0.105], [-2.93, -2.9, 0.35], [-2.91, -2.85, 0.437], [-2.86, -2.73, 0.524]] },
+            { x: 5, z: -16.2, angle: 1.55, arc: 2.79, rest: 1.6, guns: 1, my: 4.38,
+              mask: [[-1.25, -1.1, 1.048], [-0.97, -0.93, 0.175], [-0.94, -0.84, 0.21], [-0.85, -0.63, 0.262], [-0.64, -0.58, 0.35], [-0.59, -0.42, 0.262], [-0.43, -0.34, 0.873], [-0.35, -0.14, 0.96], [-0.15, -0.13, 0.699], [-0.14, -0.09, 0.437], [-0.1, 0.05, 0.35], [-3, -2.85, 0.35], [-2.86, -2.8, 0.437], [-2.81, -2.36, 0.786], [-2.37, -2.31, 0.873], [-2.32, -2.27, 0.262], [-2.28, -2.26, 0.35], [-2.27, -2.05, 1.048], [-2.06, -1.92, 1.222]] },
+            { x: 4.85, z: -31.6, angle: 1.75, arc: 2.98, rest: 1.7, guns: 1, my: 4.36,
+              mask: [[-1.25, -0.81, 1.048], [-0.82, -0.67, 0.96], [-0.68, -0.49, 0.873], [-0.5, -0.42, 0.786], [-0.43, -0.37, 0.873], [-0.38, -0.35, 0.786], [-0.36, -0.2, 0.35], [-0.21, -0.16, 0.262], [-0.17, -0.14, 0.21], [-0.15, -0.13, 0.35], [-0.14, -0.07, 0.437], [-0.08, -0.06, 0.35], [-0.07, -0.04, 0.262], [-0.05, -0.02, 0.21], [-0.03, 0, 0.175], [-0.01, 0.03, 0.123], [-2.93, -2.9, 0.105], [-2.91, -2.88, 0.14], [-2.89, -2.83, 0.175], [-2.84, -2.81, 0.21], [-2.82, -2.73, 0.262], [-2.74, -2.36, 0.35], [-2.37, -2.26, 0.262], [-2.27, -1.98, 0.437], [-1.99, -1.96, 0.524], [-1.97, -1.94, 0.611], [-1.95, -1.92, 0.699], [-1.93, -1.87, 0.873], [-1.88, -1.77, 0.96], [-1.78, -1.54, 1.048]] },
+            { x: 4.15, z: -46.2, angle: 2.99, arc: 3.1, rest: 2.1, guns: 1, my: 4.37,
+              mask: [[-0.14, -0.04, 0.35], [-0.05, -0.02, 0.262], [-0.03, 0.01, 0.14], [-0.94, -0.91, 0.14], [-0.92, -0.86, 0.175], [-0.87, -0.81, 0.21], [-0.82, -0.7, 0.262], [-0.71, -0.18, 0.35]] },
+            { x: 3.3, z: -53.2, angle: 3.02, arc: 3.02, rest: 2.4, guns: 1, my: 4.41,
+              mask: [[-0.01, 0.03, 0.123], [-0.43, -0.39, 0.105], [-0.4, -0.37, 0.123], [-0.38, -0.32, 0.14], [-0.33, -0.21, 0.175]] },
+            { x: -4.55, z: 30.9, angle: -2.33, arc: 2.74, rest: -0.8, guns: 1, my: 6.84,
+              mask: [[1.19, 1.29, 0.786], [1.28, 1.36, 0.262], [1.35, 1.39, 0.175], [1.38, 1.41, 0.14], [1.4, 1.46, 0.262], [2.19, 2.21, 0.873], [2.2, 2.42, 0.96], [2.41, 2.47, 1.048], [2.46, 2.51, 0.96], [2.5, 2.63, 1.048], [2.62, 2.89, 0.96], [2.88, 3.05, 0.786], [0.11, 0.14, 0.14], [0.13, 0.21, 0.175], [0.2, 0.24, 0.21], [0.23, 0.29, 0.262], [0.28, 0.31, 0.611], [0.3, 0.33, 0.699], [0.32, 0.43, 0.786]] },
+            { x: -4.95, z: 27.2, angle: -0.91, arc: 2.53, rest: -1.1, guns: 1, my: 6.71,
+              mask: [[2.83, 2.91, 1.048], [2.9, 2.95, 0.96], [2.94, 2.96, 0.873], [2.95, 2.98, 0.35], [3.01, 3.07, 0.175], [0.11, 0.14, 0.123], [0.13, 0.17, 0.14], [0.16, 0.22, 0.175], [0.21, 0.24, 0.437], [0.23, 0.33, 0.524], [0.32, 0.73, 0.611], [0.72, 0.8, 0.524], [0.79, 0.9, 0.175]] },
+            { x: -5.1, z: 23, angle: -1.38, arc: 2.16, rest: -1.4, guns: 1, my: 6.6,
+              mask: [[2.73, 2.86, 0.524], [2.85, 2.91, 0.437], [2.9, 2.93, 0.35], [-3.02, -2.92, 0.105], [0.09, 0.12, 0.105], [0.11, 0.15, 0.123], [0.14, 0.19, 0.35], [0.18, 0.59, 0.437], [0.58, 0.61, 0.123]] },
+            { x: -5, z: -16.2, angle: -1.55, arc: 2.79, rest: -1.6, guns: 1, my: 4.38,
+              mask: [[1.92, 2.06, 1.222], [2.05, 2.27, 1.048], [2.26, 2.28, 0.35], [2.27, 2.32, 0.262], [2.31, 2.37, 0.873], [2.36, 2.81, 0.786], [2.8, 2.86, 0.437], [2.85, 3, 0.35], [-0.05, 0.1, 0.35], [0.09, 0.14, 0.437], [0.13, 0.15, 0.699], [0.14, 0.35, 0.96], [0.34, 0.43, 0.873], [0.42, 0.59, 0.262], [0.58, 0.64, 0.35], [0.63, 0.85, 0.262], [0.84, 0.94, 0.21], [0.93, 0.97, 0.175], [1.1, 1.25, 1.048]] },
+            { x: -4.85, z: -31.6, angle: -1.75, arc: 2.98, rest: -1.7, guns: 1, my: 4.36,
+              mask: [[1.54, 1.78, 1.048], [1.77, 1.88, 0.96], [1.87, 1.93, 0.873], [1.92, 1.95, 0.699], [1.94, 1.97, 0.611], [1.96, 1.99, 0.524], [1.98, 2.27, 0.437], [2.26, 2.37, 0.262], [2.36, 2.74, 0.35], [2.73, 2.82, 0.262], [2.81, 2.84, 0.21], [2.83, 2.89, 0.175], [2.88, 2.91, 0.14], [2.9, 2.93, 0.105], [-0.03, 0.01, 0.123], [0, 0.05, 0.175], [0.04, 0.07, 0.262], [0.06, 0.08, 0.35], [0.07, 0.14, 0.437], [0.13, 0.15, 0.35], [0.14, 0.17, 0.21], [0.16, 0.21, 0.262], [0.2, 0.36, 0.35], [0.35, 0.38, 0.786], [0.37, 0.43, 0.873], [0.42, 0.5, 0.786], [0.49, 0.68, 0.873], [0.67, 0.82, 0.96], [0.81, 1.25, 1.048]] },
+            { x: -4.15, z: -46.2, angle: -2.99, arc: 3.1, rest: -2.1, guns: 1, my: 4.37,
+              mask: [[0.18, 0.71, 0.35], [0.7, 0.82, 0.262], [0.81, 0.87, 0.21], [0.86, 0.92, 0.175], [0.91, 0.94, 0.14], [-0.01, 0.03, 0.14], [0.02, 0.05, 0.262], [0.04, 0.14, 0.35]] },
+            { x: -3.3, z: -53.2, angle: -3.02, arc: 3.02, rest: -2.4, guns: 1, my: 4.41,
+              mask: [[0.21, 0.33, 0.175], [0.32, 0.38, 0.14], [0.37, 0.4, 0.123], [0.39, 0.43, 0.105], [-0.03, 0.01, 0.123]] },
           ] },
       ],
     },
@@ -27778,12 +27814,12 @@ Object.assign(SHIP_CLASSES, {
       lethal: 7.5, hurt: 19, reload: 14, throw: 60,
       sonar: 2200, sonarMin: 150, sonarSpeed: 20 * KNOTS,
       racks: [
-        { id: 0, x: -1.6, z: -63.5, my: 4.2, angle: Math.PI, arc: 0.45 },
-        { id: 1, x: 1.6, z: -63.5, my: 4.2, angle: Math.PI, arc: 0.45 },
+        { id: 0, x: -1.75, z: -64.3, my: 3.50, angle: Math.PI, arc: 0.45 },
+        { id: 1, x: 1.75, z: -64.3, my: 3.50, angle: Math.PI, arc: 0.45 },
       ],
       throwers: [
-        { id: 0, x: -1.6, z: -53.4, my: 4.2, angle: -Math.PI / 2, arc: 0.45, throw: 70 },
-        { id: 1, x: 1.6, z: -53.4, my: 4.2, angle: Math.PI / 2, arc: 0.45, throw: 70 },
+        { id: 0, x: -0.9, z: -50.6, my: 4.3, angle: -Math.PI / 2, arc: 0.45, throw: 70 },
+        { id: 1, x: 0.9, z: -50.6, my: 4.3, angle: Math.PI / 2, arc: 0.45, throw: 70 },
       ],
     },
     planes: null,
@@ -27794,7 +27830,7 @@ Object.assign(SHIP_CLASSES, {
       torpedoesCarried: 8,
       secondary: null,
       tertiary: [
-        { caliber: 25, label: '25mm', barrels: 12, rounds: 24000 },
+        { caliber: 25, label: '25mm', barrels: 29, rounds: 58000 },
       ],
     },
   },

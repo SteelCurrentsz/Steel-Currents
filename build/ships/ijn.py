@@ -598,7 +598,58 @@ def director94(p, x, y, z, yaw=0.0):
         p.box(1.5, .3, .36, 0, 2.15, .62, .04, 'grey'); p.cyl(.13, 1.9, 0, 2.2, .62, 'x', 14, .02, 'grey')
 
 
-KINDS = {'t127c': (turret127, 2), 'tt4j': (tubes61, 4), 't46': (turret46, 3), 't155': (turret155, 3), 'h127s': (twin127s, 2), 'aa25ts': (triple25s, 3), 't36a': (turret36a, 2), 't36': (turret36, 2), 't36r': (turret36r, 2), 't41a': (turret41a, 2), 't41': (turret41, 2), 't41r': (turret41r, 2), 'c14': (case14, 1), 'c15': (case15, 1), 'h127t': (twin127, 2), 'aa25t': (triple25, 3), 'aa25d': (twin25, 2), 'aa25s': (single25, 1)}
+def turret100(b, g):
+    """The 10 cm/65 twin of her anti-aircraft destroyers in its light gunhouse: a blunt many-sided wall, a hipped roof of riveted plates that rises to a small flat, two
+    slots up its front and over the slope so the barrels can point straight up."""
+    ty, tz = 2.0, 1.05; gx = .47; w = .27
+    b.lathe([(0, 0), (2.3, 0), (2.3, .1), (2.14, .16), (2.14, .4), (0, .4)], ax='y', seg=52, mat='grey'); b.bolts(34, 2.22, 0, .1, 0, r=.022); b.ring(2.32, .025, 0, .03, 0, 'y', 52, 5, 'grey')
+    R = [[(1.42, .34, 3.12), (2.2, .34, 2.72), (2.68, .34, 1.62), (2.86, .34, .2), (2.8, .34, -1.2), (2.42, .34, -2.35), (1.75, .34, -2.95), (.9, .34, -3.12)],
+         [(1.4, .58, 3.08), (2.18, .58, 2.68), (2.67, .58, 1.6), (2.86, .58, .2), (2.8, .58, -1.2), (2.42, .58, -2.36), (1.75, .58, -2.97), (.9, .58, -3.14)],
+         [(1.3, 2.08, 2.78), (2.08, 2.08, 2.4), (2.6, 2.08, 1.45), (2.82, 2.08, .15), (2.78, 2.08, -1.2), (2.4, 2.08, -2.35), (1.74, 2.08, -2.95), (.9, 2.08, -3.12)],
+         [(1.25, 2.18, 2.7), (2.02, 2.19, 2.32), (2.54, 2.2, 1.4), (2.76, 2.21, .13), (2.72, 2.21, -1.18), (2.34, 2.21, -2.28), (1.69, 2.21, -2.86), (.87, 2.21, -3.02)],
+         [(.84, 3.16, .5), (1.02, 3.16, .36), (1.12, 3.16, .1), (1.14, 3.16, -.25), (1.12, 3.16, -.6), (1.0, 3.16, -.92), (.8, 3.16, -1.12), (.5, 3.16, -1.2)]]
+    G = [q+[(-x, y, z) for x, y, z in reversed(q)] for q in R]; rings_(b, G); [b.tube(q, r, 4, 'grey', closed=True) for q, r in ((G[0], .018), (G[1], .016), (G[3], .024), (G[4], .02))]; b.prism([(p[0], p[2]) for p in G[0]], .32, .34, 'grey', top=False)
+    b.tube([(x*1.002, 1.62, lerp(z0, z1, .7)) for (x, _, z0), (_, _, z1) in zip(G[1], G[2])], .014, 4, 'grey', closed=True)
+    for i in range(16):                                                                    # her plates' seams, up the wall and up the hips of the roof, a row of rivets either side
+        a, c = G[1][i], G[2][i]; b.tube([a, c], .016, 4, 'grey'); a, c = G[3][i], G[4][i]; b.tube([a, c], .02, 4, 'grey'); d = G[3][(i+1) % 16], G[4][(i+1) % 16]
+        if i in (0, 15): continue
+        for t in [k/12 for k in range(1, 12)]:
+            for f in (.05, .95): p = [lerp(lerp(a[k], c[k], t), lerp(d[0][k], d[1][k], t), f) for k in range(3)]; b.lathe([(.016, .0), (.012, .014), (0, .018)], p[0], p[1]+.002, p[2], 'y', 5, 'grey')
+    for i in range(1, 15):
+        a, c = G[2][i], G[2][i+1]
+        n = max(3, round(math.dist(a, c)/.16)); [b.lathe([(.014, 0), (.01, .014), (0, .016)], *[lerp(a[k], c[k], (j+.5)/n)*(1.001 if k != 1 else 1)-(.1 if k == 1 else 0) for k in range(3)], 'x' if a[0]+c[0] > 0 else '-x', 5, 'grey') for j in range(n)] if abs(a[0]+c[0]) > 3.8 else None
+    fw = lambda y: lerp(3.08, 2.78, (y-.58)/1.5) if y <= 2.08 else lerp(2.7, .5, (y-2.18)/.98) if y > 2.18 else 2.74
+    for x in (-gx, gx):
+        q = [(y, fw(y)) for y in (1.6, 1.85, 2.08, 2.18, 2.45, 2.8, 3.16)]+[(3.17, .1), (3.17, -.35)]; V = [(x+e*w, y+.014, z+.02) for y, z in q for e in (-1, 1)]; b.add(V, [(2*i, 2*i+1, 2*i+3, 2*i+2) for i in range(len(q)-1)], 'black')
+        for e in (-1, 1): b.tube([(x+e*w, y+.025, z+.03) for y, z in q], .038, 6, 'grey')
+        for y, z in (q[0], q[-1]): b.tube([(x-w, y+.025, z+.03), (x+w, y+.025, z+.03)], .038, 6, 'grey')
+    for q in (-1, 1):
+        X = 'x' if q > 0 else '-x'
+        for y, z, u in ((1.76, 1.75, 1.35), (1.8, -.15, 1.52), (1.8, -1.75, 1.75)):          # the round hooded ports down her side, their lids turned up
+            x = next(lerp(a[0], c[0], (a[2]-z)/(a[2]-c[2])) for a, c in zip(R[1], R[1][1:]) if a[2] >= z >= c[2])-.02*(y-.58); b.push(T(q*x, y, z) @ RY(q*u)); b.lathe([(.2, -.05), (.2, .05), (.16, .07), (.16, .02), (0, .02)], ax='z', seg=18, mat='grey'); b.lathe([(.15, .03), (0, .03)], ax='z', seg=16, mat='black'); b.push(T(0, .17, .07) @ RX(-1.0)); b.lathe([(.19, 0), (.19, .03), (0, .04)], 0, .13, 0, 'z', 18, 'grey'); b.pop(); b.pop()
+        b.push(T(q*1.86, 1.5, 2.72) @ RY(q*.48) @ RX(-.16)); b.box(.4, .36, .12, 0, 0, .03, .03, 'grey'); b.cube(.27, .19, .02, 0, 0, .1, 'black'); b.cube(.48, .035, .2, 0, .22, .08, 'grey'); b.pop()     # the layer's and the trainer's sights
+        b.push(T(q*2.62, 0, -1.78) @ RY(q*1.88)); b.door(0, .42, .02, 'z+', .62, 1.5); b.pop(); b.box(.3, .34, .16, q*1.98, 1.84, -2.8, .03, 'grey', RY(q*2.42))
+        for k in range(8): t = k/7; y = lerp(.6, 2.0, t); b.tube([(q*2.86, y, -.62), (q*2.96, y, -.62), (q*2.94, y, -.96), (q*2.84, y, -.96)], .013, 4, 'rail')
+        for k in range(4): t = (k+.6)/4.4; y, x = lerp(2.21, 3.16, t), lerp(2.74, 1.13, t); b.tube([(q*x, y, -.5), (q*(x+.05), y+.1, -.5), (q*(x+.05), y+.1, -.86), (q*x, y, -.86)], .013, 4, 'rail')
+        b.tube([(q*1.15, 3.16, .3), (q*1.15, 3.32, .3), (q*1.15, 3.32, -.75), (q*1.15, 3.16, -.75)], .013, 4, 'rail')
+    b.push(T(0, .4, -3.13) @ RY(pi)); b.door(0, 0, .0, 'z+', .7, 1.55); b.pop()
+    for x, z, r, h in ((0, -.85, .2, .26), (.68, -.7, .17, .24), (-.68, -.7, .17, .24)): b.lathe([(r*.6, 0), (r*.6, h*.6), (r, h*.66), (r, h*.9), (r*.6, h), (0, h*1.03)], x, 3.14, z, 'y', 16, 'grey')
+    b.push(T(0, 2.83, 1.24) @ RX(.46)); b.box(.32, .1, .5, 0, .03, 0, .02, 'grey'); b.pop(); b.tube([(-2.3, .44, 2.72), (-2.42, .44, 2.95), (2.42, .44, 2.95), (2.3, .44, 2.72)], .016, 5, 'rail') if False else None
+    for x in (-gx, gx):
+        apron(g, x, w-.03, ty, tz, .98, -.35, 1.5, 14, 'grey')
+        prof = [(.235, 1.3), (.25, 1.45), (.215, 1.58), (.23, 1.7), (.19, 1.84), (.2, 1.96), (.155, 2.1), (.155, 2.16), (.115, 2.17)]; g.lathe(prof+[(0, 2.17)], x, ty, tz, 'z', 20, 'canvas'); g.ring(.162, .012, x, ty, tz+2.13, 'z', 20, 5, 'dark')
+        g.lathe([(0, 1.0), (.14, 1.0), (.14, 2.5), (.122, 2.6), (.116, 3.3), (.098, 4.5), (.086, 5.52), (.092, 5.54), (.092, 5.65), (.053, 5.65), (.051, 5.4), (.051, 5.0), (0, 5.0)], x, ty, tz, 'z', 22, 'grey'); g.ring(.13, .014, x, ty, tz+2.55, 'z', 22, 5, 'grey'); g.lathe([(.05, 5.1), (0, 5.11)], x, ty, tz, 'z', 12, 'black')
+    return ty, tz
+
+
+def horns22(p, x, y, z):
+    """The surface search set: its two horns, one a step over the other, on their turning head."""
+    p.lathe([(.42, 0), (.42, .06), (.34, .1), (.34, .4), (.42, .44), (.42, .5), (0, .5)], x, y, z, 'y', 24, 'grey'); [p.cube(.07, .28, .03, x+.345*math.sin(a), y+.26, z+.345*math.cos(a), 'dark') for a in [2*pi*k/10 for k in range(10)]]; p.box(.46, 1.5, .4, x, y+1.24, z-.26, .04, 'grey')
+    for u, v, l in ((.2, .84, 1.5), (-.16, 1.56, 1.3)):
+        p.lathe([(.08, -.1), (.08, .12), (.12, .2), (.24, l*.75), (.33, l), (.34, l+.01), (.31, l), (.1, .24), (0, .22)], x+u, y+v, z+.05, 'z', 24, 'grey'); p.lathe([(.29, l-.06), (0, l*.4)], x+u, y+v, z+.05, 'z', 18, 'black'); p.tube([(x+u, y+v, z-.05), (x+u*.6, y+v-.2, z-.2)], .06, 7, 'grey')
+
+
+KINDS = {'t100': (turret100, 2), 't127c': (turret127, 2), 'tt4j': (tubes61, 4), 't46': (turret46, 3), 't155': (turret155, 3), 'h127s': (twin127s, 2), 'aa25ts': (triple25s, 3), 't36a': (turret36a, 2), 't36': (turret36, 2), 't36r': (turret36r, 2), 't41a': (turret41a, 2), 't41': (turret41, 2), 't41r': (turret41r, 2), 'c14': (case14, 1), 'c15': (case15, 1), 'h127t': (twin127, 2), 'aa25t': (triple25, 3), 'aa25d': (twin25, 2), 'aa25s': (single25, 1)}
 
 
 # ---- what her upperworks are put together with -------------------------------------------------------------------------------------------
