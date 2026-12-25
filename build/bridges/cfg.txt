@@ -3,7 +3,7 @@ ajax D 5
 akizuki o D 3.4
 algerie o D 6
 amagi D 2.6
-aoba D 4
+aoba o D 5.5
 aquila D 4
 b65 D 3.6
 bearn D 3.6

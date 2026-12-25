@@ -156,9 +156,9 @@ export const SEAPLANE_FITS = {
     cut: [[-7.5, 7.5, 10.4, 15.5, -41, -12.5], [-1.6, 1.6, 8.9, 10.4, -41, -18]],
   },
   aoba: {
-    // Over her torpedo reloads abaft the hangar, on her model's own ring.
-    deep: 0.993, aero: 'jake', at: [0, 9.45, -40], base: 0, a: 1.5, back: -7.1, front: 12.5, out: 1.2,
-    cut: [[-1.6, 1.6, 8.3, 10.2, -47, -28.5]],
+    // On her centreline on its column between her aircraft deck and No.3 (build/ships/aoba.py),
+    // stowed pointing ahead and trained out to starboard.
+    deep: 0.55, aero: 'jake', at: [0, 10.05, -39.0], base: 0, back: -8.6, front: 10.6, out: 1.2,
   },
   // Hers on her centreline on its column between her after director and her aircraft deck
   // (build/ships/furutaka.py), stowed pointing ahead and trained out to starboard.

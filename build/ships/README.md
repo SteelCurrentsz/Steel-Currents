@@ -34,6 +34,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `akizuki_lines.py`, `akizuki.py` | The Akizuki as she was fitted out by the autumn of 1944, off the US Navy's 1943 plate of her class and photographs of her sisters Harutsuki and Hanazuki in 1945 and 1947. |
 | `matsu_lines.py`, `matsu.py` | The Matsu as she was in the summer of 1944, off photographs of her sisters Take, Maki and Momo under way that autumn and of Sugi in dock. |
 | `furutaka_lines.py`, `furutaka.py` | The Furutaka as she was from her rebuilding of 1939 until Cape Esperance, off the photograph of her trials that June, the US Navy's 1943 plate of her class and her sister Kako seen from the air. |
+| `aoba_lines.py`, `aoba.py` | The Aoba as she came back to sea in 1944, off the US Navy's photographs of her at Kure in October 1945; what she shares with the Furutaka is read out of `furutaka.py` with her own numbers put in. |
 | `northcarolina_lines.py`, `northcarolina.py` | USS North Carolina as she was in September 1944: off the Navy's outboard profile of her class, a plan of her in 1942 and the yard's photographs; her sections are worked out from the Montana's, between her own keel, belt and deck |
 | `louisiana.py` | USS Louisiana (BB-71), the last of the Montanas: her class's drawing with her own turrets, bridge, directors, masts and light guns |
 | `puertorico_lines.py`, `puertorico.py` | USS Puerto Rico, off the General Board's preliminary design CA2-D of January 1940, finished as the Alaskas were in 1944 |

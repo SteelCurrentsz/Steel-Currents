@@ -64,7 +64,7 @@ b65 20.2 31.5 c
 takao 16.9 31.6 c
 tone 18.2 19.4 c
 mogami 17.2 29.6 c
-aoba 15.7 30.8 c
+aoba 16.72 32.25 c
 furutaka 16.72 32.25 c
 yodo 20.5 31.9 c
 suzuya 16.8 34.7 c
