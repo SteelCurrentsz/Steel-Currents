@@ -46,7 +46,7 @@ kitakami D 4
 kongo Z 34.8 D 5
 kurfurst F 15.32 Z 33.9 o D 5.5
 kuznetsov o D 6
-leviathan o D 5
+leviathan F 20.0 Z 35.9 o D 4.4
 liberty W 5.4 D 4.4
 lion F 22.4 Z 24.95 o D 5.2
 lorraine o D 5

@@ -1685,7 +1685,7 @@ H-class, Andrea Doria, Tosa, Napoli, Amagi, Nagato, Musashi, Roma, Dunkerque,
 Richelieu, Lorraine, Surcouf, Revenge,
 Victory, U-class, Akagi, Hōshō, Ryūjō, Sōryū, Taihō, Shinano, Aquila,
 Béarn, Implacable, Mutsu, Takao (and the Maya, off the same model),
-Shōkaku, Mogami, Suzuya, Yodo, Borgia, Morosini, Agincourt, Ajax, County, Leviathan, Charles de Gaulle
+Shōkaku, Mogami, Suzuya, Yodo, Borgia, Morosini, Agincourt, Ajax, County, Charles de Gaulle
 (Session A's list is all done). Two sessions share the rest; fetch and merge
 before picking, and take only your own side's:
 
@@ -1706,7 +1706,7 @@ before picking, and take only your own side's:
   Carolina, Tillman, Ticonderoga, Hornet, Burke, Higgins, Liberty, Salem,
   Scheer, Hagen, Slava, Sovremenny, Kuznetsov, Guangzhou, Ford, Nimitz.
   The rest of Session A's nations' (Mogami, Suzuya, Yodo, Takao, Mutsu,
-  Shokaku, Borgia, Morosini, Agincourt, Ajax, County, Leviathan, CdG) are
+  Shokaku, Borgia, Morosini, Agincourt, Ajax, County, CdG) are
   Session A's. The textured ones (`textured-hull.mjs`, World of Warships
   exports wearing the game's own pictures) are ported to kriss-hull, whose
   `auto: { names }` kinds find their mountings by the model's node names
@@ -1831,9 +1831,7 @@ before picking, and take only your own side's:
   render file wears the look and is marked in her script and class.
 - Not in the pass: Iowa, Ise, Kongō, Montana, Owari, Yumihari, Hyūga.
 - New models (12 Dec 2026, the owner's uploads for ships that had only the
-  old hand sculpts): the Tirpitz and the Bismarck, until their own models (below). The old sculpts'
-  data (`bismarckSculpt.js` on `bismarckSculptHull.data.js`, `scharnhorstSculpt.js`)
-  stay only while the Graf Zeppelin's script reads their guns. Turrets turn
+  old hand sculpts): the Tirpitz and the Bismarck, until their own models (below). Turrets turn
   on the barbettes the ring survey found (`pivots` in each script).
   Scharnhorst: her own model now (below). A light mount rides a turret of the
   secondary battery by `turret: 'sec N'` (krissShip's `secMounts`). Hood: her own model
@@ -2323,7 +2321,7 @@ The recipe, per ship:
   in). Then (12 Dec 2026) every other ship a scan found rim faces on (35:
   Ajax, Akizuki, Aoba, Arkhangelsk, Borgia, Brooklyn, Burke, County,
   Dunkerque, Essex, Guangzhou, Hagen, Indianapolis, Iowa, Montana,
-  Kongō, Leviathan, Lexington, Maryland, Musashi, Nagato, Oregon,
+  Kongō, Lexington, Maryland, Musashi, Nagato, Oregon,
   Richelieu, Roma, Scheer, Sovremenny, Surcouf,
   Ticonderoga, Tillman, Warspite; Essex and Indianapolis given `bagsUp`)
   was rebuilt the same way, guns only, and each kind looked at raised 30
@@ -2854,6 +2852,10 @@ of 1941. She takes her hull's lines, her forecastle's gear, her barbettes and wh
 (`renown_lines.py`, `renown.py`): change those and rebuild both. `S` is her shelter deck, `D2` the deck over it, `P3`, `P5` and
 `P6` her bridge's platforms, `BD` her boat deck, `R1` and `R2` the roofs of her after superstructure. New guns in `royalnavy.py`:
 `tri4` (the triple 4-inch), `ha4` (the single high-angle 4-inch) and `vick05` (the quadruple half-inch, that trains; `quad05` is fixed).
+
+The Leviathan (`build/ships/leviathan.py`, `render/leviathan.js`) is invented, on her navy's practice of the forties. Her lines are made up
+(`leviathan_lines.py`: the Lion's sections on a cruiser's keel and deck). Her tower, directors, masts, funnels and cranes are the Vanguard's, drawn at
+that ship's levels and moved (`Q_`, `DT`, `DU`, `DY`). Her 8-inch turret is `turret6t` with `quad` set, scaled by `K8`; her 6-inch the 5.25-inch scaled by `K6`.
 
 The N3 (`build/ships/n3.py`, `render/n3.js`) is a might-have-been off a drawing of her modernised: `n3_lines.py` has her outline and deck off it,
 her sections the Lion's and the G3's. Her tower is the King George V's, her funnel and tripods the Rodney's, moved in one piece (`Q_`, `KT`).

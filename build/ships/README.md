@@ -450,3 +450,15 @@ for no drawing of it was to be had; her catapult, on the roof of X turret as the
 comes to 51,300 tonnes at 33 ft; the design was 48,500 tons normal.
 
 Her four 44-inch searchlights are the game's own: two on her funnel's platform, two on her fore tripod.
+
+## HMS Leviathan
+
+A super heavy cruiser that never was, 210 m over all: sixteen 8-inch in four quadruple turrets, twelve 6-inch in six twins, eight 3-inch
+singles, eight 21-inch tubes in two banks.
+
+*Invented*, on her navy's practice. A sketch of the big cruisers talked of in 1940 (Tzoli's) was looked at for her layout. *Carried over*:
+her sections from the Lion's, set to a cruiser's keel, sheer and deck; her tower, directors, masts, funnels and cranes from the Vanguard, a
+deck lower; her 8-inch turrets from the Fiji's triple 6-inch, widened for a fourth gun; her 6-inch from the 5.25-inch twin. *Made up*: her
+3-inch gunhouse, her decks, the bays of her tubes, her after superstructure. She comes to 25,000 tons at 7.3 m.
+
+Her two 44-inch searchlights are the game's own, either side of her tower.
