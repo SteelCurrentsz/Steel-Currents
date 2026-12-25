@@ -1660,14 +1660,14 @@ Samidare, Shimakaze, Yugumo, Z1, Tribal, Soldati, Evarts, Condé, Agano, Aki, B-
 H-class, Andrea Doria, Tosa, Napoli, Amagi, Nagato, Musashi, Roma, Dunkerque,
 Richelieu, Lorraine, Surcouf, Warspite, Renown, Repulse, Revenge, Vanguard, Lion,
 Iron Duke, Victory, U-class, Akagi, Hōshō, Ryūjō, Sōryū, Taihō, Shinano, Aquila,
-Béarn, Illustrious, Implacable, Mutsu, Takao (and the Maya, off the same model),
+Béarn, Implacable, Mutsu, Takao (and the Maya, off the same model),
 Shōkaku, Mogami, Suzuya, Yodo, Borgia, Morosini, Agincourt, Ajax, County, Leviathan, Charles de Gaulle
 (Session A's list is all done). Two sessions share the rest; fetch and merge
 before picking, and take only your own side's:
 
 - Session A: every Japanese, Italian, French and British ship (Akagi, Amagi,
   Hōshō, Musashi, Nagato, Ryūjō, Shinano, Sōryū, Taihō, Tosa, Aquila, Napoli,
-  Roma, Béarn, Dunkerque, Lorraine, Richelieu, Surcouf, Illustrious,
+  Roma, Béarn, Dunkerque, Lorraine, Richelieu, Surcouf,
   Implacable, Iron Duke, Lion, Renown, Repulse, Revenge, Vanguard, Victory,
   Warspite, U-class).
 - Session B: every American, German, Soviet and Argentine ship (Balao,
@@ -1991,7 +1991,7 @@ before picking, and take only your own side's:
   - `render/bottomHold.js`: insides held inside her bottom plating, so they
     don't poke out through a fine bow or a flat bottom (Hornet, Soyuz via
     `heldShellAt`; krissShip's `holdBottom: true`, on the San Martín).
-  - Illustrious and Implacable now carry the Renown's 4.5-inch Mk III BD
+  - The Implacable now carries the Renown's 4.5-inch Mk III BD
     twins (`sec`, reach 4.64), not the Dido's 5.25-inch as first done.
   - CdG: her six deck tractors are off.
   - Ford: `build/deck-clean.mjs` (`cleanDeck`) takes what lay over her
@@ -2061,10 +2061,10 @@ before picking, and take only your own side's:
   wholly inside it in the model as loaded: a big face the deck carve cuts up
   later is taken by `node` (the Ryūjō's grey plate over her forward lift).
   Carriers: `carrier.outline(z, side)` is asked per side; `insideInset:
-  [[z0, z1, m]]` on carrier() holds her insides m metres further in (the
-  Illustrious's bow, where her anchors made her plating read wide).
-  Illustrious and Implacable: the model's 4.5-inch are ~1,000-face blocks,
-  so they carry the Renown's 4.5-inch twins (borrowed, repainted; the
+  [[z0, z1, m]]` on carrier() holds her insides m metres further in (where
+  hung anchors make her plating read wide).
+  Implacable: the model's 4.5-inch are ~1,000-face blocks,
+  so she carries the Renown's 4.5-inch twins (borrowed, repainted; the
   Dido's 5.25-inch were tried first). Ryūjō and Sōryū: the Mogami's Type 89 twin (the Suzuya's stood
   up through the Sōryū's deck edge aft; her after-port one `sinks` 0.35).
   Repulse: `noWires` as the Renown (her tripod legs and mainmast topmast
@@ -2580,8 +2580,6 @@ The recipe, per ship:
   airscrews stood up through her runway.
 - The Mutsu's `deepscan` shows sky through her bottom: a fault of the software
   renderer (rays all meet plating). Her waist casemates have a backing plate.
-- The Illustrious's two port pom-pom tubs had lost their bulwarks in the
-  model's own compression; they are built again round the platform's edge.
 - Guns, second pass: `off-centre` (barrels to one side of the pivot),
   `left-housing` (a dome or foot left in the hull), `roof-audit` (fittings that
   must turn with their turret), `barbette-round`/`round-drum` (a crushed ring
@@ -2801,6 +2799,12 @@ plans of every deck. Her triple 6-inch are `bl6t` and `bl6x` (X, with the contro
 deck, `UP()` the lower.
 Every shell, bomb and missile is the game's own (see Shells, bombs and missiles made in
 Blender); the owner's aerial bomb (`assets/models/AerialBomb-balanced-compressed.glb`) is no longer drawn.
+
+The Illustrious (`build/ships/illustrious.py`, lines in `illustrious_lines.py`, `render/illustrious.js`) is as she was built,
+1940, off the Admiralty's drawings of November 1936, and put together by carrier.js. `S(sg, u, h)` in her file is the point of
+her side at a height over her hangar deck, `OPEN` what is cut out of it, `E(sg, a)` the edge of her flight deck, `a` always
+feet abaft her fore perpendicular and heights feet over her keel. Her 4.5-inch (`qf45`) is cut as `dp`, carrier.js's kind for a
+carrier's turrets.
 
 There are no naval mines: they were taken out and the S-100 is a torpedo boat.
 

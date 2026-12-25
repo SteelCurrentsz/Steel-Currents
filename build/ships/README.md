@@ -309,3 +309,17 @@ Her sections come to 9,240 tonnes at 5.42 m, between her standard weight (8,530 
 
 Two things stand otherwise than on the plans, for the Walrus the game keeps on her catapult: her cranes' jibs are luffed up
 (the plans lay them forward across it), and her whalers hang 3.4 m further aft.
+
+## HMS Illustrious
+
+As she was built, 1940: sixteen 4.5-inch in eight twin between-deck mountings, six eight-barrelled pom-poms, four fourfold
+half-inch (drawn, not on her sheet), two lifts, seven wireless masts standing.
+
+*Measured* off the Admiralty's drawings of her and the Victorious of November 1936: the profile, the flight deck, the three
+bridges, the upper and lower galleries, the after end of her upper gallery deck, and twelve sections, which her hull's lines are
+drawn through. *From photographs*: her gunhouses, her directors, her crane. *Worked out*: the fittings of her walls.
+
+Her sections come to 28,400 tons at 28 ft, within one per cent of her design weight (28,619).
+
+Her flight deck's plates are a piece of their own (`Flight_Deck`), as the Enterprise's are; the strip of steel beside her
+island is `Island_Deck` and stays.

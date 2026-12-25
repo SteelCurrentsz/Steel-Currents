@@ -523,7 +523,96 @@ def turret45bd(b, g):
     slate(b, g); return ty, tz
 
 
-KINDS = {'qf45': (turret45bd, 2), 'tt3b': (tubes21, 3), 'bl6t': (turret6t, 3), 'bl6x': (turret6x, 3), 'bl15': (turret15, 2), 'bl15u': (turret15u, 2), 'qf4': (dp4, 2), 'pom8': (pom8, 8), 'up20': (up20, 20), 'bl14q': (turret14q, 4), 'bl14': (turret14, 2), 'qf525': (qf525, 2), 'bl16': (turret16, 3), 'bl16t': (turret16t, 3), 'bl6': (twin6, 2), 'ha47': (ha47, 1)}
+# ---- the 13.5-inch twin, Mark II, of the Iron Duke -----------------------------------------------------------------------
+# Off her own yard's profile, decks and sections of her as fitted: a face that leans well back between round cheeks, sides
+# drawing in to a blunt point behind, a roof pitched like a shed's, three sighting hoods at its fore end and the
+# rangefinder's low hood at its after end.
+B135 = [(1.75, 4.28), (2.72, 3.3), (3.4, 2.35), (3.9, 1.25), (4.13, -.05), (3.53, -3.25), (3.05, -5.8), (.03, -6.6)]
+R135 = [(1.6, 3.3), (2.4, 2.45), (2.92, 1.68), (3.3, .8), (3.48, -.1), (3.07, -3.2), (2.75, -5.62), (.03, -6.4)]
+
+
+def turret135(b, g):
+    ty, tz, L = .82, 1.3, 12.35; m = 16; E_ = [1.72, 1.72, 1.72, 1.72, 1.74, 1.98, 2.02, 2.14]; C_ = table([(-6.4, 2.62), (-3.2, 2.62), (-.1, 2.3), (3.3, 1.8)])
+    V = shell_(b, B135, R135, .04, E_, bead=.032, bolts=.34)
+    b.lathe([(0, -.1), (4.2, -.1), (4.2, 0), (4.1, .05), (0, .05)], ax='y', seg=72, mat='grey')
+    # the roof: a ridge from end to end, its plates butted and strapped
+    n = 8; r = [(x, z) for x, z in R135]; c = [(0, C_(z)-.0, z) for x, z in r]; U = [(x, h, z) for (x, z), h in zip(r, E_)]+[(-x, h, z) for (x, z), h in zip(r, E_)]+c
+    b.add(U, [(k, k+1, 2*n+k+1, 2*n+k) for k in range(n-1)]+[(n+k, 2*n+k, 2*n+k+1, n+k+1) for k in range(n-1)]+[(0, 2*n, n)], 'grey')
+    def top(x, z):
+        q = table([(z_, abs(x_)) for x_, z_ in r[::-1]])(z); e = table([(z_, h) for (x_, z_), h in list(zip(r, E_))[::-1]])(z); t = min(1, abs(x)/max(q, .1)); return lerp(C_(z), e, t)
+    pitch = lambda x, z: math.atan2(top(abs(x)-.2, z)-top(abs(x)+.2, z), .4)*(1 if x > 0 else -1)
+    b.tube([(0, C_(z)+.01, z) for z in (-6.3, -3.2, -.1, 3.2)], .05, 6, 'grey')
+    for z in (-.1, -3.2):
+        w = table([(z_, x_) for x_, z_ in r[::-1]])(z)-.12
+        for q in (1, -1): b.beam((q*.06, top(.06, z)+.012, z), (q*w, top(w, z)+.012, z), .2, .03, 'grey'); [b.lathe([(.03, 0), (.026, .02), (0, .024)], q*lerp(.2, w-.1, i/11), top(lerp(.2, w-.1, i/11), z)+.026, z+e, 'y', 6, 'grey') for i in range(12) for e in (-.065, .065)]
+    # three sighting hoods along her roof's fore end, a slit ahead in each
+    for x, z in ((0, 2.55), (2.0, 1.95), (-2.0, 1.95)):
+        y = top(x, z)-.06
+        with b.at(T(x, y, z) @ RZ(-pitch(x, z) if x else 0)): b.loft([[(x_, y_, z_) for x_, y_ in rrect(-w, -.1, w, h, min(.16, w*.6), 4)] for z_, w, h in ((-.72, .24, .12), (-.5, .33, .34), (.3, .36, .42), (.5, .34, .36), (.56, .3, .28))], 'grey'); b.cube(.4, .07, .02, 0, .26, .555, 'black'); b.box(.5, .035, .12, 0, .36, .56, .01, 'grey')
+    # the rangefinder's hood over the back of her, a window in each cheek of it
+    o = [(1.62, -4.4), (1.62, -6.05), (.9, -6.25)]; y0, y1 = 2.2, 2.98; O = o+[(-x, z) for x, z in o[::-1]]; b.prism(O[::-1], y0, y1-.1, 'grey', bottom=False); b.prism([(x*.94, -5.3+(z+5.3)*.92) for x, z in O][::-1], y1-.1, y1, 'grey', bottom=False); b.tube([(x, y1-.1, z) for x, z in O], .03, 5, 'grey', closed=True)
+    for q in (1, -1): b.box(.5, .24, .05, q*1.1, 2.76, -4.38, .02, 'grey'); b.cube(.36, .13, .02, q*1.1, 2.76, -4.35, 'black'); b.box(.6, .04, .16, q*1.1, 2.9, -4.34, .01, 'grey')
+    b.box(.7, .06, .7, 0, y1+.02, -5.3, .02, 'grey'); [b.cyl(.03, .16, e, y1+.05, -5.66, 'x', 8, .005, 'dark') for e in (-.2, .2)]
+    for q in (1, -1):
+        at_ = lambda i, u, v: onface(V, i if q > 0 else m-2-i, m, u if q > 0 else 1-u, v)
+        for v in range(6):                                          # rungs, a rail, the seams down her long side, the low doors at her back
+            with b.at(at_(5, .5, .1+.15*v)): b.tube([(-.2, 0, -.02), (-.2, 0, .13), (.2, 0, .13), (.2, 0, -.02)], .016, 5, 'rail')
+        with b.at(at_(4, .55, .74)): b.tube([(-1.2, 0, 0), (-1.12, 0, .1), (1.12, 0, .1), (1.2, 0, 0)], .018, 5, 'rail'); [b.rod((e, 0, 0), (e, 0, .1), .014, 4, 'rail') for e in (-.7, 0, .7)]
+        for u in (.5, .99):
+            a, c_ = [at_(4, u, v).to_translation() for v in (.02, .98)]; b.beam(tuple(a+Vector((q*.012, 0, 0))), tuple(c_+Vector((q*.012, 0, 0))), .03, .18, 'grey')
+        with b.at(at_(6, .45, .04)): b.door(0, 0, 0, 'z+', .7, 1.3)
+        with b.at(at_(6, .16, .55)): b.box(.44, .5, .06, 0, 0, .02, .03, 'grey')
+        for z in (1.0, -4.0): b.ring(.08, .024, q*(top_x(r, z)-.35), top(top_x(r, z)-.35, z)+.07, z, 'x', 12, 5, 'dark')
+        x, z = q*1.7, -1.6; b.push(T(x, top(x, z), z) @ RZ(-pitch(x, z))); b.box(.86, .09, .86, 0, .04, 0, .03, 'grey'); b.box(.7, .06, .7, 0, .1, 0, .02, 'grey'); [b.cyl(.03, .18, .38, .11, e, 'z', 8, .005, 'dark') for e in (-.2, .2)]; b.pop()
+        b.lathe([(.14, -.05), (.14, .2), (.26, .24), (.26, .36), (.16, .43), (0, .45)], q*1.9, top(1.9, -3.6), -3.6, 'y', 16, 'grey')
+        b.rail([(q*2.7, top(2.7, -5.4)-.02, -5.4), (q*3.3, top(3.3, -.2)-.02, -.2), (q*2.75, top(2.75, 1.6)-.02, 1.6)], .6, 2, 1.3)
+    # her guns, each in its tall port, a short bag gathered on to the chase
+    fz = lambda y: lerp(4.28, 3.3, (y-.04)/1.68); lean = math.atan2(.98, 1.68)
+    for x in (-1.15, 1.15):
+        o = rrect(x-.6, .16, x+.6, 1.62, .34, 6); b.add([(u, v, fz(v)+.02) for u, v in o], [tuple(range(len(o)))], 'dark'); b.tube([(u, v, fz(v)+.03) for u, v in o], .04, 6, 'grey', closed=True)
+        boot(g, x, ty, fz(ty)-.12, fz(ty)+1.25, .46, [(0, .56, .72, .6), (.2, .58, .74, .6), (.45, .54, .62, .56), (.7, .5, .53, .51), (1, .475, .475, .475)], beads=(.2, .45, .7))
+        barrel(g, x, ty, tz, [(.47, .5), (.47, 3.6), (.455, 3.7), (.43, 5.9), (.375, 5.98), (.35, 8.6), (.28, 12.0)], .172, L, 34); [g.ring(r_, .014, x, ty, tz+v, 'z', 28, 4, 'grey') for v, r_ in ((3.64, .474), (5.94, .436))]
+    slate(b, g); return ty, tz
+
+
+def top_x(r, z): return table([(z_, x_) for x_, z_ in r[::-1]])(z)
+
+
+# ---- the 6-inch, Mark VII, on its pedestal in the Iron Duke's battery ----------------------------------------------------
+# Off the same plans: a round shield that turns with the gun and fills the port, the pedestal and the breech behind it.
+def bl6c(b, g):
+    ty, tz, L = 1.3, .1, 4.85
+    b.lathe([(0, 0), (.62, 0), (.62, .06), (.5, .1), (.4, .55), (.44, .72), (.5, .8), (0, .8)], ax='y', seg=32, mat='grey'); b.bolts(16, .56, 0, .06, 0, r=.022)
+    R, a0 = 1.24, 1.12; A = [lerp(-a0, a0, i/20) for i in range(21)]; ring = lambda rr, y: [(rr*math.sin(a), y, rr*math.cos(a)) for a in A]
+    b.loft([ring(R, .72)+ring(R-.07, .72)[::-1], ring(R, 1.7)+ring(R-.07, 1.7)[::-1], ring(R-.3, 2.02)+ring(R-.37, 2.02)[::-1], ring(.35, 2.05)+ring(.3, 2.0)[::-1]], 'grey')
+    for y, rr in ((.72, R), (1.7, R)): b.tube(ring(rr+.01, y), .022, 5, 'grey')
+    for i in (0, -1): a = A[i]; b.beam((R*math.sin(a), .72, R*math.cos(a)), (R*math.sin(a), 1.7, R*math.cos(a)), .06, .06, 'grey')
+    for q in (1, -1):
+        a = q*.62; b.push(T(R*math.sin(a), 1.42, R*math.cos(a)) @ RY(a)); b.box(.34, .22, .05, 0, 0, .0, .02, 'grey'); b.cube(.24, .11, .02, 0, 0, .03, 'black'); b.box(.4, .035, .12, 0, .13, .04, .01, 'grey'); b.pop()
+        for k in range(5): a = q*(.32+.18*k); b.bolt(R*math.sin(a)+q*.0, .84, R*math.cos(a)+.02, .024, ax='z', mat='grey')
+        b.beam((q*.3, .7, 0), (q*.3, ty+.1, 0), .1, .34, 'grey'); b.box(.16, .4, .4, q*.52, 1.1, -.1, .03, 'grey'); b.handwheel(.15, q*.68, 1.1, -.1, ax='x', mat='dark', knob=False)
+    b.tube([(x, y, z) for x, y, z in [( .3*math.cos(t), ty+.36*math.sin(t), math.sqrt(R*R-.09*math.cos(t)**2)+.02) for t in [2*pi*i/24 for i in range(24)]]], .03, 5, 'grey', closed=True)
+    o = [(.28*math.cos(t), ty+.34*math.sin(t), math.sqrt(R*R-.078*math.cos(t)**2)+.012) for t in [2*pi*i/24 for i in range(24)]]; b.add(o, [tuple(range(24))], 'dark')
+    g.cyl(.3, .9, 0, ty, tz-.05, 'z', 26, .03, 'grey'); g.box(.44, .46, .42, 0, ty, -.72, .05, 'grey'); g.box(.32, .32, .12, 0, ty, -.98, .03, 'dark')
+    g.cyl(.07, 1.1, 0, ty+.26, .1, 'z', 14, .012, 'grey'); boot(g, 0, ty, 1.12, 1.62, .2, [(0, .25, .3, .3), (.4, .24, .27, .27), (1, .205, .205, .205)], beads=(.35, .7))
+    barrel(g, 0, ty, tz, [(.2, .3), (.2, 1.7), (.18, 1.76), (.165, 2.7), (.14, 2.76), (.105, L-.35)], .076, L, 26); [g.ring(r_, .01, 0, ty, tz+v, 'z', 22, 4, 'grey') for v, r_ in ((1.73, .2), (2.73, .166))]
+    slate(b, g); return ty, tz
+
+
+# ---- the 3-inch 20-hundredweight high-angle gun, Mark I, on its Mark II mounting -------------------------------------------
+def ha3(b, g):
+    ty, tz, L = 1.48, .0, 3.3
+    b.lathe([(0, 0), (.72, 0), (.72, .05), (.62, .08), (.4, .3), (.3, .78), (.34, .9), (.4, .94), (0, .94)], ax='y', seg=32, mat='grey'); b.bolts(14, .66, 0, .05, 0, r=.02)
+    for q in (1, -1):
+        c = [(-.36, .9), (.3, .9), (.2, ty+.14), (-.18, ty+.14)]; b.side(c, .06, q*.24, mat='grey'); b.tube([(q*.24, y, z) for z, y in c], .018, 5, 'grey', closed=True); b.cyl(.13, .1, q*.3, ty, tz, 'x', 18, .012, 'grey')
+        b.box(.2, .3, .34, q*.44, 1.12, .12, .025, 'grey'); b.handwheel(.17, q*.6, 1.14, .1, ax='x', mat='dark', knob=False); b.cyl(.035, .5, q*.46, ty+.22, .14, 'z', 10, .006, 'dark'); b.beam((q*.3, ty, .05), (q*.46, ty+.2, .1), .04, .04, 'grey')
+        b.rod((q*.28, .6, -.12), (q*.78, .76, -.3), .03, 6, 'grey'); b.box(.3, .05, .3, q*.8, .78, -.3, .02, 'canvas')
+    g.lathe([(0, -.55), (.17, -.55), (.18, -.5), (.18, .62), (.16, .68), (0, .68)], 0, ty, tz, 'z', 22, 'grey'); g.cyl(.09, 1.25, 0, ty+.25, .1, 'z', 16, .02, 'grey'); [g.box(.2, .3, .06, 0, ty+.15, z, .015, 'grey') for z in (-.3, .5)]; g.box(.28, .3, .26, 0, ty, -.68, .035, 'grey'); g.box(.2, .2, .08, 0, ty, -.84, .02, 'dark')
+    barrel(g, 0, ty, tz, [(.12, .5), (.115, 1.3), (.095, 1.36), (.066, L-.35)], .038, L, 22)
+    slate(b, g); return ty, tz
+
+
+KINDS = {'bl135': (turret135, 2), 'bl6c': (bl6c, 1), 'ha3': (ha3, 1), 'qf45': (turret45bd, 2), 'tt3b': (tubes21, 3), 'bl6t': (turret6t, 3), 'bl6x': (turret6x, 3), 'bl15': (turret15, 2), 'bl15u': (turret15u, 2), 'qf4': (dp4, 2), 'pom8': (pom8, 8), 'up20': (up20, 20), 'bl14q': (turret14q, 4), 'bl14': (turret14, 2), 'qf525': (qf525, 2), 'bl16': (turret16, 3), 'bl16t': (turret16t, 3), 'bl6': (twin6, 2), 'ha47': (ha47, 1)}
 
 
 # ---- what stands about her decks -------------------------------------------------------------------------------------

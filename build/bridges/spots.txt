@@ -127,7 +127,7 @@ fletcher 8.7 24.4 c
 evarts 8.9 20.6 c
 bearn 20.0 41 c -14.6
 implacable 17.6 31.3 c -14
-illustrious 20.3 36.5 c -13.5
+illustrious 18.1 28.7 o -12.5
 shinano 21.5 11.3 c -22
 taiho 21.0 32.5 c -17
 soryu 17.0 39.8 c -13.6
