@@ -1517,6 +1517,11 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   `build/true-beam.mjs <ship>` puts that right **in her hull data** (so the fleet scan's mending is kept) and marks the file:
   run it again, once, on a hull cut afresh; but not on the Lorraine, whose script does the same to her model
   (`build/broaden.mjs`). `turns` in a carrier's `citadel` lets her belt follow a side that turns out.
+- **Yamato, Shikishima, Satsuma** (24 Dec 2026, owner's asking, though donotredo: size only). Bulges 38.9 m across (drawn 40.4;
+  `build/yamato-beam.mjs`, nothing over 3.5 m up moves), screws 5.0 m across (4.3 before), the outer shafts carried out and down to clear
+  them (`build/shaft-out.mjs`). Both are run on her Hull and Skin data and mark it: run them again, shafts first, on a hull cut afresh.
+  The two grown ships were never built, so their hulls are the design's size; what is a real gun on them is its own size: `trueSize`
+  (krissShip.js) for the 25 mm and the Shikishima's 15.5 cm, `slimBarrels` (satsuma.js) for the 100 mm. Arcs in surveyedArcs.js. A test holds all of it.
 - Checked and left: tanks, coast guns, heavies and men are within a few percent; some hulls are 1-3% short. The
   Ticonderoga is a design never built, at her modeller's size.
 
@@ -1624,6 +1629,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   Since then "the arsenal lists every weapon aboard..." fails on the Pensacola, whose `datasheet.tertiary` is no list
   (it wants `[...]`); her page in the shipyard throws on it (`armsSheet`).
 - 24 Dec 2026, full suite after the real sizes and lifts: nothing fails that is not listed above.
+- 25 Dec 2026, full suite after the Yamato, Shikishima and Satsuma were put to size: one fails that is not listed above, "a
+  helicopter drops her homing torpedoes by hand..." (passes run by itself).
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
@@ -2807,7 +2814,7 @@ through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
 survey and the gun sight see through the model's embrasures. The old
 `assets/models/kongo-*.glb` are no longer used.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina, the Enterprise and the Wasp are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp and the Ranger are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
@@ -2835,6 +2842,8 @@ piece alone (`carrier.deck`), and a lift with `well: true` runs in a well throug
 stands off her centreline (her middle one). Her island's places are feet from its own middle line (`I`).
 The Wasp (`wasp.py`) is drawn the same way; her two sides differ (`L.on(sg)`, `W(sg, f)`), so nothing
 of hers may be mirrored blindly. `ends.lap` carries the planking on under a deck's rolled-down ends.
+The Ranger (`ranger.py`) has three lifts in wells, the two amidships hard against her hangar's side (`hangar.inset`); her
+funnels stand up through steps in her flight deck's edge, and all of her outboard of her walls hangs off `W(sg, f)`.
 The Bismarck is the game's own model too (`build/ships/bismarck.py`, her guns and fittings in
 `kriegsmarine.py`): her eight 10.5 cm are all one sort of mounting (`dp105`; the owner's word)
 and her middle 15 cm turrets have rangefinder arms the others lack (`s15c28r`), one battery with

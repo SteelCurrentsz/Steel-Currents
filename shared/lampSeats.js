@@ -110,7 +110,7 @@ export const LAMP_SEATS = {
   pensacola: [['sl_us36',3.44,14.38,-22.57,1,'Searchlight platform, after, port'],['sl_us36',-3.44,14.38,-22.57,-1,'Searchlight platform, after, starboard'],['sl_us36',2.8,14.38,-15.62,1,'Searchlight platform, forward, port'],['sl_us36',-2.8,14.38,-15.62,-1,'Searchlight platform, forward, starboard']],
   pt: [['sl_us12',0.07,2.76,1.95,0,'Bridge']],
   puertorico: [['sl_us36',6.64,15.24,8.66,1,'Bridge platform, port'],['sl_us36',-6.64,15.24,8.66,-1,'Bridge platform, starboard'],['sl_us36',3.47,19.63,-13.78,1,'After funnel, port'],['sl_us36',-3.47,19.63,-13.78,-1,'After funnel, starboard']],
-  ranger: [['sl_us24',-9.23,24.26,-9.07,-1,'Island, after'],['sl_us24',-15.08,24.26,-9.07,-1,'Island, after']],
+  ranger: [['sl_us36',14.54,15.49,61.45,1,'Forward gallery, port'],['sl_us36',-14.54,15.49,61.45,-1,'Forward gallery, starboard'],['sl_us24',15.24,16.04,-44.87,1,'After gallery, port'],['sl_us24',-15.24,16.04,-44.87,-1,'After gallery, starboard'],['sl_us24',-9.77,27.37,-6.52,1,'Fire control, port'],['sl_us24',-15.01,27.37,-6.52,-1,'Fire control, starboard']],
   renown: [['sl_modern',2.38,22.69,26.98,1,'Bridge, port'],['sl_modern',-2.43,22.69,26.98,-1,'Bridge, starboard'],['sl_gb44',7.02,16.07,-7.52,1,'Amidships, port'],['sl_gb44',-7.08,16.07,-7.52,-1,'Amidships, starboard']],
   repulse: [['sl_gb44',4.38,19.79,30.73,1,'Bridge, port'],['sl_gb44',-4.32,19.79,30.73,-1,'Bridge, starboard'],['sl_gb44',7.68,16.61,-9.92,1,'Amidships, port'],['sl_gb44',-7.62,16.61,-9.92,-1,'Amidships, starboard']],
   revenge: [['sl_gb44',3.22,32.43,13.9,1,'Bridge, port'],['sl_gb44',-3.22,32.43,13.9,-1,'Bridge, starboard'],['sl_modern',2.02,15.36,0.85,1,'Amidships, port'],['sl_modern',-2.03,15.36,0.85,-1,'Amidships, starboard']],
