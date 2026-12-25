@@ -134,7 +134,7 @@ soryu 17.0 39.8 c -13.6
 casablanca 15.3 36.5 c -14.6
 bogue 18.8 29.9 c -14.6
 cdg 29.6 51 c -15
-kuznetsov 25.4 3.3 c -25.5
+kuznetsov 22.02 3.9 c -28.1
 ford 28.7 -80 c -24.5
 nimitz 32.1 -39.2 c -28
 midwaycv 22.0 23.3 c -20.4

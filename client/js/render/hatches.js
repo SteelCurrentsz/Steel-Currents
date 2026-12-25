@@ -79,9 +79,9 @@ const LIDS = {
   },
   kuznetsov: (kind, at, M) => {
     const [x, y, z] = M.tubes[at];
-    if (kind === 'granit') return [deckHatch(M, at, Math.sign(x), 0.8, 1.45)];
+    if (kind === 'granit') return [deckHatch(M, at, Math.sign(x), 1.03, 1.73)];
     const s = Math.sign(x);
-    return [{ key: `d${x},${z}`, o: V(x, y, z), n: UP, a: UP, h: V(s * 0.72, 0, 0.69).normalize(), shape: rect(0.25, 0.25), cap: 0.14, top: 0.1, deep: 3.6, open: 1.75 }];
+    return [{ key: `d${x},${z}`, o: V(x, y, z), n: UP, a: UP, h: V(s * 0.72, 0, 0.69).normalize(), shape: disc(0.31), cap: 0.1, top: 0.08, deep: 3.6, open: 1.75 }];
   },
   sovremenny: (kind, at, M) => (kind === 'sunburn' ? [tubeCap(M, at, { r: 0.74, cap: 0.22, top: 0.9, deep: 2.4 })] : []),
   missouri: (kind, at, M) => (kind === 'harpoon' ? [canister(M, at, 0.2)] : []),

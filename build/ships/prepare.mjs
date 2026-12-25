@@ -93,6 +93,8 @@ const GUNS = {
   h102r: { as: 'dp', guns: 2, tris: 5200, barrelTris: 1800 },
   pp8r: { as: 'pom', guns: 8, tris: 7600, barrelTris: 4200 },
   mg12r: { as: 'mg', guns: 4, tris: 1900, barrelTris: 1100 },
+  // The Russian navy's, on her carrier (kuzguns.py): each trained whole.
+  ak630k: { as: 'ak630', guns: 1, tris: 2600, barrelTris: 700 }, kashtk: { as: 'kashtan', guns: 2, tris: 2800, barrelTris: 2100 }, rbu12k: { as: 'rbu', guns: 10, tris: 1600, barrelTris: 4600 },
   // The German navy's (kriegsmarine.py).
   t38c34: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, t38c34a: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 },
   s15c28: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 }, dp105: { as: 'dp', guns: 2, tris: 6500, barrelTris: 2500 },

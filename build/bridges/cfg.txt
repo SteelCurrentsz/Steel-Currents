@@ -45,7 +45,7 @@ kirov o D 5.5
 kitakami D 4
 kongo Z 34.8 D 5
 kurfurst Z 29.9 o D 5
-kuznetsov o D 6
+kuznetsov o D 6 W 9
 leviathan o D 5
 liberty W 5.4 D 4.4
 lion D 3.2

@@ -73,7 +73,7 @@ export const LAMP_SEATS = {
   kitakami: [['sl_jpn110',2.57,15.14,42.84,1,'Bridge, port'],['sl_jpn110',-2.52,15.15,42.84,-1,'Bridge, starboard'],['sl_jpn110',2.12,11.31,-49.86,1,'After platform, port'],['sl_jpn110',-2.08,11.31,-49.86,-1,'After platform, starboard']],
   kongo: [['sl_jpn60',5.12,25.05,28.76,1,'Bridge, port'],['sl_jpn60',-5.08,25.05,28.76,-1,'Bridge, starboard'],['sl_jpn110',3.47,17.32,-15.64,1,'Amidships, port'],['sl_jpn110',-3.43,17.32,-15.64,-1,'Amidships, starboard']],
   kurfurst: [['sl_ger150',2.38,19.98,24.13,1,'Bridge, port'],['sl_ger150',-2.43,19.98,24.13,-1,'Bridge, starboard'],['sl_ger60',7.03,17.49,0.58,1,'Amidships, port'],['sl_ger60',-7.07,17.49,0.58,-1,'Amidships, starboard']],
-  kuznetsov: [['sl_modern',-21.0,27.8,-1.0,-1,'Island, after'],['sl_modern',-30.5,27.8,-1.0,-1,'Island, after']],
+  kuznetsov: [['sl_modern',-21.20,24.93,-3.20,1,'Bridge roof, port'],['sl_modern',-35.00,24.93,-3.20,-1,'Bridge roof, starboard']],
   lcm: [],
   leviathan: [['sl_modern',6.27,21.73,27.82,1,'Bridge, port'],['sl_modern',-6.17,21.73,27.82,-1,'Bridge, starboard'],['sl_modern',8.52,14.05,16.88,1,'Amidships, port'],['sl_modern',-8.57,14.05,16.88,-1,'Amidships, starboard']],
   lexington: [['sl_us36',-16.62,37.14,32.42,-1,'Island, after'],['sl_us36',-15.87,33.44,39.92,-1,'Island, forward']],

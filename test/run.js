@@ -558,7 +558,8 @@ import { CDG_MOUNTS, CDG_CELLS } from '../client/js/render/cdgHull.data.js';
 import {
   FD as KUZ_FD, HELO as KUZ_HELO, HELO_RISE as KUZ_RISE, LIFTS as KUZ_LIFTS, CATS as KUZ_CATS,
 } from '../client/js/render/kuznetsov.js';
-import { KUZ_MOUNTS, KUZ_CELLS } from '../client/js/render/kuznetsovHull.data.js';
+import { MOUNTS as KUZ_MOUNTS } from '../client/js/render/kuznetsovHull.data.js';
+import { CELLS as KUZ_CELLS } from '../client/js/render/kuznetsovDeck.data.js';
 import {
   fletcherParts, buildFletcher, fletcherCharges, deckAt as fletcherDeckAt,
   halfDeck as fletcherHalfDeck, sheer as fletcherSheer,
@@ -2324,7 +2325,8 @@ check('the Admiral Kuznetsov sends her aircraft up her ski-jump, fights with the
   assert.ok(d.airborne && a.done && d.plane.kind === 'su33', 'she was not off the deck when the simulation put her in the air');
   // Up the ramp: well over her flight deck by the time she leaves it.
   assert.ok(top > KUZ_FD + 4, `she never went up the ski-jump (highest ${top.toFixed(1)} m)`);
-  for (const c of KUZ_CATS) assert.ok(Math.abs(c.x) < 10, `a take-off position at ${c.x} m is off her centreline`);
+  // Each run leans in from its own side of her deck and ends near her centreline, at her lip.
+  for (const c of KUZ_CATS) assert.ok(Math.abs(c.x) < 14 && Math.abs(c.to) < 2, `a take-off run from ${c.x} m to ${c.to} m does not end up her ramp's middle`);
   const P = SHIP_CLASSES.kuznetsov.planes;
   assert.ok(Math.abs(d.endPose.z - P.runOut.fighter) < 1 && Math.abs(d.endPose.y - P.runHeight.fighter) < 1,
     `the simulation picks her up at ${P.runOut.fighter}, ${P.runHeight.fighter} and the deck leaves her at ${d.endPose.z.toFixed(1)}, ${d.endPose.y.toFixed(1)}`);
@@ -6116,7 +6118,7 @@ check('the list of measured bridges holds the whole fleet, not the last ship mea
 });
 
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['arkhangelsk', 'Arkhangelsk-blender.glb'], ['sevastopol', 'Sevastopol-blender.glb'], ['chapayev', 'Chapayev-blender.glb'], ['sanmartin', 'ARA-San-Martin-blender.glb'], ['morosini', 'RN-Morosini-blender.glb'], ['aquila', 'RN-Aquila-blender.glb'], ['borgia', 'RN-Cesare-Borgia-blender.glb'], ['doria', 'RN-Andrea-Doria-blender.glb'], ['trento', 'RN-Trento-blender.glb'], ['roma', 'RN-Roma-blender.glb'], ['shinano', 'IJN-Shinano-blender.glb'], ['ryujo', 'IJN-Ryujo-blender.glb'], ['akagi', 'IJN-Akagi-blender.glb'], ['oyodo', 'IJN-Oyodo-blender.glb'], ['yodo', 'IJN-Yodo-blender.glb'], ['mogami', 'IJN-Mogami-blender.glb'], ['suzuya', 'IJN-Suzuya-blender.glb'], ['tone', 'IJN-Tone-blender.glb'], ['aoba', 'IJN-Aoba-blender'], ['furutaka', 'IJN-Furutaka-blender'], ['matsu', 'IJN-Matsu-blender'], ['akizuki', 'IJN-Akizuki-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['bearn', 'Bearn-blender'], ['algerie', 'Algerie-blender'], ['balao', 'USS-Balao-blender'], ['ranger', 'USS-Ranger-blender'], ['wasp', 'USS-Wasp-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
+const REMADE = [['kuznetsov', 'Admiral-Kuznetsov-blender.glb'], ['arkhangelsk', 'Arkhangelsk-blender.glb'], ['sevastopol', 'Sevastopol-blender.glb'], ['chapayev', 'Chapayev-blender.glb'], ['sanmartin', 'ARA-San-Martin-blender.glb'], ['morosini', 'RN-Morosini-blender.glb'], ['aquila', 'RN-Aquila-blender.glb'], ['borgia', 'RN-Cesare-Borgia-blender.glb'], ['doria', 'RN-Andrea-Doria-blender.glb'], ['trento', 'RN-Trento-blender.glb'], ['roma', 'RN-Roma-blender.glb'], ['shinano', 'IJN-Shinano-blender.glb'], ['ryujo', 'IJN-Ryujo-blender.glb'], ['akagi', 'IJN-Akagi-blender.glb'], ['oyodo', 'IJN-Oyodo-blender.glb'], ['yodo', 'IJN-Yodo-blender.glb'], ['mogami', 'IJN-Mogami-blender.glb'], ['suzuya', 'IJN-Suzuya-blender.glb'], ['tone', 'IJN-Tone-blender.glb'], ['aoba', 'IJN-Aoba-blender'], ['furutaka', 'IJN-Furutaka-blender'], ['matsu', 'IJN-Matsu-blender'], ['akizuki', 'IJN-Akizuki-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['bearn', 'Bearn-blender'], ['algerie', 'Algerie-blender'], ['balao', 'USS-Balao-blender'], ['ranger', 'USS-Ranger-blender'], ['wasp', 'USS-Wasp-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
