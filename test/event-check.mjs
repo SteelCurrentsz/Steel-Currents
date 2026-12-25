@@ -57,6 +57,10 @@ try {
   assert.ok(await a.till(`!!document.getElementById('event-left')?.textContent`, 60, 'the welcome'));
   console.log('welcome:', await a.run(`document.getElementById('event-welcome').innerText`));
   assert.ok(await a.run(fits('.event-card')), 'the welcome fits a phone on its side');
+  assert.equal(await a.run(`document.getElementById('event-go').textContent`), 'Continue');
+  assert.ok(await a.run(`/especially the damage mechanics/.test(document.getElementById('event-welcome').innerText) && !/18/.test(document.getElementById('event-welcome').innerText)`), 'the letter reads as it was asked for');
+  assert.ok(await a.run(`(() => { const l = document.querySelector('.event-letter'); return l.scrollHeight <= l.clientHeight + 1; })()`), 'the letter is read without scrolling');
+  assert.ok(await a.run(`getComputedStyle(document.querySelector('#screen-options .panel')).borderTopWidth === '7px' && !!document.querySelector('.mark-snow')`), 'the Christmas dress is on');
   assert.ok(await a.till('!!(globalThis.__title && globalThis.__mp)', 150, 'the title'));
   const look = await a.run(LOOK); console.log('look:', JSON.stringify(look));
   assert.deepEqual(look, { apple: false, google: false, guest: true, lobbyChat: false, battleChat: false, market: false, saved: false, design: true, special: true, monsterOption: true });
@@ -72,6 +76,7 @@ try {
   const before = a.mb();
   await a.run(`__net.send({ t: 'custom', classId: 'fletcher', allies: 2, enemies: 3, allyClasses: ['fletcher', 'cleveland'], enemyClasses: ['fubuki', 'mogami', 'kongo'], mapId: 'open_ocean', name: 'Captain' })`);
   const sailed = await a.till('!!globalThis.__battle', 120, 'a battle');
+  assert.equal(await a.run(`[...document.querySelectorAll('body > .event-snow, body > .event-lights')].map((n) => getComputedStyle(n).display).join()`), 'none,none', 'no snow over a battle');
   await wait(15000);
   const after = a.mb(); console.log('sailed:', sailed, 'MB down after Monster One:', JSON.stringify(before), 'and a battle:', JSON.stringify(after));
   assert.ok(sailed, 'a battle can be fought');

@@ -1,11 +1,32 @@
 <!-- The Christmas event's welcome, put in front of the game by server/event.js. -->
+<div class="event-snow" aria-hidden="true"><i></i><i></i></div>
+<div class="event-lights" aria-hidden="true"><i></i><i></i><i></i></div>
 <div class="event-welcome" id="event-welcome" role="dialog" aria-modal="true" aria-labelledby="event-title">
+  <div class="event-snow" aria-hidden="true"><i></i><i></i></div>
   <div class="event-card">
-    <h2 id="event-title">Merry Christmas, Captain</h2>
-    <p>Play Steel Currents: Naval Battles free until the event ends. <span id="event-left"></span></p>
-    <p>This game shows realistic war violence and blood. It's for players 18 and over.</p>
-    <p class="event-small">It plays best on a computer or a recent phone, on Wi-Fi. The first load can take a minute.</p>
-    <button class="btn" type="button" id="event-go">I'm 18 or over, play</button>
+    <div class="event-letter">
+      <div class="event-top">
+        <h2 id="event-title">Dear Captains,</h2>
+        <svg class="event-stamp" viewBox="0 0 84 70" aria-hidden="true" focusable="false">
+          <rect x="2" y="2" width="80" height="66" fill="#fffdf6" stroke="#c9ab78" stroke-width="2.4" stroke-dasharray="4 3" />
+          <rect x="8" y="8" width="68" height="54" fill="#0f4a33" />
+          <circle cx="62" cy="20" r="6.5" fill="#fff3c9" />
+          <g fill="#fff"><circle cx="17" cy="17" r="1.3" /><circle cx="29" cy="25" r="1.1" /><circle cx="44" cy="14" r="1.3" /><circle cx="70" cy="33" r="1.1" /><circle cx="14" cy="33" r="1.1" /><circle cx="52" cy="28" r="1" /></g>
+          <path d="M12 44H73L67 53H19Z" fill="#c4161f" />
+          <path d="M24 44V39H34V34H37V27H43V33H49V39H58V44Z" fill="#f3e2b4" />
+          <path d="M16 41.5H24M58 41.5H67" stroke="#f3e2b4" stroke-width="2" />
+          <path d="M40 27V19M40 20L15 43M40 20L71 43" stroke="#e9c25d" stroke-width="0.9" fill="none" />
+          <g><circle cx="33" cy="26.5" r="1.5" fill="#ff5a4d" /><circle cx="26" cy="33" r="1.5" fill="#ffd257" /><circle cx="50" cy="27.4" r="1.5" fill="#62c8ff" /><circle cx="60" cy="34.8" r="1.5" fill="#ff5a4d" /></g>
+          <path d="M8 54q6-4 11.300 0t11.300 0 11.300 0 11.300 0 11.300 0 11.300 0V62H8Z" fill="#cfe9ee" />
+        </svg>
+      </div>
+      <p>Play Steel Currents: Naval Battles free until the event ends. <span id="event-left"></span></p>
+      <p>This is an older version of the game, not the actual one. The actual one uses actual models made specifically for Steel Currents. I hope y'all will enjoy it, especially the damage mechanics.</p>
+      <p class="event-cheer">Merry Christmas Captains, Hohoho!</p>
+      <p class="event-sign">- Steel Currents</p>
+      <p class="event-small">P.S. This game shows realistic war violence and blood. It plays best on a computer or a recent phone, on Wi-Fi. The first load can take a minute.</p>
+    </div>
+    <div class="event-seal"><button class="btn" type="button" id="event-go">Continue</button></div>
   </div>
 </div>
 <script>
@@ -39,7 +60,18 @@
   go.addEventListener('click', function () { box.remove(); });
   // Keys pressed here are not orders to the game behind.
   ['keydown', 'keyup', 'pointerdown', 'wheel'].forEach(function (t) { box.addEventListener(t, function (e) { e.stopPropagation(); }); });
-  go.focus();
+  go.focus({ preventScroll: true });
+  // The snow and the lights hang behind the screens, in front of the sea.
+  var first = document.getElementById('screen-title');
+  ['.event-snow', '.event-lights'].forEach(function (q) { first.before(document.querySelector('body > ' + q)); });
+  // Snow on the letters of the title: the wordmark in white, less the same
+  // wordmark a little lower.
+  var mark = document.querySelector('.title-mark');
+  if (mark) {
+    mark.insertAdjacentHTML('beforeend', '<mask id="xm-snow" maskUnits="userSpaceOnUse" x="-6" y="-12" width="540" height="200">'
+      + '<use href="#wordmark" y="-3" fill="#fff"/><use href="#wordmark" y="5" fill="#000"/></mask>'
+      + '<g mask="url(#xm-snow)"><use class="mark-snow" href="#wordmark" y="-3"/></g>');
+  }
   ask();
 })();
 </script>

@@ -1,4 +1,4 @@
-// The Christmas event: the web game opened to followers for two days.
+// The Christmas event: the web game opened to followers for a few days.
 //
 // This branch (`christmas-event`) is put up as a web service of its own, beside
 // the live one and touching nothing of it. The game is the live game, but:
@@ -10,12 +10,14 @@
 //  * nothing is saved on the player's device for offline play. The live page
 //    fetches every ship behind the game, over 400 MB for each visitor; here a
 //    battle brings in only the ships it needs;
-//  * a visitor is told first that the game shows war violence and is for 18+.
+//  * a visitor is met by a Christmas letter, which says the game shows war
+//    violence, and the menus and panels are dressed for Christmas
+//    (client/event/christmas.css).
 //
-// To move the end, set EVENT_ENDS on the host, e.g. 2026-12-27T00:00:00+08:00.
+// To move the end, set EVENT_ENDS on the host, e.g. 2026-12-29T00:00:00+08:00.
 import fs from 'node:fs';
 
-const DEFAULT_ENDS = '2026-12-27T00:00:00+08:00'; // midnight at the end of Saturday the 26th, in Manila
+const DEFAULT_ENDS = '2026-12-29T00:00:00+08:00'; // midnight at the end of Monday the 28th, in Manila
 const asked = Date.parse(process.env.EVENT_ENDS || '');
 export const ENDS = Number.isFinite(asked) ? asked : Date.parse(DEFAULT_ENDS);
 if (process.env.EVENT_ENDS && !Number.isFinite(asked)) {
@@ -32,11 +34,11 @@ const WELCOME = read('welcome.html');
 export function eventPage(html) {
   const out = html
     .replace('<html lang="en">', '<html lang="en" class="store-safe event">')
-    .replace('</head>', () => `<meta name="robots" content="noindex" />\n<script>globalThis.__EVENT__ = { ends: ${ENDS} };</script>\n</head>`)
+    .replace('</head>', () => `<meta name="robots" content="noindex" />\n<link rel="stylesheet" href="/event/christmas.css" />\n<script>globalThis.__EVENT__ = { ends: ${ENDS} };</script>\n</head>`)
     .replace('<section id="screen-title" class="screen active">',
       (tag) => `${tag}\n  <div class="event-note" id="event-note" role="status">Christmas event</div>`)
     .replace('</body>', () => `${WELCOME}\n</body>`);
-  for (const bit of ['class="store-safe event"', '__EVENT__', 'id="event-note"', 'id="event-welcome"']) {
+  for (const bit of ['class="store-safe event"', '__EVENT__', 'id="event-note"', 'id="event-welcome"', '/event/christmas.css']) {
     if (!out.includes(bit)) throw new Error(`event page: ${bit} did not go in`);
   }
   return out;
