@@ -24,7 +24,7 @@ ajax 13.7 37.3 o
 dido 15.6 28 o
 tribal 9.9 23.5 o
 hclass 9.4 22.6 o
-kurfurst 16.2 29 c
+kurfurst 15.4 32.9 c
 hannover 13.6 40 c
 hagen 12 30.3 c
 bismarck 16.0 36.3 c

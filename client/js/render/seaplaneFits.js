@@ -340,7 +340,8 @@ export const SEAPLANE_FITS = {
   // Flush across her between her funnels, under the boat deck's bridge.
   hagen: { aero: 'arado', cross: true, at: [0, 6.17, -17.93], gauge: 1.29, front: 11.7, a: 6.9, high: 0.6, draw: false },
   hildebrand: { aero: 'arado', cross: true, at: [0, 4.38, -10.13], gauge: 1.2, front: 11.7, a: 6.9, high: 0.25, draw: false },
-  kurfurst: { aero: 'arado', cross: true, at: [0, 7.5, -61.5], high: 1.35, front: 16.1, a: 10.3, draw: false },
+  // On her turntable abaft Dora, where the design of 1939 has it (build/ships/kurfurst.py): athwart her, trained out to shoot.
+  kurfurst: { deep: 0.55, aero: 'arado', at: [0, 8.40, -109], base: PI / 2, out: 0.2, back: -7.0, front: 7.4, a: 0.5 },
   sevastopol: { deep: 0.8, aero: 'kor1', at: [0, 14.19, -8.8], base: 0, out: 1.3, back: -10.3, front: 12.9, a: -5.5 },
   // Either side of her hangar deck, each on a turntable at its after end.
   napoli: { deep: 1, aero: 'ro43', pair: true, at: [5.13, 7.23, -11.94], base: 0, rest: 0.14, out: 1.2, back: -1.2, front: 18.4, a: 7 },

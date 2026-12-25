@@ -28,6 +28,7 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Tirpitz (25 Dec 2026)
 - [x] Scharnhorst (25 Dec 2026)
 - [x] S-100 (25 Dec 2026)
+- [x] Großer Kurfürst (25 Dec 2026)
 
 On 24 Dec 2026 the owner asked for far more detail on every bridge and superstructure, the ten
 already done included. `fitout.py` is what does it (see the README); the ten were built again
@@ -66,7 +67,7 @@ with it the same day, and the Nevada is the first drawn with it from the start.
 - [ ] Wasp
 - [ ] Yukikaze
 
-## To do: World of Warships (18 left of 23)
+## To do: World of Warships (17 left of 23)
 
 - [ ] Andrea Doria
 - [ ] Aquila
@@ -74,7 +75,6 @@ with it the same day, and the Nevada is the first drawn with it from the start.
 - [ ] Béarn
 - [ ] Cesare Borgia
 - [ ] G3
-- [ ] Großer Kurfürst
 - [ ] Hannover
 - [ ] Leviathan
 - [ ] Mogami

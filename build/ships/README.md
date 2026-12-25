@@ -229,3 +229,17 @@ of her bridge, what stands on her casings. Her hull is lofted in the script itse
 She is sealed along her bottom alone (`edgeSeal` in her prepare script): the whole of her was too fine for it.
 
 91,000 faces with her mountings.
+
+## KMS Großer Kurfürst
+
+The H-41, never laid down: twelve 42 cm in four triples, eight 15 cm in four twins, twenty 12.8 cm in ten
+twins, eight 5.5 cm twins, six 3.7 cm twins, four fourfold 2 cm and eight single.
+
+*Measured* off the general arrangement of the H class as settled in 1939 (side and plan) and the navy's own
+1:500 sheet, stretched to the H-41's 282 metres: her decks and houses, funnels, tower, directors, lamps, boats,
+cranes and hangars, and where her guns stand. *Worked out*: her triple turrets (the design has twins; three
+guns to a turret is the game's own ship), the 12.8 cm in the places of the design's 10.5 cm and foremost
+15 cm, the light guns, her sections (71,400 cubic metres at 11.1 m), the fittings of her walls. Her catapult
+stands ten metres further aft than drawn, clear of her longer guns' muzzles.
+
+1,076,000 faces with her mountings.

@@ -5,6 +5,7 @@ into `b` and what elevates about (0, ty, tz) into `g`, and gives (ty, tz), as us
 Off photographs of the time (Bismarck at Blohm & Voss, 1940), the plates of the American
 navy's recognition book of 1942 and the guns' published sizes. Outer shapes for a game:
 nothing inside them is drawn."""
+from mathutils import Matrix
 from common import *
 from usn_cruiser import launch, pole
 
@@ -148,7 +149,7 @@ def turret38(b, g, rf=True, W=0.0, xs=(-2.1, 2.1), k=1.0, L=14.95):
     b.push(T(0, .72, -8.96) @ RY(pi)); b.door(0, 0, 0, 'z+', .7, 1.1); b.pop()
     for z in (-6.0, -4.2, -.7): x = on_slope(S, z, 1)[0]; b.box(2*x-.2, .03, .18, 0, H+.012, z, .008, 'grey')
     for i in range(9): b.lathe([(.045, 0), (.04, .035), (0, .04)], lerp(-2.6-W, 2.6+W, i/8), on_slope(S, 4.6, 1)[1]-.0, 4.6, 'y', 7, 'grey')
-    b.lathe([(.3, 0), (.3, .3), (.25, .36), (0, .37)], 0, H, -6.4, 'y', 20, 'grey'); b.lathe([(.14, 0), (.12, 1.9), (.03, 1.95), (.02, 3.2), (0, 3.2)], -.9, H, -7.2, 'y', 8, 'grey')
+    b.lathe([(.3, 0), (.3, .3), (.25, .36), (0, .37)], 0, H, -6.4, 'y', 20, 'grey'); h = .2 if W else 1; b.lathe([(.14, 0), (.12, 1.9*h), (.03, 1.95*h), (.02, 3.2*h), (0, 3.2*h)], -.9, H, -7.2, 'y', 8, 'grey')
     # her gun ports: tall slots in the laid-back face with a thin bolted lip, a leather boot standing out of each
     for x in xs:
         slot(b, x, .66, [(.56, fz(.56)), (2.4, 4.95), (2.95, 3.7)], .1, .24, .034)
@@ -168,6 +169,14 @@ def turret38a(b, g): return turret38(b, g, False)
 # No drawing of one is known: the 38 cm turret's house (the 40.6 cm Drh LC/34 repeated it), made wide enough for three.
 def turret42(b, g, rf=True): return turret38(b, g, rf, 1.62, (-2.72, 0, 2.72), 1.1, 16.6)
 def turret42a(b, g): return turret42(b, g, False)
+
+
+def turret508(b, g, rf=True):
+    """The 50.8 cm twin of the last H studies. Only its calibre was ever settled: the 38 cm's house carried up a seventh."""
+    k = 1.14; M_ = Matrix.Scale(k, 4)
+    with b.at(M_), g.at(M_): ty, tz = turret38(b, g, rf, .4, (-2.35, 2.35), 1.176, 17.2)
+    return ty*k, tz*k
+def turret508a(b, g): return turret508(b, g, False)
 
 
 # ---- the 15 cm twin, Drh LC/34 ---------------------------------------------------------------------------------
@@ -668,7 +677,7 @@ def flak55(b, g):
 
 
 KINDS = {'t38c34': (turret38, 2), 't38c34a': (turret38a, 2), 's15c28': (turret15, 2), 's15c28r': (turret15r, 2), 'dp105': (flak105, 2), 'dp105b': (flak105b, 2), 'aa37d': (flak37, 2), 'aa20': (flak20, 1), 'aa20q': (flak20q, 4), 'tt4g': (tubes533, 4), 'tt3g': (tubes3, 3), 't28c34': (turret28, 3), 't28c34a': (turret28a, 3), 's15m': (flak15, 1), 'aa20z': (flak20z, 2), 'm37s': (flak37s, 1),
-         't42c34': (turret42, 3), 't42c34a': (turret42a, 3), 'dp128': (turret128, 2), 'aa55': (flak55, 2)}
+         't42c34': (turret42, 3), 't42c34a': (turret42a, 3), 'dp128': (turret128, 2), 'aa55': (flak55, 2), 't508': (turret508, 2), 't508a': (turret508a, 2)}
 
 
 # ---- directors ------------------------------------------------------------------------------------------------------

@@ -1673,7 +1673,7 @@ before picking, and take only your own side's:
 - Session B: every American, German, Soviet and Argentine ship (Balao,
   Enterprise, Essex, Gato, Lexington, Maine, Maryland, Midway, New
   Mexico, Pennsylvania, Puerto Rico, Ranger, Tennessee, Texas, Wasp, Beowulf,
-  Frithjof, Hannover, Hildebrand, Kurfürst, S-boat, Type VIIC, Type VIIC/41,
+  Frithjof, Hannover, Hildebrand, S-boat, Type VIIC, Type VIIC/41,
   Z57, Arkhangelsk, Kirov, Nakhimov, Sevastopol, Stalingrad, Ushakov, San
   Martín).
   Session B's done (each marked DONOTREDO): all of its list.
@@ -1951,7 +1951,7 @@ before picking, and take only your own side's:
 - The KGV's and Lion's 5.25-inch: the model draws no barrels, so the Dido's
   twin 5.25-inch is borrowed (`borrowGuns(..., { retrain: false })` keeps
   the model's rests). The KGV has no Bofors now (owner's asking).
-- Taller hulls (Lorraine +2.0 m, Großer Kurfürst +1.5 m, owner's asking):
+- Taller hulls (Lorraine +2.0 m, owner's asking):
   `raised(cfg, { by, deck })` (build/raise-freeboard.mjs) stretches her side
   between the waterline and `deck` and lifts everything above it whole; her
   draught stays. It maps every `y` in her config, so boxes still fit. Her
@@ -1989,19 +1989,6 @@ before picking, and take only your own side's:
   - Pensacola and Frithjof: `noWires: {}`, with lead-ins taken by
     `removeFaces`. The Frithjof's rigging is `upright: true` with `not` boxes
     round her mast poles.
-  - Großer Kurfürst (18 Dec 2026): rebuilt off the owner's new upload,
-    KojfDiscord's "Grosser Kurfürst Battleship (World of Warships)"
-    (`assets/models/GrosserKurfurst.glb`; the old Hhikj789 model and its
-    stern loft are gone). The model's nodes are merged by material, so each
-    kind of gun is found by node (`auto` with `nodes`, `byNode: false`: main
-    60/61/75, 15 cm 87, 12.8 cm 100-102, 5.5 cm 51-53, 3.7 cm 73-74,
-    Vierlinge 55-56, single 2 cm 39, screws 15/89). None of its pictures
-    are used; it carries no flag or game decals. Raised 1.5 m; her deck is
-    given by `deckRuns` (deckY was missing at many stations, and those
-    faces went grey across her teak). 15 cm, 12.8 cm and 5.5 cm turn on
-    their drums (`pivots`, the survey's fcx/fcz) with `rests` pinned; her
-    after-beam 12.8 cm pair are drawn as mounting 0 (their own barrel split
-    fails).
   - Muzzle reaches brought to the models ("a shell leaves the muzzle"):
     KGV 14-inch 20.1, Lion 16-inch 17.2, both ships' borrowed 5.25-inch
     6.42; the Yamato's 46 cm 19.62 and the Musashi's 19.1 (their turrets
@@ -2834,6 +2821,9 @@ The Scharnhorst (`build/ships/scharnhorst.py`, lines in `scharnhorst_lines.py`, 
 her own deck. Her catapult's girder is the game's (it trains); her model carries the turntable.
 The S-100 (`build/ships/sboat.py`, `render/sboat.js`): her hull is lofted in the script; her 3.7 cm (`m37s`) and
 2 cm twin (`aa20z`) are in `kriegsmarine.py`; her diesels are still built in `sboat.js`.
+The Großer Kurfürst (`build/ships/kurfurst.py`, lines in `kurfurst_lines.py`, `render/kurfurst.js`): an H-41 on
+the 1939 design's upperworks, with bismarck.py's helpers. Her triple 42 cm, twin 12.8 cm and twin 5.5 cm are in
+`kriegsmarine.py`. Her deck edge abreast the second 12.8 cm and the boats' places are set by what those guns sweep.
 Every shell, bomb and missile is the game's own (see Shells, bombs and missiles made in
 Blender); the owner's aerial bomb (`assets/models/AerialBomb-balanced-compressed.glb`) is no longer drawn.
 
