@@ -148,7 +148,7 @@ export const LAMP_SEATS = {
   tirpitz: [['sl_ger150',5.02,14.95,38.5,1,'Bridge, port'],['sl_ger150',-5.03,14.9,38.5,-1,'Bridge, starboard'],['sl_ger150',10.42,14.48,7.6,1,'Amidships, port'],['sl_ger150',-10.43,14.48,7.6,-1,'Amidships, starboard']],
   tone: [['sl_jpn110',3.35,12.66,-12.90,1,'Abaft her funnel, port'],['sl_jpn110',-3.35,12.66,-12.90,-1,'Abaft her funnel, starboard'],['sl_jpn110',0.00,13.16,-19.20,0,'Before her mainmast']],
   tosa: [['sl_jpn110',1.93,20.95,28.95,1,'Bridge, port'],['sl_jpn110',-1.98,20.95,28.95,-1,'Bridge, starboard'],['sl_jpn60',2.22,16.1,16.65,1,'Amidships, port'],['sl_jpn60',-2.28,16.1,16.65,-1,'Amidships, starboard']],
-  trento: [['sl_eu75',5.97,11.63,25.65,1,'Bridge, port'],['sl_eu75',-6.03,11.63,25.65,-1,'Bridge, starboard'],['sl_modern',1.32,14.59,-16.2,1,'After platform, port'],['sl_modern',-1.38,14.59,-16.2,-1,'After platform, starboard']],
+  trento: [['sl_eu120',5.35,14.82,-15.90,1,'Mainmast, port'],['sl_eu120',-5.35,14.82,-15.90,-1,'Mainmast, starboard'],['sl_eu75',2.95,14.22,25.90,1,'Abaft her bridge, port'],['sl_eu75',-2.95,14.22,25.90,-1,'Abaft her bridge, starboard']],
   tribal: [['sl_gb20',3.21,9.48,18.29,1,'Bridge, port'],['sl_gb20',-3.24,9.49,18.29,-1,'Bridge, starboard'],['sl_gb20',2.01,7.05,13.34,0,'Amidships']],
   type7c: [['sl_modern',-0.17,3.98,2.38,0,'Conning tower']],
   type7c41: [['sl_modern',0.73,4.93,3.88,0,'Conning tower']],

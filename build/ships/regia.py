@@ -7,6 +7,7 @@ from ijn import rungs_, rings_, side_
 from marine import rivets_
 from usn_battleship import side
 from usn_cruiser import raft_flat
+from kriegsmarine import smooth
 
 
 # ---- the 381 mm triple of the Littorio class -------------------------------------------------------------------------------------
@@ -252,4 +253,220 @@ def twin20(b, g):
     return ty, tz
 
 
-KINDS = {'t381': (turret381, 3), 't381f': (turret381f, 3), 't381t': (turret381t, 3), 't152i': (turret152, 3), 'h90': (house90, 1), 'aa37i': (twin37, 2), 'aa37is': (single37, 1), 'aa20i': (twin20, 2)}
+# ---- the 203 mm twin of the Trento class ------------------------------------------------------------------------------------------------
+def turret203i(b, g):
+    """Two 203 mm close together in one cradle: a low skirt, over it a house of flat plates laid back all round, its face in two flats
+    with a round-headed slot for each gun, its roof rising to a ridge two thirds aft; the rangefinder's boxes at its after corners."""
+    ty, tz = 1.16, .75; GX = (-.52, .52); V_ = lambda *q: [Vector(v) for v in q]; c0 = (0, 1.1, -.3)
+    A = V_((1.95, .06, 2.95), (2.45, .06, 1.7), (2.5, .06, -2.3), (1.75, .06, -3.1)); F = V_((1.95, .5, 2.95), (2.45, .5, 1.7), (2.5, .5, -2.3), (1.75, .5, -3.1)); H = V_((1.5, 1.72, 2.05), (1.98, 1.98, 1.1), (2.08, 2.42, -1.5), (1.5, 2.2, -2.95))
+    mx = lambda v: Vector((-v.x, v.y, v.z)); b.lathe([(0, -.14), (2.66, -.14), (2.76, -.08), (2.76, .02), (2.68, .07), (0, .07)], ax='y', seg=56, mat='grey'); b.ring(2.78, .022, 0, -.03, 0, 'y', 56, 5, 'grey'); b.bolts(40, 2.6, 0, .07, 0, r=.022)
+    for q in (0, 1):
+        a, f, h = ([mx(v) for v in o] for o in (A, F, H)) if q else (A, F, H)
+        for i in range(3): facet(b, [a[i], a[i+1], f[i+1], f[i]], n=c0); facet(b, [f[i], f[i+1], h[i+1], h[i]], n=c0)
+    for a, c in ((A, F), (F, H)): facet(b, [a[0], c[0], mx(c[0]), mx(a[0])], n=c0); facet(b, [a[3], c[3], mx(c[3]), mx(a[3])], n=c0)
+    for i in range(3): facet(b, [H[i], H[i+1], mx(H[i+1]), mx(H[i])], n=(0, -9, 0))
+    roof = lambda z: lerp(1.98, 2.42, (1.1-z)/2.6) if z > -1.5 else lerp(2.42, 2.2, (-1.5-z)/1.45); rs = lambda z: math.atan2(.44, 2.6) if z > -1.5 else -math.atan2(.22, 1.45)
+    b.tube([(x*1.004, .5, z*1.004) for x, z in mirror([(v.x, v.z) for v in F])], .03, 5, 'grey', closed=True); b.tube([(x*1.004, .1, z*1.004) for x, z in mirror([(v.x, v.z) for v in A])], .026, 5, 'grey', closed=True)
+    for z in (.2, -1.5): w = lerp(1.98, 2.08, (1.1-z)/2.6); b.tube([(-w, roof(z), z), (w, roof(z), z)], .018, 4, 'grey')
+    for q in (-1, 1):
+        s = lambda v: (q*v.x, v.y, v.z); b.tube([s(v) for v in H], .024, 5, 'grey'); X = 'x' if q > 0 else '-x'
+        for i in range(4): b.tube([s(A[i]), s(F[i]), s(H[i])], .022, 5, 'grey')
+        P_ = lambda i, u, t: Matrix.Scale(q, 4, (1, 0, 0)) @ on_plate(F[i], F[i+1], H[i], H[i+1], u, t); at = lambda i, u, t, o=0.0: tuple(P_(i, u, t) @ Vector((0, 0, o)))
+        rivets_(b, s(A[1].lerp(F[1], .5)+Vector((.012, 0, -.1))), s(A[2].lerp(F[2], .5)+Vector((.012, 0, .1))), 20, X, .018); rivets_(b, s(F[1].lerp(H[1], .1)+Vector((.014, 0, -.1))), s(F[2].lerp(H[2], .1)+Vector((.014, 0, .1))), 20, X, .018)
+        for u in (.36, .7): b.tube([at(1, u, .02, .012), at(1, u, .5, .016), at(1, u, .98, .012)], .015, 4, 'grey')
+        for k in range(6): t = .1+.155*k; a, c = P_(1, .74, t), P_(1, .81, t); b.tube([tuple(a @ Vector((0, 0, 0))), tuple(a @ Vector((0, 0, .13))), tuple(c @ Vector((0, 0, .13))), tuple(c @ Vector((0, 0, 0)))], .014, 4, 'rail')
+        M_ = P_(0, .5, .62); c = M_ @ Vector((0, 0, 0)); n = (M_ @ Vector((0, 0, 1)))-c                                      # the layer's and the trainer's ports in the corner plates
+        with b.at(T(*c) @ RY(math.atan2(n.x, n.z)) @ RX(-math.asin(n.y))): b.box(.42, .32, .12, 0, 0, .03, .025, 'grey'); b.cube(.28, .14, .03, 0, 0, .09, 'black'); b.cube(.5, .04, .18, 0, .19, .09, 'grey')
+        # the rangefinder's box, its shuttered window, its brackets
+        z0, z1, x0, x1, y0, y1 = -3.02, -1.75, 1.9, 3.12, 1.62, 2.42; n = 4; r = .16
+        def ring_(k, y): return [(q*x, y, z) for x, z in rrect(x0+k, z0+k, x1-k, z1-k, max(.04, r-k), n)]
+        R = [ring_(.14, y0), ring_(.04, y0+.05), ring_(0, y0+.16), ring_(0, y1-.16), ring_(.04, y1-.05), ring_(.14, y1)]; b.loft(R if q > 0 else [w[::-1] for w in R], 'grey')
+        b.box(.52, .46, .1, q*2.78, 2.04, z1+.02, .02, 'grey'); b.cube(.38, .3, .03, q*2.78, 2.04, z1+.075, 'black'); b.cube(.24, .18, .02, q*2.78, 2.04, z1+.095, 'glass'); b.cube(.62, .035, .2, q*2.78, 2.3, z1+.1, 'grey')
+        for z in (-2.8, -1.98): b.side([(z-.05, 1.62), (z+.05, 1.62), (z+.05, 1.1), (z-.05, 1.1)], .5, q*2.42, mat='grey', c=.01)
+        for k in range(4): b.cube(.016, .5, .05, q*(x1+.006), 2.02, z0+.22+.28*k, 'grey')
+        with b.at(T(q*1.0, .62, -3.09) @ RY(pi) @ RX(-.08)): b.door(0, 0, 0, 'z+', .62, 1.3)
+        b.push(T(q*1.05, roof(-.7), -.7) @ RX(rs(-.7))); b.box(.66, .1, .66, 0, .03, 0, .03, 'grey'); b.cyl(.022, .48, 0, .08, -.36, 'x', 8, .004, 'dark'); b.handwheel(.11, 0, .12, 0, ax='y', mat='dark', knob=False); b.pop()
+        for z, r_ in ((.5, .16), (-2.2, .18)): b.lathe([(r_*.7, -.06), (r_*.7, .16), (r_, .2), (r_, .32), (r_*.65, .4), (0, .42)], q*(1.35 if z > 0 else 1.15), roof(z), z, 'y', 16, 'grey')
+        b.tube([(q*1.45, roof(-2.6)-.02, -2.6), (q*1.45, roof(-2.6)+.34, -2.6), (q*1.6, roof(-1.7)+.34, -1.7), (q*1.6, roof(-1.7)-.02, -1.7)], .016, 5, 'rail')
+    b.lathe([(.2, 0), (.2, .1), (.15, .14), (.15, .36), (.22, .42), (.22, .52), (.14, .6), (0, .62)], 0, roof(-1.9), -1.9, 'y', 18, 'grey')
+    # her face: a round-headed slot for each gun, a canvas apron in it, the barrels
+    A0, B0 = F[0], H[0]; l = math.hypot(A0.z-B0.z, B0.y-A0.y); a_ = math.atan2(A0.z-B0.z, B0.y-A0.y); Q = lambda x, v, o=0.0: (x, A0.y+v*math.cos(a_)+o*math.sin(a_), A0.z-v*math.sin(a_)+o*math.cos(a_))
+    for x in GX:
+        w, v0, v1 = .4, .1, l-.1; arc = [(w*math.cos(t), v1-w+w*math.sin(t)) for t in [pi*i/12 for i in range(13)]]; o = [(w, v0)]+arc+[(-w, v0)]
+        b.tube([Q(x+u, v, .02) for u, v in o], .035, 5, 'grey', closed=True); b.add([Q(x+u, v, .01) for u, v in o], [tuple(range(len(o)))], 'black')
+        n, m = 14, 12; rows = []
+        for j in range(n+1):
+            t = j/n; v = lerp(v0+.03, v1-.03, t); wv = w-.03 if v < v1-w else max(.02, math.sqrt(max(0, w*w-(v-v1+w)**2))-.03); y_ = math.sin(pi*t)**.5; rows.append([Q(x+wv*k, v, .03+.42*y_*(1-abs(k)**2.6)**.8*(1-.45*max(0, t-.5))*(1+.05*math.cos(9*pi*t)*(t < .5))) for k in [2*i/m-1 for i in range(m+1)]])
+        b.add([p for r_ in rows for p in r_], [(j*(m+1)+i, j*(m+1)+i+1, (j+1)*(m+1)+i+1, (j+1)*(m+1)+i) for j in range(n) for i in range(m)], 'dark')
+        g.lathe([(.36, 1.5), (.38, 1.95), (.35, 2.2), (.32, 2.34), (.26, 2.38)], x, ty, tz, 'z', 20, 'dark'); g.lathe([(0, 1.8), (.3, 1.8), (.3, 2.9), (.265, 2.96), (.25, 4.1), (.21, 4.2), (.18, 6.4), (.145, 8.5), (.14, 8.72), (.165, 8.9), (.165, 9.14), (.15, 9.2), (.108, 9.2), (.104, 8.9), (.104, 8.3), (0, 8.3)], x, ty, tz, 'z', 24, 'grey'); g.ring(.28, .025, x, ty, tz+2.93, 'z', 24, 5, 'canvas')
+    return ty, tz
+
+
+# ---- the 100 mm twin, light guns of 13 mm ---------------------------------------------------------------------------------------------------
+def twin100i(b, g):
+    """Two 100 mm guns close together in one cradle, behind a tall narrow shield open at the back: its face bent over into its roof in one long
+    curve, its upright edges rounded, a slot up the middle for the pair of them."""
+    ty, tz = 1.6, -.15; W, r, w, ft = 1.2, .34, .44, .3; X = lambda q: 'x' if q > 0 else '-x'
+    b.lathe([(0, 0), (1.0, 0), (1.0, .07), (.9, .11), (.9, .2), (0, .2)], ax='y', seg=40, mat='grey'); b.bolts(24, .95, 0, .07, 0, r=.02); b.lathe([(.55, .18), (.45, .7), (.38, 1.15), (0, 1.15)], ax='y', seg=24, mat='dark')
+    b.prism(mirror([(1.0, -1.35), (W-.03, -1.1), (W-.03, .9), (.8, 1.2)]), ft-.05, ft, 'dark')
+    c = [(1.18, ft), (1.18, .8), (1.18, 1.3)]+[(1.18-1.05*(1-math.cos(a)), 1.3+1.05*math.sin(a)) for a in [pi/2*i/8 for i in range(1, 9)]]+[(-.5, 2.38), (-1.3, 2.38)]           # the plate's run from her foot over to the back of her roof
+    N = []
+    for i, (z, y) in enumerate(c): a, d = c[max(0, i-1)], c[min(len(c)-1, i+1)]; t = Vector((d[0]-a[0], d[1]-a[1])).normalized(); N.append((t.y, -t.x))                                  # out of the plate
+    xs = [w, .6, .74, W-r]+[W-r+r*math.sin(pi/2*k/5) for k in range(1, 6)]; dp = lambda x: r-math.sqrt(max(0, r*r-max(0, x-(W-r))**2))
+    for q in (-1, 1):
+        for e in (0, .028):
+            V = [(q*(x-(e if x > W-.01 else 0)), y-n[1]*(dp(x)+e), z-n[0]*(dp(x)+e)) for (z, y), n in zip(c, N) for x in xs]; m = len(xs); fs = [(j*m+i, j*m+i+1, (j+1)*m+i+1, (j+1)*m+i) for j in range(len(c)-1) for i in range(m-1)]; flip = (q > 0) == (e > 0); b.add(V, [f[::-1] if flip else f for f in fs], 'grey')
+        ed = [(z-n[0]*r, y-n[1]*r) for (z, y), n in zip(c, N)]; fl = ed+[(-1.3, .95), (-.95, ft)]; b.side(fl, .03, q*(W-.016), mat='grey', c=.005); b.tube([(q*(W-.01), y, z) for z, y in fl[-3:]], .02, 5, 'grey'); b.tube([(q*w, y-n[1]*.01, z-n[0]*.01) for (z, y), n in zip(c, N)], .028, 5, 'grey')
+        b.tube([(q*w, 2.38, -1.3), (q*(W-r), 2.38, -1.3), (q*(W-.1), 2.28, -1.3), (q*W, 2.04, -1.3)], .022, 5, 'grey')
+        for z in (-.75, -.15, .42): b.box(.026, 1.6, .06, q*(W+.008), 1.16, z, .008, 'grey')
+        rivets_(b, (q*(W+.004), ft+.1, .78), (q*(W+.004), ft+.1, -.85), 12, X(q), .016); rivets_(b, (q*(W+.004), 1.9, .3), (q*(W+.004), 1.98, -1.2), 10, X(q), .016)
+        b.push(T(q*(W+.004), 1.45, .14) @ RY(q*pi/2)); b.box(.4, .32, .05, 0, 0, .012, .015, 'grey'); b.cube(.26, .16, .02, 0, 0, .04, 'black'); b.cube(.46, .03, .13, 0, .18, .055, 'grey'); b.pop()
+        for k in range(5): v = .5+.32*k; b.tube([(q*(W-.01), v, -.95), (q*(W+.12), v, -.95), (q*(W+.12), v, -1.22), (q*(W-.01), v, -1.22)], .013, 4, 'rail')
+        b.box(.24, .42, .3, q*.86, .95, .3, .03, 'grey'); b.handwheel(.16, q*.86, 1.02, .08, ax='z', mat='dark', knob=True); b.rod((q*.86, 1.02, .28), (q*.86, 1.02, .08), .02, 6, 'dark'); b.rod((q*.86, ft, -.3), (q*.86, .72, -.3), .032, 8, 'grey'); b.box(.3, .05, .28, q*.86, .75, -.3, .02, 'canvas'); b.box(.28, .24, .04, q*.86, .95, -.46, .015, 'canvas'); b.cyl(.04, .42, q*.86, 1.4, .42, 'z', 12, .008, 'dark')
+        b.box(.3, .66, .4, q*.88, .63, -.98, .03, 'grey'); [b.lathe([(.07, 0), (.07, .05), (.05, .06), (0, .06)], q*(.79+.18*k), .96, -.98, 'y', 12, 'brass') for k in (0, 1)]
+        b.side([(-.4, .8), (.42, .8), (.22, ty+.13), (-.2, ty+.13)], .06, q*.5, mat='grey'); b.cyl(.13, .09, q*.55, ty, tz, 'x', 18, .015, 'grey')
+        b.box(.26, .2, .05, q*.82, .72, 1.19, .012, 'grey'); b.cube(.15, .07, .02, q*.82, .73, 1.22, 'black')
+    b.box(2*w+.06, .34, .04, 0, ft+.17, 1.17, .01, 'grey'); b.beam((-w, 2.38, -1.3), (w, 2.38, -1.3), .05, .06, 'grey')
+    g.box(.8, .38, 1.4, 0, ty, tz-.1, .05, 'grey'); g.box(.74, .32, .28, 0, ty, tz-.92, .04, 'dark')
+    for x in (-.25, .25): g.box(.22, .28, .4, x, ty, tz-1.02, .03, 'grey'); g.lathe([(.07, 0), (.07, .03), (0, .03)], x, ty, tz-1.22, '-z', 12, 'brass')
+    for x in (-.25, 0, .25): g.cyl(.07 if x else .085, 1.4, x, ty+.27, tz+.1, 'z', 16, .015, 'grey'); g.cyl(.045, .1, x, ty+.27, tz+.85, 'z', 12, .01, 'dark')
+    R = .8; k = 10; V = [(e*.41, ty+R*math.sin(a), tz+R*math.cos(a)) for a in [lerp(-.6, .95, i/k) for i in range(k+1)] for e in (-1, 1)]; g.add(V, [(2*i, 2*i+1, 2*i+3, 2*i+2) for i in range(k)], 'grey')
+    for e in (-1, 1): g.add([(e*.41, ty, tz)]+[(e*.41, ty+R*math.sin(a), tz+R*math.cos(a)) for a in [lerp(-.6, .95, i/k) for i in range(k+1)]], [((0, i+1, i+2) if e < 0 else (0, i+2, i+1)) for i in range(k)], 'grey')
+    for x in (-.25, .25): g.lathe([(0, .7), (.145, .7), (.145, 1.3), (.125, 1.35), (.125, 1.95), (.108, 2.0), (.095, 2.9), (.08, 3.7), (.092, 3.76), (.092, 3.9), (.082, 3.94), (.052, 3.94), (.05, 3.84), (.05, 3.2), (0, 3.2)], x, ty, tz, 'z', 20, 'gun'); g.ring(.132, .012, x, ty, tz+1.33, 'z', 18, 5, 'grey')
+    g.beam((-.25, ty+.1, tz+1.1), (.25, ty+.1, tz+1.1), .1, .08, 'grey'); return ty, tz
+
+
+def twin13i(b, g):
+    """The 13 mm Breda twin on its thin column: two guns side by side, their curved magazines over them, two arched shoulder rests."""
+    ty, tz = 1.35, 0.0; b.lathe([(0, 0), (.36, 0), (.36, .04), (.26, .08), (.13, .24), (.1, .5), (.1, 1.02), (.15, 1.06), (.15, 1.14), (0, 1.14)], ax='y', seg=18, mat='grey'); b.bolts(8, .31, 0, .04, 0, r=.016)
+    for a in (0, pi/2, pi, -pi/2): b.push(RY(a)); b.side([(.1, .06), (.32, .06), (.1, .42)], .025, 0, mat='grey'); b.pop()
+    for q in (-1, 1): b.side([(-.09, 1.1), (.09, 1.1), (.06, ty+.06), (-.06, ty+.06)], .025, q*.17, mat='grey'); b.cyl(.04, .04, q*.19, ty, tz, 'x', 12, .006, 'grey')
+    g.box(.3, .1, .26, 0, ty, tz, .015, 'grey')
+    for q in (-1, 1):
+        x = q*.1; g.box(.075, .11, .6, x, ty+.02, tz-.2, .012, 'gun'); g.lathe([(0, .05), (.036, .05), (.036, .3), (.024, .33), (.02, .95), (.028, .98), (.034, 1.12), (.026, 1.12), (.01, 1.04), (0, 1.04)], x, ty+.02, tz, 'z', 10, 'gun'); [g.ring(.03, .005, x, ty+.02, tz+.36+.09*k, 'z', 8, 3, 'gun') for k in range(5)]
+        g.tube([(x, ty+.06, tz-.14), (x, ty+.22, tz-.12), (x, ty+.36, tz-.04)], .035, 4, 'gun', sq=(.05, .13)); g.tube([(x, ty, tz-.45), (q*.16, ty-.04, tz-.62), (q*.2, ty-.1, tz-.72), (q*.2, ty-.3, tz-.74)], .018, 5, 'dark')
+    g.ring(.12, .005, 0, ty+.3, tz+.02, 'z', 14, 3, 'dark'); g.rod((0, ty+.05, tz+.02), (0, ty+.42, tz+.02), .007, 4, 'dark'); g.rod((-.12, ty+.3, tz+.02), (.12, ty+.3, tz+.02), .005, 4, 'dark'); return ty, tz
+
+
+# ---- the 320 mm of the rebuilt Dorias and Cavours -----------------------------------------------------------------------------------------
+def turret320(b, g, n=3, stand_=False, sight_=False):
+    """The old 305 mm houses with their guns bored out: plumb sides rounded in to a face that is laid back, a roof level aft and falling
+    ahead. Three guns or two. `stand_`: the broad round-ended stand of two 37 mm twins over the rangefinder at its rear; `sight_`: the
+    round armoured director on its roof."""
+    ty, tz = 1.35, 1.9; W = 1.0 if n == 3 else .86; GX = (-2.3, 0, 2.3) if n == 3 else (-1.15, 1.15); V_ = lambda q: [Vector((x*W, y, z)) for x, y, z in q]; c0 = (0, 1.2, -1.5)
+    F = V_(((2.75, .08, 4.15), (3.25, .08, 3.85), (3.62, .08, 3.2), (3.85, .08, 1.9), (3.9, .08, -2.2), (3.85, .08, -6.1), (3.6, .08, -6.75), (3.0, .08, -7.1))); H = V_(((2.55, 1.95, 3.15), (3.05, 1.98, 2.85), (3.4, 2.04, 2.3), (3.62, 2.16, 1.3), (3.72, 2.76, -2.0), (3.72, 2.8, -6.0), (3.48, 2.8, -6.62), (2.9, 2.8, -6.98)))
+    mx = lambda v: Vector((-v.x, v.y, v.z)); m = len(F); b.lathe([(0, -.2), (4.86, -.2), (5.0, -.12), (5.0, .0), (4.9, .06), (0, .06)], ax='y', seg=72, mat='grey'); b.ring(5.02, .028, 0, -.06, 0, 'y', 72, 5, 'grey'); b.bolts(60, 4.75, 0, .06, 0, r=.03)
+    for q in (0, 1):
+        f, h = ([mx(v) for v in F], [mx(v) for v in H]) if q else (F, H)
+        for i in range(m-1): facet(b, [f[i], f[i+1], h[i+1], h[i]], n=c0)
+    for i in (0, m-1): facet(b, [F[i], H[i], mx(H[i]), mx(F[i])], n=c0)
+    e = .09; hi = [Vector((v.x-e*(1.1 if i < 6 else .5), v.y+.04, v.z+(-e if i < 2 else e if i > 5 else 0))) for i, v in enumerate(H)]
+    for a, c in ((H, hi), ([mx(v) for v in H], [mx(v) for v in hi])): [facet(b, [a[i], a[i+1], c[i+1], c[i]], n=(0, 0, -2)) for i in range(m-1)]
+    for i in (0, m-1): facet(b, [H[i], mx(H[i]), mx(hi[i]), hi[i]], n=(0, 0, -2))
+    for i in range(m-1): facet(b, [hi[i], hi[i+1], mx(hi[i+1]), mx(hi[i])], n=(0, -9, 0))
+    roof = lambda z: .04+(lerp(1.98, 2.16, (2.85-z)/1.55) if z > 1.3 else lerp(2.16, 2.76, (1.3-z)/3.3) if z > -2 else 2.8); rs = lambda z: math.atan2(.6, 3.3) if -2 < z < 1.3 else math.atan2(.18, 1.55) if z >= 1.3 else 0
+    b.tube([(x*1.004, .14, z*1.003) for x, z in mirror([(v.x, v.z) for v in F])], .05, 6, 'grey', closed=True)
+    for z in (1.3, -2.0, -4.4): w = 3.55*W; b.tube([(-w, roof(z)+.004, z), (w, roof(z)+.004, z)], .02, 4, 'grey')
+    for q in (-1, 1):
+        s = lambda v: (q*v.x, v.y, v.z); b.tube([s(v) for v in H], .03, 5, 'grey'); X = 'x' if q > 0 else '-x'
+        for i in (0, 3, 4, 5, 7): b.tube([s(F[i]), s(H[i])], .026, 5, 'grey')
+        P_ = lambda i, u, t: Matrix.Scale(q, 4, (1, 0, 0)) @ on_plate(F[i], F[i+1], H[i], H[i+1], u, t); at = lambda i, u, t, o=0.0: tuple(P_(i, u, t) @ Vector((0, 0, o)))
+        for i, k in ((3, 18), (4, 18)): rivets_(b, s(F[i].lerp(H[i], .09)+Vector((.02, 0, -.1))), s(F[i+1].lerp(H[i+1], .09)+Vector((.02, 0, .1))), k, X, .026); rivets_(b, s(F[i].lerp(H[i], .93)+Vector((.012, 0, -.1))), s(F[i+1].lerp(H[i+1], .93)+Vector((.012, 0, .1))), k, X, .022)
+        for i, u in ((3, .5), (4, .5)): b.tube([at(i, u, .02, .008), at(i, u, .98, .008)], .02, 4, 'grey')
+        for k in range(8): t = .1+.105*k; a, c = P_(4, .12, t), P_(4, .19, t); b.tube([tuple(a @ Vector((0, 0, 0))), tuple(a @ Vector((0, 0, .15))), tuple(c @ Vector((0, 0, .15))), tuple(c @ Vector((0, 0, 0)))], .017, 4, 'rail')
+        for t in (.36, .7): b.tube([at(3, .12, t), at(3, .13, t, .12), at(3, .85, t, .12), at(3, .86, t)], .018, 5, 'rail')
+        for i, u, t in ((2, .5, .6), (3, .3, .52)):                                                                             # the layers' ports, each under a brow
+            M_ = P_(i, u, t); c = M_ @ Vector((0, 0, 0)); v = (M_ @ Vector((0, 0, 1)))-c
+            with b.at(T(*c) @ RY(math.atan2(v.x, v.z)) @ RX(-math.asin(v.y))): b.box(.6, .42, .16, 0, 0, .03, .03, 'grey'); b.cube(.4, .18, .03, 0, -.01, .12, 'black'); b.cube(.74, .05, .24, 0, .25, .1, 'grey')
+        if stand_:
+            # the rangefinder's box out of either flank under the stand, its shuttered window ahead
+            x0, x1, z0, z1, y0, y1 = 3.0*W, 5.05, -6.95, -4.75, 1.35, 2.62; r = .22; ring_ = lambda k, y: [(q*x, y, z) for x, z in rrect(x0+k, z0+k, x1-k, z1-k, max(.05, r-k), 4)]; R = [ring_(.2, y0), ring_(.05, y0+.06), ring_(0, y0+.2), ring_(0, y1-.14), ring_(.04, y1-.04), ring_(.1, y1)]; b.loft(R if q > 0 else [w[::-1] for w in R], 'grey')
+            b.box(.86, .74, .12, q*(x1-.62), 1.98, z1+.02, .03, 'grey'); b.cube(.64, .52, .03, q*(x1-.62), 1.98, z1+.085, 'black'); b.cube(.4, .3, .03, q*(x1-.62), 1.98, z1+.105, 'glass'); b.cube(.98, .05, .26, q*(x1-.62), 2.4, z1+.13, 'grey'); [b.cube(.02, .9, .07, q*(x1+.008), 1.98, z0+.35+.5*k, 'grey') for k in range(4)]
+            for z in (-6.3, -5.4): b.side([(z-.07, y0+.05), (z+.07, y0+.05), (z+.07, .5), (z-.07, .5)], .9, q*3.75, mat='grey', c=.02)
+            b.lathe([(1.18, 2.92), (1.18, 2.98), (0, 2.98)], q*3.35, 0, -5.8, 'y', 32, 'grey')
+            for x, z, r_ in ((2.5, 1.9, .2),): b.lathe([(r_*.75, -.05), (r_*.75, .22), (r_, .26), (r_, .4), (r_*.7, .5), (0, .52)], q*x*W, roof(z), z, 'y', 16, 'grey')
+        else:
+            # the arms of its rangefinder low through its flanks, a hooded square end to each
+            b.lathe([(.5, 3.7), (.5, 3.98), (.34, 4.06), (.32, 5.2), (.4, 5.24), (.4, 5.62), (.34, 5.7), (0, 5.7)], 0, 1.2, -5.3, 'x' if q > 0 else '-x', 22, 'grey'); b.box(.42, .56, .34, q*5.38, 1.2, -4.98, .03, 'grey'); b.cube(.28, .32, .03, q*5.38, 1.2, -4.8, 'glass'); b.cube(.56, .04, .3, q*5.38, 1.52, -4.9, 'grey')
+            for x, z, r_ in ((2.5, 1.9, .2), (2.7, -4.9, .24), (1.2, -6.2, .2)): b.lathe([(r_*.75, -.05), (r_*.75, .22), (r_, .26), (r_, .4), (r_*.7, .5), (0, .52)], q*x*W, roof(z), z, 'y', 16, 'grey')
+            b.tube([(q*3.3, 2.82, -2.4), (q*3.3, 3.2, -2.4), (q*3.3, 3.2, -5.6), (q*3.3, 2.82, -5.6)], .02, 5, 'rail')
+        for z in ((-1.0,) if sight_ else (-1.0, -3.3)): b.push(T(q*1.55*W, roof(z), z) @ RX(rs(z))); b.box(.86, .13, .86, 0, .04, 0, .04, 'grey'); b.cyl(.028, .6, 0, .1, -.46, 'x', 8, .005, 'dark'); b.handwheel(.14, 0, .16, 0, ax='y', mat='dark', knob=False); b.pop()
+        with b.at(T(q*1.7*W, .16, -7.06) @ RY(pi) @ RX(-.04)): b.door(0, 0, 0, 'z+', .7, 1.6)
+        b.rungs(q*.55, .3, 2.7, -7.05, 'z-', .36, .33, .12) if q > 0 else None
+    if not stand_: b.lathe([(.3, 0), (.3, .1), (.22, .16), (.22, .6), (.34, .68), (.34, .86), (.2, 1.0), (0, 1.02)], 0, 2.84, -5.0, 'y', 20, 'grey')
+    # her face: a tall round-headed slot for each gun, a leather boot, the barrel
+    A0, B0 = F[0], H[0]; l = math.hypot(A0.z-B0.z, B0.y-A0.y); a_ = math.atan2(A0.z-B0.z, B0.y-A0.y); Q = lambda x, v, o=0.0: (x, A0.y+v*math.cos(a_)+o*math.sin(a_), A0.z-v*math.sin(a_)+o*math.cos(a_))
+    for x in GX:
+        w, v0, v1 = .62, .3, l-.06; arc = [(w*math.cos(t), v1-w+w*math.sin(t)) for t in [pi*i/14 for i in range(15)]]; o = [(w, v0)]+arc+[(-w, v0)]; b.tube([Q(x+u, v, .03) for u, v in o], .05, 5, 'grey', closed=True); b.add([Q(x+u, v, .014) for u, v in o], [tuple(range(len(o)))], 'black'); k_, j_ = 14, 12; rows = []
+        for j in range(k_+1):
+            t = j/k_; v = lerp(v0+.03, v1-.03, t); wv = w-.04 if v < v1-w else max(.03, math.sqrt(max(0, w*w-(v-v1+w)**2))-.04); y_ = math.sin(pi*t)**.5; rows.append([Q(x+wv*k, v, .04+.62*y_*(1-abs(k)**2.6)**.8*(1-.4*max(0, t-.5))*(1+.04*math.cos(9*pi*t)*(t < .5))) for k in [2*i/j_-1 for i in range(j_+1)]])
+        b.add([p for r_ in rows for p in r_], [(j*(j_+1)+i, j*(j_+1)+i+1, (j+1)*(j_+1)+i+1, (j+1)*(j_+1)+i) for j in range(k_) for i in range(j_)], 'dark')
+        g.lathe([(.5, 1.6), (.54, 2.1), (.5, 2.4), (.46, 2.6), (.4, 2.66)], x, ty, tz, 'z', 22, 'dark'); g.lathe([(0, 1.9), (.44, 1.9), (.44, 3.1), (.4, 3.2), (.38, 4.6), (.345, 4.7), (.31, 7.2), (.25, 10.0), (.245, 10.25), (.28, 10.42), (.28, 10.66), (.255, 10.72), (.17, 10.72), (.165, 10.3), (.165, 9.5), (0, 9.5)], x, ty, tz, 'z', 26, 'grey'); g.ring(.42, .032, x, ty, tz+3.14, 'z', 24, 5, 'canvas')
+    if stand_:
+        y = 2.92; o = mirror(smooth([(1.2, -7.35), (3.6, -7.35), (4.7, -7.0), (5.2, -5.9), (4.9, -4.7), (4.0, -4.25), (2.2, -4.3), (.8, -4.25)], 3)); b.prism(o, y-.12, y, 'grey', top=False); b.prism(o, y-.002, y+.0, 'deck', bottom=False); shield(b, o, y-.12, y+.92, closed=True, every=1.05); [b.beam((q*x, 2.7, -7.0), (q*x, 2.7, -4.6), .08, .2, 'grey') for q in (-1, 1) for x in (1.2, 2.6)]
+        for q in (-1, 1): b.box(.8, .66, .42, q*1.7, y+.34, -6.9, .03, 'grey'); b.box(.8, .66, .42, q*1.7, y+.34, -4.75, .03, 'grey')
+        b.box(1.0, .5, .7, 0, y+.25, -5.8, .04, 'grey')
+    if sight_:
+        z = .2; y = roof(z); b.lathe([(1.5, y-.3), (1.5, y+.16), (1.3, y+.3), (1.26, y+1.35), (1.3, y+1.4), (1.3, y+2.55), (1.24, y+2.66), (.8, y+2.76), (0, y+2.8)], 0, 0, z, 'y', 44, 'grey'); [b.ring(r_, .026, 0, y+v, z, 'y', 44, 5, 'grey') for r_, v in ((1.51, .1), (1.31, 1.42), (1.31, 2.5))]
+        for k in range(10): b.push(T(0, 0, z) @ RY(2*pi*(k+.5)/10)); b.cube(.12, 1.0, .018, 0, y+1.95, 1.304, 'grey'); b.pop()
+        for a in (0, .7, -.7, 1.5, -1.5): b.push(T(0, y+2.1, z) @ RY(a)); b.box(.56, .3, .14, 0, 0, 1.32, .03, 'grey'); b.cube(.4, .13, .03, 0, 0, 1.4, 'black'); b.cube(.66, .04, .22, 0, .19, 1.38, 'grey'); b.pop()
+        b.lathe([(.2, 0), (.2, .18), (.13, .22), (.13, .55), (.2, .6), (.2, .76), (0, .8)], .3, y+2.76, z+.3, 'y', 14, 'dark'); b.push(T(0, 0, z) @ RY(pi)); b.rungs(0, y+.3, y+2.6, 1.3, 'z+', .34, .33, .11); b.pop()
+    return ty, tz
+
+
+def turret320t(b, g): return turret320(b, g, 3)
+def turret320w(b, g): return turret320(b, g, 2, True, True)
+def turret320x(b, g): return turret320(b, g, 2, True)
+
+
+# ---- the 135 mm triple ----------------------------------------------------------------------------------------------------------------------
+def turret135(b, g):
+    """Three 135 mm close together in a low house: round behind, its sides drawn in to a narrow face laid back in two flats, its roof a little domed."""
+    ty, tz = 1.15, 1.0; GX = (-1.02, 0, 1.02); arc = [pi/2+pi/2*i/7 for i in range(8)]; pl = lambda k, h, r, zf, xf: [(xf, h, zf), (xf+.35*k, h, zf-.3)]+[(r*math.sin(a), h, -.35+r*1.02*math.cos(a)) for a in arc]
+    A = pl(1, .1, 2.42, 2.95, 1.72); B_ = pl(1, 1.0, 2.36, 2.75, 1.66); C = pl(.9, 1.78, 2.16, 1.85, 1.6); D_ = pl(.8, 1.95, 1.75, 1.45, 1.3); mx = lambda o: [(-x, y, z) for x, y, z in o]; full = lambda o: o[:-1]+[(0, o[0][1], o[-1][2])]+mx(o[:-1])[::-1]
+    b.lathe([(0, -.14), (2.6, -.14), (2.7, -.08), (2.7, .02), (2.62, .08), (0, .08)], ax='y', seg=52, mat='grey'); b.ring(2.72, .022, 0, -.03, 0, 'y', 52, 5, 'grey'); b.bolts(36, 2.55, 0, .08, 0, r=.022); b.loft([full(o)[::-1] for o in (A, B_, C, D_)], 'grey'); [b.tube(full(o), .022, 5, 'grey', closed=True) for o in (B_, C)]; b.tube([(x*1.005, .14, z*1.004) for x, _, z in full(A)], .032, 5, 'grey', closed=True)
+    for q in (-1, 1):
+        s = lambda v: (q*v[0], v[1], v[2])
+        for i in (0, 1, 3, 5, 7): b.tube([s(A[i]), s(B_[i]), s(C[i]), s(D_[i])], .018, 4, 'grey')
+        b.push(T(q*1.9, 1.38, 2.18) @ RY(q*.72) @ RX(-.5)); b.box(.46, .34, .14, 0, 0, .02, .03, 'grey'); b.cube(.3, .15, .03, 0, 0, .1, 'black'); b.cube(.56, .04, .2, 0, .2, .08, 'grey'); b.pop()
+        for k in range(4): b.tube([(q*2.36, .35+.36*k, -.2), (q*2.5, .35+.36*k, -.2), (q*2.5, .35+.36*k, -.56), (q*2.36, .35+.36*k, -.56)], .015, 4, 'rail')
+        b.push(T(q*1.5, .16, -2.14) @ RY(pi-q*.68)); b.door(0, 0, .04, 'z+', .62, 1.2); b.pop(); b.box(.66, .1, .66, q*.95, 1.98, -.7, .03, 'grey'); b.handwheel(.11, q*.95, 2.08, -.7, ax='y', mat='dark', knob=False); b.lathe([(.13, 0), (.13, .2), (.19, .24), (.19, .36), (.12, .42), (0, .44)], q*1.2, 1.94, .6, 'y', 14, 'grey')
+    b.lathe([(.26, 0), (.26, .1), (.2, .14), (.2, .32), (.28, .38), (.28, .5), (.18, .58), (0, .6)], 0, 1.95, -1.3, 'y', 18, 'grey')
+    A0, B0 = Vector(B_[0]), Vector(C[0]); l = math.hypot(A0.z-B0.z, B0.y-A0.y); a_ = math.atan2(A0.z-B0.z, B0.y-A0.y); Q = lambda x, v, o=0.0: (x, A0.y+v*math.cos(a_)+o*math.sin(a_), A0.z-v*math.sin(a_)+o*math.cos(a_))
+    for x in GX:
+        w, v0, v1 = .34, -.04, l-.08; o = [(w, v0), (w, v1-.12), (w-.12, v1), (-w+.12, v1), (-w, v1-.12), (-w, v0)]; b.tube([Q(x+u, v, .025) for u, v in o], .032, 5, 'grey', closed=True); b.add([Q(x+u, v, .012) for u, v in o], [tuple(range(len(o)))], 'black'); n, m = 12, 10; rows = []
+        for j in range(n+1): t = j/n; v = lerp(v0+.02, v1-.03, t); y_ = math.sin(pi*t)**.5; rows.append([Q(x+(w-.03)*k, v, .03+.36*y_*(1-abs(k)**2.6)**.8*(1-.4*max(0, t-.45))*(1+.05*math.cos(9*pi*t)*(t < .5))) for k in [2*i/m-1 for i in range(m+1)]])
+        b.add([p for r_ in rows for p in r_], [(j*(m+1)+i, j*(m+1)+i+1, (j+1)*(m+1)+i+1, (j+1)*(m+1)+i) for j in range(n) for i in range(m)], 'dark')
+        g.lathe([(.28, 1.3), (.3, 1.6), (.27, 1.85), (.23, 1.96), (.2, 2.0)], x, ty, tz, 'z', 18, 'dark'); g.lathe([(0, 1.5), (.22, 1.5), (.22, 2.3), (.195, 2.36), (.18, 3.2), (.155, 4.4), (.122, 5.6), (.115, 5.78), (.135, 5.9), (.135, 6.06), (.12, 6.1), (.072, 6.1), (.07, 5.9), (.07, 5.4), (0, 5.4)], x, ty, tz, 'z', 20, 'grey'); g.ring(.21, .02, x, ty, tz+2.32, 'z', 20, 5, 'canvas')
+    return ty, tz
+
+
+def capped_funnel(A, zc, a_, b_, yb, yr, yt, ca, cb, foot='plain', N=56, hoops=6, bars=(-.8, 0, .8)):
+    """One of her rebuilt ships' funnels: a tall oval of plate in hoops, a collar at its mouth, a black hood over that slants up from its after edge
+    and is plumb in front; steam pipes up its fore and after faces, rungs, sirens. (a_, b_): its half-breadths at foot and head, each as (foot, head)."""
+    a = lambda y: lerp(*a_, (y-yb)/(yr-yb)); b = lambda y: lerp(*b_, (y-yb)/(yr-yb)); ring = lambda y, k=1.0, e=0.0: [(x*k+e*x/a(y), y, zc+q*k+e*q/b(y)) for x, q in oval(a(y), b(y), N, .32)]; y0 = yb+.7
+    A.loft([ring(yb-.02, 1.06), ring(yb+.5, 1.06), ring(yb+.7, 1.0)], 'grey', caps=False); A.tube(ring(yb+.5, 1.063), .034, 5, 'grey', closed=True); A.tube(ring(yb+.05, 1.066), .036, 5, 'grey', closed=True)
+    lv = [lerp(y0, yr, i/hoops) for i in range(hoops+1)]; A.loft([ring(y) for y in lv], 'grey', caps=False)
+    for y in lv[1:-1]: A.tube(ring(y, 1, .006), .026, 5, 'grey', closed=True)
+    for i in range(0, N, 4): A.tube([ring(y, 1, .006)[i] for y in (lv[0], yr-.3)], .02, 4, 'grey')
+    A.loft([ring(yr-.3), ring(yr-.12, 1, .14), ring(yr, 1, .18), ring(yr+.08, 1, .14), ring(yr+.08, .9)], 'grey', caps=False); A.tube(ring(yr-.02, 1, .18), .05, 6, 'grey', closed=True)
+    H = yt-yr; zt = lambda q: min(1, max(0, (q+cb)/(2*cb*.86)))**.62; hood = lambda y_, k: [(x*k, y_, zc+q*k) for x, q in oval(ca, cb, N, .25)]
+    lip = [(x*(.985-.1*zt(q)), yr+.1+(H-.1)*zt(q)*(1-.06*(abs(x)/ca)**2.4), zc+q*.985-.12*zt(q)) for x, q in oval(ca, cb, N, .25)]; inn = [(x*.955, y-.04, zc+(z-zc)*.955) for x, y, z in lip]; lowr = [(x*.9, yr+.12, zc+(z-zc)*.9) for x, y, z in lip]
+    md = [tuple(lerp(p, q, .55) for p, q in zip(u, v)) for u, v in zip(hood(yr+.02, 1.0), lip)]; A.loft([hood(yr-.05, 1.0), hood(yr+.12, 1.0), md, lip], 'black', caps=False); A.loft([lip, inn, lowr], 'black', caps=False); A.prism([(x, z) for x, _, z in lowr], yr+.05, yr+.12, 'black', bottom=False); A.tube(lip, .045, 6, 'black', closed=True)
+    top = lambda q: yr+.1+(H-.1)*zt(q)
+    for e in bars: A.tube([(e, top(q*cb)-.12, zc+q*cb*.95) for q in (-.9, -.5, -.12, .28, .66, .93)], .04, 5, 'black')
+    for q in (-.6, -.2, .2, .6): w = ca*math.sqrt(max(0, 1-abs(q)**2.4))*.9; A.beam((-w, top(q*cb)-.16, zc+q*cb*.95), (w, top(q*cb)-.16, zc+q*cb*.95), .05, .1, 'black')
+    at = lambda i, y, e: ring(y, 1, e)[i % N]
+    for i, r_, y1 in ((12, .12, yr+.9), (16, .12, yr+.9), (9, .09, yr-1.2), (19, .09, yr-1.2), (40, .14, yr+.8), (44, .14, yr+.8), (37, .1, yr-.8), (47, .1, yr-.8)):
+        pts = [at(i, y, r_+.04) for y in (lv[0]+.02, lerp(lv[0], yr, .4), lerp(lv[0], yr, .75), min(y1, yr-.35))]
+        if y1 > yr: pts += [at(i, yr-.1, r_+.26), at(i, y1, r_+.26)]
+        A.tube(pts, r_, 10, 'grey'); [A.box(r_*2+.1, .06, r_*2+.12, *at(i, lerp(lv[0], yr, t), r_*.7), .01, 'grey') for t in (.2, .5, .8)]; A.ring(r_+.01, .022, *pts[-1], 'y', 10, 4, 'black')
+    for s, i in ((1, 0), (-1, N//2)):
+        for k in range(int((yr-.5-lv[0])/.36)): y = lv[0]+.3+.36*k; p, m = at(i, y, 0), at(i, y, .13); A.tube([(p[0], y, p[2]-.2), (m[0], y, m[2]-.2), (m[0], y, m[2]+.2), (p[0], y, p[2]+.2)], .016, 4, 'rail')
+        p = at(i, yr-2.4, .0); A.push(T(p[0], p[1], p[2]-1.0) @ RY(s*pi/2)); A.box(.7, .5, .08, 0, 0, .03, .03, 'grey'); A.cube(.5, .05, .1, 0, .16, .08, 'grey'); A.pop()
+        q = at(i, yr-.9, .42); A.lathe([(.05, 0), (.06, .12), (.1, .2), (.2, .46), (.22, .48), (.18, .44), (0, .28)], q[0]-s*.38, q[1], q[2]+.9, 'x' if s > 0 else '-x', 16, 'brass')
+
+
+KINDS = {'t381': (turret381, 3), 't381f': (turret381f, 3), 't381t': (turret381t, 3), 't152i': (turret152, 3), 'h90': (house90, 1), 'aa37i': (twin37, 2), 'aa37is': (single37, 1), 'aa20i': (twin20, 2),
+         't203i': (turret203i, 2), 's100i': (twin100i, 2), 'aa13i': (twin13i, 2),
+         't320t': (turret320t, 3), 't320w': (turret320w, 2), 't320x': (turret320x, 2), 't135i': (turret135, 3)}
