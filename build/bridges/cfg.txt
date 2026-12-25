@@ -114,3 +114,4 @@ satsuma D 4
 fubuki D 3.4
 yodo o D 5.5
 akagi o D 5
+shinano o D 5

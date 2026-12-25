@@ -5140,7 +5140,7 @@ check('the Warspite and the Illustrious come in the yard, are credited, and buil
 });
 
 // ---- the ships off the owner's models of November 30 ------------------------
-// The five that were drawn out of their own lines in code, each now off the
+// The three that were drawn out of their own lines in code, each now off the
 // owner's model of her, and the Samidare, new: each in the yard, credited as
 // her licence asks, and built with every mounting her datasheet lists.
 const OWN_TO_MODEL = [
@@ -5148,9 +5148,8 @@ const OWN_TO_MODEL = [
   { id: 'sboat', link: 'https://skfb.ly/pvYrn', title: 'S-100', by: 'KojfDiscord', type: 'DD', nation: 'ger' },
   { id: 'cleveland', link: 'https://skfb.ly/oouFu', title: 'USS Cleveland (CL-55)', by: 'bsterling', type: 'CL', nation: 'usa' },
   { id: 'surcouf', link: 'https://skfb.ly/osU9D', title: 'French Submarine Cruiser Surcouf', by: 'martyn169', type: 'SS', nation: 'fra' },
-  { id: 'shinano', link: 'https://skfb.ly/pv9CJ', title: 'IJN Shinano', by: 'KojfDiscord', type: 'CV', nation: 'jpn' },
 ];
-check('the Samidare, S-100, Cleveland, Surcouf and Shinano are off the owner\'s models, credited, and build with every mounting their datasheets list', () => {
+check('the Samidare, S-100, Cleveland and Surcouf are off the owner\'s models, credited, and build with every mounting their datasheets list', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   const screen = html.slice(html.indexOf('id="screen-credits"'));
   for (const m of OWN_TO_MODEL) {
@@ -6135,7 +6134,7 @@ check('the list of measured bridges holds the whole fleet, not the last ship mea
 });
 
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['ryujo', 'IJN-Ryujo-blender.glb'], ['akagi', 'IJN-Akagi-blender.glb'], ['oyodo', 'IJN-Oyodo-blender.glb'], ['yodo', 'IJN-Yodo-blender.glb'], ['mogami', 'IJN-Mogami-blender.glb'], ['suzuya', 'IJN-Suzuya-blender.glb'], ['tone', 'IJN-Tone-blender.glb'], ['aoba', 'IJN-Aoba-blender'], ['furutaka', 'IJN-Furutaka-blender'], ['matsu', 'IJN-Matsu-blender'], ['akizuki', 'IJN-Akizuki-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['bearn', 'Bearn-blender'], ['algerie', 'Algerie-blender'], ['balao', 'USS-Balao-blender'], ['ranger', 'USS-Ranger-blender'], ['wasp', 'USS-Wasp-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
+const REMADE = [['shinano', 'IJN-Shinano-blender.glb'], ['ryujo', 'IJN-Ryujo-blender.glb'], ['akagi', 'IJN-Akagi-blender.glb'], ['oyodo', 'IJN-Oyodo-blender.glb'], ['yodo', 'IJN-Yodo-blender.glb'], ['mogami', 'IJN-Mogami-blender.glb'], ['suzuya', 'IJN-Suzuya-blender.glb'], ['tone', 'IJN-Tone-blender.glb'], ['aoba', 'IJN-Aoba-blender'], ['furutaka', 'IJN-Furutaka-blender'], ['matsu', 'IJN-Matsu-blender'], ['akizuki', 'IJN-Akizuki-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['bearn', 'Bearn-blender'], ['algerie', 'Algerie-blender'], ['balao', 'USS-Balao-blender'], ['ranger', 'USS-Ranger-blender'], ['wasp', 'USS-Wasp-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
@@ -26066,9 +26065,8 @@ check('the Japanese ships are built the same on both sides', () => {
     // funnels and decks are all in that sculpt and everything else on her
     // trains, so only a handful of fittings are left standing on their own.)
     ['Takao', takaoParts, 5, new Set(['radar', 'aviation', 'fittings', 'airGroup'])],
-    // (Nor the Shinano: she too is drawn off the owner's model of her now,
-    // her island and her galleries out over her starboard side as it has
-    // them.)
+    // (Nor the Shinano: her island and her galleries stand out over her
+    // starboard side.)
   ]) {
     // A hull that is a sculpt (the Takao's, see takaoHull.js) is checked the
     // way the Graf Spee's is: it comes in length-wise slices, each standing
@@ -30592,7 +30590,7 @@ check('an arcade battle sees every ship at once and fires the moment she is in r
 });
 
 check('every ship has her searchlights, and a lit one gives her away', () => {
-  for (const [id, n] of [['fletcher', 4], ['iowa', 4], ['enterprise', 2], ['shinano', 2], ['type7c41', 1], ['surcouf', 1], ['sboat', 1]]) {
+  for (const [id, n] of [['fletcher', 4], ['iowa', 4], ['enterprise', 2], ['shinano', 3], ['type7c41', 1], ['surcouf', 1], ['sboat', 1]]) {
     assert.equal(lampCount(SHIP_CLASSES[id]), n, `${id} has the wrong number of searchlights`);
   }
   const world = generateWorld(5, 'open_ocean', 'night', 9000, null, 'sunny');

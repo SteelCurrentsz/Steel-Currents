@@ -128,7 +128,7 @@ evarts 8.9 20.6 c
 bearn 21.02 23.30 c -17.55
 implacable 17.6 31.3 c -14
 illustrious 20.3 36.5 c -13.5
-shinano 21.5 11.3 c -22
+shinano 22.05 14.3 c -22.20
 taiho 21.0 32.5 c -17
 soryu 17.0 39.8 c -13.6
 casablanca 15.3 36.5 c -14.6

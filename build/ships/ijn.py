@@ -543,6 +543,20 @@ def single25(b, g):
     return ty, tz
 
 
+def rack28(b, g):
+    """The 12 cm rocket mounting: a rack of twenty-eight short tubes, four rows of seven, between two arms on a pedestal, a man's seat to one side behind a shield. Outer shapes only."""
+    ty, tz = 1.5, .0
+    b.lathe([(0, 0), (.85, 0), (.85, .06), (.76, .1), (.6, .16), (.46, .3), (.42, .62), (.56, .7), (.56, .8), (0, .8)], ax='y', seg=32, mat='grey'); b.bolts(18, .8, 0, .06, 0, r=.02); b.box(1.5, .12, .7, 0, .84, 0, .03, 'grey')
+    for q in (-1, 1): o = [(-.34, .84), (.34, .84), (.16, ty+.16), (-.16, ty+.16)]; b.side(o, .06, q*.7, mat='grey'); b.tube([(q*.7, y, z) for z, y in o], .018, 5, 'grey', closed=True); b.cyl(.11, .1, q*.77, ty, tz, 'x', 16, .012, 'grey')
+    b.front([(-1.5, .5), (-.8, .5), (-.8, 1.9), (-1.35, 1.9), (-1.5, 1.7)][::-1], .03, .42, mat='grey'); b.tube([(-1.5, .5, .43), (-.8, .5, .43), (-.8, 1.9, .43), (-1.35, 1.9, .43), (-1.5, 1.7, .43)], .018, 5, 'grey', closed=True); b.cube(.2, .08, .05, -1.12, 1.55, .42, 'dark'); b.beam((-.7, .84, .1), (-1.2, .55, .3), .08, .08, 'grey'); b.beam((-.7, .84, -.2), (-1.15, .5, -.3), .08, .08, 'grey'); b.box(.6, .03, .5, -1.15, .5, -.05, .008, 'dark')
+    b.lathe([(0, 0), (.15, 0), (.19, .04), (.17, .055), (0, .03)], -1.15, .82, -.2, 'y', 14, 'dark'); b.rod((-1.15, .5, -.2), (-1.15, .84, -.2), .03, 6, 'grey'); b.box(.28, .22, .035, -1.15, 1.06, -.42, .012, 'canvas'); b.handwheel(.15, -1.0, 1.2, .16, ax='z', mat='dark', knob=True); b.box(.2, .3, .24, -.86, 1.15, .1, .02, 'grey')
+    for z in (-.62, 0, .62): g.box(1.26, .8, .05, 0, ty, z, .01, 'grey')
+    for q in (-1, 1): g.box(.05, .8, 1.3, q*.62, ty, 0, .01, 'grey')
+    for i in range(7):
+        for j in range(4): g.lathe([(0, -.8), (.07, -.8), (.07, .84), (.057, .845), (.05, .83), (0, .92)], -.51+.17*i, ty-.285+.19*j, 0, 'z', 10, 'dark')
+    g.cyl(.07, 1.36, 0, ty, tz, 'x', 14, .008, 'grey'); return ty, tz
+
+
 # ---- directors, rangefinders, wireless sets -------------------------------------------------------------------------------------------------
 def slits(p, r, y, n, w, h, a0=-2.4, a1=2.4, z=0.0):
     """Shuttered openings round a drum, each under its brow."""
@@ -851,7 +865,7 @@ def horns22(p, x, y, z):
         p.lathe([(.08, -.1), (.08, .12), (.12, .2), (.24, l*.75), (.33, l), (.34, l+.01), (.31, l), (.1, .24), (0, .22)], x+u, y+v, z+.05, 'z', 24, 'grey'); p.lathe([(.29, l-.06), (0, l*.4)], x+u, y+v, z+.05, 'z', 18, 'black'); p.tube([(x+u, y+v, z-.05), (x+u*.6, y+v-.2, z-.2)], .06, 7, 'grey')
 
 
-KINDS = {'c20': (case20, 1), 'h120t': (twin120, 2), 't203e': (turret203, 2), 't203er': (turret203r, 2), 's120': (single120, 1), 'aa13d': (twin13j, 2), 's127': (single127, 1), 't100': (turret100, 2), 't127c': (turret127, 2), 'tt4j': (tubes61, 4), 't46': (turret46, 3), 't155': (turret155, 3), 't155m': (turret155m, 3), 't155p': (turret155p, 3), 't203em': (turret203m, 2), 't100s': (turret100, 2), 'm40t5': (twin40, 2), 'h127s': (twin127s, 2), 'aa25ts': (triple25s, 3), 't36a': (turret36a, 2), 't36': (turret36, 2), 't36r': (turret36r, 2), 't41a': (turret41a, 2), 't41': (turret41, 2), 't41r': (turret41r, 2), 'c14': (case14, 1), 'c15': (case15, 1), 'h127t': (twin127, 2), 'aa25t': (triple25, 3), 'aa25d': (twin25, 2), 'aa25s': (single25, 1)}
+KINDS = {'c20': (case20, 1), 'h120t': (twin120, 2), 't203e': (turret203, 2), 't203er': (turret203r, 2), 's120': (single120, 1), 'aa13d': (twin13j, 2), 's127': (single127, 1), 't100': (turret100, 2), 't127c': (turret127, 2), 'tt4j': (tubes61, 4), 't46': (turret46, 3), 't155': (turret155, 3), 't155m': (turret155m, 3), 't155p': (turret155p, 3), 't203em': (turret203m, 2), 't100s': (turret100, 2), 'm40t5': (twin40, 2), 'h127s': (twin127s, 2), 'aa25ts': (triple25s, 3), 't36a': (turret36a, 2), 't36': (turret36, 2), 't36r': (turret36r, 2), 't41a': (turret41a, 2), 't41': (turret41, 2), 't41r': (turret41r, 2), 'c14': (case14, 1), 'c15': (case15, 1), 'h127t': (twin127, 2), 'aa25t': (triple25, 3), 'aa25d': (twin25, 2), 'aa25s': (single25, 1), 'rk12': (rack28, 28)}
 
 
 # ---- what her upperworks are put together with -------------------------------------------------------------------------------------------

@@ -39,6 +39,7 @@ const GUNS = {
   aa25t: { as: 'aa', guns: 3, tris: 5200, barrelTris: 3000 },
   aa25d: { as: 'aa25d', guns: 2, tris: 4200, barrelTris: 2200 },
   aa25s: { as: 'aa25s', guns: 1, tris: 2000, barrelTris: 1300 },
+  rk12: { as: 'rk', guns: 28, tris: 6000, barrelTris: 3000 },
   t36: { as: 'main', guns: 2, tris: 17000, barrelTris: 3200 },
   t36a: { as: 'main', guns: 2, tris: 19000, barrelTris: 3200 },
   c15: { as: 'sec', guns: 1, tris: 4000, barrelTris: 1100 },

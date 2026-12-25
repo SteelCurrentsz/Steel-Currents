@@ -44,6 +44,7 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Ōyodo (25 Dec 2026)
 - [x] Akagi (25 Dec 2026)
 - [x] Ryujo (25 Dec 2026)
+- [x] Shinano (25 Dec 2026)
 - [x] Bismarck (25 Dec 2026, her look approved by the owner)
 
 On 24 Dec 2026 the owner asked for far more detail on every bridge and superstructure, the ten
@@ -72,7 +73,7 @@ with it the same day, and the Nevada is the first drawn with it from the start.
 - [ ] Trento
 - [ ] Warspite
 
-## To do: World of Warships (14 left of 23)
+## To do: World of Warships (13 left of 23)
 
 - [ ] Andrea Doria
 - [ ] Aquila
@@ -84,7 +85,6 @@ with it the same day, and the Nevada is the first drawn with it from the start.
 - [ ] Morosini
 - [ ] N3
 - [ ] San Martín
-- [ ] Shinano
 - [ ] Vanguard
 
 ## Who borrows from the old models
