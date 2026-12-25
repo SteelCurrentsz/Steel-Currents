@@ -168,8 +168,9 @@ export function carrier({ id, data: D, lifts: LIFTS, strike = null, hangar: H, c
   }
   const guns = new Map();
   function gunPiece(kind, ix = -1) {
-    // Each mounting as her model draws it, where it has its own piece.
-    const own = ix >= 0 && D.GUNS[kind] && D.GUNS[kind].each && D.GUNS[kind].each[ix];
+    // Each mounting as her model draws it, where it has its own piece; a number, the one it is drawn as.
+    let own = ix >= 0 && D.GUNS[kind] && D.GUNS[kind].each && D.GUNS[kind].each[ix];
+    if (typeof own === 'number') { ix = own; own = D.GUNS[kind].each[ix]; }
     const key = own ? `${kind}#${ix}` : kind;
     if (!guns.has(key)) {
       const p = own || D.GUNS[kind];
