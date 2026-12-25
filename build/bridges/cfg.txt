@@ -72,6 +72,7 @@ pensacola D 4
 puertorico o D 6
 ranger o D 5
 renown F 20.8 Z 38.5 o D 5
+repulse F 22.3 Z 28.7 o D 5
 revenge D 5
 richelieu Z 8.8 o D 5
 roma Z 17.9 o W 3 D 4

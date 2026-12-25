@@ -11,7 +11,7 @@ n3 26.6 19 c
 vanguard 19.5 34.5 c
 lion 21.4 26 c
 renown 20.8 37.2 c
-repulse 22.2 28 c
+repulse 22.3 27.6 c
 kgv 22.4 27.2 c
 agincourt 19.2 42 o
 warspite 22.2 31.2 c

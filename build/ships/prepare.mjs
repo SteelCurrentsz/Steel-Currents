@@ -58,6 +58,7 @@ const GUNS = {
   up20: { as: 'up', guns: 1, tris: 4000, barrelTris: 7000 },
   bl14q: { as: 'main', guns: 4, tris: 20000, barrelTris: 8000 }, bl14: { as: 'main', guns: 2, tris: 15000, barrelTris: 5000 },
   qf525: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 },
+  tri4: { as: 'sec', guns: 3, tris: 6500, barrelTris: 2800 }, ha4: { as: 'dp', guns: 1, tris: 4500, barrelTris: 2200 }, vick05: { as: 'mg', guns: 4, tris: 3000, barrelTris: 2600 },
   qf45: { as: 'dp', guns: 2, tris: 7000, barrelTris: 2500 },
   bl15m: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, bl15mu: { as: 'main', guns: 2, tris: 18000, barrelTris: 5000 },
   bl135: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, bl6c: { as: 'sec', guns: 1, tris: 4500, barrelTris: 1600 }, ha3: { as: 'aa', guns: 1, tris: 4500, barrelTris: 1600 },

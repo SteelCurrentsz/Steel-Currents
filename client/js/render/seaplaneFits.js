@@ -17,10 +17,9 @@ const PI = Math.PI;
 
 export const SEAPLANE_FITS = {
   // ---------------------------------------------------- the Royal Navy ----
-  // The fixed cross-deck D-type abaft her after funnel, with a Walrus on it.
+  // The fixed cross-deck D-type abaft her hangars, built into her model (build/ships/repulse.py), a Walrus on it.
   repulse: {
-    aero: 'walrus', cross: true, at: [0, 7.28, -27.735], gauge: 1.275, a: 6.85, front: 10.8, draw: false,
-    cut: [[-7.5, 7.5, 8.3, 14, -37, -21]],
+    aero: 'walrus', cross: true, at: [0, 8.02, -27.0], gauge: 2.0, front: 14.5, draw: false,
   },
   // The King George V's, built into her model (build/ships/kgv.py) from side to side of her
   // between her funnels, a Walrus out either way along it.

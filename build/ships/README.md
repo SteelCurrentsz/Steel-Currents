@@ -361,3 +361,16 @@ stowed, her deck's fittings. *Worked out*: her sections, for no body plan of her
 Her turret (`bl15m`, `bl15mu`) is the Mark I as altered to elevate to thirty degrees: round cheeks, a roof that climbs to the
 rear, a hood raised over each gun. The Hood's (`bl15`) is another mark and hers alone. Her datasheet gives her no aeroplanes,
 so her catapult lies bare. Her searchlights are the game's own, on their platforms.
+
+## HMS Repulse
+
+As she was in December 1941: six 15-inch in three twins, three triple 4-inch, six single high-angle 4-inch, three
+eight-barrelled pom-poms, four quadruple half-inch guns, eight Oerlikons, eight fixed 21-inch tubes behind doors in her side.
+
+*Measured* off her own profile as fitted (Portsmouth, July 1936; National Maritime Museum, Greenwich) and a plan and side views
+of her in colour as she was in 1941. *Looked at*: exploded views of a kit of her, for the shapes of her decks and houses, and
+photographs of her guns. *Shared* with her sister: the lines of her hull, her forecastle's gear, her barbettes, her screws and
+rudder. *Worked out*: the fittings of her walls, and the depth of her houses where no drawing gives it.
+
+Her triple 4-inch (`tri4`), her high-angle 4-inch (`ha4`) and her half-inch Vickers (`vick05`) are new, and the navy's other
+ships can carry them. Her searchlights are the game's own, on her after funnel's platform and her mainmast's.

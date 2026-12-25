@@ -1682,7 +1682,7 @@ Fletcher, Tone, Akizuki, Atlanta, Aoba, Furutaka,
 Chapayev, Cleveland, Hipper, Dido, Kitakami, Yubari, Tenryu, Fubuki,
 Samidare, Shimakaze, Yugumo, Z1, Tribal, Soldati, Evarts, Condé, Agano, Aki, B-65,
 H-class, Andrea Doria, Tosa, Napoli, Amagi, Nagato, Musashi, Roma, Dunkerque,
-Richelieu, Lorraine, Surcouf, Warspite, Repulse, Revenge, Vanguard, Lion,
+Richelieu, Lorraine, Surcouf, Warspite, Revenge, Vanguard, Lion,
 Victory, U-class, Akagi, Hōshō, Ryūjō, Sōryū, Taihō, Shinano, Aquila,
 Béarn, Implacable, Mutsu, Takao (and the Maya, off the same model),
 Shōkaku, Mogami, Suzuya, Yodo, Borgia, Morosini, Agincourt, Ajax, County, Leviathan, Charles de Gaulle
@@ -1692,7 +1692,7 @@ before picking, and take only your own side's:
 - Session A: every Japanese, Italian, French and British ship (Akagi, Amagi,
   Hōshō, Musashi, Nagato, Ryūjō, Shinano, Sōryū, Taihō, Tosa, Aquila, Napoli,
   Roma, Béarn, Dunkerque, Lorraine, Richelieu, Surcouf,
-  Implacable, Lion, Repulse, Revenge, Vanguard, Victory,
+  Implacable, Lion, Revenge, Vanguard, Victory,
   Warspite, U-class).
 - Session B: every American, German, Soviet and Argentine ship (Balao,
   Enterprise, Essex, Gato, Lexington, Maine, Maryland, Midway, New
@@ -2337,7 +2337,7 @@ The recipe, per ship:
   Ajax, Akizuki, Aoba, Arkhangelsk, Borgia, Brooklyn, Burke, County,
   Dunkerque, Essex, G3, Guangzhou, Hagen, Indianapolis, Iowa, Montana,
   Kongō, Leviathan, Lexington, Maryland, Musashi, N3, Nagato, Oregon,
-  Repulse, Richelieu, Roma, Scheer, Sovremenny, Surcouf,
+  Richelieu, Roma, Scheer, Sovremenny, Surcouf,
   Ticonderoga, Tillman, Warspite; Essex and Indianapolis given `bagsUp`)
   was rebuilt the same way, guns only, and each kind looked at raised 30
   deg beside the old. `bagRims: false` on a gun spec turns the rule off
@@ -2581,8 +2581,7 @@ The recipe, per ship:
   Fourteen ships' banks fired from their breeches until they were turned.
   A turned bank lies stowed (`rest`) as the model has it, often outside its arc.
 - Barrel counts follow the model. Guns borrowed where the model draws none:
-  Vanguard (Dido 5.25-inch), Warspite (Hood 4-inch), Repulse (H-class
-  .50), Mogami and Yodo (B-65), Frithjof and Hagen (Hildebrand's quad), Beowulf
+  Vanguard (Dido 5.25-inch), Warspite (Hood 4-inch), Mogami and Yodo (B-65), Frithjof and Hagen (Hildebrand's quad), Beowulf
   (Hipper's 3.7 cm twin). Things taken for guns (searchlights, directors,
   rafts, the Kitakami's telescopes) were given back to the hull.
 - Railings, nets and gratings a model paints on see-through strips were built
@@ -2862,6 +2861,12 @@ view and plan and her rig drawing of October 1939. `S` is her shelter deck, `BD`
 her compass platform; `RL.FIN` is her after deadwood, a blade under a body that rises early. Her turret is the Mark I the
 navy's other 15-inch ships carry, `bl15m`, and `bl15mu` with the thirty-foot rangefinder (the Hood alone has `bl15`). Her
 4.5-inch are `qf45`, the Illustrious's: `as: { qf45: 'sec' }` in her cut makes them her secondary guns.
+
+The Repulse (`build/ships/repulse.py`, `render/repulse.js`) is as in December 1941, off her own profile as fitted (1936) and a plan
+of 1941. She takes her hull's lines, her forecastle's gear, her barbettes and what is below her water from her sister
+(`renown_lines.py`, `renown.py`): change those and rebuild both. `S` is her shelter deck, `D2` the deck over it, `P3`, `P5` and
+`P6` her bridge's platforms, `BD` her boat deck, `R1` and `R2` the roofs of her after superstructure. New guns in `royalnavy.py`:
+`tri4` (the triple 4-inch), `ha4` (the single high-angle 4-inch) and `vick05` (the quadruple half-inch, that trains; `quad05` is fixed).
 
 There are no naval mines: they were taken out and the S-100 is a torpedo boat.
 
