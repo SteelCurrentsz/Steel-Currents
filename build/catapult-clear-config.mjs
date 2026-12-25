@@ -42,9 +42,6 @@ export const CLEAR = {
   // Her old girder, and the derrick boom over the scout's tail.
   // Two spare floats, and the derricks' booms over the scout with their lifts.
   b65: { part: [[-7.3, -7.2, 8.3, 9.1, -20.7, -14.9]], take: [[-2.2, 3, 8.2, 9.8, -31, -9.7]] },
-  mogami: { take: [[7.5, 9.6, 7.4, 9, -34.4, -14.3], [-9.6, -7.5, 7.4, 9, -34.4, -14.3]] },
-  suzuya: { take: [[8.7, 11.1, 7.6, 9.1, -35.1, -15.3], [-11.1, -8.7, 7.6, 9.1, -35.1, -15.3]] },
-  tone: { take: [[8.1, 9.5, 7.5, 9.1, -46.6, -26.9], [-9.5, -8.1, 7.5, 9.1, -46.6, -26.9]] },
   // Her old girder, and the floats stowed beside it.
   oyodo: { take: [[-5.4, -3.3, 7.4, 8.4, -81.7, -79.5], [-2.4, 2.4, 7.1, 8.45, -78.1, -59.8]] },
   // The crane lying across her stern.

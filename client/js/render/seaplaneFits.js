@@ -192,15 +192,20 @@ export const SEAPLANE_FITS = {
   // The aircraft cruisers: a catapult either side at the fore end of the
   // aircraft deck, abreast the mainmast, stowed aft and trained out -- far
   // enough out that the two Jakes' wings clear each other.
+  // One at either side of her aircraft deck on its column (build/ships/mogami.py), stowed
+  // pointing aft and trained out over her side.
   mogami: {
-    deep: 0.825, aero: 'jake', pair: true, at: [8.43, 8.7, -25], rest: 0, a: 6, base: PI, out: -1.3, back: -1.9, front: 9.4,
-    cut: [[-4.5, 4.5, 7.9, 13, -46, -38]],
+    deep: 0.55, aero: 'jake', pair: true, at: [8.6, 9.55, -26.6], rest: 0, a: 4.3, base: PI, out: -1.2, back: -7.0, front: 11.4,
   },
+  // One at either side of her aircraft deck on its column (build/ships/suzuya.py), stowed
+  // pointing aft and trained out over her side.
   suzuya: {
-    deep: 0.716, aero: 'jake', pair: true, at: [9.6, 8.7, -26], rest: 0, a: 5.6, base: PI, out: -1.3, back: -1.6, front: 9.5,
+    deep: 0.55, aero: 'jake', pair: true, at: [8.6, 9.55, -26.6], rest: 0, a: 4.3, base: PI, out: -1.2, back: -7.0, front: 11.4,
   },
+  // One at either side of her aircraft deck on its column (build/ships/tone.py), stowed
+  // pointing aft and trained out over her side.
   tone: {
-    deep: 0.66, aero: 'jake', pair: true, at: [8.78, 8.5, -36], rest: 0, a: 4.3, base: PI, out: -1.2, back: -3, front: 10.4,
+    deep: 0.55, aero: 'jake', pair: true, at: [8.55, 9.55, -38.6], rest: 0, a: 4.3, base: PI, out: -1.2, back: -7.0, front: 11.4,
   },
   // The Shikishima (the class `satsuma`), on the Yamato's model grown: a
   // catapult on each quarter, its turntable on a pedestal at her deck edge,

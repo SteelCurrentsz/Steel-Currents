@@ -57,7 +57,7 @@ massachusetts o D 5.5
 matsu o W 2.52 D 3.4
 midwaycv D 5
 missouri D 6
-mogami D 4.6
+mogami o D 5.5
 montana o D 6
 nevada o D 6
 morosini F 11.85 Z 31 o D 3.6
@@ -86,13 +86,13 @@ soldati D 4
 soryu D 4.5
 sovremenny o D 5.5
 stalingrad D 5
-suzuya o D 5
+suzuya o D 5.5
 taiho D 4.6
 takao D 3
 tennessee o W 3 D 5
 tillman o D 6
 tirpitz F 15.7 Z 35.8 o D 5
-tone D 3.6
+tone o D 5.5
 tribal o W 2.2 D 4.4
 ushakov o D 5
 vanguard Z 34.3 D 4.4

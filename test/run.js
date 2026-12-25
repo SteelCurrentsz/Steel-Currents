@@ -4997,13 +4997,12 @@ check('the Val is drawn in her own texture, with her 250 kg bomb and two 60 kg, 
   assert.equal(gunsOf('val').length, 2, 'her Val does not have her two guns');
 });
 
-check('the Credits screen credits the Sōryū\'s, the Akagi\'s and the Tone\'s models as their licences ask', () => {
+check('the Credits screen credits the Sōryū\'s and the Akagi\'s models as their licences ask', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   const screen = html.slice(html.indexOf('id="screen-credits"'));
   for (const m of [
     { title: 'IJN Soryu', link: 'pwnZy', by: '42manako' },
     { title: 'CV IJN Akagi', link: 'pGusB', by: 'KojfDiscord' },
-    { title: 'IJN Tone', link: 'pFsv7', by: 'Jimphf' },
   ]) {
     const at = screen.indexOf(`${m.title}</a>`);
     assert.ok(at >= 0, `${m.title} is not credited`);
@@ -5014,8 +5013,8 @@ check('the Credits screen credits the Sōryū\'s, the Akagi\'s and the Tone\'s m
 });
 
 // ---- the Tone ---------------------------------------------------------------------------
-// Off the owner's model of her by build/prepare-tone-hull.mjs, put together by
-// krissShip.js: every gun forward, her aircraft deck aft.
+// The game's own model of her (build/ships/tone.py), put together by krissShip.js:
+// every gun forward, her aircraft deck aft.
 check('the Tone comes in the yard just before the Takao, armed as she was and as her model has her', () => {
   const cls = SHIP_CLASSES.tone;
   assert.equal(cls.fullName, 'IJN Tone');
@@ -5033,6 +5032,8 @@ check('the Tone comes in the yard just before the Takao, armed as she was and as
   const mounts = lightMounts(cls);
   assert.equal(mounts.filter((m) => m.guns === 3).length, 12);
   assert.equal(mounts.filter((m) => m.guns === 2).length, 4);
+  // And eighteen singles.
+  assert.equal(mounts.filter((m) => m.guns === 1).length, 18);
   // Four triple banks of 61 cm tubes, two a side.
   assert.deepEqual(cls.torpedoes.mounts.map((m) => m.tubes), [3, 3, 3, 3]);
   assert.equal(cls.torpedoes.caliber, 610);
@@ -6136,7 +6137,7 @@ check('the list of measured bridges holds the whole fleet, not the last ship mea
 });
 
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['aoba', 'IJN-Aoba-blender'], ['furutaka', 'IJN-Furutaka-blender'], ['matsu', 'IJN-Matsu-blender'], ['akizuki', 'IJN-Akizuki-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['bearn', 'Bearn-blender'], ['algerie', 'Algerie-blender'], ['balao', 'USS-Balao-blender'], ['ranger', 'USS-Ranger-blender'], ['wasp', 'USS-Wasp-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
+const REMADE = [['mogami', 'IJN-Mogami-blender.glb'], ['suzuya', 'IJN-Suzuya-blender.glb'], ['tone', 'IJN-Tone-blender.glb'], ['aoba', 'IJN-Aoba-blender'], ['furutaka', 'IJN-Furutaka-blender'], ['matsu', 'IJN-Matsu-blender'], ['akizuki', 'IJN-Akizuki-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['bearn', 'Bearn-blender'], ['algerie', 'Algerie-blender'], ['balao', 'USS-Balao-blender'], ['ranger', 'USS-Ranger-blender'], ['wasp', 'USS-Wasp-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
@@ -7297,14 +7298,14 @@ check('the Credits screen credits the model the Cesare Borgia is drawn from', ()
     'the credit is not as its licence asks');
 });
 
-// The three Japanese cruisers off the owner's models: the Suzuya, the Yodo
-// and the Mogami, in that order just before the Takao.
+// Three Japanese cruisers armed as the owner asked: the Suzuya and the Mogami, the game's own
+// models (build/ships/), and the Yodo, off the owner's, in the order Suzuya, Yodo, Mogami
+// just before the Takao.
 const JPN_CRUISERS = {
   suzuya: {
     M: SUZUYA_SHIP, GUNS: SUZUYA_GUNS, next: 'yodo', fullName: 'IJN Suzuya', type: 'CL',
     main: 155, turrets: [3, 3, 3, 3], sec: 127, secMounts: 4,
-    light: { 25: [26 + 8 + 4, [1, 2, 3]] }, kinds: ['main', 'sec'],
-    model: 'Japanese Light Cruiser 7-铃鹿（Suzuka）', url: 'https://skfb.ly/owptP',
+    light: { 25: [26 + 8 + 4, [1, 2, 3]] }, kinds: ['main', 'ha'],
   },
   yodo: {
     M: YODO_SHIP, GUNS: YODO_GUNS, next: 'mogami', fullName: 'IJN Yodo', type: 'CL',
@@ -7315,8 +7316,7 @@ const JPN_CRUISERS = {
   mogami: {
     M: MOGAMI_SHIP, GUNS: MOGAMI_GUNS, next: 'takao', fullName: 'IJN Mogami', type: 'CA',
     main: 203, turrets: [2, 2, 2, 2, 2], sec: 100, secMounts: 4,
-    light: { 40: [10, [2]], 25: [28, [1]] }, kinds: ['main', 'sec'],
-    model: 'Japanese Light Cruiser 9-大井（Ooi）', url: 'https://skfb.ly/owptR',
+    light: { 40: [10, [2]], 25: [28, [1]] }, kinds: ['main', 'ha'],
   },
 };
 
@@ -7375,7 +7375,9 @@ for (const [id, J] of Object.entries(JPN_CRUISERS)) {
       // Cut one by one (kriss-hull), each turret its own mounting: the two
       // superfiring ones carry their tripods, which stand metres over the
       // roofs of the others.
-      const roofs = J.GUNS.main.each.map((p) => (p || J.GUNS.main).roof).sort((a, b) => b - a);
+      // (A number says a turret is the same as that one of them.)
+      const { each } = J.GUNS.main;
+      const roofs = each.map((p) => ((typeof p === 'number' ? each[p] : p) || J.GUNS.main).roof).sort((a, b) => b - a);
       assert.ok(roofs[1] > roofs[2] + 2, 'her superfiring turrets have nothing on their roofs');
       for (const t of cls.turrets) {
         const st = J.M.MOUNT_SEATS.main.find((m) => Math.hypot(m.x - t.x, m.z - t.z) < 0.6);
@@ -7411,7 +7413,7 @@ for (const [id, J] of Object.entries(JPN_CRUISERS)) {
     assert.ok(hits > salvos, `expected hits from ${salvos} salvos, got ${hits}`);
   });
 
-  check(`the ${cls.name}'s Long Lances go out of her under the water on the beam and run on the bearing`, () => {
+  check(`the ${cls.name}'s Long Lances go out of her on the beam and run on the bearing`, () => {
     const state = createState(generateWorld(2020, 'open_ocean'), { mode: 'deathmatch' });
     state.world.islands = [];
     const s = addShip(state, { name: 'CL', classId: id, team: 0, index: 0 });
@@ -7436,7 +7438,44 @@ for (const [id, J] of Object.entries(JPN_CRUISERS)) {
     built.group.updateMatrixWorld(true);
     const meshes = [];
     built.group.traverse((o) => { if (o.isMesh && !o.userData.inside) meshes.push(o); });
-    const ray = new THREE.Raycaster();
+    // Where a line straight in from one side at (y, z) first meets the face of a plate, as
+    // THREE.Raycaster has it, the triangles sorted along her so that it looks at a few only.
+    const STEP = 0.25, bins = new Map(), v = [0, 1, 2].map(() => new THREE.Vector3());
+    for (const o of meshes) {
+      const P = o.geometry.attributes.position, I = o.geometry.index;
+      const both = [].concat(o.material).some((m) => m.side === THREE.DoubleSide);
+      const inside = [].concat(o.material).every((m) => m.side === THREE.BackSide);
+      const M = new THREE.Matrix4(), copies = o.isInstancedMesh ? o.count : 1;
+      for (let k = 0; k < copies; k++) {
+        if (o.isInstancedMesh) { o.getMatrixAt(k, M); M.premultiply(o.matrixWorld); } else M.copy(o.matrixWorld);
+        const turn = (M.determinant() < 0) !== inside ? -1 : 1;
+        for (let i = 0, n = I ? I.count : P.count; i + 2 < n; i += 3) {
+          v.forEach((q, a) => q.fromBufferAttribute(P, I ? I.getX(i + a) : i + a).applyMatrix4(M));
+          const [a, c, d] = v;
+          const nx = turn * ((c.y - a.y) * (d.z - a.z) - (c.z - a.z) * (d.y - a.y));
+          if (Math.abs(nx) < 1e-9) continue;
+          const T = [a.x, a.y, a.z, c.x, c.y, c.z, d.x, d.y, d.z, both ? 0 : Math.sign(nx)];
+          const z1 = Math.floor(Math.max(a.z, c.z, d.z) / STEP);
+          for (let b = Math.floor(Math.min(a.z, c.z, d.z) / STEP); b <= z1; b++) {
+            if (!bins.has(b)) bins.set(b, []);
+            bins.get(b).push(T);
+          }
+        }
+      }
+    }
+    const outermost = (side, y, z) => {
+      let far = null;
+      for (const [ax, ay, az, bx, by, bz, cx, cy, cz, face] of bins.get(Math.floor(z / STEP)) || []) {
+        if (face && face !== side) continue;
+        const D = (bz - az) * (cy - ay) - (cz - az) * (by - ay);
+        const u = ((z - az) * (cy - ay) - (cz - az) * (y - ay)) / D;
+        const w = ((bz - az) * (y - ay) - (z - az) * (by - ay)) / D;
+        if (u < 0 || w < 0 || u + w > 1) continue;
+        const x = side * (ax + u * (bx - ax) + w * (cx - ax));
+        if (x < 60 && (far === null || x > far)) far = x;
+      }
+      return far;
+    };
     let tested = 0;
     const holes = [];
     for (let t = -0.95; t <= 0.95; t += 0.01) {
@@ -7450,9 +7489,8 @@ for (const [id, J] of Object.entries(JPN_CRUISERS)) {
         if (t < -0.64 && y < -2) continue;
         tested++;
         for (const side of [-1, 1]) {
-          ray.set(new THREE.Vector3(side * 60, y, zAt(t)), new THREE.Vector3(-side, 0, 0));
-          const hit = ray.intersectObjects(meshes, false)[0];
-          if (!hit || (y > keelY(t) + 1.5 && side * hit.point.x < w - 1.5)) holes.push(`t ${t.toFixed(2)} y ${y.toFixed(2)} side ${side}`);
+          const x = outermost(side, y, zAt(t));
+          if (x === null || (y > keelY(t) + 1.5 && x < w - 1.5)) holes.push(`t ${t.toFixed(2)} y ${y.toFixed(2)} side ${side}`);
         }
       }
     }
@@ -7460,7 +7498,8 @@ for (const [id, J] of Object.entries(JPN_CRUISERS)) {
     assert.equal(holes.length, 0, `${holes.length} hole(s) in her shell: ${holes[0]}`);
   });
 
-  check(`the Credits screen credits the model the ${cls.name} is drawn from`, () => {
+  // The Suzuya and the Mogami are the game's own.
+  if (J.model) check(`the Credits screen credits the model the ${cls.name} is drawn from`, () => {
     const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
     const screen = html.slice(html.indexOf('id="screen-credits"'));
     const at = screen.indexOf(`${J.model}</a>`);
