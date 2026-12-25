@@ -757,6 +757,85 @@ def vick05(b, g):
 KINDS = {'tri4': (tri4, 3), 'ha4': (ha4, 1), 'vick05': (vick05, 4), 'bl15m': (turret15m, 2), 'bl15mu': (turret15mu, 2), 'bl135': (turret135, 2), 'bl6c': (bl6c, 1), 'ha3': (ha3, 1), 'qf45': (turret45bd, 2), 'tt3b': (tubes21, 3), 'bl6t': (turret6t, 3), 'bl6x': (turret6x, 3), 'bl15': (turret15, 2), 'bl15u': (turret15u, 2), 'qf4': (dp4, 2), 'pom8': (pom8, 8), 'up20': (up20, 20), 'bl14q': (turret14q, 4), 'bl14': (turret14, 2), 'qf525': (qf525, 2), 'bl16': (turret16, 3), 'bl16t': (turret16t, 3), 'bl6': (twin6, 2), 'ha47': (ha47, 1)}
 
 
+# ---- the 40 mm Bofors of the last years of the war and after ---------------------------------------------------------------
+# From the building sheets of two kits of the Vanguard and photographs of her: the six-barrelled Mark VI in its high-sided
+# box, the self-aiming twin with the dish on its back (STAAG), the single Mark VII with the layer in his cab beside it.
+def bofors_(g, x, y, tz, L=2.45, clip=1):
+    """One gun of them about its trunnion: its body, its automatic loader with a clip in it, the barrel, its spring, its flash hider."""
+    g.box(.19, .27, 1.0, x, y, tz-.4, .02, 'grey'); g.box(.15, .2, .34, x, y-.02, tz-1.05, .02, 'dark'); g.box(.18, .26, .34, x, y+.24, tz-.38, .02, 'grey'); g.cyl(.04, .6, x, y-.13, tz+.42, 'z', 10, .006, 'grey')
+    if clip: [g.lathe([(0, -.16), (.03, -.16), (.03, .06), (.02, .1), (.019, .15), (0, .2)], x, y+.44, tz-.5+.08*k, 'y', 7, 'brass') for k in range(4)]
+    g.lathe([(0, .08), (.09, .08), (.09, .3), (.072, .34), (.072, .5), (.058, .54), (.05, 1.3), (.038, L-.36), (.038, L-.3), (.072, L), (.064, L), (.02, L-.26), (0, L-.26)], x, y, tz, 'z', 16, 'gun')
+    for k in range(9): g.ring(.066-.0012*k, .009, x, y, tz+.52+.085*k, 'z', 14, 4, 'dark')
+
+
+def sheet_(b, V, th=.03, mat='grey'):
+    """A flat plate of any outline, given at its middle, with a thickness of its own."""
+    V = [Vector(v) for v in V]; n = (V[1]-V[0]).cross(V[2]-V[0]).normalized()*(th/2); m = len(V)
+    b.add([tuple(v+n) for v in V]+[tuple(v-n) for v in V], [tuple(range(m)), tuple(range(2*m-1, m-1, -1))]+[(i, m+i, m+(i+1) % m, (i+1) % m) for i in range(m)], mat)
+
+
+def bof6(b, g):
+    ty, tz = 1.62, .05
+    b.lathe([(0, 0), (1.5, 0), (1.5, .07), (1.38, .1), (1.34, .3), (0, .3)], ax='y', seg=44, mat='grey'); b.bolts(28, 1.44, 0, .07, 0, r=.022)
+    o = mirror([(1.05, 1.55), (1.95, 1.2), (2.12, .5), (2.12, -1.35), (1.55, -2.05), (.6, -2.2)]); b.prism(o, .3, .37, 'dark'); b.tube([(x, .335, z) for x, z in o], .03, 5, 'grey', closed=True)
+    for q in (1, -1):
+        c = [(-.85, .37), (.75, .37), (.42, 1.05), (.22, ty+.2), (-.2, ty+.2), (-.46, 1.05)]; b.side(c, .1, q*1.02, mat='grey'); b.tube([(q*1.02, y, z) for z, y in c], .024, 5, 'grey', closed=True); b.cyl(.21, .13, q*1.1, ty, tz, 'x', 22, .015, 'grey'); b.cyl(.09, .18, q*1.13, ty, tz, 'x', 14, .008, 'dark')
+        # the box round her crew: a front plate cut away for the guns, tall sides, a cab at each fore corner with its sloped roof and window
+        P_ = [(q*1.16, 1.5), (q*1.97, 1.18), (q*2.14, .5), (q*2.14, -1.35), (q*1.58, -2.08)]
+        for (a, c_), (d, e), h0, h1 in zip(P_, P_[1:], (1.55, 1.95, 1.95, 1.3), (1.95, 1.95, 1.3, 1.1)):
+            V = [(a, .37, c_), (d, .37, e), (d, h1, e), (a, h0, c_)]; n = Vector((e-c_, 0, -(d-a))).normalized()*.022; b.add([tuple(Vector(v)+n) for v in V]+[tuple(Vector(v)-n) for v in V], [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], 'grey'); b.tube([V[3], V[2]], .028, 5, 'grey'); b.tube([V[1], V[2]], .024, 5, 'grey')
+        sheet_(b, [(q*1.2, 1.56, 1.47), (q*1.97, 1.97, 1.16), (q*1.24, 1.97, .5)]); sheet_(b, [(q*1.97, 1.97, 1.16), (q*2.14, 1.97, .5), (q*1.24, 1.97, .5)]); b.tube([(q*1.2, 1.56, 1.47), (q*1.24, 1.97, .5), (q*2.14, 1.97, .5)], .024, 5, 'grey')
+        m_ = T(q*1.58, 1.2, 1.36) @ RY(q*.38); b.push(m_); b.box(.46, .34, .05, 0, 0, 0, .02, 'grey'); b.cube(.34, .22, .03, 0, 0, .02, 'glass'); b.box(.5, .035, .14, 0, .2, .05, .008, 'grey'); b.pop()
+        for z, h in ((.1, 1.9), (-.55, 1.6), (-1.2, 1.32)): b.beam((q*2.165, .4, z), (q*2.165, h-.1, z), .04, .06, 'grey')
+        b.rod((q*1.62, .37, .5), (q*1.62, .8, .5), .045, 8, 'grey'); b.box(.38, .07, .36, q*1.62, .84, .5, .025, 'canvas'); b.box(.36, .32, .05, q*1.62, 1.08, .3, .02, 'canvas'); b.beam((q*1.62, .9, .95), (q*1.62, 1.12, .82), .04, .05, 'dark')
+        # ready clips in their racks along the side, the loaders' rail abaft them
+        for k in range(3):
+            b.box(.34, .05, .5, q*1.86, .62+.4*k, -.75, .01, 'dark') if k < 2 else None
+            if k < 2: [b.lathe([(0, 0), (.032, 0), (.032, .2), (.02, .24), (.019, .3), (0, .34)], q*(1.76+.12*(j % 2)), .65+.4*k, -.95+.1*(j//2), 'y', 7, 'brass') for j in range(8)]
+        b.box(.5, .55, .7, q*.62, .66, -1.5, .035, 'grey'); b.box(.36, .1, .5, q*.62, .98, -1.5, .02, 'grey')
+        b.tube([(q*.72, .37, -2.14), (q*.72, 1.2, -2.14), (q*1.5, 1.12, -2.06)], .02, 5, 'rail')
+    b.tube([(-.72, 1.2, -2.14), (.72, 1.2, -2.14)], .02, 5, 'rail'); b.box(1.7, .4, .5, 0, .6, .5, .04, 'grey'); b.beam((-1.0, .85, .55), (1.0, .85, .55), .1, .12, 'grey')
+    sheet_(b, [(-1.1, .37, 1.52), (1.1, .37, 1.52), (1.1, .95, 1.44), (-1.1, .95, 1.44)]); b.tube([(-1.1, .95, 1.44), (1.1, .95, 1.44)], .026, 5, 'grey')
+    # her six guns: three over three, the lower row a hand to the right, in the one cradle
+    g.cyl(.13, 1.96, 0, ty, tz, 'x', 18, .012, 'grey'); [g.box(.06, .98, .9, x, ty, tz-.25, .02, 'grey') for x in (-.9, .9)]; g.box(1.8, .07, .5, 0, ty-.5, tz-.25, .015, 'grey'); g.box(1.84, .05, .1, 0, ty, tz+.36, .01, 'grey')
+    for y, e in ((.27, -.06), (-.27, .06)): [bofors_(g, x+e, ty+y, tz) for x in (-.58, 0, .58)]
+    slate(b, g); return ty, tz
+
+
+def staag(b, g):
+    ty, tz = 1.55, .1
+    b.lathe([(0, 0), (1.15, 0), (1.15, .07), (1.04, .1), (1.0, .28), (0, .28)], ax='y', seg=40, mat='grey'); b.bolts(24, 1.1, 0, .07, 0, r=.02); o = mirror([(1.0, 1.05), (1.45, .6), (1.45, -1.5), (.95, -1.9)]); b.prism(o, .28, .35, 'dark'); b.tube([(x, .315, z) for x, z in o], .026, 5, 'grey', closed=True)
+    for q in (1, -1):
+        c = [(-1.0, .35), (.62, .35), (.36, 1.05), (.2, ty+.2), (-.25, ty+.2), (-.9, 1.7)]; b.side(c, .1, q*.62, mat='grey'); b.tube([(q*.62, y, z) for z, y in c], .022, 5, 'grey', closed=True); b.cyl(.19, .12, q*.7, ty, tz, 'x', 20, .014, 'grey')
+        b.box(.62, 1.1, 1.5, q*1.06, .92, -.3, .05, 'grey'); b.box(.5, .3, .6, q*1.06, 1.6, -.6, .05, 'grey'); b.box(.02, .7, .5, q*1.378, .9, -.05, .008, 'grey'); [b.cyl(.02, .1, q*1.39, y, -.28, 'y', 7, .003, 'dark') for y in (.66, 1.14)]
+        b.push(T(q*1.06, 1.12, .47)); b.box(.4, .3, .04, 0, 0, 0, .02, 'grey'); b.cube(.28, .18, .03, 0, 0, .012, 'glass'); b.pop()
+        b.tube([(q*1.4, .35, -1.4), (q*1.4, 1.25, -1.4), (q*.92, 1.25, -1.84), (q*.92, .35, -1.84)], .02, 5, 'rail'); b.rungs(q*.98, .5, 1.4, -1.06, 'z-', .34, .28, .1)
+    b.box(1.1, .95, .7, 0, .82, -1.2, .05, 'grey'); b.beam((-.6, .8, .42), (.6, .8, .42), .1, .12, 'grey')
+    g.cyl(.12, 1.2, 0, ty, tz, 'x', 18, .012, 'grey'); g.box(.86, .5, .8, 0, ty-.05, tz-.35, .04, 'grey'); [bofors_(g, x, ty, tz) for x in (-.22, .22)]
+    # the dish that aims it, over the guns' tails, its horn on three stays
+    g.beam((0, ty+.2, tz-.3), (0, ty+.95, tz-.42), .16, .2, 'grey'); y, z = ty+1.12, tz-.34; g.box(.34, .3, .3, 0, y, z-.16, .03, 'grey')
+    g.lathe([(0, 0), (.2, .02), (.4, .09), (.56, .2), (.58, .2), (.41, .06), (.2, -.02), (0, -.03)], 0, y, z, 'z', 30, 'grey'); [g.rod((.5*math.cos(a), y+.5*math.sin(a), z+.16), (0, y, z+.44), .014, 5, 'dark') for a in (pi/2, pi*7/6, pi*11/6)]; g.cyl(.05, .1, 0, y, z+.44, 'z', 10, .005, 'dark')
+    slate(b, g); return ty, tz
+
+
+def bof1(b, g):
+    ty, tz = 1.32, .0
+    b.lathe([(0, 0), (.72, 0), (.72, .06), (.62, .09), (.56, .34), (0, .34)], ax='y', seg=32, mat='grey'); b.bolts(16, .67, 0, .06, 0, r=.02); o = [(.62, .55), (1.25, .5), (1.3, -.95), (.5, -1.15), (-.55, -1.0), (-.8, -.4), (-.62, .45)]; b.prism(o[::-1], .34, .4, 'dark'); b.tube([(x, .37, z) for x, z in o], .022, 5, 'grey', closed=True)
+    for q in (1, -1): c = [(-.45, .4), (.4, .4), (.2, ty+.16), (-.2, ty+.16)]; b.side(c, .07, q*.26, mat='grey'); b.tube([(q*.26, y, z) for z, y in c], .018, 5, 'grey', closed=True); b.cyl(.13, .1, q*.32, ty, tz, 'x', 18, .012, 'grey')
+    # the layer's cab at the gun's side: a slanted front with its glass, a side, a low back; his seat and column
+    x0, x1 = .42, 1.27; F_ = [(.52, .4), (.62, 1.0), (.3, 1.86)]
+    for (z, y), (z2, y2) in zip(F_, F_[1:]): sheet_(b, [(x0, y, z), (x1, y, z), (x1, y2, z2), (x0, y2, z2)])
+    S_ = [(.52, .4), (.62, 1.0), (.3, 1.86), (-.1, 1.86), (-.9, 1.1), (-.9, .4)]
+    b.side(S_, .03, x1, mat='grey'); b.tube([(x1, y, z) for z, y in S_], .022, 5, 'grey', closed=True); b.side([(.52, .4), (.62, 1.0), (.3, 1.86), (.1, 1.86), (.1, .4)], .03, x0, mat='grey'); [b.tube([(x0, y, z), (x1, y, z)], .02, 5, 'grey') for z, y in F_[1:]]
+    b.push(T((x0+x1)/2, 1.42, .475) @ RX(-.356)); b.box(.6, .5, .04, 0, 0, .0, .02, 'grey'); b.cube(.48, .38, .03, 0, 0, .012, 'glass'); b.pop(); sheet_(b, [(x0, 1.86, .3), (x1, 1.86, .3), (x1, 1.86, -.1), (x0, 1.86, -.1)])
+    b.rod((.85, .4, -.4), (.85, .78, -.4), .04, 8, 'grey'); b.box(.38, .07, .36, .85, .82, -.4, .025, 'canvas'); b.box(.36, .32, .05, .85, 1.06, -.6, .02, 'canvas'); b.rod((.85, .4, .2), (.85, 1.0, .05), .024, 6, 'dark')
+    b.box(.4, .5, .5, -.5, .65, -.35, .03, 'grey'); b.tube([(-.6, .4, -.98), (-.6, 1.2, -.98), (.45, 1.2, -1.12), (.45, .4, -1.12)], .018, 5, 'rail')
+    g.cyl(.09, .56, 0, ty, tz, 'x', 16, .01, 'grey'); g.box(.3, .1, .7, 0, ty-.2, tz-.2, .02, 'grey'); bofors_(g, 0, ty, tz)
+    slate(b, g); return ty, tz
+
+
+KINDS.update({'bof6': (bof6, 6), 'staag': (staag, 2), 'bof1': (bof1, 1)})
+
 # ---- what stands about her decks -------------------------------------------------------------------------------------
 def quad05(p, x, y, z, yaw=0.0, el=.35):
     """The four-barrelled half-inch machine gun, Mark III: barrels one over another, drums on their outer sides."""
