@@ -20,6 +20,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `iowa_lines.py`, `iowa.py` | USS Iowa, off the booklet of plans of her sister Missouri |
 | `montana_lines.py`, `montana.py` | USS Montana, off the Navy's general arrangement of her class, 1941 |
 | `nevada_lines.py`, `nevada.py`, `usn_old.py` | USS Nevada as rebuilt, off the Navy's booklet of plans of her, 1942 to 1946; the older battleships' 14-inch turrets and round control tops |
+| `wichita_lines.py`, `wichita.py` | USS Wichita as she was in 1944 and 1945: her hull off the booklet of plans of USS Phoenix, her sister in it, her upperworks off her own photographs |
 | `louisiana.py` | USS Louisiana (BB-71), the last of the Montanas: her class's drawing with her own turrets, bridge, directors, masts and light guns |
 | `puertorico_lines.py`, `puertorico.py` | USS Puerto Rico, off the General Board's preliminary design CA2-D of January 1940, finished as the Alaskas were in 1944 |
 | `usn_battleship.py` | the American fast battleships' shared fittings: the triple 16-inch turret, the main battery's director, their towers, tapered casings and funnel caps |

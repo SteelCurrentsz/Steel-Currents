@@ -158,7 +158,7 @@ export const LAMP_SEATS = {
   victory: [['sl_us24',1.28,14.19,2.98,1,'Bridge, port'],['sl_us24',-1.28,14.2,2.98,-1,'Bridge, starboard'],['sl_us36',1.58,12.97,-5.42,1,'Amidships, port'],['sl_us36',-1.57,12.98,-5.42,-1,'Amidships, starboard']],
   warspite: [['sl_gb20',4.47,21.63,21.97,1,'Bridge, port'],['sl_gb20',-4.53,21.63,21.97,-1,'Bridge, starboard'],['sl_gb44',7.77,15.63,1.12,1,'Amidships, port'],['sl_gb44',-7.83,15.63,1.12,-1,'Amidships, starboard']],
   wasp: [['sl_us36',-12.18,32.1,15.07,-1,'Island, after'],['sl_us36',-13.53,27.0,19.88,-1,'Island, forward']],
-  wichita: [['sl_us24',1.32,22.58,14.91,1,'Bridge, port'],['sl_us24',-1.38,22.58,14.91,-1,'Bridge, starboard'],['sl_us24',1.32,17.35,-31.29,1,'After platform, port'],['sl_us24',-1.38,17.35,-31.29,-1,'After platform, starboard']],
+  wichita: [['sl_us36',2.25,13.93,-6.12,1,'Between her funnels, port'],['sl_us36',-2.25,13.93,-6.12,-1,'Between her funnels, starboard']],
   yamato: [['sl_modern',1.48,35.0,-4.94,1,'Bridge, port'],['sl_modern',-1.38,35.0,-4.94,-1,'Bridge, starboard'],['sl_jpn60',4.93,23.47,-37.78,1,'After platform, port'],['sl_jpn60',-4.82,23.51,-37.78,-1,'After platform, starboard']],
   yodo: [['sl_jpn110',5.98,15.71,23.36,1,'Bridge, port'],['sl_jpn110',-6.03,15.71,23.36,-1,'Bridge, starboard'],['sl_jpn110',5.38,18.78,-25.69,1,'After platform, port'],['sl_jpn110',-5.28,18.78,-25.69,-1,'After platform, starboard']],
   yubari: [['sl_modern',1.88,14.39,17.38,1,'Bridge, port'],['sl_modern',-1.88,14.39,17.38,-1,'Bridge, starboard'],['sl_jpn60',0.67,9.78,-33.61,0,'After platform']],
