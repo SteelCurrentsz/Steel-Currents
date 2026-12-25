@@ -170,9 +170,9 @@ turrets' and directors' places. *Off photographs* of her fitting out at Blohm & 
 Gotenhafen: her tower and its three platforms, the conning tower and open
 bridge, the funnel, its cap and lamp platform, the cranes, boats, hangars and catapult, the
 fittings of her walls. *Her guns* off ordnance figures, photographs of the class's turrets, a
-15 cm turret of the Gneisenau's that still stands in Denmark, and the 10.5 cm mounting's own
-instruction drawing: the forward four 10.5 cm are on the LC/31 mounting and the after four on
-the LC/37, and only her middle 15 cm turrets have a rangefinder. *Worked out*: her body
+15 cm turret of the Gneisenau's that still stands in Denmark; only her middle 15 cm turrets have
+a rangefinder. Her eight 10.5 cm are all on the LC/31 mounting, at the owner's asking: her after
+four were in fact on the later LC/37 (`flak105b` in kriegsmarine.py, off its instruction drawing). *Worked out*: her body
 between her known outlines, the lengths of some houses, her deck fittings, her rigging. At
 the owner's asking the shapes of her guns, tower and bridges were also drawn after the pictures of a
 KMS Bismarck shown on Sketchfab (kms-bismarck-battleship-b6e5641126a248f39e37a0bf60663fe0); its file

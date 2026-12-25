@@ -2808,9 +2808,9 @@ The Wichita (`wichita.py`) has the Brooklyns' hull, lofted off the Phoenix's boo
 of her own upperworks is to be had, so they stand by her photographs of 1940 to 1944 (its docstring
 says which), and she carries both her sorts of 5-inch in `sec` (`s38e` shut in, `s38o` open).
 The Bismarck is the game's own model too (`build/ships/bismarck.py`, her guns and fittings in
-`kriegsmarine.py`): her 10.5 cm stand on two sorts of mounting (`dp105`, `dp105b`) and her
-middle 15 cm turrets have rangefinder arms the others lack (`s15c28r`), each pair one battery
-in `SHEET`. Her Arados' wings clear her hangars and cranes by a hand (`seaplaneFits.js`): run
+`kriegsmarine.py`): her eight 10.5 cm are all one sort of mounting (`dp105`; the owner's word)
+and her middle 15 cm turrets have rangefinder arms the others lack (`s15c28r`), one battery with
+them in `SHEET`. Her Arados' wings clear her hangars and cranes by a hand (`seaplaneFits.js`): run
 `build/catapult-audit.mjs bismarck` if any of the three moves.
 Every shell, bomb and missile is the game's own (see Shells, bombs and missiles made in
 Blender); the owner's aerial bomb (`assets/models/AerialBomb-balanced-compressed.glb`) is no longer drawn.

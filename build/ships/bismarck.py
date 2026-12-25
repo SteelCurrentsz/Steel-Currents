@@ -46,13 +46,13 @@ S2Q = (4.35, 20.0, MB, .7)
 SEATS = [('t38c34a', 'Turret_1', 0, TT[0][1], TT[0][0], 0), ('t38c34', 'Turret_2', 0, TT[1][1], TT[1][0], 0), ('t38c34', 'Turret_3', 0, TT[2][1], TT[2][0], pi), ('t38c34', 'Turret_4', 0, TT[3][1], TT[3][0], pi)]
 for sg, s in ((1, 'P'), (-1, 'S')):
     for i, (x, z, a) in enumerate(S15): SEATS.append(('s15c28r' if i == 1 else 's15c28', f'Six_{s}{i+1}', sg*x, S15Y, z, a))
-    for i, (x, z, a) in enumerate(S10): SEATS.append(('dp105b' if i > 1 else 'dp105', f'Ten_{s}{i+1}', sg*x, D1+.45, z, sg*a))
+    for i, (x, z, a) in enumerate(S10): SEATS.append(('dp105', f'Ten_{s}{i+1}', sg*x, D1+.45, z, sg*a))
     for i, (x, z, v, a) in enumerate(S37): SEATS.append(('aa37d', f'Flak37_{s}{i+1}', sg*x, v+.06, z, sg*a))
     for i, (x, z, v, a) in enumerate(S2): SEATS.append(('aa20', f'Flak20_{s}{i+1}', sg*x, (on(x, z) if v is None else v)+.03, z, sg*a))
     SEATS.append(('aa20q', f'Vierling_{s}', sg*S2Q[0], S2Q[2]+.06, S2Q[1], sg*S2Q[3]))
 
 SHEET = {'main': ['t38c34a', 't38c34'], 'sec': ['s15c28', 's15c28r'], 'names': ['Anton', 'Bruno', 'Caesar', 'Dora'], 'aa': [
-    (('dp105', 'dp105b'), '10.5 cm SK C/33', 105, 4.2, 6400, 'dp', (-.14, 1.396), ['Eight 10.5 cm twins, four a side on her superstructure deck: the forward four on the LC/31', 'mounting, the after four on the later LC/37 with its hooded shield.'], 'dp'),
+    ('dp105', '10.5 cm SK C/33', 105, 4.2, 6400, 'dp', (-.14, 1.396), ['Eight 10.5 cm twins, four a side on her superstructure deck, all on the LC/31 mounting.'], 'dp'),
     ('aa37d', '3.7 cm SK C/30', 37, .75, 3200, 'aa37', (-.157, 1.484), ['Eight 3.7 cm twins: before her bridge, abaft her tower, and two a side abreast her after house.']),
     ('aa20', '2 cm C/30', 20, .12, 1900, 'aa1', (-.192, 1.571), ['Twelve 2 cm singles, from her forecastle to her quarterdeck.']),
     ('aa20q', '2 cm C/38 Vierling', 20, .1, 1900, 'aa20q', (-.17, 1.571), ['And the two fourfold 2 cm she took aboard in 1941, abaft her tower.'])]}
