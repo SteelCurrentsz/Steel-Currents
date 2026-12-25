@@ -105,7 +105,7 @@ export class MonsterBar {
     this.pad = document.createElement('div');
     this.pad.className = 'mo-aim';
     this.pad.title = 'Where her jaws bite and her free hand rips (Crush): arrow keys, or drag here';
-    this.pad.innerHTML = '<div class="mo-sea"></div><div class="mo-ship"></div><i class="mo-dot"></i><b>Aim ←↑↓→</b>';
+    this.pad.innerHTML = '<div class="mo-sea"></div><div class="mo-ship"></div><i class="mo-dot"></i><b>Aim</b>';
     this.dot = this.pad.querySelector('.mo-dot');
     const fromPointer = (e) => {
       const r = this.pad.getBoundingClientRect();
@@ -211,7 +211,7 @@ export class MonsterBar {
     else if (lump) set('grab', 'Throw it', { live: true, label: 'Throw' });
     else set('grab', w.act === 'reach' ? 'Reaching' : w.grabCool > 0 ? `${w.grabCool}s` : w.ashore ? 'Ship or building' : 'Arm\'s length',
       { wait: w.grabCool > 0, live: w.act === 'reach', label: 'Grab' });
-    const POSE = { deep: ['Deep', 'Surface ↑'], swim: ['Swimming', 'Stand ↑'], stand: ['Standing', 'Dive ↓'] }[w.pose] || ['Swimming', ''];
+    const POSE = { deep: ['Deep', 'Surface'], swim: ['Swimming', 'Stand'], stand: ['Standing', 'Dive'] }[w.pose] || ['Swimming', ''];
     if (w.ashore) set('pose', 'On land', { label: 'Walking', wait: true });
     else set('pose', POSE[1], { label: POSE[0] });
     set('crush', w.act === 'crush' ? 'Crushing' : !this.holding ? 'Grab first' : w.crushCool > 0 ? `${w.crushCool}s` : lump ? 'Rip it apart' : 'Ready',

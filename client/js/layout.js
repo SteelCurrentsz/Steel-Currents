@@ -291,7 +291,7 @@ export class LayoutMap {
   startPlacing(kind) {
     this.placing = this.placing === kind ? null : kind;
     this.hintOnce = this.placing === 'city'
-      ? `Tap the chart where the${this.mp ? '' : this.barracksSide ? ' enemy' : ' allied'} town should stand -- anywhere on land.${this.mp ? '' : ' Tap a town to change its side.'}`
+      ? `Tap the chart where the${this.mp ? '' : this.barracksSide ? ' enemy' : ' allied'} town should stand, anywhere on land.${this.mp ? '' : ' Tap a town to change its side.'}`
       : this.placing === 'walls' ? 'Tap the chart by the shore that should be walled.'
         : this.placing === 'airbase' ? `Tap the chart on dry land for a${this.barracksSide ? 'n enemy' : 'n allied'} air base: a runway and hangars. Drop bombers on it to base them there.`
         : this.placing === 'harbor' ? 'Tap the chart by the shore for a harbour. Drop ships on its quay to dock them there.'
@@ -648,7 +648,7 @@ export class LayoutMap {
         : 'Drag to move, the peg off the bow to turn, the water to pan. '
           + 'Scroll or pinch to zoom. Ships on the water, guns ashore, '
           + 'tanks ashore or dropped on a landing craft that can carry them'
-          + `${this.plans?.length ? ' -- in a town or on the walls too. Drag a town to move it, or its corners to size it.' : '.'}`);
+          + `${this.plans?.length ? ', in a town or on the walls too. Drag a town to move it, or its corners to size it.' : '.'}`);
       if (text !== this._hint) {
         this.hint.textContent = text;
         this.hint.classList.toggle('bad', !!why);
