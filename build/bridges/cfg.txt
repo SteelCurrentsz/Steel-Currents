@@ -64,7 +64,7 @@ mutsu Z 36.6 D 4.6
 nagato D 3.4
 nakhimov o D 6
 nimitz o D 6 W 4.2
-northcarolina o D 4.8
+northcarolina o D 6
 oregon o D 6
 owari o D 5.5
 oyodo o D 4.6

@@ -1687,8 +1687,8 @@ before picking, and take only your own side's:
   mounting the runs of other pieces in more boxes (rafts on a turret's roof).
   A light gun her datasheet has that the model doesn't draw takes `copy:
   true` (krissShip stands a copy of the model's own on her deck).
-  Done (DONOTREDO): Oregon, Alaska, Indianapolis, North
-  Carolina (her 1945 Bofors and Oerlikons are the Alaska's, planted), Liberty (steel decks; her Oerlikons
+  Done (DONOTREDO): Oregon, Alaska, Indianapolis,
+  Liberty (steel decks; her Oerlikons
   are the KGV's, borrowed, as a test asks for them), Brooklyn (her 5"/25s are
   the Indianapolis's, planted where the model drew twin 5"/38s; her catapults
   are seaplaneFits.js's, `astern: true` for a pair stowed pointing aft), Des Moines
@@ -2789,7 +2789,8 @@ a training catapult drawn instead (`seaplaneFits.js`). Her 15.2 cm look out
 through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
 survey and the gun sight see through the model's embrasures. The old
 `assets/models/kongo-*.glb` are no longer used.
-The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada and the Wichita are the game's own models (`build/ships/`).
+The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita and
+the North Carolina are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
@@ -2808,6 +2809,9 @@ her forecastle asks `UD` for its deck and what stands abaft the break asks `MD`.
 The Wichita (`wichita.py`) has the Brooklyns' hull, lofted off the Phoenix's booklet of plans; no plan
 of her own upperworks is to be had, so they stand by her photographs of 1940 to 1944 (its docstring
 says which), and she carries both her sorts of 5-inch in `sec` (`s38e` shut in, `s38o` open).
+The North Carolina (`northcarolina.py`) is off the Navy's 1937 profile of her class and the yard's
+photographs of September 1944; no body plan of her is to be had, so her sections are the Montana's
+taken in to her own keel, belt and deck. Her fifteenth quad stands on No.3's roof and goes round with it.
 Every shell, bomb and missile is the game's own (see Shells, bombs and missiles made in
 Blender); the owner's aerial bomb (`assets/models/AerialBomb-balanced-compressed.glb`) is no longer drawn.
 

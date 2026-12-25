@@ -22,6 +22,7 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Puerto Rico (24 Dec 2026)
 - [x] Nevada (24 Dec 2026)
 - [x] Wichita (24 Dec 2026)
+- [x] North Carolina (24 Dec 2026)
 
 On 24 Dec 2026 the owner asked for far more detail on every bridge and superstructure, the ten
 already done included. `fitout.py` is what does it (see the README); the ten were built again
@@ -49,7 +50,6 @@ with it the same day, and the Nevada is the first drawn with it from the start.
 - [ ] Matsu
 - [ ] Musashi
 - [ ] Nagato
-- [ ] North Carolina
 - [ ] Ōyodo
 - [ ] Renown
 - [ ] Repulse
