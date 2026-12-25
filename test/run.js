@@ -5364,7 +5364,8 @@ check('the Frithjof carries 28.3 cm guns, the Scharnhorst\'s 15 cm and the Hilde
 // together by krissShip.js, and armed as she was.
 const LATE_NOVEMBER_FIVE = [
   { id: 'gato', type: 'SS', nation: 'usa', order: 'WWII_ORDER', link: 'https://skfb.ly/6WYUF', title: 'Gato Sub', by: 'AcesWild1965' },
-  { id: 'akizuki', type: 'DD', nation: 'jpn', order: 'WWII_ORDER', link: 'https://skfb.ly/pLHuN', title: 'IJN Akizuki', by: 'KojfDiscord' },
+  // The Akizuki's model is the game's own, so nobody is credited for her.
+  { id: 'akizuki', type: 'DD', nation: 'jpn', order: 'WWII_ORDER' },
   { id: 'arkhangelsk', type: 'BB', nation: 'sov', order: 'WWII_ORDER', link: 'https://skfb.ly/pLH9n', title: 'Arkhangelsk', by: 'KojfDiscord' },
   { id: 'fiji', type: 'CL', nation: 'gbr', order: 'WWII_ORDER' },              // her own model now (build/ships/fiji.py): no credit
   { id: 'lion', type: 'BB', nation: 'gbr', order: 'WWII_ORDER', link: 'https://skfb.ly/pOtYP', title: 'HMS Lion', by: 'KojfDiscord' },
@@ -5413,6 +5414,7 @@ check('the Akizuki carries eight 10 cm/65 in four twins, one bank of four Long L
   assert.equal(A.torpedoes.caliber, 610);
   assert.equal(A.datasheet.torpedoesCarried, 8);
   assert.ok(A.aa.guns.every((g) => g.caliber === 25));
+  assert.deepEqual(A.aa.guns.map((g) => [g.mounts.length, g.mounts[0].guns]), [[5, 3], [14, 1]], 'her five triples and fourteen singles of 1944');
 });
 
 check('the Arkhangelsk is the Royal Sovereign: the Revenge\'s fifteen-inch, eight 6-inch, her 4-inch HA and her pom-poms', () => {
@@ -6132,8 +6134,12 @@ check('the Taihō flies a hundred and twenty-six Zeros, Suiseis and Tenzans off 
 // krissShip.js or carrier.js: where it comes in the yard, how it is armed, that
 // it builds with every mounting its datasheet lists, and that its model is
 // credited as its licence asks.
+check('the list of measured bridges holds the whole fleet, not the last ship measured', () => {
+  assert.ok(Object.keys(BRIDGES).length >= 150, `only ${Object.keys(BRIDGES).length} ships have their bridge measured`);
+});
+
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['warspite', 'HMS-Warspite-blender'], ['repulse', 'HMS-Repulse-blender'], ['renown', 'HMS-Renown-blender'], ['ironduke', 'HMS-Iron-Duke-blender'], ['illustrious', 'HMS-Illustrious-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['hood', 'HMS-Hood-blender'], ['kgv', 'HMS-King-George-V-blender'], ['rodney', 'HMS-Rodney-blender'], ['fiji', 'HMS-Fiji-blender'], ['wasp', 'USS-Wasp-blender'], ['ranger', 'USS-Ranger-blender'], ['balao', 'USS-Balao-blender'], ['algerie', 'Algerie-blender'], ['bearn', 'Bearn-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['yukikaze', 'IJN-Yukikaze-blender']];
+const REMADE = [['warspite', 'HMS-Warspite-blender'], ['repulse', 'HMS-Repulse-blender'], ['renown', 'HMS-Renown-blender'], ['ironduke', 'HMS-Iron-Duke-blender'], ['illustrious', 'HMS-Illustrious-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['hood', 'HMS-Hood-blender'], ['kgv', 'HMS-King-George-V-blender'], ['rodney', 'HMS-Rodney-blender'], ['fiji', 'HMS-Fiji-blender'], ['wasp', 'USS-Wasp-blender'], ['ranger', 'USS-Ranger-blender'], ['balao', 'USS-Balao-blender'], ['algerie', 'Algerie-blender'], ['bearn', 'Bearn-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['akizuki', 'IJN-Akizuki-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
