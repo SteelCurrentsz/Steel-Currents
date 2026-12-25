@@ -35,6 +35,13 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Yukikaze (25 Dec 2026)
 - [x] Akizuki (25 Dec 2026)
 - [x] Matsu (25 Dec 2026)
+- [x] Furutaka (25 Dec 2026)
+- [x] Aoba (25 Dec 2026)
+- [x] Tone (25 Dec 2026)
+- [x] Suzuya (25 Dec 2026)
+- [x] Mogami (25 Dec 2026)
+- [x] Yodo (25 Dec 2026)
+- [x] Ōyodo (25 Dec 2026)
 - [x] Bismarck (25 Dec 2026, her look approved by the owner)
 - [x] Tirpitz (25 Dec 2026)
 - [x] Scharnhorst (25 Dec 2026)
@@ -56,42 +63,36 @@ On 24 Dec 2026 the owner asked for far more detail on every bridge and superstru
 already done included. `fitout.py` is what does it (see the README); the ten were built again
 with it the same day, and the Nevada is the first drawn with it from the start.
 
-## To do: War Thunder (13 left of 43)
+## To do: War Thunder (9 left of 43)
 
 - [ ] Akagi
-- [ ] Aoba
 - [ ] Arkhangelsk
 - [ ] Chapayev
-- [ ] Furutaka
 - [ ] Kuznetsov
 - [ ] Lion
-- [ ] Ōyodo
 - [ ] Roma
 - [ ] Ryujo
 - [ ] Sevastopol
-- [ ] Tone
 - [ ] Trento
 
-## To do: World of Warships (12 left of 23)
+## To do: World of Warships (9 left of 23)
 
 - [ ] Andrea Doria
 - [ ] Aquila
 - [ ] Cesare Borgia
 - [ ] G3
 - [ ] Leviathan
-- [ ] Mogami
 - [ ] Morosini
 - [ ] N3
 - [ ] San Martín
 - [ ] Shinano
-- [ ] Suzuya
-- [ ] Yodo
 
 ## Who borrows from the old models
 
 An old model may only go once nothing else is drawn off it.
 
-- Off the list: HMS Implacable (the Renown's 4.5-inch), Sōryū (the Mogami's 12.7 cm twins, the Suzuya's 25 mm twins).
+- Off the list: HMS Implacable (the Renown's 4.5-inch). The Sōryū has the game's own 12.7 cm and 25 mm twins now, the Tone's
+  and the Suzuya's.
 - On it: Akagi (Suzuya's guns), Ryūjō (Mogami's and Suzuya's).
 - The spade rudder shape measured on the Kuznetsov is also hung on the Nimitz, Nakhimov,
   Sovremenny and Charles de Gaulle (`sternGearFits.js`).

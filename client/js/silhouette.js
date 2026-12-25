@@ -315,24 +315,23 @@ const HULLS = {
     <rect x="58.1" y="9" width="1.4" height="10"/>
     <rect x="66" y="22" width="5" height="4"/>
     <rect x="71.5" y="25.5" width="5" height="3.5"/>`,
-  // The Suzuya: a Mogami, a long low flush-decked cruiser hull sheering up
-  // to her bow, two triple turrets at each end -- No.2 and No.3 superfiring
-  // -- her tall pagoda bridge with its mast, two raked funnels, the fore one
-  // trunked, a tripod mainmast between them and her aircraft deck aft.
+  // The Suzuya: a Mogami, a long low flush-decked cruiser hull sheering up to her bow, two
+  // triple turrets at each end -- No.2 and No.3 superfiring -- her bridge with its light mast,
+  // one funnel with its fore uptake swept into it, her mainmast and her aircraft deck aft.
   suzuya: `
-    <path d="M2 28.5 L20 30 L80 30.5 L98 31 L95 37 L6 37 Z"/>
-    <rect x="21" y="27.5" width="4.2" height="3.2"/>
-    <rect x="26.7" y="25.5" width="4.2" height="5.2"/>
-    <rect x="31" y="27.5" width="27" height="3.2"/>
-    <rect x="33.1" y="19.6" width="6" height="8.7"/>
-    <rect x="34.6" y="15.8" width="3.6" height="4.7"/>
-    <rect x="37.8" y="12.4" width="1.2" height="8.7"/>
-    <path d="M41.5 28.6 L45.5 21.2 L49 21.6 L48.5 28.6 Z"/>
-    <rect x="51.7" y="22" width="3.3" height="6.7"/>
-    <rect x="55.9" y="8.4" width="1.2" height="20.7"/>
-    <rect x="58" y="27" width="11" height="3.7"/>
-    <rect x="69.9" y="25.1" width="4.2" height="5.7"/>
-    <rect x="74.2" y="27.5" width="4.2" height="3.7"/>`,
+    <path d="M2 28.2 L20 30 L38 30 L38 29.2 L69 29.2 L69 30.5 L98 31.2 L95 37 L6 37 Z"/>
+    <rect x="21.3" y="27.4" width="4.2" height="2.8"/>
+    <rect x="27.3" y="25.2" width="4.2" height="5"/>
+    <rect x="34.4" y="26.8" width="6.2" height="2.6"/>
+    <rect x="35.4" y="19.4" width="4.6" height="8"/>
+    <rect x="36.6" y="16.4" width="2.4" height="3.2"/>
+    <rect x="40.4" y="8.4" width="1.1" height="20.8"/>
+    <path d="M40.6 27.6 L45.8 23.4 L46.3 18.8 L50.3 20.4 L50.3 29.2 L47.4 29.2 L47.4 25.4 L42 28.6 Z"/>
+    <rect x="55.6" y="4.4" width="1.2" height="25"/>
+    <path d="M56.6 21.4 L66 19.4 L66 20.1 L56.6 22.6 Z"/>
+    <rect x="57" y="23.2" width="2.6" height="6.2"/>
+    <rect x="71.4" y="25.4" width="4.2" height="5.2"/>
+    <rect x="76" y="27.8" width="4.2" height="3"/>`,
   // The Yodo: a big flush-decked cruiser hull with a long forecastle, two
   // triple turrets at each end -- the inner ones superfiring -- a tall tower
   // bridge and its mast, one great trunked funnel raked aft, a tall mainmast
@@ -356,18 +355,20 @@ const HULLS = {
   // bridge and its tripod, one great trunked funnel raked aft, a tall
   // mainmast, and two twin turrets aft, No.4 superfiring.
   mogami: `
-    <path d="M2 28 L14 30 L94 30 L98 31.4 L95 37 L6 37 Z"/>
-    <rect x="16.8" y="27.4" width="4.2" height="2.6"/>
-    <rect x="23.6" y="27.6" width="4.2" height="2.4"/>
-    <rect x="28" y="25.2" width="4.2" height="4.8"/>
-    <rect x="32.5" y="26.2" width="37" height="3.8"/>
-    <rect x="35.7" y="18.5" width="4.3" height="8"/>
-    <rect x="36.6" y="15.6" width="3" height="3.2"/>
-    <rect x="38.6" y="10.8" width="1.2" height="9"/>
-    <path d="M43.5 26.2 L48 18.2 L52 18.2 L51.5 26.2 Z"/>
-    <rect x="69" y="2" width="1.2" height="25"/>
-    <rect x="71.6" y="24.8" width="4.2" height="5.2"/>
-    <rect x="76.1" y="26.9" width="4.2" height="3.1"/>`,
+    <path d="M2 28.2 L20 30 L38 30 L38 29.2 L69 29.2 L69 30.5 L98 31.2 L95 37 L6 37 Z"/>
+    <rect x="15.9" y="27.2" width="4.4" height="2.8"/>
+    <rect x="23.8" y="27.6" width="4.4" height="2.6"/>
+    <rect x="28.2" y="25" width="4.4" height="5.2"/>
+    <rect x="34.4" y="26.8" width="6.2" height="2.6"/>
+    <rect x="35.4" y="19.4" width="4.6" height="8"/>
+    <rect x="36.6" y="15.2" width="2.4" height="4.4"/>
+    <rect x="40.4" y="8.4" width="1.1" height="20.8"/>
+    <path d="M40.6 27.6 L45.8 23.4 L46.3 18.8 L50.3 20.4 L50.3 29.2 L47.4 29.2 L47.4 25.4 L42 28.6 Z"/>
+    <rect x="55.6" y="4.4" width="1.2" height="25"/>
+    <path d="M56.6 21.4 L66 19.4 L66 20.1 L56.6 22.6 Z"/>
+    <rect x="57" y="23.2" width="2.6" height="6.2"/>
+    <rect x="71.3" y="25.4" width="4.4" height="5.2"/>
+    <rect x="76" y="27.8" width="4.4" height="3"/>`,
   // The Renown as rebuilt: a long battlecruiser hull with a raised
   // forecastle, A and B forward, a tower bridge, two widely spaced funnels,
   // a pole mainmast with her hangar and crane abaft the after funnel, and Y

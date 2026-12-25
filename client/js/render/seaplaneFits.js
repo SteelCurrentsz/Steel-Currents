@@ -153,13 +153,14 @@ export const SEAPLANE_FITS = {
     cut: [[-7.5, 7.5, 10.4, 15.5, -41, -12.5], [-1.6, 1.6, 8.9, 10.4, -41, -18]],
   },
   aoba: {
-    // Over her torpedo reloads abaft the hangar, on her model's own ring.
-    deep: 0.993, aero: 'jake', at: [0, 9.45, -40], base: 0, a: 1.5, back: -7.1, front: 12.5, out: 1.2,
-    cut: [[-1.6, 1.6, 8.3, 10.2, -47, -28.5]],
+    // On her centreline on its column between her aircraft deck and No.3 (build/ships/aoba.py),
+    // stowed pointing ahead and trained out to starboard.
+    deep: 0.55, aero: 'jake', at: [0, 10.05, -39.0], base: 0, back: -8.6, front: 10.6, out: 1.2,
   },
+  // Hers on her centreline on its column between her after director and her aircraft deck
+  // (build/ships/furutaka.py), stowed pointing ahead and trained out to starboard.
   furutaka: {
-    deep: 0.48, aero: 'jake', at: [0, 9.36, -27.5], base: 0, back: -9, front: 11, out: 1.2,
-    cut: [[-1.4, 1.4, 8.6, 9.6, -37, -14], [-7.5, 7.5, 9.6, 14, -34, -21]],
+    deep: 0.55, aero: 'jake', at: [0, 9.45, -27.5], base: 0, back: -8.6, front: 10.6, out: 1.2,
   },
   b65: {
     deep: 0.85, aero: 'jake', at: [0, 9.6, -20], base: PI, back: -9, front: 8, out: -1.2,
@@ -188,15 +189,20 @@ export const SEAPLANE_FITS = {
   // The aircraft cruisers: a catapult either side at the fore end of the
   // aircraft deck, abreast the mainmast, stowed aft and trained out -- far
   // enough out that the two Jakes' wings clear each other.
+  // One at either side of her aircraft deck on its column (build/ships/mogami.py), stowed
+  // pointing aft and trained out over her side.
   mogami: {
-    deep: 0.825, aero: 'jake', pair: true, at: [8.43, 8.7, -25], rest: 0, a: 6, base: PI, out: -1.3, back: -1.9, front: 9.4,
-    cut: [[-4.5, 4.5, 7.9, 13, -46, -38]],
+    deep: 0.55, aero: 'jake', pair: true, at: [8.6, 9.55, -26.6], rest: 0, a: 4.3, base: PI, out: -1.2, back: -7.0, front: 11.4,
   },
+  // One at either side of her aircraft deck on its column (build/ships/suzuya.py), stowed
+  // pointing aft and trained out over her side.
   suzuya: {
-    deep: 0.716, aero: 'jake', pair: true, at: [9.6, 8.7, -26], rest: 0, a: 5.6, base: PI, out: -1.3, back: -1.6, front: 9.5,
+    deep: 0.55, aero: 'jake', pair: true, at: [8.6, 9.55, -26.6], rest: 0, a: 4.3, base: PI, out: -1.2, back: -7.0, front: 11.4,
   },
+  // One at either side of her aircraft deck on its column (build/ships/tone.py), stowed
+  // pointing aft and trained out over her side.
   tone: {
-    deep: 0.66, aero: 'jake', pair: true, at: [8.78, 8.5, -36], rest: 0, a: 4.3, base: PI, out: -1.2, back: -3, front: 10.4,
+    deep: 0.55, aero: 'jake', pair: true, at: [8.55, 9.55, -38.6], rest: 0, a: 4.3, base: PI, out: -1.2, back: -7.0, front: 11.4,
   },
   // The Shikishima (the class `satsuma`), on the Yamato's model grown: a
   // catapult on each quarter, its turntable on a pedestal at her deck edge,
@@ -215,15 +221,14 @@ export const SEAPLANE_FITS = {
     legacy: true, aero: 'jake', pair: true, at: [11.56, 11.92, -136], base: 0, rest: 0.04, out: 0.9, back: -7.2, front: 12.4,
     cut: [[10.09, 13.88, 10.65, 12.84, -144.1, -122.1], [-13.88, -10.09, 10.65, 12.84, -144.1, -122.1]],
   },
-  // Her great catapult on her quarterdeck, and the scout on it.
+  // Her great catapult on its column along her quarterdeck, and the scout on it (build/ships/oyodo.py).
   oyodo: {
-    deep: 0.64, aero: 'jake', at: [0, 8.8, -70], base: 0, back: -14, front: 14, out: 1.2,
-    cut: [[-1.6, 1.6, 7.4, 9.2, -86, -54.5], [-8, 8, 8.8, 13, -82, -68]],
+    deep: 0.64, aero: 'jake', at: [0, 8.30, -72], base: 0, back: -21, front: 21, out: 1.2,
   },
+  // One at either side of her aircraft deck on its column (build/ships/yodo.py), stowed
+  // pointing aft and trained out over her side.
   yodo: {
-    // One, to starboard, on the ring her model has there.
-    deep: 0.936, aero: 'jake', at: [-5.53, 7.2, -97.61], base: -0.04, sgn: -1, out: 1.1, back: -6.9, front: 11.7, a: 2,
-    cut: [[-7.5, -3.5, 6.2, 9, -106, -84]],
+    deep: 0.55, aero: 'jake', pair: true, at: [9.55, 9.55, -35.6], rest: 0, a: 4.3, base: PI, out: -1.2, back: -7.0, front: 11.4,
   },
 
   // ----------------------------------------------------- the others ----

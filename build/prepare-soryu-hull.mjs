@@ -15,8 +15,8 @@
 // The model draws her guns as a handful of blocks and sticks, so where each
 // stood is taken off it and the gun put back in its place is a better one
 // the fleet already has (see build/borrow-guns.mjs): her six 12.7 cm/40 Type
-// 89 twins and her 25 mm Type 96 twins are the Suzuya's, off "Japanese Light
-// Cruiser 7-铃鹿（Suzuka）" by 全斗焕 (https://skfb.ly/owptP), CC BY 4.0.
+// 89 twins and her 25 mm Type 96 twins are the ones the game draws itself for
+// the Tone and the Suzuya (build/ships/ijn.py).
 //
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
 //   node build/prepare-soryu-hull.mjs
@@ -86,6 +86,5 @@ await prepare({
     ], min: 10, gun: { whole: true, tris: 200, error: 0.05 } },
   },
 });
-// The Mogami's Type 89 twin (the Suzuya's gunhouse stood up through her deck
-// edge aft) and the Suzuya's 25 mm twin, in the Satsuma's grey.
-await borrowGuns(OUT, { dp: ['mogami', 'sec'], aa2: ['suzuya', 'aa2'] }, { paint: [[0x25, 0x27, 0x2c], [0x13, 0x14, 0x17]] });
+// The game's own Type 89 twin and 25 mm twin, in the Satsuma's grey.
+await borrowGuns(OUT, { dp: ['tone', 'ha'], aa2: ['suzuya', 'aa25d'] }, { paint: [[0x25, 0x27, 0x2c], [0x13, 0x14, 0x17]] });

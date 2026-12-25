@@ -1968,10 +1968,6 @@ before picking, and take only your own side's:
   Shōkaku's No.1 and No.3; her gallery bulkheads go just inside the well
   beside them). Shinano's deckhead 12.5, Hornet's gallery bulkheads to
   FD - 0.3 (both lay on seams), Graf Zeppelin's deckhead 15.0.
-- Ōyodo's No.2 is drawn as her No.1 (`drawAs: { 1: 0 }`, `rests: [0, 0]`):
-  its own barrels are pieces with a gap before their chases and its cut stood
-  trained aft. A mounting box's `not` box may carry `nodes` to leave out only
-  those nodes' runs (her forecastle's cable reels under No.1's barrels).
 - The Yamato's and Satsuma's skins laid a lid ~0.7 m over each superstructure
   25 mm tub; `build/skin-drop-lids.mjs` takes those faces off (skin data only).
 - `posts: [{ x, z, y: [a, b], r }]` (kriss-hull): an upright round post the
@@ -2089,8 +2085,8 @@ before picking, and take only your own side's:
   hung anchors make her plating read wide).
   Implacable: the model's 4.5-inch are ~1,000-face blocks,
   so she carries the Renown's 4.5-inch twins (borrowed, repainted; the
-  Dido's 5.25-inch were tried first). Ryūjō and Sōryū: the Mogami's Type 89 twin (the Suzuya's stood
-  up through the Sōryū's deck edge aft; her after-port one `sinks` 0.35).
+  Dido's 5.25-inch were tried first). Ryūjō: the old Mogami's Type 89 twin. The Sōryū has the
+  game's own (`build/ships/ijn.py`): the Tone's Type 89 twin and the Suzuya's 25 mm twin.
   Repulse: `noWires` as the Renown (her tripod legs and mainmast topmast
   kept). Tosa: a centreline plate closes her stern walk's passage.
   `build/shot.html` takes `bg=rrggbb`: a loud background shows gaps.
@@ -2394,7 +2390,7 @@ The recipe, per ship:
   Their lowered radio masts, boats in side recesses and the struts under a
   flight deck's overhang read as floaters (the model's deck is taken off for
   carrier.js's): `floaters: { keep }`. Guns the model draws as sticks (the
-  Akagi's and Sōryū's) stay the Suzuya's, repainted (`borrowGuns(..., { paint })`).
+  Akagi's and Sōryū's) are another ship's, repainted (`borrowGuns(..., { paint })`).
   The second floaters pass (after the model's flight deck is taken up)
   counts a run whose foot is within `near` of her deck, inside its outline,
   as standing on carrier.js's deck (`onFlightDeck` in kriss-hull). What
@@ -2760,7 +2756,7 @@ through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
 survey and the gun sight see through the model's embrasures. The old
 `assets/models/kongo-*.glb` are no longer used.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki and the Matsu are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo and the Ōyodo are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
