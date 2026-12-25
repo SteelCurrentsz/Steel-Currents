@@ -1356,6 +1356,10 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   ring, too deep below periscope depth). An eye down among the crests: the sea's fan starts
   12 m behind it (`low` in `Ocean.aim`), or there is a gap in the sea before the glass.
 
+- **Aboard any ship, on foot or at her gun, `conned()` is that ship** (25 Dec 2026): her plate and keys, her dive
+  key too. A key pressed while a thumb may be on the stick goes through `onTap` (`client/js/tap.js`), not `click`:
+  Safari makes no click of a second finger. The scope's keys show from the moment it is asked for (`.rising`).
+
 ## Sonar (22 Dec 2026, owner's asking)
 
 - `SONARS` in `shared/ships.js` fits a set to each class that carried one

@@ -4,6 +4,7 @@
 // and he lays her course off on the plot.
 
 import { portOut, showMore } from './phonehud.js';
+import { onTap } from './tap.js';
 import { chartGrain } from './worldmap.js';
 import { SHIP_CLASSES, radarSet, sonarSet } from '../../shared/ships.js';
 import { MAP_HALF, islandRing, CHART_X, sightOf, radarWeatherOf } from '../../shared/world.js';
@@ -1066,7 +1067,13 @@ class HudBase {
       this.keys[el.dataset.panel] = el;
       // The dive key is not a panel. It is an order, and it is given by
       // pressing it: surfaced, periscope depth, deep, and round again.
-      if (el.dataset.panel === 'dive') { el.onclick = () => this.onDive?.(); continue; }
+      if (el.dataset.panel === 'dive') {
+        // The key outlives the battle: the last one's hold on it goes first.
+        el.untap?.abort();
+        el.untap = new AbortController();
+        onTap(el, () => this.onDive?.(), el.untap);
+        continue;
+      }
       el.onclick = () => this.togglePanel(el.dataset.panel);
     }
     this.panel = null;

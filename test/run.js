@@ -31010,6 +31010,28 @@ check('every boat has periscopes in her conning tower, and their masts come up o
   }
 });
 
+check('aboard a ship on foot or at her gun, it is her keys along the foot of the screen, and she who is ordered', () => {
+  // A captain at the periscope of a boat not his own had his own ship's keys,
+  // and no dive key among them.
+  const b = Object.create(Battle.prototype);
+  Object.assign(b, {
+    shipId: 1, watching: null, sunk: false,
+    scene: { shipViews: new Map([[1, {}], [3, {}]]) },
+    snapshots: [{ ships: [{ i: 1, a: 1, c: 'fletcher' }, { i: 3, a: 1, c: 'gato' }] }],
+  });
+  assert.equal(b.conned(), 1);
+  b.man = { aboard: true, ship: 3 };
+  assert.equal(b.conned(), 3, 'on her bridge, and the keys are another ship\'s');
+  assert.equal(b.shownShip().c, 'gato');
+  b.man.aboard = false;
+  assert.equal(b.conned(), 1, 'overboard, and still giving her orders');
+  b.man = null;
+  b.gun = { ship: 3 };
+  assert.equal(b.conned(), 3, 'at her gun, and laying another ship\'s');
+  b.snapshots[0].ships[1].a = 0;
+  assert.equal(b.conned(), 1, 'orders to a ship that has gone');
+});
+
 check('a hole under a mounting: it goes down through the deck, and a hole elsewhere leaves it be', () => {
   const world = generateWorld(4242, 'open_ocean');
   world.islands = [];
