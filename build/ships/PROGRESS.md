@@ -102,7 +102,8 @@ real plate shapes off photographs of detailed models, no boxes and cylinders sta
 - [x] Takao (26 Dec 2026)
 - [x] Maya (26 Dec 2026), with the tall bridge she was built with (`maya_bridge.py`)
 - [x] Mutsu (26 Dec 2026), as in 1933 with her two funnels (`mutsu_bridge.py` is her pagoda)
-- [ ] Agano, Aki, Amagi, B-65, Fubuki, Hyuga, Hōshō, Ise, Kitakami, Kongō, Owari, Samidare,
+- [x] Kongō (26 Dec 2026), as in December 1941 (`kongo_bridge.py` is her tower)
+- [ ] Agano, Aki, Amagi, B-65, Fubuki, Hyuga, Hōshō, Ise, Kitakami, Owari, Samidare,
   Shimakaze, Shōkaku, Sōryū, Taihō, Tenryū, Tosa, Yumihari, Yūbari, Yūgumo
 
 ## Who borrows from the old models

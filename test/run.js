@@ -3007,7 +3007,7 @@ check('the Kongo carries the guns her model draws, each where it can be trained 
     assert.ok(Math.abs(angleDelta(t.angle, stow)) < t.arc - 0.5, `${t.name} cannot be trained to where it is stowed`);
   });
   assert.ok(cls.turrets[0].z > cls.turrets[1].z && cls.turrets[2].z > cls.turrets[3].z, 'her turrets are out of order');
-  // Fourteen 15.2 cm in her casemates, seven a side, as she carried them in 1942.
+  // Fourteen 15.2 cm in her casemates, seven a side, as she carried them in 1941.
   const sec = cls.secondary.mounts;
   assert.equal(sec.length, 14, 'she carries fourteen 15.2 cm');
   for (const sgn of [-1, 1]) assert.equal(sec.filter((m) => Math.sign(m.x) === sgn).length, 7, 'seven 15.2 cm a side');
@@ -3040,10 +3040,9 @@ check('the Kongo carries the guns her model draws, each where it can be trained 
     const roof = kongoSurfaceY(spec.x - Math.sign(spec.x) * 2.5, spec.z);
     assert.ok(V.y < roof - 0.5, `the 15.2 cm at ${spec.x}, ${spec.z} is not under her deck at ${roof.toFixed(1)}, at ${V.y.toFixed(1)} m`);
   });
-  const [dp, aa, twin13, single13] = cls.aa.guns;
+  const [dp, aa] = cls.aa.guns;
   assert.equal(dp.mounts.length, 4, 'she carries four 12.7 cm twins');
-  assert.equal(aa.mounts.length, 6, 'she carries six twin 25 mm');
-  assert.equal(twin13.mounts.length + single13.mounts.length, 6, 'she carries six 13.2 mm mountings');
+  assert.equal(aa.mounts.length, 10, 'she carries ten twin 25 mm');
   // No light gun stands where a turret's gunhouse swings.
   for (const t of cls.turrets) {
     for (const m of cls.aa.guns.flatMap((gun) => gun.mounts)) {
@@ -3053,7 +3052,7 @@ check('the Kongo carries the guns her model draws, each where it can be trained 
   // And every mounting she carries is one her model draws: built on its seat.
   assert.equal(built.turrets.length, 4);
   assert.equal(built.secMounts.length, 14);
-  assert.equal(built.aaMounts.length, 4 + 6 + 6);
+  assert.equal(built.aaMounts.length, 4 + 10);
   const close = solveBallistic(cls.gun, 2500, 12).elev;
   cls.turrets.forEach((t, i) => {
     const behind = i < 2 ? Math.PI : 0;
@@ -6108,7 +6107,7 @@ check('the list of measured bridges holds the whole fleet, not the last ship mea
 });
 
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['tiger', 'HMS-Tiger-blender'], ['mutsu', 'IJN-Mutsu-blender'], ['maya', 'IJN-Maya-blender'], ['takao', 'IJN-Takao-blender'], ['warspite', 'HMS-Warspite-blender'], ['repulse', 'HMS-Repulse-blender'], ['renown', 'HMS-Renown-blender'], ['ironduke', 'HMS-Iron-Duke-blender'], ['illustrious', 'HMS-Illustrious-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['hood', 'HMS-Hood-blender'], ['kgv', 'HMS-King-George-V-blender'], ['rodney', 'HMS-Rodney-blender'], ['fiji', 'HMS-Fiji-blender'], ['wasp', 'USS-Wasp-blender'], ['ranger', 'USS-Ranger-blender'], ['balao', 'USS-Balao-blender'], ['algerie', 'Algerie-blender'], ['bearn', 'Bearn-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['akizuki', 'IJN-Akizuki-blender'], ['matsu', 'IJN-Matsu-blender'], ['vanguard', 'HMS-Vanguard-blender'], ['aoba', 'IJN-Aoba-blender'], ['furutaka', 'IJN-Furutaka-blender'], ['n3', 'HMS-N3-blender'], ['g3', 'HMS-G3-blender'], ['lion', 'HMS-Lion-blender'], ['leviathan', 'HMS-Leviathan-blender'], ['kuznetsov', 'Admiral-Kuznetsov-blender'], ['arkhangelsk', 'Arkhangelsk-blender'], ['sevastopol', 'Sevastopol-blender'], ['chapayev', 'Chapayev-blender'], ['sanmartin', 'ARA-San-Martin-blender'], ['morosini', 'RN-Morosini-blender'], ['aquila', 'RN-Aquila-blender'], ['borgia', 'RN-Cesare-Borgia-blender'], ['doria', 'RN-Andrea-Doria-blender'], ['trento', 'RN-Trento-blender'], ['roma', 'RN-Roma-blender'], ['shinano', 'IJN-Shinano-blender'], ['ryujo', 'IJN-Ryujo-blender'], ['akagi', 'IJN-Akagi-blender'], ['oyodo', 'IJN-Oyodo-blender'], ['yodo', 'IJN-Yodo-blender'], ['mogami', 'IJN-Mogami-blender'], ['suzuya', 'IJN-Suzuya-blender'], ['tone', 'IJN-Tone-blender']];
+const REMADE = [['kongo', 'IJN-Kongo-blender'], ['tiger', 'HMS-Tiger-blender'], ['mutsu', 'IJN-Mutsu-blender'], ['maya', 'IJN-Maya-blender'], ['takao', 'IJN-Takao-blender'], ['warspite', 'HMS-Warspite-blender'], ['repulse', 'HMS-Repulse-blender'], ['renown', 'HMS-Renown-blender'], ['ironduke', 'HMS-Iron-Duke-blender'], ['illustrious', 'HMS-Illustrious-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['hood', 'HMS-Hood-blender'], ['kgv', 'HMS-King-George-V-blender'], ['rodney', 'HMS-Rodney-blender'], ['fiji', 'HMS-Fiji-blender'], ['wasp', 'USS-Wasp-blender'], ['ranger', 'USS-Ranger-blender'], ['balao', 'USS-Balao-blender'], ['algerie', 'Algerie-blender'], ['bearn', 'Bearn-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['akizuki', 'IJN-Akizuki-blender'], ['matsu', 'IJN-Matsu-blender'], ['vanguard', 'HMS-Vanguard-blender'], ['aoba', 'IJN-Aoba-blender'], ['furutaka', 'IJN-Furutaka-blender'], ['n3', 'HMS-N3-blender'], ['g3', 'HMS-G3-blender'], ['lion', 'HMS-Lion-blender'], ['leviathan', 'HMS-Leviathan-blender'], ['kuznetsov', 'Admiral-Kuznetsov-blender'], ['arkhangelsk', 'Arkhangelsk-blender'], ['sevastopol', 'Sevastopol-blender'], ['chapayev', 'Chapayev-blender'], ['sanmartin', 'ARA-San-Martin-blender'], ['morosini', 'RN-Morosini-blender'], ['aquila', 'RN-Aquila-blender'], ['borgia', 'RN-Cesare-Borgia-blender'], ['doria', 'RN-Andrea-Doria-blender'], ['trento', 'RN-Trento-blender'], ['roma', 'RN-Roma-blender'], ['shinano', 'IJN-Shinano-blender'], ['ryujo', 'IJN-Ryujo-blender'], ['akagi', 'IJN-Akagi-blender'], ['oyodo', 'IJN-Oyodo-blender'], ['yodo', 'IJN-Yodo-blender'], ['mogami', 'IJN-Mogami-blender'], ['suzuya', 'IJN-Suzuya-blender'], ['tone', 'IJN-Tone-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },

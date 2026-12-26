@@ -171,18 +171,14 @@ export const SEAPLANE_FITS = {
     deep: 0.85, aero: 'jake', at: [0, 9.6, -20], base: PI, back: -9, front: 8, out: -1.2,
     cut: [[-1.6, 2.6, 8.6, 10.4, -29, -10], [-7, 7, 9.6, 14.5, -9.5, 1.5]],
   },
-  // The Kongo's: on her centreline between No.3 and No.4, its turntable at
-  // its after end, stowed pointing forward and trained out to starboard.
-  // The model's girder and its cradles are bare; build/prepare-kongo-hull.mjs
-  // leaves them off her, and one is drawn here, a Jake on the car.
   // Hers on her starboard quarter on its column (build/ships/fuso.py), stowed along her deck
   // edge pointing ahead and trained out over her starboard side.
   fuso: {
     deep: 0.55, aero: 'jake', at: [-4.4, 6.10, -90.0], base: -0.27, back: -6.5, front: 9.5, a: -1, out: -1.45,
   },
-  kongo: {
-    deep: 0.72, aero: 'jake', at: [0, 7.7, -54.5], base: 0, back: -2.5, front: 17.5, out: 1.2,
-  },
+  // On the raised deck between her after turrets, on its column (build/ships/kongo.py), stowed
+  // pointing ahead and trained out over her beam.
+  kongo: { deep: 0.55, aero: 'jake', at: [0, 9.30, -48.6], base: 0, out: 1.45, back: -5.6, front: 10.4, a: -1 },
   // The Yumihari's: the Kongo's catapult, on her centreline on her upper
   // deck (6.2 m, as the Kongo's stands), its fore end stowed a little abaft
   // the foot of her funnel's sloped after face, its turntable at its after

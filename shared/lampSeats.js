@@ -71,7 +71,7 @@ export const LAMP_SEATS = {
   kgv: [['sl_gb44',2.5,18.37,-3.05,1,'Fore funnel, port'],['sl_gb44',-2.5,18.37,-3.05,-1,'Fore funnel, starboard'],['sl_gb44',3.15,18.97,-24.05,1,'After funnel, port'],['sl_gb44',-3.15,18.97,-24.05,-1,'After funnel, starboard']],
   kirov: [['sl_eu75',1.29,15.78,41.16,1,'Bridge, port'],['sl_eu75',-1.26,15.78,41.16,-1,'Bridge, starboard'],['sl_eu120',4.59,18.51,27.66,1,'Amidships, port'],['sl_eu120',-4.56,18.51,27.66,-1,'Amidships, starboard']],
   kitakami: [['sl_jpn110',2.57,15.14,42.84,1,'Bridge, port'],['sl_jpn110',-2.52,15.15,42.84,-1,'Bridge, starboard'],['sl_jpn110',2.12,11.31,-49.86,1,'After platform, port'],['sl_jpn110',-2.08,11.31,-49.86,-1,'After platform, starboard']],
-  kongo: [['sl_jpn60',5.12,25.05,28.76,1,'Bridge, port'],['sl_jpn60',-5.08,25.05,28.76,-1,'Bridge, starboard'],['sl_jpn110',3.47,17.32,-15.64,1,'Amidships, port'],['sl_jpn110',-3.43,17.32,-15.64,-1,'Amidships, starboard']],
+  kongo: [['sl_jpn110',3.85,16.66,13.10,1,'Funnel, port'],['sl_jpn110',-3.85,16.66,13.10,-1,'Funnel, starboard'],['sl_jpn60',5.25,22.03,27.90,1,'Bridge, port'],['sl_jpn60',-5.25,22.03,27.90,-1,'Bridge, starboard']],
   kurfurst: [['sl_ger150',6.7,19.82,2.1,1,'Forward funnel, forward, port'],['sl_ger150',-6.7,19.82,2.1,-1,'Forward funnel, forward, starboard'],['sl_ger150',6.7,19.82,-4.8,1,'Forward funnel, after, port'],['sl_ger150',-6.7,19.82,-4.8,-1,'Forward funnel, after, starboard'],['sl_ger150',6.7,20.02,-24.6,1,'After funnel, port'],['sl_ger150',-6.7,20.02,-24.6,-1,'After funnel, starboard']],
   kuznetsov: [['sl_modern',-21.20,24.93,-3.20,1,'Bridge roof, port'],['sl_modern',-35.00,24.93,-3.20,-1,'Bridge roof, starboard']],
   lcm: [],

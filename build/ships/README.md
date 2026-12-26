@@ -41,6 +41,8 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `takao_lines.py`, `takao_bridge.py`, `takao.py` | The Takao in 1944, off drawings of her of that year, photographs of her and the Atago and pictures of detailed models; her bridge, deck by deck, is a file of its own; what her hull shares with the Suzuya is read out of `suzuya.py`. |
 | `maya_bridge.py`, `maya.py` | The Maya in 1944, an anti-aircraft cruiser, off photographs of her in 1938 and May 1944 and pictures of detailed models; the tall bridge she was built with; what she shares with the Takao is read out of `takao.py` and `takao_bridge.py` with her own numbers put in. |
 | `mutsu_lines.py`, `mutsu_bridge.py`, `mutsu.py` | The Mutsu in 1933, with two funnels, the fore one swept back, off photographs of the Nagatos between 1924 and 1934 and pictures of detailed models; her pagoda, platform by platform, is a file of its own; what she shares with the rebuilt Nagato is read out of `nagato.py`. |
+| `kongo_lines.py`, `kongo_bridge.py`, `kongo.py` | The Kongō of December 1941: two funnels with her mainmast between them, off photographs of 1936 to 1944 and pictures of detailed models; her tower bridge, storey by storey, is a file of its own; what battleships of her navy had alike is read out of `fuso.py`. |
+| `catapult.py` | The Kure Type 2 No.5 catapult that every ship's working catapult is drawn as: girder, turntable and car, filed by `build/prepare-catapult.mjs`. |
 | `yodo_lines.py`, `yodo.py` | The Yodo, never built: the Tone's hull drawn out to 221 m and her upperworks, with the Suzuya's turrets at either end; what she shares is read out of `tone.py` and `suzuya.py`. |
 | `oyodo_lines.py`, `oyodo.py` | The Ōyodo in 1943, off the photograph of her at Kure square off her side: her hull the Tone's lines brought to her size, her hangar and one great catapult; her masts and the head of her tower are the Tone's, read out of `tone.py`. |
 | `akagi_lines.py`, `akagi.py` | The Akagi from Pearl Harbor to Midway, off photographs of her from the air, from abeam, from ahead and from her own decks: a battlecruiser's hull carried up to one long flight deck that falls away aft, her island in its padding to port, her great funnel turned down over the water. |
@@ -511,3 +513,14 @@ Every tier is its own shape: a platform's plate with rounded corners, the holed 
 glasses on it. The parts that make them (`mutsu_bridge.py`) serve the other pagodas.
 
 Her searchlights and her catapult's girder are the game's own.
+
+## IJN Kongō
+
+The Kongō as she put to sea in December 1941, after her second rebuilding.
+
+*Off photographs and pictures of models*: the storeys of the tower bridge and the way each steps out over the one under it, the plated
+aprons on the fore funnel, the tripod mainmast between the funnels, the after tower with its two directors on dished bowls, the arcade
+under the after 12.7 cm guns, the raised deck for her aeroplanes. *Carried over*: anchor gear, casemate fittings and quarterdeck gear
+from the Fusō. *Worked out*: her sections under water, filled out between her published figures, and the lay of her boats.
+
+Her searchlights are the game's own.

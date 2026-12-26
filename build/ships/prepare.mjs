@@ -34,6 +34,7 @@ const GUNS = {
   // The Imperial Navy's (ijn.py).
   t41: { as: 'main', guns: 2, tris: 17000, barrelTris: 3200 },
   t41a: { as: 'main', guns: 2, tris: 19000, barrelTris: 3200 },
+  t36k: { as: 'main', guns: 2, tris: 17000, barrelTris: 3200 }, t36kr: { as: 'main', guns: 2, tris: 19000, barrelTris: 3200 },
   t41r: { as: 'main', guns: 2, tris: 19000, barrelTris: 3200 }, m40v: { as: 'aa', guns: 2, tris: 7000, barrelTris: 3000 },
   c14: { as: 'sec', guns: 1, tris: 4000, barrelTris: 1100 },
   h127t: { as: 'ha', guns: 2, tris: 6500, barrelTris: 2400 },

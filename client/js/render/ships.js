@@ -85,7 +85,7 @@ const SCULPTED = {
   mutsu: () => import('./mutsu.js').then((m) => { KRISS.mutsu = m.buildMutsu; }),
   nagato: () => import('./nagato.js').then((m) => { KRISS.nagato = m.buildNagato; }),
   agincourt: () => import('./agincourt.js').then((m) => { KRISS.agincourt = m.buildAgincourt; }),
-  // And the Kongo, off the owner's model of her, in the Satsuma's look (see kongo.js).
+  // And the Kongo, in the Satsuma's look (see kongo.js).
   kongo: () => import('./kongo.js').then((m) => { KRISS.kongo = m.buildKongo; }),
   // And the Yumihari, on the Kongo's model made over (see yumihari.js).
   yumihari: () => import('./yumihari.js').then((m) => { KRISS.yumihari = m.buildYumihari; }),

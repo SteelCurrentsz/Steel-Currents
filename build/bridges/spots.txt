@@ -54,7 +54,7 @@ amagi 24.0 43.5 c
 yumihari 22.2 38 c
 tosa 18.3 32.3 c
 nagato 19.32 41.0 c
-kongo 26.0 36.3 c
+kongo 18.55 38.2 c
 hyuga 18.5 39.5 c
 ise 20.0 35.7 c
 mutsu 18.5 36.7 c
