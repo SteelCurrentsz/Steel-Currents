@@ -3,7 +3,7 @@
 // middle) and what it is called. Made by build/bridges/seats.py and seatbake.py; to
 // move one, put her in build/bridges/seatfix.txt.
 export const LAMP_SEATS = {
-  agano: [['sl_jpn60',3.88,9.08,27.45,1,'Bridge, port'],['sl_jpn60',-3.92,9.08,27.45,-1,'Bridge, starboard'],['sl_jpn60',4.18,11.41,6.15,1,'Amidships, port'],['sl_jpn60',-4.22,11.43,6.15,-1,'Amidships, starboard']],
+  agano: [['sl_jpn60',3.70,12.12,18.60,1,'Bridge port'],['sl_jpn60',-3.70,12.12,18.60,-1,'Bridge starboard'],['sl_jpn110',2.95,10.68,10.40,1,'Funnel port'],['sl_jpn110',-2.95,10.68,10.40,-1,'Funnel starboard'],['sl_jpn110',0.00,12.70,-48.97,1,'Mainmast']],
   agincourt: [['sl_gb20',9.02,16.55,31.91,1,'Bridge, port'],['sl_gb20',-8.98,16.54,31.91,-1,'Bridge, starboard'],['sl_gb44',2.57,22.96,2.66,1,'Amidships, port'],['sl_gb44',-2.53,22.96,2.66,-1,'Amidships, starboard']],
   ajax: [['sl_gb44',1.88,15.61,36.05,1,'Bridge, port'],['sl_gb44',-1.88,15.61,36.05,-1,'Bridge, starboard'],['sl_gb20',1.43,13.46,22.84,1,'Amidships, port'],['sl_gb20',-1.57,13.46,22.55,-1,'Amidships, starboard']],
   akagi: [['sl_jpn110',18.16,18.47,-11.50,1,'Deck edge, port'],['sl_jpn110',-13.17,18.47,87.50,-1,'Deck edge, starboard'],['sl_jpn110',18.90,24.65,23.60,1,'Island']],

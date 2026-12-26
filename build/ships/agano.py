@@ -70,7 +70,7 @@ ZB = 22.0                                                                       
 TT = [(54.5, U(0, 54.5)+.3), (45.5, 8.2), (-53.4, U(0, -53.4)+.3)]
 SX, SZ, SR, SF = 5.55, (18.2,), 2.75, 5.45
 TZ = (-6.84, -25.16)
-CP = (0, 8.5, -30.0)                                                                     # the head of her catapult's column
+CP = (0, 8.5, -31.9)                                                                     # the head of her catapult's column
 SEATS = [('t152', f'Turret_{i+1}', 0, v, z, 0 if i < 2 else pi) for i, (z, v) in enumerate(TT)]+[('tt4j', f'Tubes_{i+1}', 0, U(0, z)+.02, z, 0 if not i else pi) for i, z in enumerate(TZ)]
 PF = 9.4                                                                                 # the platforms abreast her funnel
 A3 = [(3.05, GP, 29.05, .5), (6.1, AD+.25, -2.4, 1.57), (6.3, AD+.25, -17.2, 1.57), (3.4, 7.95, -42.0, 1.9), (2.2, None, -68.8, 2.7)]
@@ -199,12 +199,12 @@ def aircraft_deck(out):
     [A.beam((s*x1, y-.28, z0), (s*x1, y-.28, z1), .08, .34, 'grey') for s in (1, -1)]
     # the walls down either side of her, pierced; every opening flanged
     def hole(a, b, lo, hi, r=.5): return [(lerp(a, b, .5)+math.copysign(1, math.cos(t))*((b-a)/2-r)+r*math.cos(t), lerp(lo, hi, .5)+math.copysign(1, math.sin(t))*((hi-lo)/2-r)+r*math.sin(t)) for t in [2*pi*(i+.5)/24 for i in range(24)]]
-    zz = (-19.3, -.3); H = [hole(-18.9, -15.5, 5.75, 7.85), hole(-14.2, -9.4, 5.75, 7.85), hole(-8.3, -3.7, 5.75, 7.85)]
+    zz = (-19.3, -.3); H = [hole(-18.9, -15.6, 5.75, 7.85), hole(-14.5, -11.6, 5.75, 7.85), hole(-10.5, -3.4, 5.35, 7.85)]
     for s in (1, -1):
         X = 7.08; b0 = U(X, -10)-.03; A.side([(zz[0], b0), (zz[0], y-.08), (zz[1], y-.08), (zz[1], b0)], .06, s*X, H, mat='grey')
-        for h in H: [A.tube([(s*(X+e), v, z) for z, v in h], .045, 6, 'grey', closed=True) for e in (-.04, .04)]; zc = sum(z for z, _ in h)/len(h); c = [(s*(X-.05), z) for z in (min(z for z, _ in h)+.15, zc, max(z for z, _ in h)-.15)]; [A.tube([(s*(X-.02), v, c[0][1]-.15), (s*(X-.02), v, c[2][1]+.15)], .016, 5, 'rail') for v in (6.05, 6.35)]
-        for z in (-15.0, -14.6, -9.05, -8.65, -3.2, -2.0, -1.1): A.beam((s*(X+.035), b0+.1, z), (s*(X+.035), y-.12, z), .09, .014, 'grey')
-        for z in (-14.85, -8.85, -2.6): A.side([(z-.05, b0), (z-.05, y-.1), (z+.05, y-.1), (z+.05, b0)], 1.0, s*(X-.52), (), mat='grey') if False else A.box(.8, y-.1-b0, .07, s*(X-.42), (y-.1+b0)/2, z, .01, 'grey')
+        for h in H: [A.tube([(s*(X+e), v, z) for z, v in h], .045, 6, 'grey', closed=True) for e in (-.04, .04)]; zc = sum(z for z, _ in h)/len(h); c = [(s*(X-.05), z) for z in (min(z for z, _ in h)+.15, zc, max(z for z, _ in h)-.15)]; [A.tube([(s*(X-.02), v, c[0][1]-.15), (s*(X-.02), v, c[2][1]+.15)], .016, 5, 'rail') for v in (6.05, 6.35) if zc < -8]
+        for z in (-15.25, -14.85, -11.25, -10.85, -3.1, -1.2): A.beam((s*(X+.035), b0+.1, z), (s*(X+.035), y-.12, z), .09, .014, 'grey')
+        for z in (-15.05, -11.05, -2.9): A.side([(z-.05, b0), (z-.05, y-.1), (z+.05, y-.1), (z+.05, b0)], 1.0, s*(X-.52), (), mat='grey') if False else A.box(.8, y-.1-b0, .07, s*(X-.42), (y-.1+b0)/2, z, .01, 'grey')
         A.push(T(s*(X+.04), b0+.35, -2.0) @ RY(s*pi/2)); A.door(0, 0, 0, 'z+', .66, 1.6); A.pop()
         # the after wall, slanting in under the deck's cut corner, a tall opening in it
         a, c = Vector((s*X, 0, -19.3)), Vector((s*4.6, 0, -21.3)); w = math.atan2(-(c-a).z*s, 0) if False else None; [A.beam((v.x, U(abs(v.x), v.z)-.05, v.z), (v.x, y-.1, v.z), .24, .24, 'grey') for v in (a, c)]; [A.rod((a.x, 7.9, a.z), (c.x, 7.9, c.z), .06, 7, 'grey')]
@@ -239,9 +239,9 @@ def tubes_gear(out):
 # ---- her catapult's column, her boats, her mainmast -------------------------------------------------------------------------------------------------------------------------------
 def catapult(out):
     A = P('Catapult_Column'); A.crease = 32; out.append(A); x, y, z = CP; b = U(0, z)
-    A.lathe([(1.9, b-.05), (1.9, b+.1), (1.62, b+.2), (1.5, y-.62), (1.78, y-.36), (1.78, y), (0, y)], 0, 0, z, 'y', 56, 'grey'); A.bolts(28, 1.77, 0, b+.1, z, r=.026); [A.ring(r, .024, 0, v, z, 'y', 52, 5, 'grey') for r, v in ((1.6, b+.9), (1.56, b+1.9))]; [A.beam((1.5*math.sin(a), y-.95, z+1.5*math.cos(a)), (1.72*math.sin(a), y-.38, z+1.72*math.cos(a)), .07, .16, 'grey') for a in [2*pi*(k+.5)/14 for k in range(14)]]; [A.beam((1.62*math.sin(a), b+.2, z+1.62*math.cos(a)), (1.52*math.sin(a), y-.64, z+1.52*math.cos(a)), .1, .014, 'grey') for a in [2*pi*k/12 for k in range(12)]]
-    with A.at(T(0, b+.12, z) @ RY(2.4)): A.door(0, 0, 1.6, 'z+', .6, 1.4)
-    A.rungs(-1.55, b+.4, y-.4, z, 'x-', .36, .34, .13); A.box(1.5, 1.1, 1.0, 0, b+.6, z-3.1, .04, 'grey'); A.lathe([(.32, -.8), (.32, .8), (0, .8)], 0, b+1.35, z-3.1, 'x', 20, 'dark'); wire_reel(A, 2.6, U(2.6, z), z-2.2, .6)
+    A.lathe([(1.68, b-.05), (1.68, b+.1), (1.42, b+.2), (1.3, y-.62), (1.55, y-.36), (1.55, y), (0, y)], 0, 0, z, 'y', 56, 'grey'); A.bolts(28, 1.55, 0, b+.1, z, r=.026); [A.ring(r, .024, 0, v, z, 'y', 52, 5, 'grey') for r, v in ((1.4, b+.9), (1.36, b+1.9))]; [A.beam((1.3*math.sin(a), y-.95, z+1.3*math.cos(a)), (1.5*math.sin(a), y-.38, z+1.5*math.cos(a)), .07, .16, 'grey') for a in [2*pi*(k+.5)/14 for k in range(14)]]; [A.beam((1.42*math.sin(a), b+.2, z+1.42*math.cos(a)), (1.32*math.sin(a), y-.64, z+1.32*math.cos(a)), .1, .014, 'grey') for a in [2*pi*k/12 for k in range(12)]]
+    with A.at(T(0, b+.12, z) @ RY(2.4)): A.door(0, 0, 1.4, 'z+', .6, 1.4)
+    A.rungs(-1.35, b+.4, y-.4, z, 'x-', .36, .34, .13); A.box(1.5, 1.1, 1.0, 0, b+.6, z-3.1, .04, 'grey'); A.lathe([(.32, -.8), (.32, .8), (0, .8)], 0, b+1.35, z-3.1, 'x', 20, 'dark'); wire_reel(A, 2.6, U(2.6, z), z-1.6, .6)
 
 
 def boats(out):
@@ -289,11 +289,11 @@ def stern_guns(out):
 def waist(out):
     A = P('Waist'); out.append(A)
     for s in (1, -1):
-        for x, z, r, h in ((6.2, 9.2, .28, .85), (5.6, 22.6, .28, .85), (4.6, 35.8, .27, .85), (6.6, -26.6, .28, .85), (3.6, -28.4, .28, .85), (3.4, -38.0, .28, .85), (4.6, -46.4, .28, .85)): mushroom(A, s*x, U(x, z), z, r, h)
-        for x, z, w, l in ((4.9, 13.6, .8, 1.1), (6.2, -21.6 if False else -28.0, .75, 1.0), (4.4, -45.0, .8, 1.1), (4.3, 23.4, .8, 1.1)): hatch(A, s*x, U(x, z), z, w, l)
+        for x, z, r, h in ((6.2, 9.2, .28, .85), (5.6, 22.6, .28, .85), (4.6, 35.8, .27, .85), (6.6, -26.9, .24, .55), (3.6, -30.4, .28, .85), (3.4, -38.0, .28, .85), (4.6, -46.4, .28, .85)): mushroom(A, s*x, U(x, z), z, r, h)
+        for x, z, w, l in ((4.9, 13.6, .8, 1.1), (6.2, -28.2, .75, 1.0), (4.4, -45.0, .8, 1.1), (4.3, 23.4, .8, 1.1)): hatch(A, s*x, U(x, z), z, w, l)
         hosereel(A, s*6.6, U(6.6, 8.0), 8.0, s*pi/2, .36, .58); hosereel(A, s*6.4, U(6.4, -39.0) if False else U(6.0, -39.2), -39.2, s*pi/2, .34, .55)
         for z in (12.4, -25.6, -38.4): bitt(A, s*(ME(z)-.5), U(ME(z)-.5, z), z, 0, .13, .44, .64)
-        w = [(ME(z)-.1, z) for z in run_(-41.2, -19.9, 1.55)]; lines_on(A, S_(w, s), lambda x, z: U(x, z)-.01, h=1.0, every=1.6); w = [(ME(z)-.1, z) for z in run_(.1, 15.2, 1.55)]; lines_on(A, S_(w, s), lambda x, z: U(x, z)-.01, h=1.0, every=1.6)
+        [lines_on(A, S_([(ME(z)-.1, z) for z in run_(a, b, 1.55)], s), lambda x, z: U(x, z)-.01, h=1.0, every=1.6) for a, b in ((-41.2, -29.8), (-21.6, -19.9))]; w = [(ME(z)-.1, z) for z in run_(.1, 15.2, 1.55)]; lines_on(A, S_(w, s), lambda x, z: U(x, z)-.01, h=1.0, every=1.6)
         A.locker(s*4.3, U(4.3, 37.2)-.01, 37.6, 1.3, .7, .55, s*pi/2, 'grey'); A.locker(s*3.6, U(3.6, -47.4)-.01, -48.0, 1.2, .7, .5, s*pi/2, 'grey'); fn.stay(A, (s*6.9, U(6.9, 6.5), 9.6), (s*1.8, 15.0, 4.6)) if False else None
 
 

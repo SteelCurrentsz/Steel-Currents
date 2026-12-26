@@ -70,7 +70,7 @@ furutaka 16.72 32.25 c
 yodo 16.92 35.9 c
 suzuya 15.42 30.9 c
 oyodo 17.42 29.0 c
-agano 14.8 26.5 c
+agano 15.3 26.2 c
 kitakami 12.7 49 c
 tenryu 11.9 46.5 o
 yubari 11.7 23 c

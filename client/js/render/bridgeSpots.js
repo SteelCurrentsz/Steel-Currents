@@ -3,7 +3,7 @@
 // d doors [edge, metres along it], w the wings a man can walk on: x, z, across, along, runs (0.15 m cells).
 // Made by build/bridges/bake.py: measure again if a ship's model changes.
 export const BRIDGES = {
-  agano: {"f":13.78,"p":[3.5,22.0,3.5,22.85,3.1,23.35,3.0,24.95,1.6,26.5,-1.6,26.5,-3.0,24.95,-3.1,23.35,-3.5,22.85,-3.5,22.0],"r":16.02},
+  agano: {"f":15.27,"p":[1.75,20.75,1.9,21.2,3.2,22.0,3.75,22.1,3.9,22.6,3.85,23.2,3.4,23.4,3.5,25.0,2.3,26.75,-2.3,26.75,-3.5,25.0,-3.4,23.4,-3.85,23.2,-3.9,22.6,-3.75,22.1,-3.2,22.0,-1.9,21.2,-1.75,20.75]},
   agincourt: {"f":19.07,"p":[1.45,38.5,1.4,40.45,1.2,41.25,0.7,41.9,-0.7,41.9,-1.2,41.25,-1.4,40.45,-1.45,38.5],"o":1,"w":[-1.6,34.65,20,22,"a,g4,af,g6,ae,g6,aa,g3,a,g6,a9,g4,a3,g4,a9,g4,a4,g4,a8,g3,a5,g5,a8,g3,a4,g6,a7,g3,a4,gb,a,g4,a4,gg,a4,gg,a4,gg,a4,gg,a4,gf,a4,gh,a2,gj,a,gj,a,gj,a2,gh,a3,gh,a4,gf,a6,g3,a8,g3,a2,"]},
   ajax: {"f":13.52,"p":[3.7,32.7,3.8,34.45,3.4,34.95,3.3,35.55,1.8,37.7,-1.8,37.7,-3.3,35.55,-3.4,34.95,-3.8,34.45,-3.7,32.7],"r":15.52,"o":1,"w":[-3.5,26.0,46,40,"ab,f3,a16,f5,a12,f9,al,f3,ad,fb,ai,f4,ad,fc,af,f6,ad,ff,aa,f8,i,ac,fm,a3,f8,i2,aa,f9,a,fd,a3,f8,i4,a6,fa,a3,fc,a4,fb,a5,fa,a4,f3,ae,fa,a5,f9,an,f9,a5,f9,an,fa,a3,fa,an,fb,a,f5,a,f4,ap,f4,a,f5,a,f4,a11,f4,a,f5,az,f5,a,f5,l,ax,f6,a,f5,l,ax,f6,a,f5,l,ax,f6,a,f5,l,ax,f6,a,f5,l,ax,f6,a,f5,ay,f6,a,f4,a10,f5,a,f4,a10,f5,i4,f,a11,f,i8,a2,f4,ap,f4,a2,ia,f9,ai,f8,i4,a6,i,f9,ai,f7,i2,a9,i2,f9,ah,f7,i2,a9,i2,fb,ae,f8,i2,a9,i2,fe,a4,f3,a2,fa,i2,a9,i2,ff,a2,fg,i2,a8,i2,fy,i3,a5,i4,fz,i5,a,i4,f11,i4,a,i3,f13,i3,a,i,f3,a5,fz,i,a,f3,a8,f3,ah,f7,a4,f3,ax,f4,a16,f3,aa,"]},
   akagi: {"f":26.96,"p":[17.85,21.1,17.85,24.55,16.75,26.1,12.85,26.1,11.85,24.55,11.85,21.1],"r":29.26},

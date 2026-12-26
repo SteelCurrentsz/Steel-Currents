@@ -127,3 +127,4 @@ chapayev o D 4
 arkhangelsk o D 4
 tiger D 5.4
 tosa F 17.25 Z 33.0 o D 8
+agano F 15.27 Z 26.55 o D 6

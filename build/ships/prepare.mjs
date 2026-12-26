@@ -48,6 +48,8 @@ const GUNS = {
   t31: { as: 'main', guns: 3, tris: 20000, barrelTris: 4400 },
   t46: { as: 'main', guns: 3, tris: 24000, barrelTris: 4800 },
   t155: { as: 'sec', guns: 3, tris: 11000, barrelTris: 3000 },
+  t152: { as: 'main', guns: 2, tris: 11000, barrelTris: 3000 },
+  h76: { as: 'ha', guns: 2, tris: 7000, barrelTris: 1400 },
   t155m: { as: 'main', guns: 3, tris: 12000, barrelTris: 3000 },
   t155p: { as: 'main', guns: 3, tris: 10500, barrelTris: 3000 },
   h127s: { as: 'ha', guns: 2, tris: 6500, barrelTris: 1800 },

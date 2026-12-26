@@ -50,6 +50,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `owari.py` | The Owari, a battleship of the game's own: `ise.py` read with six twin 41 cm, two uptakes trunked into one stack, a long house before it and forty light guns. |
 | `aki_bridge.py`, `aki.py` | The Aki, a hybrid battleship of the game's own: `musashi.py` read without her after turret, a closed tower of her own deck by deck, and the Hyuga's hangar and flight deck stood on her quarter. |
 | `b65_lines.py`, `b65_bridge.py`, `b65.py` | The B-65, the super cruiser of 1941 that was never laid down: the Musashi's form and weather deck brought to her published size, nine 31 cm of her own, a closed tower varied from the Aki's, one raked funnel, a catapult amidships. |
+| `agano_lines.py`, `agano_bridge.py`, `agano.py` | The Agano as her class was in 1944: the Ōyodo's hull brought to her size and her weather decks read out of `oyodo.py`; her bridge tier by tier, her two high-angle twins, her aircraft deck over the fore tubes with its pierced side walls, her masts and her catapult of her own. |
 | `catapult.py` | The Kure Type 2 No.5 catapult that every ship's working catapult is drawn as: girder, turntable and car, filed by `build/prepare-catapult.mjs`. |
 | `yodo_lines.py`, `yodo.py` | The Yodo, never built: the Tone's hull drawn out to 221 m and her upperworks, with the Suzuya's turrets at either end; what she shares is read out of `tone.py` and `suzuya.py`. |
 | `oyodo_lines.py`, `oyodo.py` | The Ōyodo in 1943, off the photograph of her at Kure square off her side: her hull the Tone's lines brought to her size, her hangar and one great catapult; her masts and the head of her tower are the Tone's, read out of `tone.py`. |
@@ -569,3 +570,9 @@ the way the Hyuga's are.
 Never laid down. Her length, breadth, draught and guns are the design's published figures; the rest is worked out from the
 Yamato's class, drawn by the same office in the same years, and from pictures of detailed models of such a ship. Her catapult
 stands on her long house between funnel and mainmast, and the crane's jib is stowed topped up clear of the floatplanes.
+
+## IJN Agano
+
+Measured off pictures of a detailed model of her and the photographs of her at Sasebo in October 1942. Her fore tubes
+fire out through the openings in the walls of her aircraft deck, so they bear a good deal less than the after bank, which
+stands in the open; the arcs in `shared/ships.js` are surveyed. Her 7.6 cm Type 98 twin is the 10 cm's house made small.

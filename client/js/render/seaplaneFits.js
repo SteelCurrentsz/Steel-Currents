@@ -151,12 +151,8 @@ export const SEAPLANE_FITS = {
     deep: 0.624, aero: 'kingfisher', at: [-7.13, 10.87, -17.5], base: 0, sgn: -1, back: -10.7, front: 10.6, a: -1, out: 1.2,
   },
 
-  // ---------------------------------------------- the Imperial Navy ----
-  // Her girder on her centreline abaft her funnel, the two Jakes on it.
-  agano: {
-    deep: 0.65, aero: 'jake', at: [0, 10.0, -30], base: 0, back: -10, front: 11, out: 1.3,
-    cut: [[-7.5, 7.5, 10.4, 15.5, -41, -12.5], [-1.6, 1.6, 8.9, 10.4, -41, -18]],
-  },
+  // Hers on its column abaft her aircraft deck (build/ships/agano.py), stowed pointing ahead over the deck's end.
+  agano: { deep: 0.65, aero: 'jake', at: [0, 10.33, -31.9], base: 0, back: -8.4, front: 11, out: 1.3 },
   aoba: {
     // On her centreline on its column between her aircraft deck and No.3 (build/ships/aoba.py),
     // stowed pointing ahead and trained out to starboard.
