@@ -28,7 +28,6 @@ export const CLEAR = {
   indianapolis: { take: [[5.6, 9.7, 10.5, 12, -8, 13.7], [-4.9, 0.8, 11.3, 21.6, -13.2, -2.3], [-9, -4.3, 9.4, 13.7, -3.4, 6.2]] },
   // Her old girder, and the derrick boom over the scout's tail.
   // Two spare floats, and the derricks' booms over the scout with their lifts.
-  b65: { part: [[-7.3, -7.2, 8.3, 9.1, -20.7, -14.9]], take: [[-2.2, 3, 8.2, 9.8, -31, -9.7]] },
   // Her old girder, and the floats stowed beside it.
   // The crane lying across her stern.
   // Her crane, her ensign staff, and the stops that caught the car.

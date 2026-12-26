@@ -5,7 +5,7 @@ algerie o D 6
 amagi F 19.25 Z 44.6 o D 8
 aoba o D 5.5
 aquila o D 4
-b65 D 3.6
+b65 F 16.17 Z 30.1 o D 6
 bearn D 3.6
 beowulf D 5
 bismarck F 16.0 Z 36.6 o D 5

@@ -167,10 +167,8 @@ export const SEAPLANE_FITS = {
   furutaka: {
     deep: 0.55, aero: 'jake', at: [0, 9.45, -27.5], base: 0, back: -8.6, front: 10.6, out: 1.2,
   },
-  b65: {
-    deep: 0.85, aero: 'jake', at: [0, 9.62, -20], base: PI, back: -9, front: 7.8, out: -1.2,
-    cut: [[-1.6, 2.6, 8.6, 10.4, -29, -10], [-7, 7, 9.6, 14.5, -9.5, 1.5]],
-  },
+  // Hers on its column amidships on her long house (build/ships/b65.py), stowed pointing aft.
+  b65: { deep: 0.55, aero: 'jake', at: [0, 12.85, -19.6], base: PI, back: -7.6, front: 8.0, a: -1, out: -1.2 },
   // Hers on her starboard quarter on its column (build/ships/fuso.py), stowed along her deck
   // edge pointing ahead and trained out over her starboard side.
   fuso: {
