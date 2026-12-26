@@ -120,7 +120,8 @@ real plate shapes off photographs of detailed models, no boxes and cylinders sta
 - [x] Tenryū (26 Dec 2026), the same hull at her size, mats round her gun tubs, open banks of three (`tenryu.py`)
 - [x] Yūbari (26 Dec 2026), the swept funnel and the tripod bridge, a twin 14 cm gunhouse of her own (`yubari.py`)
 - [x] Hōshō (26 Dec 2026), a carrier’s deck on posts and lattices over the 5,500-ton cruisers’ form, her bridge a band of windows under it (`hosho.py`)
-- [ ] Shōkaku, Sōryū, Taihō
+- [x] Sōryū (26 Dec 2026), her long cruiser hull, her island stage by stage, two funnels turned down to starboard (`soryu.py`, `soryu_lines.py`)
+- [ ] Shōkaku, Taihō
 
 ## Who borrows from the old models
 

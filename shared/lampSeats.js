@@ -131,7 +131,7 @@ export const LAMP_SEATS = {
   shokaku: [['sl_jpn110',-11.07,14.79,54.12,-1,'Island, forward'],['sl_jpn110',-19.17,16.93,45.87,-1,'Island, after']],
   slava: [['sl_modern',4.22,21.77,26.64,1,'Bridge, port'],['sl_modern',-4.18,21.77,26.64,-1,'Bridge, starboard'],['sl_modern',8.42,18.51,14.79,1,'Amidships, port'],['sl_modern',-8.38,18.51,14.79,-1,'Amidships, starboard']],
   soldati: [['sl_modern',1.75,9.14,27.52,1,'Bridge, port'],['sl_modern',-1.7,9.14,27.52,-1,'Bridge, starboard'],['sl_eu75',0.25,8.1,-28.88,0,'After platform']],
-  soryu: [['sl_jpn110',-12.63,21.08,35.98,-1,'Island, forward'],['sl_jpn110',-16.08,13.04,11.98,-1,'Island, after']],
+  soryu: [['sl_jpn110',14.70,10.62,4.60,1,'Deck edge, port'],['sl_jpn110',-15.77,17.01,31.80,-1,'Island']],
   sovremenny: [['sl_modern',3.57,14.89,15.94,1,'Bridge, port'],['sl_modern',-3.63,14.89,15.94,-1,'Bridge, starboard'],['sl_modern',1.32,15.71,-20.66,0,'After platform']],
   soyuz: [['sl_modern',2.32,30.22,4.22,1,'Bridge, port'],['sl_modern',-2.33,30.22,4.22,-1,'Bridge, starboard'],['sl_eu120',6.37,15.43,-18.13,1,'Amidships, port'],['sl_eu120',-6.38,15.43,-18.13,-1,'Amidships, starboard']],
   spee: [['sl_modern',1.87,12.89,18.11,1,'Bridge, port'],['sl_modern',-1.88,12.89,18.11,-1,'Bridge, starboard'],['sl_ger60',5.02,13.95,1.46,1,'Amidships, port'],['sl_ger60',-5.03,13.95,1.46,-1,'Amidships, starboard']],
