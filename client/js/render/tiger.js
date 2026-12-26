@@ -2,7 +2,7 @@
 // her files carry its mark (see build/brand.mjs).
 //
 // HMS Tiger as she might have stood in 1943, had she been kept and rebuilt as the Warspite was:
-// eight 13.5-inch in four twins, eight 6-inch in casemates, twelve 4-inch in six twins, four
+// eight 13.5-inch in four twins, twelve 6-inch in casemates, twelve 4-inch in six twins, four
 // eight-barrelled pom-poms and twenty-two Oerlikons, the Warspite's bridge and one long funnel.
 //
 // She was modelled in Blender for the game (build/ships/tiger.py) on the length, breadth and
