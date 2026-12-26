@@ -73,7 +73,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   never opened: all ships in memory at once crash a phone.
 - With the worker: it answers `load` with `{have, total, done}` and `fill` takes `lanes`. `OFFLINE.sizes`/`tags` line up
   with `files` (`inventory()` in server/index.js, standalone.mjs); a file whose content tag has not changed is not
-  fetched again after a deploy. With none (the Christmas event, a private window): `/load.json`, fetched into the
+  fetched again after a deploy. With none (a private window, a browser that refuses it): `/load.json`, fetched into the
   browser's cache, the version kept in `steel-currents:loaded`.
 - Nobody is shut out: offline, no new byte for 45 s, a full device, or no CDN manifest (`wait: false`, every hull would
   come from Render) lets him in as before.
@@ -82,8 +82,12 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `server/tags.js` also zips every `.data.js` to a `.gz` beside it as the image is built; the server streams that.
 - Look (owner's asking): no logo, a small bar of brush strokes, a shell flying at the head of the fill, Stardos Stencil
   lettering, over an original oil painting made from the game's ships (`build/loading-art/`).
-- The Christmas site is the branch `christmas-event` (its own Render service): push there too when asked, by its own
-  commit, never by merging this branch into it.
+- The Christmas site is the branch `christmas-event` (its own Render service), open to 29 Dec 2026 00:00 Manila. Since
+  26 Dec it is the live game plus the event's own pieces (`server/event.js`, `client/event/`, `storesafe.js`): to bring it
+  up to date merge the live branch into it, and `git diff <live> christmas-event` should show nothing but those. Its ship
+  data must be the live game's byte for byte, or Render sends it instead of Pages. It has the offline worker too, and
+  `/sw.js` becomes one that clears the store once the event is over.
+- The old models (War Thunder, World of Warships) are out of the game but kept: `docs/OLD-MODELS.md`.
 
 ## Artifact (public web page)
 
