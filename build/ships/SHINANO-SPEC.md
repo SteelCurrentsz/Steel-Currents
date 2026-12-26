@@ -82,6 +82,8 @@ Numbers **P**; places **F** to starboard and **G** to port.
 
 - **12.7 cm platforms, 8:** round, 3.1 radius, on tapering box brackets; plate floor with a raised tread, ring gutter, ready lockers, fuze setters, a ribbed screen and a rail over it, 2 doors behind.
 - **Light-gun tubs, 24 round the deck edge:** 1.7 radius, 1.02 high; ribs inside at every plate butt, rolled rim, bench locker round the back, tread plate, ring plate, limit frame of bent pipe that stops the guns bearing on the ship, 4 brackets with lightening holes.
+- **12.7 cm open shield** (a Marine Corps photograph of March 1945 shows one from close to): two pods, one each side of the guns, 0.88 broad. Flat sides with square corners, the face bent one way only at 1.8 radius; 0.13 to 0.14 butt straps with a double row of rivets, two up each face, three across, four upright on each side; two tall lights 0.48 and 0.52 broad in each side with sliding shutters and drip strips; 10 framed steps up each face; two slanting rails, a round and a square cover on each side; sight hood and grabs on the roof; a low round front between the pods with its hatch.
+- **Smoke hoods, 12.7 cm and 25 mm:** a drum of plates, five (four) straps round it and laps across, framed steps, riveted ends with upright straps, a door, a louvre and a hooded light in each.
 - **On each mount, modelled piece by piece on its outside:** base ring and bolts, platform and treads, side frames with their stiffeners, shield plates with rivets, ribs, hatches and sight ports, seats, handwheels, foot rests, sights, rails, cables, covers. The inner workings of the guns stay plain solid shapes.
 
 ## 5. Boat stowage

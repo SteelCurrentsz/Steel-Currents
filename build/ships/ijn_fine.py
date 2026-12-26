@@ -84,22 +84,49 @@ def twin127(b, g):
     ty, tz = 1.95, -.05; W, w, ft = 1.66, .78, .34
     b.lathe([(0, 0), (1.72, 0), (1.72, .06), (1.66, .09), (1.5, .12), (1.5, .2), (0, .2)], ax='y', seg=56, mat='grey'); b.bolts(36, 1.64, 0, .075, 0, r=.022); b.lathe([(1.46, .2), (1.56, .21), (1.56, .27), (0, .27)], ax='y', seg=56, mat='grey')
     fl = mirror([(1.0, -2.35), (1.72, -1.95), (1.74, 1.2), (1.3, 1.72)]); b.prism(fl, .27, ft, 'dark'); b.tube([(x, .3, z) for x, z in fl], .034, 6, 'grey', closed=True); tread(b, fl, ft, .3, .11, inside=lambda x, z: z < -.2 or abs(x) > .8)
-    # the shield: rings of its half profile from its open after edge round to the slot, up over the shoulder and back along the roof
-    P0 = [(W, -1.05), (W, .2), (W, .95), (1.5, 1.4), (1.18, 1.72), (w, 1.8)]; lv = [(ft+.02, 1, 0, 0), (1.45, 1, 0, 0), (2.18, .99, -.07, 0), (2.5, .955, -.22, 0), (2.72, .89, -.48, 0), (2.84, .8, -.82, 0), (2.88, .7, -1.2, 0)]
+    # the shield, as it was built (seen close to in a Marine Corps photograph of March 1945): two pods, one each side of the guns. Each is a flat side plate, a face bent one way
+    # only, up and back over the men, and a narrow cheek beside the guns; square corners on angle bar, broad straps with their rivets, two tall lights in the side with their shutters, framed steps
+    O = [(1.6, ft+.02), (1.71, .78)]+arc_(-.05, 1.12, 1.8, 0, 1.52, 16)+[(-.5, 2.915), (-1.08, 2.87)]; B = Bent(O); zs_ = sorted(O); I = B.inset(.035)
+    top = lambda z_, o=O: next((lerp(y0, y1, (z_-z0)/((z1-z0) or 1)) for (z0, y0), (z1, y1) in [tuple(sorted(e)) for e in zip(o[2:], o[3:])] if z0-1e-6 <= z_ <= z1+1e-6), 1.12)
+    def foot(z_): return lerp(ft+.02, 1.12, max(0, min(1, (-.62-z_)/.46)))
+    LT = [(.5, .98, 1.5, 2.12), (-.42, .1, 1.5, 2.28)]; zc = sorted({z_ for z_, _ in O[2:]} | {e for l in LT for e in l[:2]} | {-.62, .3, 1.6}); cut = (1.5, 2.12, 2.28)
     for q in (-1, 1):
-        G = [[(q*(w+(x-w)*k), y, max(-1.05, z+(dz if z > -.5 else 0))) for x, z in P0] for y, k, dz, _ in lv]; n = len(P0); X = 'x' if q > 0 else '-x'
-        for d, fl_ in ((0, q > 0), (1, q < 0)): V = [(x-q*.03*d, y-(.018 if y > 2.4 else 0)*d, z-.03*d) for r in G for x, y, z in r]; F = [(j*n+i, j*n+i+1, (j+1)*n+i+1, (j+1)*n+i) for j in range(len(G)-1) for i in range(n-1)]; b.add(V, [f[::-1] for f in F] if fl_ else F, 'grey')
-        for e in ([r[0] for r in G], [r[-1] for r in G], G[-1], G[0]): b.tube(e, .026, 6, 'grey')
-        for i in (2, 3, 4): b.tube([(x+q*.004, y, z+.004) for x, y, z in (r[i] for r in G)], .016, 5, 'grey')                     # its welts
-        for j in (1, 2): b.tube(G[j], .013, 4, 'grey')
-        for i in (1, 2, 4): b.tube([(x-q*.06, y-.03, z-.05) for x, y, z in (r[i] for r in G[:-1])], 1, mat='grey', sq=(.05, .05))                       # the angle frame inside
-        rivets_(b, (q*(W+.004), ft+.1, -.98), (q*(W+.004), ft+.1, .9), 14, X, .017); rivets_(b, (q*(W+.004), 1.4, -.98), (q*(W+.004), 1.4, .9), 14, X, .017); rivets_(b, (q*(W+.004), .5, -1.0), (q*(W+.004), 2.1, -1.0), 12, X, .017); rivets_(b, (q*(W+.004), .5, .88), (q*(W+.004), 2.1, .88), 12, X, .017)
-        # ports: a sliding one in its side, a hooded one on the bevel, a round hatch low on the face; rungs, a grab, a lamp
-        with b.at(T(q*W, 1.76, .45) @ RY(q*pi/2)): b.box(.58, .4, .06, 0, 0, .02, .015, 'grey'); b.cube(.34, .2, .02, -.06, 0, .055, 'black'); b.box(.16, .24, .03, .2, 0, .065, .006, 'grey'); [b.cube(.62, .03, .04, 0, e, .06, 'grey') for e in (-.17, .17)]; b.add([(-.32, .23, .03), (.32, .23, .03), (.32, .16, .26), (-.32, .16, .26)], [(0, 3, 2, 1), (0, 1, 2, 3)], 'grey')
-        with b.at(T(q*1.36, 1.8, 1.585) @ RY(q*.785)): b.box(.36, .32, .06, 0, 0, -.0, .012, 'grey'); b.cube(.2, .14, .02, 0, 0, .035, 'black'); b.add([(-.19, .18, .02), (.19, .18, .02), (.19, .12, .2), (-.19, .12, .2)], [(0, 3, 2, 1), (0, 1, 2, 3)], 'grey')
-        b.lathe([(.17, 0), (.17, .03), (.14, .04), (0, .04)], q*1.0, .78, 1.755, 'z', 16, 'grey'); b.box(.05, .1, .04, q*1.18, .78, 1.75, .008, 'dark')
-        for k in range(7): v = .52+.29*k; b.tube([(q*(W-.01), v, -.36), (q*(W+.13), v, -.36), (q*(W+.13), v, -.72), (q*(W-.01), v, -.72)], .014, 5, 'rail')
-        b.tube([(q*(W+.01), 1.1, .15), (q*(W+.08), 1.1, .15), (q*(W+.08), 1.1, .8), (q*(W+.01), 1.1, .8)], .014, 5, 'rail'); b.tube([(q*1.3, 2.62, -.2), (q*1.34, 2.72, -.2), (q*1.3, 2.74, -.8), (q*1.24, 2.7, -.8)], .015, 5, 'rail')
+        X = 'x' if q > 0 else '-x'; xo = q*W; xi = q*w
+        def quad(x, z0, z1, y00, y01, y10, y11, up, mat): b.add([(x, y00, z0), (x, y10, z1), (x, y11, z1), (x, y01, z0)], [(0, 1, 2, 3) if up < 0 else (3, 2, 1, 0)], mat)
+        for d, mat, up in ((0, 'grey', q), (.03, 'dark', -q)):
+            for z0, z1 in zip(zc, zc[1:]):
+                a0, a1 = (foot(z0), foot(z1)) if z1 <= 1.6+1e-6 else [lerp(ft+.02, 1.12, (z_-1.6)/.15) for z_ in (z0, z1)]; t0, t1 = top(z0), top(z1); ys = [None]+[c for c in cut if max(a0, a1) < c < min(t0, t1)]+[None]
+                for u, v in zip(ys, ys[1:]):
+                    lo0, lo1 = (a0, a1) if u is None else (u, u); hi0, hi1 = (t0, t1) if v is None else (v, v)
+                    if any(l[0]-1e-6 <= z0 and z1 <= l[1]+1e-6 and lo0 >= l[2]-1e-6 and hi0 <= l[3]+1e-6 and u is not None and v is not None for l in LT): continue
+                    quad(xo-q*d, z0, z1, lo0, hi0, lo1, hi1, up, mat)
+        for z0, z1, y0, y1 in LT:                                          # the thickness of the plate round each light
+            b.add([(xo-q*e, y, z) for e in (0, .03) for z, y in ((z0, y0), (z1, y0), (z1, y1), (z0, y1))], [f if q > 0 else f[::-1] for f in ((0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0))], 'grey')
+        n = len(O); x0, x1 = min(xo, xi), max(xo, xi)
+        b.add([(x, y, z) for x in (x0, x1) for z, y in O], [(i, n+i, n+i+1, i+1) for i in range(n-1)], 'grey'); b.add([(x, y, z) for x in (x0, x1) for z, y in I], [(i, i+1, n+i+1, n+i) for i in range(n-1)], 'dark')
+        J = B.inset(.42); V = [(xi, y, z) for z, y in O]+[(xi, max(ft+.02, y), z) for z, y in J]; F = [(i, i+1, n+i+1, n+i) for i in range(n-1)]; b.add(V, F if q > 0 else [f[::-1] for f in F], 'grey'); b.add([(x+q*.03, y, z) for x, y, z in V], [f[::-1] for f in F] if q > 0 else F, 'dark'); b.tube([(xi+q*.015, max(ft+.02, y), z) for z, y in J], .022, 5, 'grey')
+        for x in (xo-q*.012, xi+q*.012): b.tube([(x, y, z) for z, y in B.inset(.012)], .024, 5, 'grey')                                                                     # its corners
+        b.tube([(xo-q*.015, top(-1.08), -1.08), (xo-q*.015, 1.12, -1.08), (xo-q*.015, ft+.02, -.62), (xo-q*.015, ft+.02, 1.6)], .026, 5, 'grey'); b.tube([(xi, 2.87, -1.08), (xo, 2.87, -1.08)], .03, 5, 'grey'); b.tube([(xi, ft+.02, 1.6), (xo, ft+.02, 1.6)], .026, 5, 'grey')
+        # its straps: a broad one up either edge of the face, three across; upright ones between the lights, a sill, a row along its bent edge
+        bent_strap(b, B, xo-q*.085, .13, .03, B.L-.03, .19); bent_strap(b, B, xi+q*.075, .11, .03, B.L-.03, .19)
+        for t in (.8, 1.95, 3.2): cross_strap(b, B, t, x0+(.14 if q > 0 else .16), x1-(.16 if q > 0 else .14), .13)
+        with b.at(T(xo, 0, 0) @ RY(q*pi/2)):                                # looking out of its side: +x is aft to port, ahead to starboard
+            for z_, y0 in ((1.13, .4), (.3, .4), (-.56, .42), (-.98, 1.16)): y1 = top(z_)-.05; b.push(T(-q*z_, (y0+y1)/2, 0)); flat_strap(b, .14 if z_ > -.9 else .1, y1-y0, .19); b.pop()
+            for z0, z1 in ((1.05, .38), (.22, -.48)): b.push(T(-q*(z0+z1)/2, 1.28, 0) @ RZ(pi/2)); flat_strap(b, .11, z0-z1, .17, rows=1); b.pop()
+            for z0, z1, y0, y1 in LT: b.push(T(-q*(z0+z1)/2, (y0+y1)/2, 0)); port_frame(b, z1-z0, y1-y0, .4 if z0 > .3 else .16, q); b.pop()
+            R_ = B.inset(.075); [stud(b, -q*z, y, .001, .014, .014) for z, y, *_ in [Bent(R_).at(Bent(R_).L*(k+.5)/30) for k in range(30)] if y > .5 and z > -1.0]
+            [stud(b, -q*lerp(-.55, 1.52, k/12), ft+.1, .001, .014, .014) for k in range(13)]
+            # the slanting rails its crew hold by, a covered hole low down, a plate with its bolts
+            for (za, ya), (zb, yb) in (((-1.0, 2.5), (-.63, 1.62)), ((-1.0, 1.75), (-.62, .84))): b.tube([(-q*za, ya, .0), (-q*za, ya, .08), (-q*zb, yb, .08), (-q*zb, yb, .0)], .02, 6, 'rail')
+            b.lathe([(.17, 0), (.17, .025), (.15, .035), (0, .035)], -q*.72, .84, 0, 'z', 18, 'grey'); b.bolts(8, .135, -q*.72, .84, .036, ax='z', r=.014); b.box(.3, .36, .02, -q*-.13, .82, .01, .006, 'grey'); b.bolts(6, .11, -q*-.13, .82, .021, ax='z', r=.012)
+        # framed steps up its face and over, a grab at the top, the opening low in the face with its door laid back; sight hood and vent on the roof
+        for k in range(10):
+            with b.at(B.frame(.34+.31*k, q*1.19, .0)): step_iron(b)
+        for x in (xo-q*.2, xi+q*.16): b.tube([(x, 2.9, -.62), (x, 3.06, -.62), (x, 3.05, -.98), (x, 2.88, -.98)], .018, 5, 'rail')
+        b.box(.3, .2, .34, q*1.22, 2.99, -.38, .02, 'grey'); b.cube(.2, .09, .02, q*1.22, 3.02, -.215, 'glass'); b.box(.36, .03, .42, q*1.22, 3.1, -.36, .01, 'grey')
+        # the frame of angle one sees from behind, and the lamp there
+        for t in (1.1, 2.1, 3.0, 3.75): z, y, dz, dy = B.at(t); b.beam((x0+.04, y+dz*.075, z-dy*.075), (x1-.04, y+dz*.075, z-dy*.075), .07, .07, 'grey')
+        for z_ in (.32, -.5): b.beam((xo-q*.07, ft+.02, z_), (xo-q*.07, top(z_)-.06, z_), .07, .07, 'grey')
         # the men's stations behind it
         gearbox(b, q*1.2, 1.12, .42, q, .3, .5, .4); gearbox(b, q*1.24, 1.0, -.62, q, .24, .36, .3); seat_(b, q*1.2, -.36, .8, ft); pedal(b, q*1.2, .72, ft); b.cyl(.055, .5, q*1.2, 1.62, .62, 'z', 14, .01, 'dark'); b.cyl(.075, .1, q*1.2, 1.62, .34, 'z', 14, .02, 'dark'); b.beam((q*1.2, 1.36, .5), (q*1.2, 1.58, .55), .06, .06, 'grey')
         b.box(.46, .78, .46, q*1.2, ft+.39, -1.45, .03, 'grey'); b.box(.36, .06, .36, q*1.2, ft+.81, -1.45, .015, 'grey'); [b.lathe([(.08, 0), (.08, .05), (.06, .06), (.06, .03), (0, .03)], q*(1.1+.2*k), ft+.84, -1.45, 'y', 14, 'brass') for k in (0, 1)]; b.push(T(q*1.2, ft+.4, -1.69) @ RY(pi)); b.box(.34, .5, .03, 0, 0, 0, .008, 'grey'); b.pop(); b.handwheel(.13, q*.93, ft+.55, -1.45, ax='x', mat='dark', knob=True)
@@ -107,13 +134,19 @@ def twin127(b, g):
         b.tube(bend([(q*1.2, .86, .42), (q*1.35, .7, .3), (q*1.4, .5, -.4), (q*1.3, ft+.06, -1.0)], .2, 4), .022, 6, 'dark'); b.box(.2, .28, .1, q*1.5, 1.05, -.86, .015, 'grey')
         # the cheeks the cradle hangs in
         o = [(-.62, ft), (.7, ft), (.46, 1.1), (.3, ty+.16), (-.26, ty+.16), (-.42, 1.1)]; cheek(b, o, .07, q*.74, q, [[(.02+.17*math.cos(a), .9+.24*math.sin(a)) for a in [2*pi*i/16 for i in range(16)]]], ((-.46, .4, -.3, 1.8), (.5, .4, .34, 1.8))); b.cyl(.22, .06, q*.8, ty, tz, 'x', 24, .015, 'grey'); b.cyl(.13, .12, q*.86, ty, tz, 'x', 18, .02, 'dark'); b.bolts(8, .18, q*.83, ty, tz, ax='x', r=.018)
-    b.beam((-w, ft+.16, 1.76), (w, ft+.16, 1.76), .05, .34, 'grey'); rivets_(b, (-w+.05, ft+.26, 1.79), (w-.05, ft+.26, 1.79), 9, 'z', .015); b.beam((-1.2, 2.86, -1.02), (1.2, 2.86, -1.02), .07, .09, 'grey'); [b.rod((q*1.15, 2.84, -1.02), (q*1.5, ft, -1.06), .03, 6, 'grey') for q in (-1, 1)]
+    # the low round front between the pods, with its hoops, its laps and the cover over the gear behind it
+    F_ = Bent([(1.5, ft+.02), (1.6, .62), (1.655, .9), (1.67, 1.12), (1.655, 1.33)]); n = len(F_.o)
+    for d, m_ in ((0, 'grey'), (.03, 'dark')): V = [(x, y, z) for x in (-w, w) for z, y in (F_.inset(d) if d else F_.o)]; F = [(i, n+i, n+i+1, i+1) for i in range(n-1)]; b.add(V, F if not d else [f[::-1] for f in F], m_)
+    b.tube([(-w, 1.33, 1.64), (w, 1.33, 1.64)], .03, 6, 'grey'); [bent_strap(b, F_, x, .1, .02, F_.L-.03, .15) for x in (-.5, .5)]; cross_strap(b, F_, .16, -.42, .42, .11)
+    with b.at(F_.frame(.62, 0)): b.box(.56, .42, .03, 0, 0, .012, .012, 'grey'); [stud(b, x, y, .026, .012, .012) for x in (-.24, -.08, .08, .24) for y in (-.17, .17)]; [b.cube(.05, .1, .05, -.17+.34*k, .22, .02, 'grey') for k in (0, 1)]; b.tube([(-.1, -.06, .02), (-.1, -.06, .08), (.1, -.06, .08), (.1, -.06, .02)], .012, 5, 'rail')
+    b.beam((-w, 2.83, -1.02), (w, 2.83, -1.02), .07, .09, 'grey'); [b.rod((q*1.15, 2.84, -1.02), (q*1.5, ft, -1.06), .03, 6, 'grey') for q in (-1, 1)]
     [b.tube([(-.24, ft+.02+.0*k, -2.36-.0*k), (-.24, ft-.22, -2.4), (.24, ft-.22, -2.4), (.24, ft+.02, -2.36)], .018, 5, 'rail') for k in (0,)]
     # what lifts: one cradle block with its bands, the trays behind, cylinders over, the round apron before
     g.box(1.24, .5, 1.5, 0, ty, tz+.0, .05, 'grey'); [g.box(1.28, .54, .08, 0, ty, tz+k, .02, 'grey') for k in (-.5, .1, .62)]; g.box(1.12, .4, .4, 0, ty, tz-.92, .05, 'dark')
     A_ = [lerp(-.72, 1.0, i/14) for i in range(15)]; r = 1.34; V = [(e*.72, ty+r*math.sin(a), tz+r*math.cos(a)) for a in A_ for e in (-1, 1)]; g.add(V, [(2*i, 2*i+1, 2*i+3, 2*i+2) for i in range(14)], 'grey')
     for e in (-1, 1): g.add([(e*.72, ty, tz)]+[(e*.72, ty+r*math.sin(a), tz+r*math.cos(a)) for a in A_], [((0, i+1, i+2) if e < 0 else (0, i+2, i+1)) for i in range(14)], 'grey'); g.tube([(e*.72, ty+r*math.sin(a), tz+r*math.cos(a)) for a in A_], .02, 5, 'grey')
-    [g.tube([(-.7, ty+r*math.sin(a), tz+r*math.cos(a)+.004), (.7, ty+r*math.sin(a), tz+r*math.cos(a)+.004)], .014, 4, 'grey') for a in A_[3:12:4]]
+    G_ = Bent([(tz+r*math.cos(a), ty+r*math.sin(a)) for a in A_]); [bent_strap(g, G_, x, .1, .03, G_.L-.03, .17) for x in (-.65, 0, .65)]; [cross_strap(g, G_, t, x0, x0+.52, .11) for t in (.55, 1.62) for x0 in (-.585, .065)]
+    with g.at(G_.frame(2.02, .32)): g.box(.4, .3, .03, 0, 0, .012, .01, 'grey'); [stud(g, x, y, .026, .012, .012) for x in (-.17, 0, .17) for y in (-.12, .12)]
     for x in (-.36, .36):
         s = 1 if x > 0 else -1; g.box(.36, .42, .5, x, ty, tz-1.22, .05, 'grey'); g.cyl(.15, .06, x, ty, tz-1.49, 'z', 18, .02, 'dark'); g.box(.1, .16, .2, x+s*.22, ty+.04, tz-1.22, .02, 'dark'); g.tube(bend([(x+s*.2, ty+.1, tz-1.1), (x+s*.34, ty+.16, tz-1.1), (x+s*.36, ty+.2, tz-1.4)], .06, 3), .018, 6, 'dark')
         g.cyl(.1, 1.7, x, ty+.36, tz+.16, 'z', 18, .025, 'grey'); [g.ring(.108, .014, x, ty+.36, tz+k, 'z', 18, 4, 'grey') for k in (-.55, .1, .85)]; g.cyl(.06, .2, x, ty+.36, tz+1.08, 'z', 14, .01, 'dark'); g.cyl(.07, 1.3, x+s*.02, ty-.33, tz+.0, 'z', 14, .02, 'grey')
@@ -128,18 +161,19 @@ def twin127s(b, g):
     b.lathe([(0, 0), (1.78, 0), (1.78, .06), (1.7, .1), (1.6, .13), (1.6, .25), (0, .25)], ax='y', seg=56, mat='grey'); b.bolts(36, 1.71, 0, .08, 0, r=.022)
     pr = [(1.55, ft), (1.86, .95)]+arc_(0, ca, 2.02, -.32, 2.25, 22)+[(-1.95, 2.3), (-2.05, ft)]; b.prism([(-W, -2.03), (-W, 1.52), (W, 1.52), (W, -2.03)], ft-.07, ft, 'dark'); b.tube([(-W, ft-.03, -2.03), (-W, ft-.03, 1.52), (W, ft-.03, 1.52), (W, ft-.03, -2.03)], .035, 6, 'grey', closed=True)
     S1 = hood_(b, W, pr, [(-.5, .26), (.5, .26)], 3, 16, .3, .16); [b.tube([(q*W*.996, y, z) for z, y in S1], .022, 6, 'grey') for q in (-1, 1)]
-    for i in (3, 7, 11, 14, 17, 20): z, y = pr[i]; [b.beam((s*(W-.17), y, z), (s*.8, y, z), .09, .016, 'grey') for s in (-1, 1)]
     at_ = lambda a, r=2.02: (ca+r*math.sin(a), r*math.cos(a))
     for q in (-1, 1):
         X = 'x' if q > 0 else '-x'; b.push(T(q*W, 0, 0) @ RY(q*pi/2)); b.box(.7, .52, .08, 0, 2.35, .02, .02, 'grey'); b.cube(.44, .26, .02, -.06, 2.35, .07, 'black'); b.box(.2, .32, .03, .24, 2.35, .075, .008, 'grey'); [b.cube(.74, .03, .05, 0, 2.35+e*.2, .07, 'grey') for e in (-1, 1)]; b.add([(-.4, 2.66, .02), (.4, 2.66, .02), (.4, 2.56, .32), (-.4, 2.56, .32)], [(0, 3, 2, 1), (0, 1, 2, 3)], 'grey'); [b.side([(.03, 2.66), (.32, 2.56), (.03, 2.3)], .018, e*.4, mat='grey') for e in (-1, 1)]
         b.door(q*.95, ft+.06, .0, 'z+', .68, 1.52); b.push(T(-q*.85, 1.15, .02)); louvre(b, .6, .44, 5, d=.07); b.pop(); b.pop()
         for z0, z1, y in ((-1.3, 1.45, ft+.1), (-1.6, 1.7, 1.86)): rivets_(b, (q*(W+.004), y, z0), (q*(W+.004), y, z1), 16, X, .017) if y < 1 else None
-        b.beam((q*(W+.0), 1.92, -1.9), (q*(W+.0), 1.92, 1.95), .03, .06, 'grey'); [b.beam((q*(W+.0), ft+.04, z), (q*(W+.0), 1.9, z), .03, .05, 'grey') for z in (-.42, 1.3)]
-        for k in range(10): a = .12+.175*k; (y, z), (y2, z2) = at_(a, 2.03), at_(a, 2.17); b.tube([(q*1.42-.18, y, z), (q*1.42-.18, y2, z2), (q*1.42+.18, y2, z2), (q*1.42+.18, y, z)], .014, 5, 'rail')
+        b.beam((q*(W+.0), 1.92, -1.9), (q*(W+.0), 1.92, 1.95), .03, .06, 'grey')
         b.push(T(q*.86, ft+.05, -2.02) @ RY(pi)); b.door(0, 0, 0, 'z+', .72, 1.5); b.pop(); b.tube(bend([(q*1.6, ft+.2, -2.0), (q*1.6, 2.1, -2.2), (q*1.6, 2.3, -2.0)], .1, 3), .016, 5, 'rail')
         y, z = at_(1.9, 2.02); b.lathe([(.22, -.1), (.22, .2), (.32, .24), (.32, .38), (.22, .46), (0, .48)], q*1.2, y, z, 'y', 20, 'grey'); y, z = at_(1.12); b.push(T(q*1.05, y, z) @ RX(-1.12)); b.box(.46, .4, .16, 0, 0, .04, .03, 'grey') if False else None; b.pop()
         (y, z), = (at_(.98),); b.box(.46, .34, .42, q*1.12, y+.02, z-.06, .05, 'grey'); b.cube(.3, .15, .02, q*1.12, y+.06, z+.16, 'glass'); b.add([(q*1.12-.25, y+.2, z+.12), (q*1.12+.25, y+.2, z+.12), (q*1.12+.25, y+.15, z+.34), (q*1.12-.25, y+.15, z+.34)], [(0, 3, 2, 1), (0, 1, 2, 3)], 'grey')
-        hr = [(q*1.74, *at_(a, 2.02+.0)) for a in (1.2, 2.0)]; b.tube([(q*1.7, at_(1.15, 2.02)[0], at_(1.15, 2.02)[1]), (q*1.7, at_(1.15, 2.4)[0], at_(1.15, 2.4)[1]), (q*1.7, at_(1.6, 2.42)[0], at_(1.6, 2.42)[1]), (q*1.7, at_(2.05, 2.4)[0], at_(2.05, 2.4)[1]), (q*1.7, at_(2.05, 2.02)[0], at_(2.05, 2.02)[1])], .016, 5, 'rail'); b.rod((q*1.7, at_(1.6, 2.02)[0], at_(1.6, 2.02)[1]), (q*1.7, at_(1.6, 2.42)[0], at_(1.6, 2.42)[1]), .013, 5, 'rail')
+        hr = [(q*1.76, *at_(a_, 2.44)) for a_ in [lerp(1.12, 2.1, m/8) for m in range(9)]]; b.tube([(q*1.76, *at_(1.12, 2.02))]+hr+[(q*1.76, *at_(2.1, 2.02))], .017, 5, 'rail'); b.tube([(q*1.76, *at_(a_, 2.24)) for a_ in [lerp(1.12, 2.1, m/8) for m in range(9)]], .012, 4, 'rail'); [b.rod((q*1.76, *at_(a_, 2.02)), (q*1.76, *at_(a_, 2.44)), .014, 5, 'rail') for a_ in (1.45, 1.78)]
+    t_ = lambda a_: .83+2.02*(a_+.32)
+    dress_hood(b, W, pr, S1, ft, [(0, 2.35, .46, .34), (-.95, ft+.82, .4, .82), (.85, 1.15, .36, .28)], [(x, .04, 9) for x in (-1.75, -.86, 0, .86, 1.75)], [(t, e*.93, e*1.67) for t in (.55, t_(.05), t_(.72), t_(1.42), t_(2.12)) for e in (-1, 1)]+[(t, e*.08, e*.79) for t in (.55, t_(1.62)) for e in (-1, 1)],
+        1.0, [(e*1.42, .36+.32*m) for m in range(14) for e in (-1, 1) if not 3.05 < .36+.32*m < 3.8], (1.35, .56, -.5, -1.42))
     b.box(.74, .26, .74, 0, ca+2.1, -.1, .06, 'grey'); b.cube(.48, .12, .02, 0, ca+2.12, .28, 'glass'); b.lathe([(.26, 0), (.26, .07), (.2, .11), (0, .12)], 0, ca+2.2, -.12, 'y', 18, 'grey')
     for x in (-.5, .5):
         apron(g, x, .235, ty, tz, 1.83, -.55, 1.15); g.lathe([(.2, 1.7), (.27, 1.74)]+[(r_, 1.78+.05*k) for k in range(5) for r_ in ((.28 if k % 2 == 0 else .24),)]+[(.18, 2.04), (0, 2.04)], x, ty, tz, 'z', 20, 'canvas'); [g.beam((x-.235, ty+1.84*math.sin(a), tz+1.84*math.cos(a)), (x+.235, ty+1.84*math.sin(a), tz+1.84*math.cos(a)), .05, .012, 'grey') for a in (-.3, .35, .8)]
@@ -152,14 +186,15 @@ def triple25s(b, g):
     ty, tz = 1.42, .05; W, ft = 1.42, .3; ca = ty-.2
     b.lathe([(0, 0), (1.12, 0), (1.12, .05), (1.02, .09), (1.0, .22), (0, .22)], ax='y', seg=44, mat='grey'); b.bolts(24, 1.07, 0, .06, 0, r=.018); b.prism([(-W, -1.35), (-W, 1.2), (W, 1.2), (W, -1.35)], ft-.06, ft, 'dark'); b.tube([(-W, ft-.03, -1.35), (-W, ft-.03, 1.2), (W, ft-.03, 1.2), (W, ft-.03, -1.35)], .028, 6, 'grey', closed=True)
     pr = [(1.2, ft), (1.42, .85)]+arc_(0, ca, 1.48, -.22, 2.3, 18)+[(-1.32, 1.7), (-1.38, ft)]; S1 = hood_(b, W, pr, [(-.27, .1), (0, .1), (.27, .1)], 3, 14, .24, .12, .018); [b.tube([(q*W*.996, y, z) for z, y in S1], .018, 6, 'grey') for q in (-1, 1)]
-    for i in (4, 8, 12, 16): z, y = pr[i]; [b.beam((s*(W-.13), y, z), (s*.43, y, z), .07, .012, 'grey') for s in (-1, 1)]
     at_ = lambda a, r=1.48: (ca+r*math.sin(a), r*math.cos(a))
     for q in (-1, 1):
         X = 'x' if q > 0 else '-x'; b.push(T(q*W, 0, 0) @ RY(q*pi/2)); b.box(.46, .34, .06, 0, 1.75, .015, .015, 'grey'); b.cube(.28, .17, .02, -.04, 1.75, .05, 'black'); b.box(.13, .22, .025, .16, 1.75, .055, .006, 'grey'); b.add([(-.27, 1.97, .02), (.27, 1.97, .02), (.27, 1.9, .24), (-.27, 1.9, .24)], [(0, 3, 2, 1), (0, 1, 2, 3)], 'grey'); b.door(q*.5, ft+.05, 0, 'z+', .56, 1.16); b.push(T(-q*.72, .9, .015)); louvre(b, .4, .32, 4, d=.05); b.pop(); b.pop()
         rivets_(b, (q*(W+.004), ft+.1, .2), (q*(W+.004), ft+.1, 1.05), 9, X, .014); b.beam((q*W, 1.42, -1.25), (q*W, 1.42, 1.4), .024, .05, 'grey')
         y, z = at_(.78); b.lathe([(.27, -.14), (.27, .2), (.24, .26), (.12, .32), (0, .33)], q*.98, y, z-.1, 'y', 20, 'grey'); [b.push(T(q*.98, y+.1, z-.1) @ RY(a)) and b.box(.18, .13, .03, 0, 0, .265, .008, 'grey') and None or b.cube(.12, .07, .02, 0, 0, .285, 'glass') or b.pop() for a in (-.8, 0, .8)] and None
-        for k in range(6): a = .1+.21*k; (y1, z1), (y2, z2) = at_(a, 1.49), at_(a, 1.61); b.tube([(q*.72-.13, y1, z1), (q*.72-.13, y2, z2), (q*.72+.13, y2, z2), (q*.72+.13, y1, z1)], .012, 5, 'rail') if q > 0 else None
         y, z = at_(1.95); b.lathe([(.13, -.06), (.13, .14), (.2, .17), (.2, .26), (.12, .31), (0, .32)], q*.9, y, z, 'y', 16, 'grey'); b.tube(bend([(q*.42, 1.6, -1.36), (q*.42, 1.6, -1.46), (q*1.2, 1.6, -1.46), (q*1.2, 1.6, -1.36)], .05, 3), .014, 5, 'rail')
+    t_ = lambda a_: .645+1.48*(a_+.22)
+    dress_hood(b, W, pr, S1, ft, [(0, 1.75, .3, .25), (-.5, .93, .36, .66), (.72, .9, .28, .24)], [(x, .04, 9) for x in (-1.22, -.45, .45, 1.22)], [(t, e*.5, e*1.16) for t in (.4, t_(.2), t_(1.3), t_(1.85)) for e in (-1, 1)]+[(t, -.39, .39) for t in (.4, t_(1.62))],
+        .75, [(.78, .3+.27*m) for m in range(12) if not 1.62 < .3+.27*m < 2.4], (.98, .37, -1.02))
     b.push(T(0, ft+.05, -1.38) @ RY(pi)); b.door(0, 0, 0, 'z+', .7, 1.2); b.pop(); b.box(.36, .08, .4, 0, ca+1.5, -.1, .02, 'grey')
     for x in (-.27, 0, .27): apron(g, x, .088, ty, tz, 1.26, -.45, 1.3, 12, 'dark'); g.lathe([(0, 1.1), (.06, 1.1), (.06, 1.16)]+[(r, 1.18+.052*k+d) for k in range(6) for r, d in ((.052, 0), (.052, .022), (.034, .027), (.034, .046))]+[(.032, 1.5), (.026, 1.72), (.03, 1.74), (.052, 1.92), (.046, 1.92), (.016, 1.8), (0, 1.8)], x, ty, tz, 'z', 12, 'gun')
     return ty, tz
