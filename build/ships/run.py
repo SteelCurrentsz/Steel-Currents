@@ -16,8 +16,8 @@ import bpy
 from mathutils import Vector
 from math import radians as D
 
-PAINT = {'hull': (.17, .18, .2), 'grey': (.19, .2, .22), 'dark': (.07, .075, .085), 'deck': (.085, .095, .115), 'wood': (.27, .2, .12), 'canvas': (.24, .23, .2), 'glass': (.02, .03, .04),
-         'gun': (.06, .065, .07), 'rail': (.16, .17, .19), 'black': (.012, .012, .014), 'brass': (.45, .33, .12), 'white': (.62, .63, .64), 'bronze': (.36, .24, .1)}
+PAINT = {'hull': (.17, .18, .2), 'grey': (.19, .2, .22), 'smooth': (.19, .2, .22), 'slate': (.058, .07, .078), 'dark': (.07, .075, .085), 'deck': (.085, .095, .115), 'wood': (.27, .2, .12), 'canvas': (.24, .23, .2), 'lino': (.12, .075, .055), 'glass': (.02, .03, .04),
+         'gun': (.06, .065, .07), 'rail': (.16, .17, .19), 'black': (.012, .012, .014), 'brass': (.45, .33, .12), 'white': (.62, .63, .64), 'red': (.2, .03, .02), 'yellow': (.39, .23, .03), 'blue': (.025, .047, .112), 'bronze': (.36, .24, .1)}
 FLAT = {'glass': .15, 'brass': .35, 'bronze': .4, 'gun': .45}
 
 
@@ -38,10 +38,19 @@ def place(p, mats, extra=None):
     return sum(len(f)-2 for f in p.F)
 
 
+def built(ship_):
+    """Her pieces and her trunnions, with what a yard hangs on her walls once she stands (fitout.py)."""
+    parts, tr = ship_.build()
+    if hasattr(ship_, 'FIT') and not os.environ.get('NOFIT'):
+        import fitout; own = {q[1] for q in ship_.SEATS}; ps = [p for p in parts if p.name.replace('_Guns', '') not in own]
+        fitout.fit(ps, [fitout.swings(p, *map(float, q[2:5])) for q in ship_.SEATS for p in parts if p.name == q[1]], **ship_.FIT)
+    return parts, tr
+
+
 def main():
     kind, out = sys.argv[1:3]; bpy.ops.wm.read_factory_settings(use_empty=True)
     if kind == '--gun': return gun(out, sys.argv[3])
-    ship_ = importlib.import_module(kind); parts, tr = ship_.build(); mats = materials()
+    ship_ = importlib.import_module(kind); parts, tr = built(ship_); mats = materials()
     total = 0; names = set(); seat = {q[1]: [q[0], q[1], *map(float, q[2:])] for q in ship_.SEATS}
     for p in parts:
         if not getattr(p, 'solid', False) and p.name != 'Hull': turn_out(p)
@@ -55,8 +64,8 @@ def main():
 
 def gun(spec, d):
     mod, k = spec.split(':'); fn = importlib.import_module(mod).KINDS[k][0]; b, g = P('b'), P('g'); print(k, fn(b, g)); turn_out(b); turn_out(g); m = materials()
-    print('faces', place(b, m), place(g, m)); f = P('floor'); f.add([(-60, 0, -60), (60, 0, -60), (60, 0, 60), (-60, 0, 60)], [(3, 2, 1, 0)], 'deck'); place(f, m); scene()
-    look(d, k, {'a': ((6.5, 4.5, 8), (0, 1.4, .4), 30), 'b': ((-6.5, 5, -7.5), (0, 1.4, 0), 30), 'c': ((9.5, 1.8, .5), (0, 1.5, .5), 32)})
+    print('faces', place(b, m), place(g, m)); f = P('floor'); f.add([(-60, 0, -60), (60, 0, -60), (60, 0, 60), (-60, 0, 60)], [(3, 2, 1, 0)], 'deck'); place(f, m); scene(); s = float(sys.argv[4]) if len(sys.argv) > 4 else 1.0     # stand back for a big one
+    look(d, k, {'a': ((6.5*s, 4.5*s, 8*s), (0, 1.4, .4*s), 30), 'b': ((-6.5*s, 5*s, -7.5*s), (0, 1.4, 0), 30), 'c': ((9.5*s, 1.8*s, .5*s), (0, 1.5, .5*s), 32)})
 
 
 def scene(bottom=False):
@@ -76,7 +85,7 @@ def scene(bottom=False):
 def look(d, kind, views):
     sc = bpy.context.scene; os.makedirs(d, exist_ok=True)
     for v in os.environ.get('VIEW', ','.join(views)).split(','):
-        e, a, f = views[v] if v in views else json.loads(os.environ['EYE']); c = bpy.data.cameras.new(v); c.lens_unit = 'FOV'; c.angle = D(f); c.clip_end = 3000
+        e, a, f = views[v] if v in views else json.loads(os.environ['EYE']); c = bpy.data.cameras.new(v); c.lens_unit = 'FOV'; c.angle = D(f); c.clip_end = 12000
         o = bpy.data.objects.new(v, c); sc.collection.objects.link(o); E, A = (G2B @ Vector(q) for q in (e, a)); o.location = E; o.rotation_euler = (A-E).to_track_quat('-Z', 'Y').to_euler()
         sc.camera = o; sc.render.filepath = os.path.join(d, f'{kind}-{v}.png'); bpy.ops.render.render(write_still=True)
 

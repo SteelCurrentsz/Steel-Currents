@@ -1,21 +1,14 @@
-// DONOTREDO: the Arkhangelsk is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// Arkhangelsk, drawn from the owner's model of her.
+// Arkhangelsk: HMS Royal Sovereign of 1916, lent to the Soviet Navy in May 1944 and handed back
+// in 1949. Eight 15-inch in four twins, eight 6-inch in her battery, four twin 4-inch, two
+// eight-barrelled pom-poms and two quadruple .5-inch, a tripod foremast and one tall funnel.
 //
-// HMS Royal Sovereign of 1916, an R-class battleship of the Grand Fleet, lent
-// to the Soviet Union in May 1944 as Arkhangelsk and handed back in 1949:
-// eight 15-inch in four twin turrets, eight 6-inch in casemates and the
-// Royal Navy's twin 4-inch HA and pom-poms, escorting the Arctic convoys'
-// last legs from the Kola Inlet.
-//
-// Her hull, her bridge, her funnel and masts, her turrets and her light guns
-// are the model -- "Arkhangelsk (War Thunder)" by KojfDiscord, under Creative
-// Commons Attribution 4.0 -- cut by build/prepare-arkhangelsk-hull.mjs (see
-// build/kriss-hull.mjs), and put together by krissShip.js with her armour and
-// her insides.
+// She was modelled in Blender for the game (build/ships/arkhangelsk.py) off the plan of her in
+// Warships To-day (1936) and a photograph taken of her from the air in the war. She is cut for it
+// by build/prepare-arkhangelsk-hull.mjs and put together by krissShip.js with her armour and her
+// insides. The quadruples on the roofs of B and X ride round with them.
 import * as D from './arkhangelskHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -26,7 +19,7 @@ const SHIP = krissShip({
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Her belt from abaft Y's barbette to forward of A's, her armour deck over
   // it, and her barbettes.
-  armour: { citadel: [-58, 58], deck: 3.5, foot: -3.6, inset: 0.5, barbette: 5.4 },
+  armour: { citadel: [-60, 56], deck: 3.0, foot: -3.6, inset: 0.8, barbette: 4.72 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;

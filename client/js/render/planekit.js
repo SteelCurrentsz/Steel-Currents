@@ -2109,7 +2109,7 @@ function zero(g, x, y, z, ry, folded = false, opts = {}) {
   // The owner's sculpt of her, wherever she is spread to fly or ranged on a
   // deck, and struck below with her wingtips stood up.
   if (!opts.primitive) {
-    const p = zeroModel({ lod: !!opts.lod, folded: folded && !!opts.lod });
+    const p = zeroModel({ lod: !!opts.lod, folded });
     p.position.set(x, y, z);
     p.rotation.y = ry;
     g.add(p);
@@ -2521,7 +2521,7 @@ const cxiw = (g, x, y, z, ry, opts = {}) => seated('cxiw', g, x, y, z, ry, opts)
  * `folded` is taken and ignored.
  */
 function val(g, x, y, z, ry, folded, opts = {}) {
-  const p = valModel({ lod: !!opts.lod });
+  const p = valModel({ lod: !!opts.lod, folded });
   p.position.set(x, y, z);
   p.rotation.y = ry;
   g.add(p);
@@ -3446,7 +3446,7 @@ function heavy(g, x, y, z, ry, s) {
         b.z - b.len * 0.42 + (b.len * 0.84) * (b.n === 1 ? 0.5 : i / (b.n - 1)),
       );
       p.add(cr);
-      bomb(cr, bombOf(kind), b.bombLen || 1.9, b.bombR || 0.23);
+      bomb(cr, bombOf(s.id), b.bombLen || 1.9, b.bombR || 0.23);
       p.userData.rack.push(cr);
     }
   }
@@ -3464,7 +3464,7 @@ function heavy(g, x, y, z, ry, s) {
           sd * u.x, (over + CL + u.y + (u.r || 0.26)) * 0.5, u.z);
       }
       if (u.kind === 'torpedo') torpedo(cr, u.len || 5.2, u.r || 0.28);
-      else bomb(cr, bombOf(kind, true), u.len || 2.3, u.r || 0.27);
+      else bomb(cr, bombOf(s.id, true), u.len || 2.3, u.r || 0.27);
       p.userData.stores.push(cr);
     }
   }

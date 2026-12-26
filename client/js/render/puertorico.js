@@ -1,21 +1,14 @@
-// DONOTREDO: the Puerto Rico is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// USS Puerto Rico, drawn from the owner's model of her.
+// USS Puerto Rico (CB-5), ordered with the Alaskas in 1940 and never laid down: twelve
+// 12-inch in four triples, sixteen 5-inch/38 in eight twins, eight quadruple Bofors, two
+// funnels, two catapults and the crane at her stern.
 //
-// The Alaskas grown a turret: twelve 12-inch in four triple turrets on the
-// large cruisers' hull of two hundred and forty-six metres, the third of a
-// class of six of which two were finished.
-//
-// Her hull, her upperworks and her mountings are the model -- "Puerto Rico B (World of Warships)" by KojfDiscord,
-// under Creative Commons Attribution 4.0 -- cut by build/prepare-puertorico-hull.mjs
-// (see build/kriss-hull.mjs), and put together by krissShip.js with her
-// armour and her insides.
-// Her guns are the Alaska's, as the owner asked: the model draws her without
-// any, and build/prepare-puertorico-hull.mjs sets the Alaska's own turrets,
-// twin 5"/38 and quadruple Bofors in their places (see build/borrow-guns.mjs).
+// Her hull, her upperworks and every gun of hers were modelled in Blender off the General
+// Board's preliminary design CA2-D of January 1940, finished as the Alaskas were in 1944
+// (build/ships/), cut for the game by build/prepare-puertorico-hull.mjs, and are put
+// together by krissShip.js with her armour and her insides.
 import * as D from './puertoricoHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -24,9 +17,10 @@ const SHIP = krissShip({
   id: 'puertorico', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
-  // Her belt over her machinery and her magazines, her armour deck over it,
-  // and her barbettes.
-  armour: { citadel: [-72, 72], deck: 3.5, foot: -3.6, inset: 0.5, barbette: 4.6 },
+  // Her skegs stand down where her bottom rises aft: her insides are held inside her plating.
+  holdBottom: true,
+  // Her belt from her first barbette to her last, her armour deck over it, and her barbettes.
+  armour: { citadel: [-76, 74], deck: 2.6, foot: -4.0, inset: 1.4, barbette: 4.6 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;

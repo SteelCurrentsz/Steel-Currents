@@ -38,6 +38,10 @@ const SKIN = skinOf(S);
 
 const SHIP = shikishimaShip({
   id: 'satsuma2', data: D, skin: SKIN,
+  // Her 25 mm triples at their own size, as the Shikishima's are; her secondary
+  // gunhouses keep hers, for the longer 20.3 cm they carry.
+  // (They lie trained abeam, so her breadth's stretch is along their barrels.)
+  trueSize: { aa2: [1 / KZ, 10.4 / 11.4, 38.9 / 44] },
   // The Shikishima's belt from forward of No.1 to abaft No.3, run aft with
   // her lengthened after part; her deck, foot and barbettes hers.
   armour: { citadel: [along(-75), along(66)], deck: 3.2 * KZ, foot: -3.6 * KZ, inset: 1.6 * KZ, barbette: 6.2 * KZ },

@@ -1,0 +1,29 @@
+# Keeps render-live, the slim branch Render deploys from, in step with the branch everybody pushes to
+# (build/render-branch.sh says why). A few seconds a push: no game file is downloaded or sent.
+name: Render branch
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/steel-currents-warship-game-ddpcli]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: render-branch
+  cancel-in-progress: true
+
+jobs:
+  slim:
+    if: github.ref == 'refs/heads/claude/steel-currents-warship-game-ddpcli'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: build/render-branch.sh
+          sparse-checkout-cone-mode: false
+
+      - run: bash build/render-branch.sh

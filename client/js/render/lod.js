@@ -32,10 +32,11 @@ export const LOD_PX = 0.4;
 let lodPx = LOD_PX;
 /** How far a copy may put anything, in pixels -- higher is coarser and cheaper. */
 export function setLodPx(px) { lodPx = Number.isFinite(px) && px > 0 ? px : LOD_PX; }
-// Only meshes this big are worth the copies.
-const MIN_TRIS = 3000;
+// Only meshes this big are worth the copies. (It was 3000, and every light gun of a carrier's
+// forty or a hundred was under it: drawn in full from any distance.)
+const MIN_TRIS = 800;
 // The cubes the copies are welded in, as fractions of the mesh's radius.
-const CELLS = [1 / 900, 1 / 320, 1 / 110, 1 / 36, 1 / 12];
+const CELLS = [1 / 900, 1 / 520, 1 / 320, 1 / 190, 1 / 110, 1 / 62, 1 / 36, 1 / 12];
 // A copy has to be this much smaller than the one before it to be kept.
 const SHRINK = 0.72;
 // How long a buffer has to be left alone before its copies are made again.

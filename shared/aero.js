@@ -340,8 +340,8 @@ export const AERO = {
   // hundred kilos less than a Wildcat she has no armour and no self-sealing
   // tanks to show for it. Anything that hits her, kills her.
   zero: {
-    mass: 2733, wing: 21.3, span: 11.00, clMax: 1.60, cd0: 0.0215,
-    thrust: 13400, vMax: 155, name: 'A6M5',
+    mass: 2733, wing: 22.44, span: 12.00, clMax: 1.60, cd0: 0.0215,
+    thrust: 13400, vMax: 155, name: 'A6M2',
     helix: 0.080, gLimit: 7.0,
   },
   // The Hosho's fighter, the A5M4 -- "Claude" -- the Navy's first carrier

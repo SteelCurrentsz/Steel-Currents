@@ -347,3 +347,33 @@ export function atlasTexture(uri) {
   if (img) { img.onload = () => { img.onload = null; tex.needsUpdate = true; }; img.src = uri; }
   return tex;
 }
+
+/**
+ * What of piece `from` lies past `test(x, y, z)` handed over to piece `to`: a
+ * light or a pitot the cutter left with the body, which hung in the air when
+ * the wing it stands on was folded away from it.
+ */
+export function handOver(geos, from, to, test) {
+  const g = geos[from], P = g.attributes.position, src = g.index.array;
+  const keep = [], give = [];
+  for (let i = 0; i < src.length; i += 3) {
+    let all = true;
+    for (let k = 0; k < 3; k++) if (!test(P.getX(src[i + k]), P.getY(src[i + k]), P.getZ(src[i + k]))) all = false;
+    (all ? give : keep).push(src[i], src[i + 1], src[i + 2]);
+  }
+  if (!give.length) return;
+  const of = (ix) => {
+    const at = new Map(), idx = ix.map((v) => { if (!at.has(v)) at.set(v, at.size); return at.get(v); });
+    const bit = new THREE.BufferGeometry();
+    for (const [n, a] of Object.entries(g.attributes)) {
+      const arr = new a.array.constructor(at.size * a.itemSize);
+      for (const [v, j] of at) for (let k = 0; k < a.itemSize; k++) arr[j * a.itemSize + k] = a.array[v * a.itemSize + k];
+      bit.setAttribute(n, new THREE.BufferAttribute(arr, a.itemSize, a.normalized));
+    }
+    bit.setIndex(new THREE.BufferAttribute(new (at.size > 65535 ? Uint32Array : Uint16Array)(idx), 1));
+    bit.computeBoundingSphere();
+    return bit;
+  };
+  geos[from] = of(keep);
+  geos[to] = weldPieces(geos[to], of(give));
+}

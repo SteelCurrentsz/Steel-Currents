@@ -151,20 +151,22 @@
 </section>
 
 <!-- ============================ TUTORIAL ============================ -->
-<!-- One tutorial that goes through every button of a battle, and under it each
-     of its parts by itself. A card says what a button is and what to do with
-     it, with an arrow on it. See tutorial.js. -->
+<!-- One battle that goes through every button in the game, one at a time, with
+     a card that says what it is for and an arrow on it. See tutorial.js. -->
 <section id="screen-tutorial" class="screen panel-screen">
   <div class="panel">
     <header class="panel-head">
       <h2>Tutorial</h2>
-      <p>Each part pays <b id="tut-reward">20</b> Steel Scraps the first time.</p>
+      <p>Learn every button, one at a time, in one easy battle. Nobody can sink you! <b id="tut-reward"></b></p>
     </header>
     <div class="panel-body">
-      <div class="premium-cats tut-lessons" id="tut-lessons"></div>
+      <ol class="tut-parts" id="tut-parts"></ol>
+      <p class="tut-note">Stop whenever you like. You carry on from the part you reached.</p>
     </div>
     <footer class="panel-foot">
       <button class="btn ghost" data-action="back">Back</button>
+      <button class="btn ghost" id="tut-again" type="button" hidden>Start again</button>
+      <button class="btn" id="tut-go" type="button">Start</button>
     </footer>
   </div>
 </section>
@@ -616,25 +618,7 @@
       <p class="credit">"<a href="https://skfb.ly/oHuvB" target="_blank" rel="noopener">The Third Reich Navy large cruiser HAGEN</a>"
         by 全斗焕 is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/osPxN" target="_blank" rel="noopener">Italian Battleship Francesco Morosini</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/prA87" target="_blank" rel="noopener">Italian Light Cruiser Cesare Borgia(Plan B) –T10</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/owptP" target="_blank" rel="noopener">Japanese Light Cruiser 7-铃鹿（Suzuka）</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/owptS" target="_blank" rel="noopener">Japanese Light Cruiser X-九头龙（Kuzuryu）</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/owptR" target="_blank" rel="noopener">Japanese Light Cruiser 9-大井（Ooi）</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/oHGQz" target="_blank" rel="noopener">US Super Battleship Rhodeisland</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/o6Ant" target="_blank" rel="noopener">US Battleship Louisiana</a>"
         by 全斗焕 is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/oHGQC" target="_blank" rel="noopener">US Super Battleship Oregon</a>"
@@ -649,20 +633,8 @@
       <p class="credit">"<a href="https://skfb.ly/pwnZy" target="_blank" rel="noopener">IJN Soryu</a>"
         by 42manako is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/owptN" target="_blank" rel="noopener">Japanese Light Cruiser 5-阿贺野（Agano）</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/oTGEQ" target="_blank" rel="noopener">HMS Revenge 1915</a>"
         by martyn169 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptTKo" target="_blank" rel="noopener">Japanese Cruiser Kitakami</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptRpM" target="_blank" rel="noopener">Japanese Cruiser Tatsuta</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/pwovz" target="_blank" rel="noopener">IJN Yubari</a>"
-        by 42manako is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/pBNos" target="_blank" rel="noopener">Kirov-class cruiser</a>"
         by SB-129 is licensed under
@@ -673,9 +645,6 @@
       <p class="credit">"<a href="https://skfb.ly/ptMsq" target="_blank" rel="noopener">Soviet Cruiser Voroshilov</a>"
         by kriss50 is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/o8RZD" target="_blank" rel="noopener">IJN Super heavy Cruiser KUMOTORI（くもとり/雲取）</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/o6xMN" target="_blank" rel="noopener">French battleship Lorraine</a>"
         by 全斗焕 is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
@@ -685,14 +654,8 @@
       <p class="credit">"<a href="https://skfb.ly/oHuvu" target="_blank" rel="noopener">The Third Reich Navy large cruiser BEOWULF</a>"
         by 全斗焕 is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/psZAH" target="_blank" rel="noopener">Japan Hybrid Warship Dewa(近江)</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/oKuwP" target="_blank" rel="noopener">British Navy CLAA Tier 6 SIRIUS</a>"
         by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/pBFBZ" target="_blank" rel="noopener">IJN Tosa Free Model (1920 Japanese Battleship)</a>"
-        by Mixmamo.studio: An effortless 3D collections. is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/pBIKp" target="_blank" rel="noopener">German Graf Zeppelin Aircraft Carrier</a>"
         by Mixmamo.studio is licensed under
@@ -706,9 +669,6 @@
       <p class="credit">"<a href="https://skfb.ly/6WYUF" target="_blank" rel="noopener">Gato Sub</a>"
         by AcesWild1965 is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/6sIsW" target="_blank" rel="noopener">Samidare destroyer</a>"
-        by everlasting17th is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/oouFu" target="_blank" rel="noopener">USS Cleveland (CL-55)</a>"
         by bsterling is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
@@ -719,9 +679,6 @@
         by HappySunpore is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/o6M9r" target="_blank" rel="noopener">U.S. Navy Aircraft Carrier USS Hornet(CV-8)</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/pwCxw" target="_blank" rel="noopener">British Super Heavy Cruiser Leviathan</a>"
         by 全斗焕 is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/oHuvq" target="_blank" rel="noopener">The Third Reich Navy large cruiser ADM. SCHEER</a>"
@@ -750,12 +707,6 @@
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/oKNtE" target="_blank" rel="noopener">LCVP Higgins boat (1945)</a>"
         by RedC130 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptQuP" target="_blank" rel="noopener">Japanese Cruiser Atago</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptQvY" target="_blank" rel="noopener">Japanese Battleship Mutsu</a>"
-        by kriss50 is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/ptKuX" target="_blank" rel="noopener">HMS Ajax</a>"
         by kriss50 is licensed under
@@ -800,9 +751,6 @@
       <p class="credit">"<a href="https://skfb.ly/ptuBZ" target="_blank" rel="noopener">HMS Agincourt (1913)</a>"
         by kriss50 is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptWOV" target="_blank" rel="noopener">Japanese Destroyer Fubuki</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/ptByP" target="_blank" rel="noopener">Evarts Destroyer Escort</a>"
         by kriss50 is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
@@ -821,12 +769,6 @@
       <p class="credit">"<a href="https://skfb.ly/ptBxW" target="_blank" rel="noopener">Soldati Destroyer</a>"
         by kriss50 is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptTAs" target="_blank" rel="noopener">Japanese destroyer Shimakaze</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptTA7" target="_blank" rel="noopener">Japanese Destroyer Yūgumo</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/pt9CU" target="_blank" rel="noopener">Victory Cargo</a>"
         by kriss50 is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
@@ -842,19 +784,6 @@
       <p class="credit">"<a href="https://skfb.ly/ptOoD" target="_blank" rel="noopener">USS Pennsylvania</a>"
         by kriss50 is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptuAM" target="_blank" rel="noopener">Japanese Battleship Hyūga</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptM6K" target="_blank" rel="noopener">Ise-class battleship</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/o88Sz" target="_blank" rel="noopener">IJN Kongo</a>"
-        by oiopu is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">The Ise, the Hyuga and the Kongo wear the Satsuma's plating and teak, cut from the "Yamato" model's own pictures.</p>
-      <p class="credit">The Owari is drawn from the "Japanese Battleship Hyūga" model, made over: her funnel is cut from the owner's model of the Kii-class battleship Owari, and her radar is the "Yamato" model's own.</p>
-      <p class="credit">Every ship's working catapult (girder, turntable and car) is the "IJN Kongo" model's own catapult.</p>
-      <p class="credit">The Yumihari is drawn from the "IJN Kongo" model, lengthened and widened, her bridge cut from the "Japanese Battlecruiser Amagi" model and her funnel from the owner's model of the Kii-class battleship Owari.</p>
       <p class="credit">"<a href="https://skfb.ly/pzJ8Q" target="_blank" rel="noopener">Yamato</a>"
         by vvmilleriii is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
@@ -891,7 +820,7 @@
         by kriss50, licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">More model credits, with their makers and licences, are in
-        <a href="https://github.com/SteelCurrentsz/Steel-Currents/blob/christmas-event/docs/CREDITS.html" target="_blank" rel="noopener">the game's GitHub repository</a>.</p>
+        <a href="https://github.com/SteelCurrentsz/Steel-Currents/blob/HEAD/docs/CREDITS.html" target="_blank" rel="noopener">the game's GitHub repository</a>.</p>
     </div>
     <footer class="panel-foot">
       <button class="btn ghost" data-action="back">Back</button>
@@ -1180,7 +1109,7 @@
       <button class="fly-salvo" id="fly-salvo" type="button" aria-label="Single or ripple release"><i></i><span>RIPPLE</span></button>
     </div>
     <button class="fly-leave" id="fly-leave" type="button">LEAVE THE COCKPIT</button>
-    <p class="fly-hint" id="fly-hint">Drag to steer, two fingers to look around<span class="for-mouse"> · Q/E roll · X dive brakes · T/1-9 weapon · G release · Y single/ripple · R lock · F missile · V chaff</span></p>
+    <p class="fly-hint" id="fly-hint"><span class="for-keys">Drag to steer, right-drag to look around · Q/E roll · X dive brakes · T/1-9 weapon · G release · Y single/ripple · R lock · F missile · V chaff</span><span class="for-touch">Drag to steer · hold a gun button to fire · two fingers to look around</span></p>
     <!-- Her name, and her condition along the bottom: which aeroplane this is
          and how much of her is left. -->
     <div class="fly-ident" id="fly-ident">
@@ -1347,6 +1276,15 @@
       <b class="warp-n">BOTS</b>
       <span id="ai-ctl-s">ON</span>
     </button>
+    <!-- On a phone: what is not wanted from moment to moment is put in the
+         tray this raises. See js/phonehud.js. -->
+    <button class="more-key" id="key-more" type="button" aria-label="More orders"
+            aria-expanded="false" aria-controls="more-tray">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><g fill="currentColor">
+        <circle cx="7" cy="16" r="3"/><circle cx="16" cy="16" r="3"/><circle cx="25" cy="16" r="3"/></g></svg>
+      <span>MORE</span>
+    </button>
+    <div class="more-tray" id="more-tray" hidden></div>
   </div>
 
   <!-- The big plot: the chart table, in the middle of the screen where a
@@ -1816,7 +1754,7 @@
   <!-- Aboard her: the camera at a man's eye on her floor. -->
   <button class="btn ghost yard-extra yard-walk" id="bomber-walk" type="button"
           aria-pressed="false">Walk aboard</button>
-  <p class="yard-walk-hint" id="bomber-walk-hint"><span class="for-mouse">WASD to walk, Shift to hurry, drag to look.</span><span class="for-touch">Left side walks, right side looks.</span></p>
+  <p class="yard-walk-hint" id="bomber-walk-hint"><span class="for-keys">WASD to walk, Shift to hurry, drag to look.</span><span class="for-touch">Left side walks, right side looks.</span></p>
 </section>
 
 <section id="screen-fleet" class="screen panel-screen">

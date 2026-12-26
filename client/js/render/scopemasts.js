@@ -14,7 +14,7 @@ import { bridgeKitReady, loadBridgeKit, palette, partMesh } from './bridgeKit.js
  */
 export const SCOPES = {
   gato: [{ kind: 'attack', x: 0, z: 10.55, top: 12.15, own: true }, { kind: 'search', x: 0, z: 11.35, top: 12.2, own: true }],
-  balao: [{ kind: 'attack', x: 0, z: 9.05, top: 14.2, rest: 9.66 }, { kind: 'search', x: 0, z: 10.35, top: 14.0, rest: 9.62 }],
+  balao: [{ kind: 'attack', x: 0, z: 10.08, top: 13.2, rest: 9.2 }, { kind: 'search', x: 0, z: 10.96, top: 13.2, rest: 9.2 }],
   type7c: [{ kind: 'attack', x: 0, z: 1.9, top: 10.2, rest: 5.2 }, { kind: 'search', x: 0, z: 3.05, top: 9.9, own: true, mast: 3.8 }],
   uclass3: [{ kind: 'attack', x: 0, z: -1.4, top: 9.9, own: true }, { kind: 'search', x: 0, z: -3.0, top: 9.6, rest: 5.0 }],
   surcouf: [{ kind: 'attack', x: 0, z: -2.62, top: 12.6, own: true }, { kind: 'search', x: 0, z: -1.25, top: 12.2, rest: 8.6 }],

@@ -2,17 +2,18 @@
 //
 // A full-screen chart of the world with four pins on it. They are the corners
 // of the battlefield: drag any one and the box changes shape, and the water
-// inside the four of them is what the fleets will fight over. A corner may
-// stand in open water or on a thousand yards of shore — a beach, a spit, a
-// harbour mole — and nowhere further inland than that. The test is run against
-// the same coastline polygons the chart draws, so it can never disagree with
-// what is on the screen.
+// inside the four of them is what the fleets will fight over. Any corner may
+// stand on land, or all four: what is asked is that somewhere inside the
+// battlefield there is a body of water any ship in the game could lie in. The
+// question is put to the battlefield itself, raised as the server raises it,
+// so the chart can never pass a place the fleets could not form up in.
 
-import { drawWorld, nearWater, waterSquareKm } from './worldmap.js';
+import { drawWorld, waterSquareKm } from './worldmap.js';
 import { waterName } from './waters.js';
 import { EAST_X } from '../../shared/coast.js';
 import {
   generateWorld, islandRing, theatreFor, battlefieldSeed, battlefieldHalf,
+  hasSeaRoom, nearestSea,
 } from '../../shared/world.js';
 
 // The battlefield is at most seventy thousand yards on a side, which is a
@@ -22,10 +23,6 @@ export const BATTLE_YARDS = 70000;
 export const BATTLE_KM = (BATTLE_YARDS * 0.9144) / 1000;
 const MIN_YARDS = 8000;
 const MIN_KM = (MIN_YARDS * 0.9144) / 1000;
-
-// How far inland a corner may be laid: a thousand yards of shore, no more.
-const SHORE_YARDS = 1000;
-const SHORE_KM = (SHORE_YARDS * 0.9144) / 1000;
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 220;
@@ -53,7 +50,8 @@ export class DeployMap {
     this.view = { lon: 0, lat: 10, zoom: 1 };
     this.setBox(-30, 45, BATTLE_KM * 0.5);
     this.held = -1;               // which corner is under the finger
-    this.badTap = false;          // the last tap was into the middle of a continent
+    this.badTap = false;          // the last tap was somewhere with no water near it
+    this.valid = true;            // is there water in the box for ships to fight on
     this.dragging = null;         // 'pin' | 'pan' | null
     this.pointers = new Map();
     this.pinch = 0;
@@ -79,7 +77,6 @@ export class DeployMap {
       { lon: lon + dLon, lat: lat - dLat },
       { lon: lon - dLon, lat: lat - dLat },
     ];
-    this.checkPins();
   }
 
   /** The centre of the four corners. */
@@ -108,10 +105,19 @@ export class DeployMap {
     };
   }
 
-  /** Every corner has to stand in water or on a thousand yards of shore. */
-  checkPins() {
-    this.bad = this.pins.map((p) => !nearWater(p.lon, p.lat, SHORE_KM));
-    this.valid = !this.bad.some(Boolean);
+  /**
+   * Whether there is water inside the battlefield any ship could lie in.
+   *
+   * Raising a battlefield is a few milliseconds, more on a phone, so while a
+   * corner is under the finger (`live`) it is only looked at as often as leaves
+   * the drag smooth; what the box settles on is always looked at.
+   */
+  checkPins(live = false) {
+    const t0 = performance.now();
+    if (live && t0 < (this.checkAt || 0)) return this.valid;
+    this.valid = hasSeaRoom(live ? this.raise('solomon_narrows').world : this.preview(true).world);
+    const t1 = performance.now();
+    this.checkAt = t1 + Math.max(60, (t1 - t0) * 8);
     return this.valid;
   }
 
@@ -172,6 +178,8 @@ export class DeployMap {
       this.pointers.set(e.pointerId, p);
       if (this.pointers.size === 2) {
         this.pinch = this.spread();
+        // A corner let go of by a second finger has settled where it is.
+        if (this.dragging === 'pin') this.settle();
         this.dragging = null;
         return;
       }
@@ -217,8 +225,13 @@ export class DeployMap {
         const p = local(e);
         if (Math.hypot(p.x - this.downAt.x, p.y - this.downAt.y) < 6) {
           const to = this.toWorld(p.x, p.y);
-          // A tap into the middle of a continent is a slip, not an order.
-          if (!nearWater(to.lon, to.lat, SHORE_KM)) {
+          // A tap into the middle of a continent, with no water in reach of
+          // the box, is a slip and not an order: the box stays where it was.
+          const was = this.pins;
+          this.moveBox(to);
+          if (!hasSeaRoom(this.raise('solomon_narrows').world)) {
+            this.pins = was;
+            this.settle();
             this.badTap = true;
             this.dirty = true;
             this.dragging = null;
@@ -226,8 +239,6 @@ export class DeployMap {
             try { el.releasePointerCapture(e.pointerId); } catch { /* gone */ }
             return;
           }
-          this.badTap = false;
-          this.moveBox(to);
           // Bring the chart with it. The corners are the whole of this screen,
           // and a box carried to a spot off to one side and then zoomed away
           // from is a box the captain has to go hunting for.
@@ -374,7 +385,8 @@ export class DeployMap {
     }
 
     this.setCorner(i, lon, lat);
-    this.checkPins();
+    this.badTap = false;
+    this.checkPins(true);
     this.result = null;
     this.dirty = true;
   }
@@ -432,7 +444,6 @@ export class DeployMap {
       lat: p.lat + (lat - c.lat),
     }));
     this.clampBox();
-    this.checkPins();
     this.result = null;
     this.dirty = true;
   }
@@ -443,6 +454,7 @@ export class DeployMap {
    * business running on every pointermove.
    */
   settle() {
+    this.badTap = false;
     const c = this.centre;
     const e = this.extent();
     // The game lays a square field out, so it has to reach the longer side.
@@ -460,7 +472,18 @@ export class DeployMap {
       room: waterSquareKm(c.lon, c.lat, BATTLE_KM),
       pins: this.pins.map((p) => ({ lon: p.lon, lat: p.lat })),
     };
-    this.onPick?.(this.result);
+    // With no water in it for a ship it is not a battlefield, and is not handed
+    // on: the last good one stands until the corners take some in.
+    if (this.checkPins()) {
+      // Named for the water the battle is on when the middle is ashore.
+      if (!(this.result.room > 0)) {
+        const p = this.preview();
+        const at = nearestSea(p.world, 0, 0);
+        const sea = at && this.fieldToLonLat(p, at.x, at.z);
+        if (sea) this.result.name = waterName(sea.lon, sea.lat);
+      }
+      this.onPick?.(this.result);
+    } else this.result.name = 'Inland';
     this.dirty = true;
     this.paintReadout();
   }
@@ -472,7 +495,6 @@ export class DeployMap {
     if (at?.pins?.length === 4) {
       this.pins = at.pins.map((p) => ({ lon: p.lon, lat: p.lat }));
       this.clampBox();
-      this.checkPins();
       this.result = null;
     } else if (at) {
       this.setBox(at.lon, at.lat, clamp(at.km || BATTLE_KM * 0.5, MIN_KM, BATTLE_KM));
@@ -502,28 +524,33 @@ export class DeployMap {
    * per box and kept: it is a coastline clip and an island scatter, and the box
    * is dragged at sixty frames a second.
    */
-  preview() {
-    const c = this.centre;
-    const e = this.extent();
-    const km = clamp(Math.max(e.w, e.h), MIN_KM, BATTLE_KM);
-    const seed = battlefieldSeed(c.lon, c.lat);
-    const mapId = theatreFor({ lat: c.lat, room: this.result?.room, km });
-    const half = battlefieldHalf(km);
-    const key = `${seed}|${mapId}|${half}`;
+  preview(fresh = false) {
     // Raising it clips a coastline and scatters an island field, which is a few
     // milliseconds -- fine once, ruinous sixty times a second. While a corner is
     // under the finger the last one stands; it is rebuilt when the box settles.
-    if (this._preview && (this.dragging || this.pointers.size)) return this._preview;
-    if (this._preview?.key !== key) {
-      this._preview = {
-        key,
-        half,
-        lon: c.lon,
-        lat: c.lat,
-        world: generateWorld(seed, mapId, null, half, { lon: c.lon, lat: c.lat }, null),
-      };
-    }
+    if (!fresh && this._preview && (this.dragging || this.pointers.size)) return this._preview;
+    const c = this.centre;
+    const e = this.extent();
+    const km = clamp(Math.max(e.w, e.h), MIN_KM, BATTLE_KM);
+    this._preview = this.raise(theatreFor({ lat: c.lat, room: this.result?.room, km }), this._preview);
     return this._preview;
+  }
+
+  /** The battlefield the box makes in a theatre; `was` handed back if it is that one. */
+  raise(mapId, was = null) {
+    const c = this.centre;
+    const e = this.extent();
+    const half = battlefieldHalf(clamp(Math.max(e.w, e.h), MIN_KM, BATTLE_KM));
+    const seed = battlefieldSeed(c.lon, c.lat);
+    const key = `${seed}|${mapId}|${half}`;
+    if (was?.key === key) return was;
+    return {
+      key,
+      half,
+      lon: c.lon,
+      lat: c.lat,
+      world: generateWorld(seed, mapId, null, half, { lon: c.lon, lat: c.lat }, null),
+    };
   }
 
   /** Battlefield metres to degrees, about the middle of the box. */
@@ -553,7 +580,7 @@ export class DeployMap {
     const yd = (km) => Math.round((km * 1000) / 0.9144 / 100) * 100;
     const ns = r.lat >= 0 ? 'N' : 'S';
     const ew = r.lon >= 0 ? 'E' : 'W';
-    const confined = r.room < r.km - 0.05;
+    const confined = this.valid && r.room < r.km - 0.05;
     this.readout.innerHTML =
       `<b>${r.name}</b><span>${Math.abs(r.lat).toFixed(2)}&deg;${ns} `
       + `${Math.abs(r.lon).toFixed(2)}&deg;${ew}</span>`
@@ -691,8 +718,8 @@ export class DeployMap {
 
     // The corners. Each is a teardrop standing on the point it marks, with a
     // ring on the water under it so the exact spot is not hidden by the pin.
-    pts.forEach((q, i) => {
-      const col = this.bad[i] ? '#aa1e16' : '#16224f';
+    pts.forEach((q) => {
+      const col = ok ? '#16224f' : '#aa1e16';
       ctx.save();
       ctx.translate(q.x, q.y);
       ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
@@ -722,13 +749,12 @@ export class DeployMap {
     if (this.hint) {
       const trouble = !ok || !!this.badTap;
       this.hint.textContent = this.badTap
-        ? 'That is inland. The battlefield has to be laid on water, or on no '
-          + 'more than a thousand yards of shore.'
+        ? 'There is no water near there for ships to fight on.'
         : (ok
-          ? 'Drag the four corners to set the battlefield, or tap the chart to '
-            + 'move the whole of it. Scroll or pinch to zoom.'
-          : 'A corner is too far inland. Each one has to stand in open water, '
-            + 'or on no more than a thousand yards of shore.');
+          ? 'Drag the four corners to set the battlefield, on water or land, or '
+            + 'tap the chart to move the whole of it. Scroll or pinch to zoom.'
+          : 'There is no water in here a ship could fit in. Move a corner until '
+            + 'the box takes some in.');
       this.hint.classList.toggle('bad', trouble);
     }
   }

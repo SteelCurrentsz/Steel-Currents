@@ -24,6 +24,7 @@ import { TouchControls, isTouchDevice } from './touch.js';
 import * as fullscreen from './fullscreen.js';
 import { Briefing, FLEET_MAX, BOMBER_MAX, ESCORT_MAX } from './briefing.js';
 import { LayoutMap } from './layout.js';
+import { phoneHud } from './phonehud.js';
 import { LoadoutPanel } from './loadouts.js';
 import { ScriptEditor } from './scripteditor.js';
 import { DeployMap } from './deploy.js';
@@ -31,7 +32,6 @@ import { paintTitleChart } from './worldmap.js';
 import { audio } from './audio.js';
 import { ICON } from './icons.js';
 import * as account from './account.js';
-import { STORE_SAFE, NO_MONSTER, EVENT } from './storesafe.js';
 import { getSettings, setSettings, currentQuality } from './settings.js';
 import { setCullPixels } from './render/pixelcull.js';
 import { setLodPx, forgetLods } from './render/lod.js';
@@ -40,7 +40,8 @@ import { MONSTER } from '../../shared/monster.js';
 import { ADS_REQUIRED, gateOpen, gateState, watchAdForGate, afterBattle, SCRAPS, onScraps, scrapsBalance, scrapsState, watchAdForScraps } from './premium.js';
 import { registerAll as registerDesigns, designIds } from './designs.js';
 import { openModding, initModding, pauseModding } from './modding.js';
-import { DRILL, FULL, LESSON_REWARD, PARTS, TutorialCoach, lessonsDone, onePart } from './tutorial.js';
+import { TUTORIAL, TUTORIAL_REWARD, TutorialCoach, tutorialState } from './tutorial.js';
+import { NO_MONSTER } from './storesafe.js';
 import { KNOTS } from '../../shared/math.js';
 import { MAP_PRESETS } from '../../shared/world.js';
 import { normaliseAirGroup, defaultAirGroup, normaliseVls, defaultVls, vlsKinds, vlsCells } from '../../shared/sim.js';
@@ -2692,7 +2693,7 @@ net.on('countdown', (m) => { if (m.s > 0 && m.s <= 10) toast(`Battle begins in $
 
 function endBattle(result) {
   if (battle) { battle.dispose(); battle = null; }
-  // A lesson goes back to the lesson list, whichever way it ended: it is not
+  // The tutorial goes back to its own screen, whichever way it ended: it is not
   // a battle to be scored, replayed or counted towards the Steel Scraps.
   if (coach.active) {
     coach.end();
@@ -3011,9 +3012,7 @@ if (window.Capacitor || location.protocol === 'file:') sayOffline('Offline ready
 // it keeps for later is asked for once the loading screen is done with it.
 let kept = null;
 let keepRest = () => {};
-// The Christmas event has no worker (server/event.js): loadgate.js brings the
-// ships into the browser's own cache there.
-if (!EVENT && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.Capacitor) {
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.Capacitor) {
   // Once it has taken over, it is asked to keep the rest -- every hull --
   // behind the game, and asked again whenever the line comes back.
   const fill = () => navigator.serviceWorker.ready
@@ -3077,16 +3076,15 @@ const putToSea = () => requestAnimationFrame(() => requestAnimationFrame(() => {
 
 // -------------------------------------------------------------- tutorial --
 //
-// The lesson list, and each lesson's battle. A lesson is fought on this
-// device like any custom battle -- its fleets go through the briefing's own
-// request, so it is built exactly as one would be -- and the coach lays its
-// card and its arrows over it. See tutorial.js.
+// One battle, fought on this device like any custom one -- its fleets go
+// through the briefing's own request, so it is built exactly as one would be --
+// and the coach lays its card and its arrows over it. See tutorial.js.
 
+phoneHud();
 const coach = new TutorialCoach({
   getBattle: () => battle,
   net,
-  onFinish: () => {},
-  // Out of the lesson: the battle is left, and endBattle brings the list up.
+  // Out of it: the battle is left, and endBattle brings this screen up.
   onQuit: () => {
     audio.click();
     if (battle) battle.leave();
@@ -3096,68 +3094,50 @@ const coach = new TutorialCoach({
 window.__tutorial = coach;   // a handle for the console, like __battle
 
 function openTutorial() {
-  const list = document.getElementById('tut-lessons');
-  const done = lessonsDone();
-  const n = PARTS.filter((q) => done[q.id]).length;
-  document.getElementById('tut-reward').textContent = String(LESSON_REWARD);
+  const { part, done } = tutorialState();
+  document.getElementById('tut-reward').textContent = done ? 'You have earned the reward for this.' : `Finish it for ${TUTORIAL_REWARD} Steel Scraps.`;
+  // What it goes through, ticked as far as he has got.
+  const list = document.getElementById('tut-parts');
   list.innerHTML = '';
-  const card = (cls, mark, title, blurb, state, go) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = `premium-cat tut-lesson ${cls}`;
-    const i = document.createElement('i');
-    i.innerHTML = mark;
-    const t = document.createElement('b');
-    t.textContent = title;
-    const d = document.createElement('span');
-    d.textContent = blurb;
-    const st = document.createElement('small');
-    st.className = 'gate-state';
-    st.textContent = state;
-    b.append(i, t, d, st);
-    b.onclick = () => { audio.resume(); audio.click(); go(); };
-    list.appendChild(b);
-    return b;
-  };
-  // The whole of it first, and it takes up where he left off.
-  const at = PARTS.findIndex((q) => !done[q.id]);
-  const all = n === PARTS.length;
-  card(all ? 'tut-full done' : 'tut-full', ICON.play, FULL.title, FULL.blurb,
-    all ? 'Completed. Tap to play it again' : n ? `Continue with part ${at + 1} of ${PARTS.length}` : `Start here. ${PARTS.length} short parts`,
-    () => startLesson(FULL, Math.max(0, at)));
-  const head = document.createElement('h3');
-  head.className = 'tut-or';
-  head.textContent = 'Or practice one part';
-  list.appendChild(head);
-  PARTS.forEach((part, k) => {
-    card(done[part.id] ? 'done' : '', String(k + 1), part.title, part.blurb,
-      done[part.id] ? 'Completed' : `+${LESSON_REWARD} Steel Scraps`, () => startLesson(onePart(part)));
+  TUTORIAL.parts.forEach((p, i) => {
+    const li = document.createElement('li');
+    li.className = i < part || (done && !part) ? 'done' : i === part ? 'next' : '';
+    li.textContent = p.title;
+    list.appendChild(li);
   });
+  const go = document.getElementById('tut-go');
+  go.textContent = part ? `Continue: ${TUTORIAL.parts[part].title}` : done ? 'Play it again' : 'Start';
+  go.onclick = () => { audio.resume(); audio.click(); startTutorial(part); };
+  const again = document.getElementById('tut-again');
+  again.hidden = !part;
+  again.onclick = () => { audio.resume(); audio.click(); startTutorial(0); };
   show('tutorial');
 }
 
-// Every lesson is fought on open water, whatever the captain last picked on
-// his own briefing: a coastline is a lesson of its own.
+// Fought on open water, whatever the captain last picked on his own briefing.
 const TUTORIAL_SEA = {
   lon: -30, lat: 45, name: 'North Atlantic Ocean',
-  km: DRILL.km, w: DRILL.km, h: DRILL.km, room: 64.0, pins: null,
+  km: 32.0, w: 32.0, h: 32.0, room: 64.0, pins: null,
 };
 
-function startLesson(lesson, at = 0) {
-  // The briefing builds the request, so the lesson's battle is raised the
-  // same way a custom one is. The captain's own custom battle is put back
-  // as it was afterwards.
+function startTutorial(part) {
+  // The briefing builds the request, so this battle is raised the same way a
+  // custom one is. The captain's own custom battle is put back as it was
+  // afterwards.
   const keep = JSON.parse(JSON.stringify(briefing.state));
-  briefing.loadState({ ...DRILL.fleet, deploy: TUTORIAL_SEA });
+  briefing.loadState({ ...TUTORIAL.fleet, deploy: TUTORIAL_SEA });
   const req = briefing.request();
   briefing.loadState(keep);
   fullscreen.enterBattleView(document.documentElement);
-  coach.begin(lesson, at);
+  coach.begin(part);
   net.send({
     ...req,
-    roomName: `Tutorial: ${lesson.title}`,
+    // Whichever battle the briefing was last set up for, this is a plain one,
+    // and both sides are on the map from the start.
+    staged: false,
+    arcade: true,
+    roomName: 'Tutorial',
     botSkill: 'rookie',
-    ...DRILL.extra,
+    ...TUTORIAL.extra,
   });
-  toast(`Tutorial: ${lesson.title}`);
 }

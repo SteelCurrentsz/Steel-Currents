@@ -1,6 +1,7 @@
 """North American B-25B Mitchell, as Doolittle's crews flew them off the Hornet: a turret aft,
-broomsticks for tail guns, one .30 in her glass nose. Drawn at nine-tenths, the size sixteen
-of her range at on the Hornet's deck; her lines are worked out off the B-25 the game had."""
+broomsticks for tail guns, one .30 in her glass nose. The lines below are
+nine-tenths of hers, worked out off the B-25 the game had, and `scale` in her meta brings her to her
+own 20.6 m as she is packed (airkit-pack.mjs); what is life size already, men and bombs, is cut to match."""
 from geom import *
 import skin as sk
 from skin import hx
@@ -42,7 +43,7 @@ def build(p):
     if p.hi: p.h(facing(tris([tuple(W.pt(5.12, float(W.le(5.12))-.02, 1, .003)), tuple(W.pt(5.40, float(W.le(5.40))-.02, 1, .003)), tuple(W.pt(5.40, float(W.le(5.40))-.02, -1, -.003)), tuple(W.pt(5.12, float(W.le(5.12))-.02, -1, -.003))], [(0, 1, 2, 3)])+[0, 0, .028], (0, 0, 1)), 'pane', 'wingOutR', tag=2)
     p.canopy(HOOD, 5.62, 4.58, frames=[(5.60, .055), (5.22, .035), (4.92, .035), (4.60, .05)], rails=[(.42, .014), (.90, .016)], screen=((.27, 2.795, 6.00), (.235, 3.165, 5.68), .60), aft=None)
     p.w(box((0, 2.90, 4.62), (.76, .40, .015)), None, tag=22) if p.hi else 0
-    for x in (-.27, .27): p.man((x, 3.00, 5.02))
+    for x in (-.27, .27): p.man((x, 3.00, 5.02), h=.9)
     p.ball((0, 3.20, -1.55), .36, gun=(.10, .10), long=1.02); p.w(tube([(-.10, 3.30, -1.55-.31), (-.10, 3.30, -1.55-.62), (-.10, 3.30, -1.55-.62), (-.10, 3.30, -1.55-1.03)], [.030, .028, .018, .016], 10 if p.hi else 5), 'metal', 'gun', tag=7)
     # tricycle: her mains fold aft into the nacelles and her nose wheel into her nose, and the doors are shut on them either way
     p.leg((EX, 1.55, 1.36), (EX, .535, .92), .535, .20, 1.70, (1, 0, 0), rk=.085, slide=.55, braces=[((EX, 1.42, .55), .50, .034)], fork=False, stow=True)
@@ -53,9 +54,9 @@ def build(p):
         p.w(lathe([(.17, 0), (.165, .06), (.13, .125), (.07, .165), (0, .175)], (0, 3.27, 1.5), 'y', 16), 'pane', tag=2)
         for sx in (1,): p.h(tube([(.40, 1.36, 4.3), (.44, 1.16, 4.3), (.44, 1.16, 3.2), (.40, 1.36, 3.2)], .009, 6), 'metal', tag=7)
     for x, y, z in ((.19, 1.62, 1.42), (.19, 2.0, 1.42), (.19, 1.62, .30)):
-        if p.hi: p.h(lathe([(0, .52), (.03, .52), (.075, .42), (.142, .25), (.18, .06), (.18, -.25), (.142, -.40), (.075, -.49), (0, -.52)], (x, y, z), 'z', 12), 'bomb', 'body', 60, 12)
-    p.bomb((0, 1.60, .86), 1.45, .18, 'store')
-    p.meta.update(span=18.5, stand=[((.535, .92), .535), ((.33, 5.22), .33)], mid=0, tip=(9.1, 2.62, 1.4), cuts=dict(root=ROOT, clip=CLIP, tail=-3.10, y=2.4, z=1.2, ty=2.35), nose=(0, 2.1, 7.4), guns=[(.10, 2.17, 7.66)], exhaust=[(EX+.62, 1.84, 2.4), (-EX-.62, 1.84, 2.4)], eye=(.27, 3.05, 5.08), bay=(0, 1.3, .86))
+        if p.hi: p.h(lathe(A([(0, .52), (.03, .52), (.075, .42), (.142, .25), (.18, .06), (.18, -.25), (.142, -.40), (.075, -.49), (0, -.52)])*.9, (x, y, z), 'z', 12), 'bomb', 'body', 60, 12)
+    p.bomb((0, 1.60, .86), 1.45*.9, .18*.9, 'store')
+    p.meta.update(scale=1/.9, span=18.54, stand=[((.535, .92), .535), ((.33, 5.22), .33)], mid=0, tip=(9.1, 2.62, 1.4), cuts=dict(root=ROOT, clip=CLIP, tail=-3.10, y=2.4, z=1.2, ty=2.35), nose=(0, 2.1, 7.4), guns=[(.10, 2.17, 7.66)], exhaust=[(EX+.62, 1.84, 2.4), (-EX-.62, 1.84, 2.4)], eye=(.27, 3.05, 5.08), bay=(0, 1.3, .86))
 STAR = dict(blue=hx(0x1d2b45))
 def star(k, u, v, r): sk.star(k, u, v, r, **STAR); k.mix(sk.FRED, k.edge(np.hypot(u, v)-r*.36))
 class Paint(sk.Paint):

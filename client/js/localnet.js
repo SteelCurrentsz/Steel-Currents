@@ -293,6 +293,7 @@ export class LocalNet extends EventTarget {
       arcadeSpot: !!opts.as,
       arcadeRadar: !!opts.ar,
       staged: !!opts.staged,
+      drill: !!opts.drill,
       seed: Number.isFinite(opts.seed) ? (opts.seed >>> 0) : undefined,
       half: Number.isFinite(opts.half) ? opts.half : undefined,
       // Where on the earth this is being fought, which is what puts the real
@@ -302,8 +303,6 @@ export class LocalNet extends EventTarget {
       works: cleanAsk(opts.works),
       onEmpty: () => { this.room = null; },
     });
-    // The tutorial's battle is not won or lost: it goes on until he leaves it.
-    if (opts.drill) room.state.drill = true;
     this.room = room;
 
     this.player.name = String(msg.name || 'Captain').slice(0, 18);

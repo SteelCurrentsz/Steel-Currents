@@ -33,6 +33,7 @@ const SEAS = [
   ['Mediterranean Sea', 17.0, 36.5, 1100],
   ['Black Sea', 34.0, 43.3, 620],
   ['Sea of Azov', 36.9, 46.1, 190],
+  ['Caspian Sea', 50.7, 41.8, 640],
 
   // -- Northern Europe ------------------------------------------------------
   ['Bay of Biscay', -4.5, 45.4, 380],

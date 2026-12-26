@@ -76,7 +76,7 @@ try {
   await wait(3000);
   console.log('note:', await a.run(`document.getElementById('event-note').textContent`));
   await wait(20000);
-  assert.equal(await a.run(`navigator.serviceWorker.getRegistrations().then((r) => r.length)`), 0, 'nothing is kept on the device');
+  assert.equal(await a.run(`navigator.serviceWorker.getRegistrations().then((r) => r.length)`), 1, 'the ships are kept on the device');
   const atTitle = a.mb(); console.log('MB down at the title:', JSON.stringify(atTitle));
   assert.equal(await a.run(`import('/js/render/ships.js').then(async (m) => { await m.loadShips(['monsterone']); return !!m.buildShip('monsterone').monster; })`), true, 'Monster One is herself');
   const before = a.mb();
@@ -89,7 +89,16 @@ try {
   assert.equal((await fetch('http://127.0.0.1:8102/players')).status, 404, 'the player count is not for anyone who asks');
   assert.equal((await fetch('http://127.0.0.1:8102/players?key=guess')).status, 404, 'nor for a guess');
   const errs = await a.run('__errs'); console.log('errors:', JSON.stringify(errs)); assert.deepEqual(errs, []);
+  // And they are loaded once: the next visit finds them all aboard.
+  const kept = await a.run(`caches.open('steel-currents').then((c) => c.match('/__filled')).then((r) => !!r)`);
   a.close();
+  if (kept) {
+    const again = await tab('http://127.0.0.1:8102/'); const from = Date.now();
+    assert.ok(await again.till(`globalThis.__loaded === 'done'`, 40, 'the second visit'), 'the second visit waits again');
+    const down = Object.values(again.mb()).reduce((n, x) => n + x, 0);
+    console.log('second visit:', ((Date.now() - from) / 1000).toFixed(1), 's to have every ship,', down.toFixed(1), 'MB down');
+    assert.ok(down < 60, 'the ships come down again on the second visit'); again.close();
+  } else console.log('this browser has no room to keep them all');
   const tall = await tab('http://127.0.0.1:8102/', { width: 390, height: 780 });
   await tall.till(`!!document.getElementById('event-left')?.textContent`, 60, 'the welcome, upright');
   assert.ok(await tall.run(fits('.event-card')), 'the welcome fits a phone upright'); tall.close();
@@ -103,6 +112,7 @@ try {
   assert.ok(await b.till(`/event is over/i.test(document.querySelector('h1')?.textContent || '')`, 110, 'the end'), 'an open page turns into the closing page');
   assert.ok(dropped, 'online battles are ended');
   assert.equal((await fetch('http://127.0.0.1:8103/js/main.js')).status, 410);
+  assert.match(await (await fetch('http://127.0.0.1:8103/sw.js')).text(), /unregister/, 'the ships are cleared off when it is over');
   b.close(); console.log('EVENT CHECK PASSED');
 } catch (e) { failed = e; console.log('EVENT CHECK FAILED', e.message); }
 chrome.kill(); open.kill(); closing?.kill();

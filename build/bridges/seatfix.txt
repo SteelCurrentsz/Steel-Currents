@@ -2,18 +2,16 @@
 uclass3 sl_modern 0 4.24 0 0            # on the lip of her bridge
 surcouf sl_modern 0 7.1 -2.75 0         # the after end of her tower
 gato sl_us12 0 5.3 12.6 0
-sboat sl_modern 0 3.68 3.72 0           # behind her Kalottenbrücke
-matsu sl_jpn60 1.15 9.2 20.9 1          # her bridge's roof
-matsu sl_jpn60 -1.15 9.2 20.9 -1
-matsu sl_jpn60 0 8.9 16.5 0
+sboat sl_ger60 0 3.35 3.62 0           # behind her Kalottenbrücke
+balao sl_us12 -.62 5.97 9.13 -1        # its bracket abaft her bridge
 z57 sl_ger60 1.7 10 27.2 1
 z57 sl_ger60 -1.7 10 27.2 -1
 z57 sl_ger60 0 8.5 -8.1 0
-lion sl_gb20 3.1 19.8 20.8 1
-lion sl_gb20 -3.1 19.8 20.8 -1
-lion sl_gb44 11.2 15.6 -0.1 1
-lion sl_gb44 -11.3 15.6 -0.1 -1
 casablanca sl_us36 -13.2 17.8 31.7 0
 casablanca sl_us36 -14.6 15.33 23.95 0
-kuznetsov sl_modern -21 27.8 -1 0
-kuznetsov sl_modern -30.5 27.8 -1 0
+kuznetsov sl_modern -21.2 24.93 -3.2 0
+kuznetsov sl_modern -35 24.93 -3.2 0
+tiger sl_gb20 6.1 20.27 25.5 1
+tiger sl_gb20 -6.1 20.27 25.5 -1
+tiger sl_gb44 5.7 18.07 18.4 1
+tiger sl_gb44 -5.7 18.07 18.4 -1

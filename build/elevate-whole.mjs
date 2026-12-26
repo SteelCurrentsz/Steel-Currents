@@ -924,20 +924,15 @@ export const SHIPS = {
   // shield; one cradle turning between them, inside the shield.
   stalingrad: { aa45: { trunnion: [1.76, 0.6] } },
   // Read wrong on every mounting (sheets of 20 Dec 2026): left whole.
-  algerie: { sec: { skip: true } },
   frithjof: { aa30: { skip: true } },
   // No.1 and No.3 were cut standing backwards (No.1 reads so); No.3 (the
   // model draws her sleeve and no barrel) is turned, and its own reading,
   // turned, took her breech end for her muzzle; No.4 (360) only has her
   // muzzle put back on her sleeve's tip
   tenryu: { main: { ref: -1, turn: { 2: 180, 3: 360 }, bad: [2] } },
-  kgv2: { pom: { skip: true } },
-  shinano: { rk: { skip: true } },
   // her first two 100 mm: turned onto their barrels, which a deck rail hid
   kirov: { sec: { turn: { '-1': -11.5, 1: 5.4 }, bad: [-1, 1] } },
-  yukikaze2: { aa3: { skip: true } },
   // casemates 4 and 13: barrels drawn 25 deg off and read from the breech
-  nagato: { sec: { turn: { 4: -25, 13: 25 }, bad: [4, 13] } },
   // `bad`: mountings whose own reading took a rail for barrels
 };
 

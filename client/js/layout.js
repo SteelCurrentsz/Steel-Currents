@@ -12,6 +12,7 @@
 import { chartGrain } from './worldmap.js';
 import {
   generateWorld, islandAt, islandRing, islandRadius, shoreDistance, MAP_HALF, isOpenSea, CHART_X,
+  mainWater, nearestSea,
 } from '../../shared/world.js';
 import { shipClearance, afloatAt } from '../../shared/sim.js';
 import { SHIP_CLASSES } from '../../shared/ships.js';
@@ -758,11 +759,13 @@ export class LayoutMap {
     // ship he cannot pick out of the huddle.
     const spacing = clamp(this.half / 8, 420, 2600);
     const back = Math.min(this.half, MAP_HALF) - 900;
+    const laid = [];
     for (const t of ships) {
       const sign = t.team === 0 ? -1 : 1;
       const wantX = ((t.index % 8) - 3.5) * spacing;
       const wantZ = sign * back - sign * Math.floor(t.index / 8) * Math.max(500, spacing * 0.6);
-      const berth = this.float(wantX, wantZ, t.clearance, SHIP_CLASSES[t.classId], t.team === 0 ? 0 : Math.PI);
+      const berth = this.float(wantX, wantZ, t.clearance, SHIP_CLASSES[t.classId], t.team === 0 ? 0 : Math.PI, laid);
+      laid.push(berth);
       t.x = berth.x;
       t.z = berth.z;
       t.heading = t.team === 0 ? 0 : Math.PI;
@@ -843,8 +846,11 @@ export class LayoutMap {
    * The nearest water with sea room for a hull of this size, starting from
    * where we wanted to put her. Walked outward in rings, the way the
    * simulation walks its own spawn line off a headland.
+   *
+   * On the water the battle is on, not a pond or the far side of an isthmus,
+   * and clear of the hulls already `laid`, as long as there is room for that.
    */
-  float(x, z, pad, cls = null, heading = 0) {
+  float(x, z, pad, cls = null, heading = 0, laid = []) {
     const edge = this.half - 200;
     const cx = clamp(x, -edge, edge);
     const cz = clamp(z, -edge, edge);
@@ -852,14 +858,23 @@ export class LayoutMap {
     // puts her berth to, so a ship the chart lays out is never aground on it.
     const ok = (px, pz) => (cls ? afloatAt(this.world, cls, px, pz, heading)
       : !islandAt(this.world, px, pz, pad));
-    if (ok(cx, cz)) return { x: cx, z: cz };
-    for (let r = pad; r <= this.half; r += pad) {
+    const { mine } = mainWater(this.world);
+    const apart = (gap) => (px, pz) => laid.every((o) => Math.hypot(o.x - px, o.z - pz) >= gap);
+    const free = apart(400);
+    if (ok(cx, cz) && mine(cx, cz) && free(cx, cz)) return { x: cx, z: cz };
+    for (let r = pad; r <= Math.min(this.half, 1500); r += pad) {
       for (let a = 0; a < 16; a++) {
         const th = (a / 16) * Math.PI * 2;
         const nx = clamp(cx + Math.cos(th) * r, -edge, edge);
         const nz = clamp(cz + Math.sin(th) * r, -edge, edge);
-        if (ok(nx, nz)) return { x: nx, z: nz };
+        if (ok(nx, nz) && mine(nx, nz) && free(nx, nz)) return { x: nx, z: nz };
       }
+    }
+    // Further off than that, wherever it is.
+    for (const gap of [400, 250, 150, 0]) {
+      const clear = apart(gap);
+      const at = nearestSea(this.world, cx, cz, (px, pz) => clear(px, pz) && ok(px, pz));
+      if (at) return at;
     }
     return { x: cx, z: cz };
   }

@@ -1,5 +1,5 @@
-// The catapult every ship's working catapult is drawn as: the Kongo's, off
-// oiopu's "IJN Kongo" (CC BY 4.0), taken off her model by
+// The catapult every ship's working catapult is drawn as: a Kure Type 2 No.5, modelled for the
+// game in Blender (build/ships/catapult.py) and filed by
 // build/prepare-catapult.mjs -- its lattice girder and rails, the turntable
 // it trains on and the car with its V cradle.
 //
@@ -82,7 +82,7 @@ export const CAR_GAUGE = 0.97;
 
 /**
  * The car, the rails' top at y = 0, about its own middle; drawn `wide` times
- * as broad, to run on rails further apart than the Kongo's; and its side arms
+ * as broad, to run on rails further apart than its own; and its side arms
  * spread `spread` metres further out each side, for a scout whose floats
  * stand either side of it (the members across it drawn out to reach them).
  */

@@ -1,111 +1,131 @@
 agincourt D 3.4
 ajax D 5
-akizuki D 3.2
-algerie o D 5
-amagi D 2.6
-aoba D 4
-aquila D 4
-b65 D 3.6
+akizuki o D 3.4
+algerie o D 6
+amagi F 19.25 Z 44.6 o D 8
+aoba o D 5.5
+aquila o D 4
+b65 F 16.17 Z 30.1 o D 6
 bearn D 3.6
 beowulf D 5
-bismarck F 15.7 Z 35.8 o D 5
-borgia D 3.4
+bismarck F 16.0 Z 36.6 o D 5
+borgia o D 4
 brooklyn F 15.92 o D 3.8
 cleveland o D 4
 conde Z 18 D 4
 county o W 3.2 D 3.6
 desmoines o D 5
 dido D 4.2
-doria D 2.2
+doria o D 4
 dunkerque o D 4.5
-enterprise D 3.4
+enterprise o D 6
 essex o D 4.6
 evarts Z 20.6 W 1.9 D 4
 ford o D 6.5
-fuso D 4.2
+fuso o D 4
 furutaka o D 5.5
-g3 D 5.5
+g3 F 22.3 Z 23.88 o D 4.2
 grafzeppelin F 17.0 Z 58.5 X -12.7 o W 4.2 D 5
 guangzhou o D 5
 hagen o D 5
-hannover Z 42 o D 5.4
+hannover F 16.12 Z 31.4 o D 5.5
 hclass D 5
 hildebrand F 13 Z 32.8 o D 5
 hipper F 12 Z 44.6 o D 5
 hornet Z 34.4 o D 5
 hosho o W 2.5 D 4
-hyuga Z 38 D 5
-illustrious o D 5
+hyuga F 18.47 Z 35.6 o D 6
+illustrious F 16.5 Z 30.2 o D 5
 implacable o D 5
 iowa o D 6
-ironduke o W 2.2 D 3.6
-ise o D 5.5
-kgv D 3.2
+ironduke F 20.15 Z 23.3 o D 3.5
+ise F 18.47 Z 35.6 o D 6
+kgv F 22.4 Z 28.55 o D 5.2
 kirov o D 5.5
-kitakami D 4
-kongo Z 34.8 D 5
-kurfurst Z 29.9 o D 5
-kuznetsov o D 6
-leviathan o D 5
+kitakami F 12.20 Z 49.05 o D 3.4
+kongo F 18.5 Z 38.6 o D 5.6
+kurfurst F 15.32 Z 33.9 o D 5.5
+leviathan F 20.0 Z 35.9 o D 4.4
+kuznetsov o D 6 W 9
 liberty W 5.4 D 4.4
-lion D 3.2
+lion F 22.4 Z 24.95 o D 5.2
 lorraine o D 5
-louisiana F 15.8 o D 6
+louisiana o D 6
 maine o D 5
 maryland F 19.5 Z 18 o D 5
 massachusetts o D 5.5
+matsu o W 2.52 D 3.4
 midwaycv D 5
 missouri D 6
-mogami D 4.6
-montana F 14.4 Z 34 D 6
-morosini F 11.85 Z 31 o D 3.6
-mutsu Z 36.6 D 4.6
-nagato D 3.4
+mogami o D 5.5
+montana o D 6
+nevada o D 6
+morosini o D 4
+mutsu F 18.47 Z 37.1 o D 3.4
+nagato o D 4
 nakhimov o D 6
 nimitz o D 6 W 4.2
-northcarolina o D 4.8
+northcarolina o D 6
 oregon o D 6
-owari o D 5.5
-oyodo o D 4.6
+owari F 18.47 Z 35.6 o D 6
+oyodo o D 5.5
 pensacola D 4
-puertorico o D 5
+puertorico o D 6
 ranger o D 5
+renown F 20.8 Z 38.5 o D 5
+warspite F 23.0 Z 29.6 o D 3.5
+repulse F 22.3 Z 28.7 o D 5
 revenge D 5
 richelieu Z 8.8 o D 5
-roma Z 17.9 o W 3 D 4
+roma o D 4
 ryujo o W 6 D 5
-samidare D 4
-sanmartin o D 5.5
-scharnhorst F 11.5 Z 36.2 o D 5.5
-sevastopol F 12.5 Z 38.8 o D 5
-shimakaze D 3.4
+samidare F 8.45 Z 28.35 o D 3.4
+scharnhorst F 11.5 Z 35.4 o D 5.5
+sanmartin o D 4
+sevastopol o D 4
+shimakaze F 9.75 Z 30.55 o D 3.4
 slava o D 4.8
 soldati D 4
 soryu D 4.5
 sovremenny o D 5.5
 stalingrad D 5
-suzuya o D 5
+suzuya o D 5.5
 taiho D 4.6
-takao D 3
+maya F 17.55 Z 30.3 o D 5.5
+takao F 17.45 Z 30.7 o D 5.5
 tennessee o W 3 D 5
 tillman o D 6
-tone D 3.6
+tirpitz F 15.7 Z 35.8 o D 5
+tone o D 5.5
 tribal o W 2.2 D 4.4
 ushakov o D 5
-vanguard Z 34.3 D 4.4
+vanguard F 22.5 Z 33.4 o D 4.4
 victory F 11.6 Z 5.7 W 2.9 D 4.4
-wasp o W 3.2 D 5
-wichita o D 5
-yubari o D 5.4
-yugumo D 2.8
-yukikaze D 3.2
-yumihari D 2.4
+wasp o D 6
+wichita o D 6
+yubari F 11.35 Z 23 o D 3.4
+yugumo F 9.20 Z 29.85 o D 3.4
+yukikaze o D 3.4
+yumihari F 19.25 Z 41.3 o D 8
 z1 D 5
 z57 o D 4
 frithjof F 12.4 Z 36.2 o D 5
-hood D 3.6
-aki D 3
-musashi D 3
+hood F 18.1 Z 38.95 o D 5.5
+aki F 21.87 Z 8.0 o D 6
+musashi o D 4
 yamato D 3.6
 satsuma D 4
-fubuki D 3.4
+fubuki F 9.50 Z 32.15 o D 3.4
+rodney F 23.6 Z -16.42 o D 4.2
+fiji F 16.77 Z 37.7 o D 6
+yodo o D 5.5
+n3 F 22.4 Z 11.75 o D 5.2
+akagi o D 5
+shinano o D 5
+trento o D 4.4
+chapayev o D 4
+arkhangelsk o D 4
+tiger D 5.4
+tosa F 17.25 Z 33.0 o D 8
+agano F 13.65 Z 26.55 o D 3.4
+tenryu F 11.00 Z 46.55 o D 3.4

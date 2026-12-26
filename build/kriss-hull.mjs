@@ -914,6 +914,10 @@ export async function prepare(cfg) {
       // `half`: no plate further out than this off her centreline is her
       // flight deck -- the Ryujo's wireless masts, hinged down level with it
       // and reaching far out over her side, are not.
+      // `only`: the nodes her flight deck's plates are drawn in, where the model says
+      // which those are (one made for the game): nothing else at its height is
+      // taken for it, and nothing is carved off it.
+      if (C.only && !C.only.has(model.L[t])) continue;
       if (C.half && [0, 1, 2].some((k) => Math.abs(P[T[t * 3 + k] * 3]) > C.half)) continue;
       onDeck.add(t);
     }
@@ -1013,7 +1017,7 @@ export async function prepare(cfg) {
       // deck is inside its outline, and is hers to keep.
       if (GUN_NODES.has(model.L[t])) { T2.push(T[t * 3], T[t * 3 + 1], T[t * 3 + 2]); G2.push(model.G[t]); O2.push(model.O[t]); L2.push(model.L[t]); M2.push(model.M[t]); continue; }
       let carve = onDeck.has(t);
-      if (!carve && !inIsland(cx, cz) && cz > FD_AFT - 0.5 && cz < FD_FWD + 0.5 && cy > deckAt(cz) - 0.35) {
+      if (!carve && !C.only && !inIsland(cx, cz) && cz > FD_AFT - 0.5 && cz < FD_FWD + 0.5 && cy > deckAt(cz) - 0.35) {
         const out = cx > 0 ? planAt('port', cz) : planAt('stbd', cz);
         carve = out > BAND && Math.abs(cx) < out - BAND;
       }
@@ -2844,47 +2848,49 @@ export async function prepare(cfg) {
         made.set(key, w);
         return w;
       };
-      const T2 = [], C2 = [], S2 = [];
-      for (let t = 0; t < T.length / 3; t++) {
+      // Only a face that lies across the station is looked at; what it is cut into
+      // takes its place, the rest of it at the end of her list.
+      const put = (t, list) => list.forEach((q, n) => {
+        if (!n) { T[t * 3] = q[0]; T[t * 3 + 1] = q[1]; T[t * 3 + 2] = q[2]; } else { T.push(...q); C.push(C[t]); S.push(S[t]); }
+      });
+      const beside = [];
+      for (let t = 0, nt = T.length / 3; t < nt; t++) {
+        const za = P[T[t * 3] * 3 + 2], zb = P[T[t * 3 + 1] * 3 + 2], zc = P[T[t * 3 + 2] * 3 + 2];
+        if (!((za > c || zb > c || zc > c) && (za < c || zb < c || zc < c))) continue;
         const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]];
+        if (!v.some((i) => P[i * 3 + 1] < 0.5)) { beside.push(t); continue; }
         const sd = v.map((i) => Math.sign(P[i * 3 + 2] - c));
-        const low = v.some((i) => P[i * 3 + 1] < 0.5);
-        if (!low || !(sd.includes(1) && sd.includes(-1))) { T2.push(...v); C2.push(C[t]); S2.push(S[t]); continue; }
         cuts++;
-        const fore = [], aft = [];
+        const fore = [], aft = [], list = [];
         for (let k = 0; k < 3; k++) {
           const a = v[k], b = v[(k + 1) % 3];
           if (sd[k] >= 0) fore.push(a);
           if (sd[k] <= 0) aft.push(a);
           if (sd[k] * sd[(k + 1) % 3] < 0) { const w = cross(a, b); fore.push(w); aft.push(w); }
         }
-        for (const poly of [fore, aft]) for (let k = 1; k + 1 < poly.length; k++) { T2.push(poly[0], poly[k], poly[k + 1]); C2.push(C[t]); S2.push(S[t]); }
+        for (const poly of [fore, aft]) for (let k = 1; k + 1 < poly.length; k++) list.push([poly[0], poly[k], poly[k + 1]]);
+        put(t, list);
       }
       // `stationSeal`: a face above her underwater body that shares an edge
       // the cut split is split at the same point, so no point of the cut lies
       // on an edge it is not part of (packed, such a T left a slit of a few
       // millimetres along her side that the eye caught as sparkle).
-      if (cfg.stationSeal && made.size) {
-        const T3 = [], C3 = [], S3 = [];
-        for (let t = 0; t < T2.length / 3; t++) {
-          const v = [T2[t * 3], T2[t * 3 + 1], T2[t * 3 + 2]];
-          const poly = [];
-          let split = 0;
-          for (let k = 0; k < 3; k++) {
-            const a = v[k], b = v[(k + 1) % 3];
-            poly.push(a);
-            const m = made.get(a < b ? `${a},${b}` : `${b},${a}`);
-            if (m !== undefined && m !== a && m !== b) { poly.push(m); split++; }
-          }
-          if (!split) { T3.push(...v); C3.push(C2[t]); S3.push(S2[t]); continue; }
-          // Fanned from a point of the cut: the face is flat and convex.
-          const i0 = poly.findIndex((q) => !v.includes(q));
-          const ring = [...poly.slice(i0), ...poly.slice(0, i0)];
-          for (let k = 1; k + 1 < ring.length; k++) { T3.push(ring[0], ring[k], ring[k + 1]); C3.push(C2[t]); S3.push(S2[t]); }
-          sealed++;
+      if (!cfg.stationSeal || !made.size) continue;
+      for (const t of beside) {
+        const v = [T[t * 3], T[t * 3 + 1], T[t * 3 + 2]], poly = [];
+        for (let k = 0; k < 3; k++) {
+          const a = v[k], b = v[(k + 1) % 3];
+          poly.push(a);
+          const m = made.get(a < b ? `${a},${b}` : `${b},${a}`);
+          if (m !== undefined && m !== a && m !== b) poly.push(m);
         }
-        hull = { P, N, T: T3, C: C3, S: S3 };
-      } else hull = { P, N, T: T2, C: C2, S: S2 };
+        if (poly.length === 3) continue;
+        // Fanned from a point of the cut: the face is flat and convex.
+        const i0 = poly.findIndex((q) => !v.includes(q)), ring = [...poly.slice(i0), ...poly.slice(0, i0)], list = [];
+        for (let k = 1; k + 1 < ring.length; k++) list.push([ring[0], ring[k], ring[k + 1]]);
+        put(t, list);
+        sealed++;
+      }
     }
     console.log(`stations: ${cuts} triangles of her underwater body cut every ${STEP} m${cfg.stationSeal ? `, ${sealed} beside them split to meet them` : ''}`);
   }
@@ -2961,7 +2967,7 @@ export async function prepare(cfg) {
             if (L < 0.03 || !inY(a) || !inY(b)) continue;
             let best = null, bs = 2;
             for (const q of near(G, p.map((x, c) => Math.min(x, x + d[c]) - TOL), p.map((x, c) => Math.max(x, x + d[c]) + TOL))) {
-              const j = q.join(); if (K.includes(j)) continue;
+              const j = q.join(); if (K.includes(j) || v.used?.includes(j)) continue;
               const s = q.reduce((u, x, c) => u + (x - p[c]) * d[c], 0) / (L * L);
               if (s * L < 0.01 || (1 - s) * L < 0.01) continue;
               if (Math.hypot(...q.map((x, c) => x - p[c] - d[c] * s)) > TOL) continue;
@@ -2976,6 +2982,9 @@ export async function prepare(cfg) {
           // [a, w, o] is done along a-w (the nearest corner was taken); [w, b, o] goes on along w-b.
           const one = [hit.a, w, hit.o], two = [w, hit.b, hit.o];
           one.fresh = [false, false, isOpen((hit.k + 2) % 3)]; two.fresh = [true, isOpen((hit.k + 1) % 3), false];
+          // Never the same corner twice: on an edge a few centimetres long two corners
+          // either side of it could go on taking turns for ever.
+          one.used = two.used = [...(v.used || []), hit.q.join()];
           todo.push(one, two);
         }
       }
@@ -3710,7 +3719,8 @@ export async function prepare(cfg) {
     // elevates as pieces of its own: exactly those nodes' faces go up, about
     // the trunnion given (mounting frame, metres over its foot), drawn at
     // `pitch`; trunnion and pitch may be lists, one entry a mounting. Nothing
-    // is guessed off the shape of a barrel (the De Ruyter's).
+    // is guessed off the shape of a barrel (the De Ruyter's). `stagger`: how far
+    // some of its muzzles stand behind the foremost (an eight-barrelled pom-pom's).
     if (spec.lifts) {
       const E = spec.lifts, up = new Set(E.nodes);
       const at = (v) => (Array.isArray(v) && Array.isArray(v[0]) ? v[template] : v);
@@ -3739,16 +3749,18 @@ export async function prepare(cfg) {
       const bar = part(true);
       if (!bar.T.length) throw new Error(`${kind}: none of the nodes that elevate is in it`);
       // Each gun's muzzle: the fore end of its lane, at the middle of what is there.
+      // `stagger`: how far abaft the longest reach one gun's muzzle may lie (a triple whose middle gun is set back).
       let zMax = -Infinity;
       for (let i = 2; i < bar.P.length; i += 3) zMax = Math.max(zMax, bar.P[i]);
       const tips = [];
-      for (let i = 0; i < bar.P.length; i += 3) if (bar.P[i + 2] > zMax - 0.05) tips.push([bar.P[i], bar.P[i + 1]]);
+      for (let i = 0; i < bar.P.length; i += 3) if (bar.P[i + 2] > zMax - 0.05 - (spec.stagger || 0)) tips.push([bar.P[i], bar.P[i + 1], bar.P[i + 2]]);
       // Three guns or more: the tips fall into as many bunches, port to starboard, wherever they stand.
       const lanes = guns < 3 ? null : bunches(tips, guns);
       const muzzles = [...Array(guns)].map((_, i) => {
         const lane = lanes ? lanes[i] : tips.filter(([x]) => guns === 1 || (x > 0) === (i > 0));
         const mid = (k) => (Math.min(...lane.map((q) => q[k])) + Math.max(...lane.map((q) => q[k]))) / 2;
-        return [+mid(0).toFixed(3), +mid(1).toFixed(3), +zMax.toFixed(3)];
+        const end = spec.stagger ? Math.max(...lane.map((q) => q[2])) : zMax;
+        return [+mid(0).toFixed(3), +mid(1).toFixed(3), +end.toFixed(3)];
       });
       const hd = creaseNormals(reduce(part(false), tris, error)), bd = creaseNormals(reduce(bar, barrelTris, 0.002));
       let roof = 0;

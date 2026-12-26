@@ -3,6 +3,8 @@
 // here; what a captain works is her speed, her aircraft and her damage control,
 // and he lays her course off on the plot.
 
+import { portOut, showMore } from './phonehud.js';
+import { onTap } from './tap.js';
 import { chartGrain } from './worldmap.js';
 import { SHIP_CLASSES, radarSet, sonarSet } from '../../shared/ships.js';
 import { MAP_HALF, islandRing, CHART_X, sightOf, radarWeatherOf } from '../../shared/world.js';
@@ -507,6 +509,7 @@ class HudBase {
     // The way home, in the corner from the first moment of the battle. Before
     // the battle is decided a press only asks again -- it is a small key in a
     // corner a thumb rests near -- and a second within a few seconds leaves.
+    portOut(false);
     this.el.port = $('btn-port');
     if (this.el.port) {
       const key = this.el.port;
@@ -674,9 +677,7 @@ class HudBase {
     // Marks are plotted in the box's own pixels, so a tap needs no conversion.
     const px = e.clientX - r.left;
     const py = e.clientY - r.top;
-    // (Told by the tutorial to tap open water, he gets it unless he is right
-    // on a mark: on a phone the marks' reach covers half the plot.)
-    const reach = this.wantPick === 'sea' ? 7 : Math.max(18, r.width * 0.055);
+    const reach = Math.max(18, r.width * 0.055);
     // A division in line abreast is a few pixels wide on this plot and your own
     // hull is in the middle of it, so a straight nearest-mark pick keeps
     // landing on yourself — which is the one answer that does nothing. Ranked
@@ -684,9 +685,7 @@ class HudBase {
     // nearest inside each rank.
     // A pin of the player's own comes before everything: it is what a double
     // tap is for, and it is usually sitting on top of the ship it is laid on.
-    // In the tutorial, the ship he has been told to tap comes before a torpedo
-    // or a plane that happens to be crossing her.
-    const rank = (m) => (m.kind === 'pin' ? -1 : m.kind === 'ship' && m.id === this.wantPick ? -0.5 : m.kind === 'battery' || m.kind === 'plane'
+    const rank = (m) => (m.kind === 'pin' ? -1 : m.kind === 'battery' || m.kind === 'plane'
       || m.kind === 'bomber' || m.kind === 'torp' ? 0
       // A rifleman under the finger before the hull he is near -- there are
       // a great many of them and each is a speck -- but after a gun or a tank.
@@ -1068,7 +1067,13 @@ class HudBase {
       this.keys[el.dataset.panel] = el;
       // The dive key is not a panel. It is an order, and it is given by
       // pressing it: surfaced, periscope depth, deep, and round again.
-      if (el.dataset.panel === 'dive') { el.onclick = () => this.onDive?.(); continue; }
+      if (el.dataset.panel === 'dive') {
+        // The key outlives the battle: the last one's hold on it goes first.
+        el.untap?.abort();
+        el.untap = new AbortController();
+        onTap(el, () => this.onDive?.(), el.untap);
+        continue;
+      }
       el.onclick = () => this.togglePanel(el.dataset.panel);
     }
     this.panel = null;
@@ -1160,10 +1165,9 @@ class HudBase {
       }
       const depth = own.d || 0;
       const label = document.getElementById('dive-label');
-      // What she is doing, not what the next press will do: an order already
-      // given is the thing a captain is reading the key for.
+      // Under water, how deep she is; on the surface, the key's own name.
       if (label) {
-        label.textContent = depth < 0.6 ? 'SURFACE'
+        label.textContent = depth < 0.6 ? 'DIVE'
           : Math.abs(depth - D.periscope) < 1.5 ? 'SCOPE'
             : `${depth.toFixed(0)} M`;
       }
@@ -1340,6 +1344,7 @@ class HudBase {
    */
   showPortKey(on) {
     this.portDone = !!on;
+    portOut(on);
     if (!this.el.port) return;
     this.el.port.hidden = false;
     if (on) {
@@ -1352,6 +1357,7 @@ class HudBase {
   /** Raise a panel, or lower the one that is up. */
   togglePanel(which) {
     this.panel = this.panel === which ? null : which;
+    if (this.panel) showMore(false);
     for (const [k, el] of Object.entries(this.keys || {})) {
       el.classList.toggle('on', k === this.panel);
     }
@@ -2885,6 +2891,10 @@ class HudBase {
     }
     entry.row.insertAdjacentElement('afterend', this.armsWrap);
     this.onArms?.(this.armsCanvas, entry.w.specs, entry.w);
+    // On a small screen she would open under the foot of the panel. Once she
+    // has been laid out: before that she has no height to bring into view.
+    const wrap = this.armsWrap;
+    setTimeout(() => { if (this.armsShown === entry) wrap.scrollIntoView?.({ block: 'nearest' }); }, 150);
   }
 
   /** Say who builds the arsenal hologram, so the HUD need not import one. */

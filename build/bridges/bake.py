@@ -1,6 +1,6 @@
 import json,numpy as np
 R=json.load(open('m/final.json')); out={}
-PAIR=dict(spee='scheer',tirpitz='bismarck',maya='takao',type7c41='type7c')
+PAIR=dict(spee='scheer',type7c41='type7c')
 # Her windows stand further out than the wall the plan was read off (a visor, a
 # second screen before it): the front of the room goes out to them by so much;
 # the Hosho's whole room does, to the after face of her forward screen.

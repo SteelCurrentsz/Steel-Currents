@@ -7,9 +7,10 @@
 //    page, battles in progress are ended and nothing else is served;
 //  * chat, the design market and the sign-in buttons that are not wired up are
 //    left out (client/js/storesafe.js). Monster One stays, at the owner's word;
-//  * there is no offline worker. The loading screen brings every ship in first,
-//    as on the live page (the owner's asking, 26 Dec 2026), but into the
-//    browser's own cache (/load.json, client/js/loadgate.js), once a version;
+//  * the offline worker (client/sw.js) keeps every ship on the device, as on the
+//    live page, so the loading screen's wait is had once (the owner's asking,
+//    26 Dec 2026). Once the event is over /sw.js is a worker that empties the
+//    store and takes itself off;
 //  * a visitor is met by a Christmas letter,
 //    and the menus and panels are dressed for Christmas
 //    (client/event/christmas.css).
@@ -47,7 +48,7 @@ export function eventPage(html) {
   return out;
 }
 
-// A worker left on a device by anything served here before is taken off again.
+// What /sw.js is once the event is over: the ships it kept are cleared off the device.
 const NO_WORKER = `self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys()
   .then((ks) => Promise.all(ks.map((k) => caches.delete(k)))).then(() => self.registration.unregister())));`;
@@ -109,8 +110,8 @@ export function handleEvent(req, res) {
   }
   if (at === '/event.json') noteOpen(req);
   if (at === '/event.json') return send(200, 'application/json; charset=utf-8', JSON.stringify({ left: msLeft() }));
-  if (at === '/sw.js') return send(200, 'text/javascript; charset=utf-8', NO_WORKER);
   if (isOver()) {
+    if (at === '/sw.js') return send(200, 'text/javascript; charset=utf-8', NO_WORKER);
     if (at === '/' || at.endsWith('.html')) return send(200, 'text/html; charset=utf-8', OVER);
     return send(410, 'text/plain; charset=utf-8', 'The event is over.');
   }

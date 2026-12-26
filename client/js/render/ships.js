@@ -63,7 +63,8 @@ const SCULPTED = {
   // The Admiral Scheer and her sister the Graf Spee, both off the model of the Scheer.
   scheer: () => import('./scheer.js').then((m) => { KRISS.spee = m.buildSpee; KRISS.scheer = m.buildScheer; }),
   // The Takao and her sister the Maya, both off the model of the Atago.
-  takao: () => import('./takao.js').then((m) => { KRISS.takao = m.buildTakao; KRISS.maya = m.buildMaya; }),
+  takao: () => import('./takao.js').then((m) => { KRISS.takao = m.buildTakao; }),
+  maya: () => import('./maya.js').then((m) => { KRISS.maya = m.buildMaya; }),
   kgv: () => import('./kgv.js').then((m) => { KRISS.kgv = m.buildKgv; }),
   soyuz: () => import('./soyuz.js').then((m) => { buildSoyuz = m.buildSoyuz; }),
   hagen: () => import('./hagen.js').then((m) => { KRISS.hagen = m.buildHagen; }),
@@ -87,9 +88,9 @@ const SCULPTED = {
   mutsu: () => import('./mutsu.js').then((m) => { KRISS.mutsu = m.buildMutsu; }),
   nagato: () => import('./nagato.js').then((m) => { KRISS.nagato = m.buildNagato; }),
   agincourt: () => import('./agincourt.js').then((m) => { KRISS.agincourt = m.buildAgincourt; }),
-  // And the Kongo, off the owner's model of her, in the Satsuma's look (see kongo.js).
+  // And the Kongo, in the Satsuma's look (see kongo.js).
   kongo: () => import('./kongo.js').then((m) => { KRISS.kongo = m.buildKongo; }),
-  // And the Yumihari, on the Kongo's model made over (see yumihari.js).
+  // And the Yumihari, the game's own battlecruiser (see yumihari.js).
   yumihari: () => import('./yumihari.js').then((m) => { KRISS.yumihari = m.buildYumihari; }),
   fletcher: () => import('./fletcher.js').then((m) => { KRISS.fletcher = m.buildFletcher; }),
   evarts: () => import('./evarts.js').then((m) => { KRISS.evarts = m.buildEvarts; }),
@@ -149,11 +150,8 @@ const SCULPTED = {
   cleveland: () => import('./cleveland.js').then((m) => { KRISS.cleveland = m.buildCleveland; }),
   sboat: () => import('./sboat.js').then((m) => { KRISS.sboat = m.buildSboat; }),
   surcouf: () => import('./surcouf.js').then((m) => { KRISS.surcouf = m.buildSurcouf; }),
-  // The Iowa, off the owner's model of her sister the Missouri (see
-  // iowaModel.js); iowa.js, her hull lofted through her lines, is what she
-  // was drawn as before.
   iowa: () => import('./iowaModel.js').then((m) => { KRISS.iowa = m.buildIowaModel; }),
-  // The Montana, the Iowa's model lengthened and broadened to her (see
+  // The Montana, the old Iowa's model lengthened and broadened to her (see
   // montanaModel.js).
   montana: () => import('./montanaModel.js').then((m) => { KRISS.montana = m.buildMontanaModel; }),
   trento: () => import('./trento.js').then((m) => { KRISS.trento = m.buildTrento; }),
@@ -199,8 +197,8 @@ const SCULPTED = {
   enterprise: () => import('./enterprise.js').then((m) => { CARRIERS.enterprise = m.buildEnterprise; }),
   shinano: () => import('./shinano.js').then((m) => { CARRIERS.shinano = m.buildShinano; }),
   victory: () => import('./victory.js').then((m) => { KRISS.victory = m.buildVictory; }),
-  // The Bismarck and her sister the Tirpitz, both off the model of the Bismarck.
-  bismarck: () => import('./bismarck.js').then((m) => { KRISS.bismarck = m.buildBismarck; KRISS.tirpitz = m.buildTirpitz; }),
+  bismarck: () => import('./bismarck.js').then((m) => { KRISS.bismarck = m.buildBismarck; }),
+  tirpitz: () => import('./tirpitz.js').then((m) => { KRISS.tirpitz = m.buildTirpitz; }),
   scharnhorst: () => import('./scharnhorst.js').then((m) => { KRISS.scharnhorst = m.buildScharnhorst; }),
   hood: () => import('./hood.js').then((m) => { KRISS.hood = m.buildHood; }),
   rodney: () => import('./rodney.js').then((m) => { KRISS.rodney = m.buildRodney; }),
@@ -241,7 +239,7 @@ const SCULPTED = {
   lcm: () => import('./vehicles.js').then((m) => { buildLcm = m.buildLcm; }),
 };
 // The module each class is drawn by, where it is not her own name.
-const SCULPT_OF = { tirpitz: 'bismarck', spee: 'scheer', maya: 'takao' };
+const SCULPT_OF = { spee: 'scheer' };
 const fetched = new Map();
 const ready = new Set();
 // When each fetch last failed. With no signal every ask fails at once, and

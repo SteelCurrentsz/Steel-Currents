@@ -67,4 +67,4 @@ await prepare({
 
 // Her Oerlikons, the owner's model of one (the King George V's), in the
 // Satsuma's grey and its dark (SATSUMA_GEAR as her palette stores them).
-await borrowGuns(OUT, { oer: ['kgv', 'oerlikon'] }, { paint: [[0x25, 0x27, 0x2c], [0x13, 0x14, 0x17]] });
+await borrowGuns(OUT, { oer: ['kgv', 'oer'] }, { paint: [[0x25, 0x27, 0x2c], [0x13, 0x14, 0x17]] });

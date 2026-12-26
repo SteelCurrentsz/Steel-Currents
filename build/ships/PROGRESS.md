@@ -16,81 +16,115 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Baltimore (24 Dec 2026)
 - [x] Atlanta (24 Dec 2026)
 - [x] Fargo (24 Dec 2026)
+- [x] Iowa (24 Dec 2026)
+- [x] Montana (24 Dec 2026)
+- [x] Louisiana (24 Dec 2026)
+- [x] Puerto Rico (24 Dec 2026)
+- [x] Nevada (24 Dec 2026)
+- [x] Wichita (24 Dec 2026)
+- [x] North Carolina (24 Dec 2026)
+- [x] Enterprise (25 Dec 2026)
+- [x] Wasp (25 Dec 2026)
+- [x] Ranger (25 Dec 2026)
+- [x] Balao (25 Dec 2026)
+- [x] Algérie (25 Dec 2026)
+- [x] Béarn (25 Dec 2026)
+- [x] Nagato (25 Dec 2026)
+- [x] Fuso (25 Dec 2026)
+- [x] Musashi (25 Dec 2026)
+- [x] Yukikaze (25 Dec 2026)
+- [x] Akizuki (25 Dec 2026)
+- [x] Matsu (25 Dec 2026)
+- [x] Furutaka (25 Dec 2026)
+- [x] Aoba (25 Dec 2026)
+- [x] Tone (25 Dec 2026)
+- [x] Suzuya (25 Dec 2026)
+- [x] Mogami (25 Dec 2026)
+- [x] Yodo (25 Dec 2026)
+- [x] Ōyodo (25 Dec 2026)
+- [x] Akagi (25 Dec 2026)
+- [x] Ryujo (25 Dec 2026)
+- [x] Shinano (25 Dec 2026; drawn again in full detail 26 Dec)
+- [x] Roma (25 Dec 2026)
+- [x] Trento (25 Dec 2026)
+- [x] Andrea Doria (25 Dec 2026)
+- [x] Cesare Borgia (25 Dec 2026)
+- [x] Aquila (25 Dec 2026)
+- [x] Morosini (25 Dec 2026)
+- [x] San Martín (25 Dec 2026)
+- [x] Chapayev (25 Dec 2026)
+- [x] Sevastopol (25 Dec 2026)
+- [x] Arkhangelsk (25 Dec 2026)
+- [x] Kuznetsov (25 Dec 2026)
+- [x] Bismarck (25 Dec 2026, her look approved by the owner)
+- [x] Tirpitz (25 Dec 2026)
+- [x] Scharnhorst (25 Dec 2026)
+- [x] S-100 (25 Dec 2026)
+- [x] Großer Kurfürst (25 Dec 2026)
+- [x] Hannover (25 Dec 2026)
+- [x] Hood (25 Dec 2026)
+- [x] King George V (25 Dec 2026)
+- [x] Rodney (25 Dec 2026)
+- [x] Fiji (25 Dec 2026)
+- [x] Illustrious (25 Dec 2026)
+- [x] Iron Duke (25 Dec 2026)
+- [x] Renown (25 Dec 2026)
+- [x] Repulse (25 Dec 2026)
+- [x] Warspite (25 Dec 2026)
+- [x] Vanguard (25 Dec 2026)
+- [x] Lion (25 Dec 2026)
+- [x] G3 (25 Dec 2026)
+- [x] N3 (25 Dec 2026)
+- [x] Leviathan (25 Dec 2026)
 
-## To do: War Thunder (37 left of 43)
+On 24 Dec 2026 the owner asked for far more detail on every bridge and superstructure, the ten
+already done included. `fitout.py` is what does it (see the README); the ten were built again
+with it the same day, and the Nevada is the first drawn with it from the start.
+- [x] Tiger (26 Dec 2026; a new ship, not one of the 66: HMS Tiger as a 1930s rebuilding might have left her)
 
-- [ ] Akagi
-- [ ] Akizuki
-- [ ] Algérie
-- [ ] Aoba
-- [ ] Arkhangelsk
-- [ ] Bismarck
-- [ ] Chapayev
-- [ ] Enterprise
-- [ ] Fiji
-- [ ] Furutaka
-- [ ] Fuso
-- [ ] Hood
-- [ ] Illustrious
-- [ ] Iron Duke
-- [ ] King George V
-- [ ] Kuznetsov
-- [ ] Lion
-- [ ] Matsu
-- [ ] Musashi
-- [ ] Nagato
-- [ ] Nevada
-- [ ] North Carolina
-- [ ] Ōyodo
-- [ ] Renown
-- [ ] Repulse
-- [ ] Rodney
-- [ ] Roma
-- [ ] Ryujo
-- [ ] S-100
-- [ ] Scharnhorst
-- [ ] Sevastopol
-- [ ] Tirpitz
-- [ ] Tone
-- [ ] Trento
-- [ ] Warspite
-- [ ] Wasp
-- [ ] Yukikaze
+## To do: War Thunder (0 left of 43)
 
-## To do: World of Warships (23)
 
-- [ ] Andrea Doria
-- [ ] Aquila
-- [ ] Balao
-- [ ] Béarn
-- [ ] Cesare Borgia
-- [ ] G3
-- [ ] Großer Kurfürst
-- [ ] Hannover
-- [ ] Iowa
-- [ ] Leviathan
-- [ ] Louisiana
-- [ ] Mogami
-- [ ] Montana
-- [ ] Morosini
-- [ ] N3
-- [ ] Puerto Rico
-- [ ] Ranger
-- [ ] San Martín
-- [ ] Shinano
-- [ ] Suzuya
-- [ ] Vanguard
-- [ ] Wichita
-- [ ] Yodo
+## To do: World of Warships (0 left of 23)
+
+
+## Second pass: every bit of them (26 Dec 2026, owner's asking)
+
+"Too simplified, round and boxy": a specification by sub-assemblies is written first, then the
+ship is drawn to it, bridge and mounts part by part (`fine.py`). One ship first, shown to the owner;
+**no other ship before the owner has seen her and said go on.**
+
+- [x] Shinano: `SHINANO-SPEC.md`
+
+The owner's list of 26 Dec 2026, twenty-four Japanese ships, their bridges and upperworks above all:
+real plate shapes off photographs of detailed models, no boxes and cylinders standing for them.
+
+- [x] Takao (26 Dec 2026)
+- [x] Maya (26 Dec 2026), with the tall bridge she was built with (`maya_bridge.py`)
+- [x] Mutsu (26 Dec 2026), as in 1933 with her two funnels (`mutsu_bridge.py` is her pagoda)
+- [x] Kongō (26 Dec 2026), as in December 1941 (`kongo_bridge.py` is her tower)
+- [x] Amagi (26 Dec 2026), as she might have been rebuilt (`amagi_bridge.py` is her tower)
+- [x] Yumihari (26 Dec 2026), a battlecruiser of the game's own, off the Amagi's lines
+- [x] Tosa (26 Dec 2026), as she would have been finished (`tosa_bridge.py` is her fore mast)
+- [x] Ise (26 Dec 2026), as she was from 1937 to 1942 (`ise_bridge.py` is her pagoda)
+- [x] Hyuga (26 Dec 2026), the battlecarrier of 1943
+- [x] Owari (26 Dec 2026), a battleship of the game's own on the Ise's lines
+- [x] Aki (26 Dec 2026), a hybrid battleship of the game's own on the Musashi's hull (`aki_bridge.py` is her tower)
+- [x] B-65 (26 Dec 2026), the super cruiser drawn in 1941 and never laid down (`b65_bridge.py` is her tower)
+- [x] Agano (26 Dec 2026), as her class was in 1944 (`agano_bridge.py` is her bridge)
+- [x] Yūgumo (26 Dec 2026), the Yukikaze's hull lengthened, a bridge and masts of her own (`dd_fine.py`)
+- [x] Shimakaze (26 Dec 2026), the Yukikaze drawn up to her size, three banks of five tubes
+- [x] Fubuki (26 Dec 2026), the Special Type of 1928 as she was in 1942
+- [x] Samidare (26 Dec 2026), the Yukikaze drawn down to her size, as she was in 1944
+- [x] Kitakami (26 Dec 2026), the 5,500-ton cruisers’ hull (`kuma_lines.py`), ten banks of four on her sponsons (`kitakami.py`, `old_cruiser.py`)
+- [x] Tenryū (26 Dec 2026), the same hull at her size, mats round her gun tubs, open banks of three (`tenryu.py`)
+- [x] Yūbari (26 Dec 2026), the swept funnel and the tripod bridge, a twin 14 cm gunhouse of her own (`yubari.py`)
+- [ ] Hōshō, Shōkaku, Sōryū, Taihō
 
 ## Who borrows from the old models
 
 An old model may only go once nothing else is drawn off it.
 
-- Off the list: HMS Implacable (the Renown's 4.5-inch), the Liberty ship (King George V's
-  Oerlikons), Sōryū (the Mogami's 12.7 cm twins, the Suzuya's 25 mm twins).
-- On it: Akagi (Suzuya's guns), Ryūjō (Mogami's and Suzuya's), Illustrious (Renown's),
-  Musashi and Montana (the Iowa's model), Tirpitz (the Bismarck's), King George V (the Lion's).
-- The spade rudder shape measured on the Kuznetsov is also hung on the Nimitz, Nakhimov,
-  Sovremenny and Charles de Gaulle (`sternGearFits.js`).
-- King George V and Lion themselves borrow the Dido's guns; the Dido is not on the list.
+- None is left. HMS Implacable has the new Renown's 4.5-inch, the Sōryū the game's own guns, the Illustrious her own.
+- Off the list: the spade rudder hung on the Nimitz, Nakhimov, Sovremenny and Charles de Gaulle
+  (`sternGearFits.js`) is the new Kuznetsov's, drawn for the game.

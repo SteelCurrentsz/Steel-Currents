@@ -1,37 +1,40 @@
-// DONOTREDO: the Ryujo is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// IJN Ryujo, drawn from the owner's model of her.
+// IJN Ryujo. A light carrier drawn to slip under the Washington treaty's ten thousand tons and
+// given a second hangar on top of the first while she was building: a cruiser's hull with a
+// great box of a ship stood on it, no island, her bridge a band of windows under the fore lip
+// of her flight deck, two funnels bent down and aft over the water to starboard, and four
+// 12.7 cm twins on platforms carried on tapering trunks. So top-heavy that she went back to
+// the yard twice. Malaya, the Java Sea, the Indian Ocean and the Aleutians; bombed and
+// torpedoed by the Saratoga's aircraft at the Eastern Solomons on 24 August 1942.
 //
-// A treaty light carrier with two hangars on a cruiser's hull, flush-decked,
-// her bridge under the fore end of her flight deck: sunk at the Eastern
-// Solomons in August 1942.
-//
-// Her hull and her guns are the model -- "CVL IJN Ryujo" by
-// KojfDiscord, under Creative Commons Attribution 4.0 -- cut by
-// build/prepare-ryujo-hull.mjs (see build/kriss-hull.mjs), and put together
-// by carrier.js with her runway, her lifts, her hangar and her air group, and
-// her deck evolution.
+// Her hull, her bridge, her funnels, her galleries, her boats and every gun of hers were
+// modelled in Blender off the United States Navy's drawing of her of 1935 and photographs of
+// her from 1933 to 1938 (build/ships/ryujo.py), cut for the game by
+// build/prepare-ryujo-hull.mjs, and are put together by carrier.js with her planking, her two
+// lifts cut through it, her hangar and her air group, and her deck evolution.
 import * as D from './ryujoHull.data.js';
 import { carrier } from './carrier.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = carrier({
   id: 'ryujo', data: D,
-  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
-  // In the Satsuma's colours and her look at full strength (satsumaLook.js);
-  // her flight deck planked, as a Japanese carrier's was, in the Satsuma's teak.
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js); her flight
+  // deck planked, as a Japanese carrier's was, in the Satsuma's teak.
   paints: { ...SATSUMA_GEAR, flightDeck: 0x736c66 }, look: 'satsuma', weathered: true, lift: false,
+  // Her two lifts on her centreline: the broad one forward, and the small one aft, which works
+  // her launches.
   lifts: [
-    // Her two lifts on her centreline: the forward one, and the after one,
-    // which works her launches.
-    { z: 36, hw: 5.6, hd: 6.0, ch: 0.5 },
-    { z: -50, hw: 5.0, hd: 5.4, ch: 0.5 },
+    { z: 36.95, hw: 7.85, hd: 5.55, ch: 0.5 },
+    { z: -45.00, hw: 4.00, hd: 5.40, ch: 0.5 },
   ],
-  hangar: { y: 9.4, z: [-80, 60], hw: 8.5 },
-  citadel: { z: [-55, 50], deck: 2.6, top: 3.0, foot: -2.6 },
+  // The upper of her two hangars, under her flight deck; ahead of them she is open over her
+  // forecastle, and abaft them over her quarterdeck.
+  hangar: { y: 8.7, top: 13.3, z: [-66, 60], hw: 7.5, under: (z) => (z > -67 && z < 60 ? 8.7 : z > 0 ? 6.2 : 2.5) },
+  citadel: { z: [-46, 44], deck: 2.0, top: 2.4, foot: -3.0 },
+  // Her deck is rounded over at both ends by her own plating, and carried on under it to meet it.
+  ends: { aft: 0, fwd: 0, lap: [0.1, 0.1] },
 });
 
 export const { LOA, BEAM, FD, HANGAR, FD_FWD, FD_AFT, SPOT, LIFTS, zAt, keelY, shellAt, fdY, LINES, MOUNT_SEATS, ISLAND, hangarSpots, stepDeck } = SHIP;
