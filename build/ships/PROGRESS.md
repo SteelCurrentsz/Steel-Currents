@@ -109,7 +109,8 @@ real plate shapes off photographs of detailed models, no boxes and cylinders sta
 - [x] Ise (26 Dec 2026), as she was from 1937 to 1942 (`ise_bridge.py` is her pagoda)
 - [x] Hyuga (26 Dec 2026), the battlecarrier of 1943
 - [x] Owari (26 Dec 2026), a battleship of the game's own on the Ise's lines
-- [ ] Agano, Aki, B-65, Fubuki, Hōshō, Kitakami, Samidare,
+- [x] Aki (26 Dec 2026), a hybrid battleship of the game's own on the Musashi's hull (`aki_bridge.py` is her tower)
+- [ ] Agano, B-65, Fubuki, Hōshō, Kitakami, Samidare,
   Shimakaze, Shōkaku, Sōryū, Taihō, Tenryū, Yūbari, Yūgumo
 
 ## Who borrows from the old models

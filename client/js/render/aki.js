@@ -1,18 +1,13 @@
-// DONOTREDO: the Aki is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// IJN Aki, drawn from the owner's model of her.
+// IJN Aki, a hybrid battleship of the game's own, never laid down: a Yamato's hull with six 46 cm
+// in two triples forward of a closed tower, and over her quarter a hangar and a flight deck, her
+// dive bombers thrown off a catapult at either side of its fore end.
 //
-// A hybrid battleship: six 46 cm in two triple turrets forward of a pagoda
-// bridge, and abaft her funnel a flight deck over her quarter where her after
-// turrets would have stood, her dive bombers thrown off by catapult.
-//
-// Her hull, her upperworks and her mountings are the model -- "Japan Hybrid Warship Dewa(近江)" by 全斗焕,
-// under Creative Commons Attribution 4.0 -- cut by build/prepare-aki-hull.mjs
-// (see build/kriss-hull.mjs), and put together by krissShip.js with her
-// armour and her insides.
+// Her hull, her upperworks and every gun of hers were modelled in Blender (build/ships/aki.py,
+// aki_bridge.py), cut for the game by build/prepare-aki-hull.mjs, and are put together by
+// krissShip.js with her armour and her insides.
 import * as D from './akiHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -21,14 +16,9 @@ const SHIP = krissShip({
   id: 'aki', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
-  // Her belt from forward of her first turret to under her flight deck, her
-  // armour deck over it, and her barbettes; laid in bands up her side
-  // (`rows`), as her side steps in under her waterline and a belt run
-  // straight from its foot to its top stood out through her plating there;
-  // and in lengths of a metre (`stations`), as her bulge starts abruptly 2 m
-  // forward of her middle and a belt laid in 4 m lengths cut its corner; each
-  // point at the narrowest of her lines a metre about it (`hug`).
-  armour: { citadel: [-60, 66], deck: 5.0, foot: -4.0, inset: 0.6, barbette: 6.6, rows: 9, stations: 126, hug: 1 },
+  // Her belt from under the fore end of her flight deck to No.1's barbette, her armour deck over
+  // it, and her barbettes.
+  armour: { citadel: [-60, 63], deck: 3.2, foot: -3.6, inset: 0.8, barbette: 6.2 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;

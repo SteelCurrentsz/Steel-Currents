@@ -48,6 +48,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `ise_lines.py`, `ise_bridge.py`, `ise.py` | The Ise as she was from 1937 to 1942: `fuso.py` read with her places put in, her pagoda deck by deck of her own, her casemates, funnel and after control. |
 | `hyuga_bridge.py`, `hyuga.py` | The Hyuga as rebuilt in 1943: `ise.py` read with her quarter changed for a hangar and a flight deck, their galleries, rocket launchers and catapult columns, and her pagoda with its radar. |
 | `owari.py` | The Owari, a battleship of the game's own: `ise.py` read with six twin 41 cm, two uptakes trunked into one stack, a long house before it and forty light guns. |
+| `aki_bridge.py`, `aki.py` | The Aki, a hybrid battleship of the game's own: `musashi.py` read without her after turret, a closed tower of her own deck by deck, and the Hyuga's hangar and flight deck stood on her quarter. |
 | `catapult.py` | The Kure Type 2 No.5 catapult that every ship's working catapult is drawn as: girder, turntable and car, filed by `build/prepare-catapult.mjs`. |
 | `yodo_lines.py`, `yodo.py` | The Yodo, never built: the Tone's hull drawn out to 221 m and her upperworks, with the Suzuya's turrets at either end; what she shares is read out of `tone.py` and `suzuya.py`. |
 | `oyodo_lines.py`, `oyodo.py` | The Ōyodo in 1943, off the photograph of her at Kure square off her side: her hull the Tone's lines brought to her size, her hangar and one great catapult; her masts and the head of her tower are the Tone's, read out of `tone.py`. |
@@ -555,3 +556,9 @@ seven decks are each their own outline with their own windows, brackets, shut si
 Hyuga's and the Owari's carry their aerials. The Hyuga's flight deck stands 11.95 m up over her hangar,
 its galleries under its edge, her six rocket launchers aft. The Owari was never laid down: her figures are
 the game's, and the shape of her trunked stack is after the navy's cruisers and the Nagato's first years.
+
+## IJN Aki
+
+Never laid down: her figures are the game's, on the Musashi's hull. Her tower (`aki_bridge.py`) is after pictures of
+detailed models of such a ship and photographs of the Yamato and the Musashi; her hangar and flight deck are put together
+the way the Hyuga's are.

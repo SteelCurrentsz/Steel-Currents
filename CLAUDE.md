@@ -2063,44 +2063,6 @@ before picking, and take only your own side's:
   stock flag (node 20) is off. Check a ship's waterline with side rays
   (inward at y just above and below 0): a step of a metre is a gap.
 
-Aki's finer model (19 Dec 2026, owner's upload): she is cut from
-`assets/models/Aki-balanced-compressed.glb`, the same Sketchfab model as
-before (same nodes and node numbers, so the script carried over) at 654k
-faces for 524k; the old `japan_hybrid_warship_dewa-maximum-compressed.glb`
-is gone. Held to 150k at `hullError` 0.004 the finer model thinned to 112k
-a metre off her, so she is `hullTris: 180000, hullError: 0.0015` (180k at
-0.33 m). Seats and `gun.reach` (18.88, was 21.01, 2 m past her muzzles)
-copied from the build log into ships.js. A sweep of ~1M rays from inside
-her (scratch script, not in the suite) found no holes: the only escapes are
-up out of her open stern well (a recess open to the sky, floor 1.95 m, the
-model's own) and a few 1 cm deck-edge slivers from the data's centimetre
-positions; the old build let 123 rays out through real gaps aft.
-The aerial over her 15.5 cm turret (post, yard, four wires to her bow
-stays, four lead-ins to her bridge, insulators) is off at the owner's
-asking (`removeFaces` in her script; her bow stays stay).
-
-Aki redo (19 Dec 2026, owner's asking twice; still DONOTREDO otherwise):
-her model is four hull sections (nodes 26 stern, 95 and 39 midbody, 4 bow)
-whose bottoms stand at different depths (keel -10.50, -10.11, -9.01,
-stepping at z -60.14 and 38.9, the steps never drawn: open slots) and are
-lopsided under water. Under her waterline she is one skin lofted through
-her own sections (`loftBottom` as her `reshape`, z -84 to 82). loft-bottom.mjs
-gained `keelEase` (her keel faired over 30 m either side, brought back to her
-own depth at the ends) and `deepen` (the skin carries a section's bottom
-breadth down where the eased keel runs under it); the defaults leave other
-ships as they were. Earlier tries, `mirrorBox` with `cx` and `stepSeal`
-(kriss-hull, both kept as options), closed the gaps but left ledges the
-owner rejected. Also `pinUnder` with `pinBelow: 4.5` (kriss-hull: nothing
-under that height is thinned), `weldHalves`, and `stationSeal` (faces beside
-an underwater station cut are split to meet it). krissShip's belt takes
-`rows`, `stations` and `hug` (metres: reads her lines round each point and
-keeps the narrowest); defaults leave every other ship as it was. Her model
-has no catapults (the deck-edge lattice girders are cranes), so a pair is
-drawn by seaplaneFits.js (`aki`, Suisei on each car); `runSide` is gone so
-the two alternate. Tests: no sight line meets her insides before her
-plating; her keel never jumps; a sweep of 338,400 rays from inside her
-(not in the suite, 7 min) found none getting out.
-
 Tillman and Oregon bottoms (19 Dec 2026, owner's asking, the Aki's fix;
 still DONOTREDO otherwise): both models (by 全斗焕) are four hull sections
 (HP_Stern, two midbody, HP_Bow) and a tunnel stern: twin skegs at x +-5 down
@@ -2662,7 +2624,7 @@ Where a model's
 hull sections butt without meeting, `render/seams.js` closes the slit with a
 bulkhead at the station.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Amagi, the Yumihari, the Tosa, the Ise, the Hyuga, the Owari, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk and the Kuznetsov are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Amagi, the Yumihari, the Tosa, the Ise, the Hyuga, the Owari, the Aki, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk and the Kuznetsov are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her

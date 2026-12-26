@@ -111,7 +111,7 @@ z1 D 5
 z57 o D 4
 frithjof F 12.4 Z 36.2 o D 5
 hood F 18.1 Z 38.95 o D 5.5
-aki D 3
+aki F 21.87 Z 8.0 o D 6
 musashi o D 4
 yamato D 3.6
 satsuma D 4
