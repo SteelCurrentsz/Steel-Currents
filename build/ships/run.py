@@ -85,7 +85,7 @@ def scene(bottom=False):
 def look(d, kind, views):
     sc = bpy.context.scene; os.makedirs(d, exist_ok=True)
     for v in os.environ.get('VIEW', ','.join(views)).split(','):
-        e, a, f = views[v] if v in views else json.loads(os.environ['EYE']); c = bpy.data.cameras.new(v); c.lens_unit = 'FOV'; c.angle = D(f); c.clip_end = 3000
+        e, a, f = views[v] if v in views else json.loads(os.environ['EYE']); c = bpy.data.cameras.new(v); c.lens_unit = 'FOV'; c.angle = D(f); c.clip_end = 12000
         o = bpy.data.objects.new(v, c); sc.collection.objects.link(o); E, A = (G2B @ Vector(q) for q in (e, a)); o.location = E; o.rotation_euler = (A-E).to_track_quat('-Z', 'Y').to_euler()
         sc.camera = o; sc.render.filepath = os.path.join(d, f'{kind}-{v}.png'); bpy.ops.render.render(write_still=True)
 

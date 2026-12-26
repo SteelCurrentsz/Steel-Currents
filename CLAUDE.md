@@ -1757,44 +1757,15 @@ before picking, and take only your own side's:
   texture from overhead (`FORD_DECK_MARKS`, 0.1 m a pixel; her lifts' tops
   too): a face at a time her markings came out ragged. `deckGeo`/`deckMat` in
   supercarrier.js; `userData.keepUv` keeps its UVs through `mergeStatic`.
-  The Kuznetsov is built off the owner's finer upload
-  (`cv_admiral_kuznetsov_war_thunder-balanced-compressed.glb`) with
-  `build/deck-picture.mjs` (the Ford's method as a module) for her flight
-  deck and lifts' tops; her ski-jump stays face-painted. Her rust-brown
-  platforms are picked by colour and go Satsuma steel, her weathering greys
-  one Satsuma grey (`AS` in her script; `as` in `satsumaPalette` now
-  overrides even a coloured shade). A new model moves her seats and ramp:
-  copy Kashtans, missile cells and `runHeight` into her class off the build
-  log and her tests.
-  Polished (20 Dec 2026, owner's asking): her six AK-630s stand on the
-  model's own (nodes 6, 7, 67; the owner's AK630 drawn on each), none on her
-  flight deck. Holes and cracks found by rendering her outside, her insides
-  and her mountings in three flat colours from 48 cameras and counting the
-  pixels that show her insides (47,760 down to ~150 specks; the hangar doors'
-  code-built frames are meant): `seams` before cutting (open edges within
-  8 cm welded/split), deck greys merged by final paint, thinned to 300k at
-  0.003 (0.012 had crumpled sponsons and boats away), every face over 3 m
-  two-sided, walls' feet carried down to the deck under them (`FOOT`),
-  pinholes (a corner on another plate's edge) split, lifts by their plates'
-  height (`liftSurface`), her flight deck's slits plated and the picture
-  laid again 3 cm under itself (`DECK_UNDER`), a skirt off its outline
-  (`deckSkirt` in kuznetsov.js), and a dark underside to each lift's top
-  (supercarrier.js, all four carriers). Sliver-closing above 2 m
-  (`CRACK_Y=60`) was tried: it plated over the lattice under her island.
-  Her runway in full detail (20 Dec 2026, owner's asking): `deckMarks(...,
-  { full: true })` keeps her deck's wear, tyre marks, scorch and tie-down
-  lines (only each 1.5 m stretch's tint is taken off, and dark stretches are
-  lifted by their surroundings' lightness); `deckPicture(..., { normals:
-  true })` reads the model's normal map into the picture's frame, sent as
-  `DECK_MARKS.nrm` and drawn as an object-space normal map by `deckMat`. The
-  model's deck texture is 1024 square (~7 px a metre), so 0.1 m a pixel holds
-  all of it. Her lifts' own nodes (13, 24 tops, 8 cm proud; 27, 32 girders)
-  had stayed in her hull, a plain plate over each lift that never went down:
-  now `LIFT_OWN` in her script. And `deckMat` swapped its picture in with
-  `tex.image = img`, which three.js refuses once the 1x1 stand-in is on the
-  card (its size is fixed), so every super carrier's deck drawn before its
-  picture loaded stayed plain grey: it now disposes the texture and gives it
-  a new `Source`.
+  The Kuznetsov is the game's own (`build/ships/kuznetsov.py`, 25 Dec 2026), cut like any ship made for
+  it (`cutShip` with `carrier`) and still put together by supercarrier.js: `kuznetsov_deck.py` paints her
+  flight deck, triangulates it up her ramp and makes her lifts (`kuznetsovDeck.data.js`; run it again after
+  a change to her outline, lifts or missile hatches), and `kuznetsov.js` gives her deck's own level, since
+  the cut's `DECK.y` is her ramp's lip. `cats[].to` leans a take-off run, `landLean` her landing strip.
+  supercarrier.js: a dark underside to each lift's top (all four carriers); `DECK_MARKS.nrm`, normals in her
+  own frame, drawn by `deckMat`. `deckMat` once swapped its picture in with `tex.image = img`, which three.js
+  refuses once the 1x1 stand-in is on the card (its size is fixed), so a deck drawn before its picture
+  loaded stayed plain grey: it disposes the texture and gives it a new `Source`.
   The Missouri (1991, Sketchfab, unclaimed) is Session B's too (11 Dec 2026),
   done: her own pipeline with `satsumaPalette` (greys by the model's own
   lightness, as her LIFT is 1.85; teak by `isWoodShade`) and
@@ -2074,7 +2045,7 @@ before picking, and take only your own side's:
   hung anchors make her plating read wide).
   Implacable: the model's 4.5-inch are ~1,000-face blocks,
   so she carries the Renown's 4.5-inch twins (borrowed, repainted; the
-  Dido's 5.25-inch were tried first). Ryūjō: the old Mogami's Type 89 twin. The Sōryū has the
+  Dido's 5.25-inch were tried first). The Sōryū has the
   game's own (`build/ships/ijn.py`): the Tone's Type 89 twin and the Suzuya's 25 mm twin.
   Repulse: `noWires` as the Renown (her tripod legs and mainmast topmast
   kept). Tosa: a centreline plate closes her stern walk's passage.
@@ -2644,7 +2615,7 @@ The recipe, per ship:
   The Kitakami's two twin 25 mm, beside her fore funnel, are that (the Aoba's cut,
   in her own tubs); what she had for guns before were telescopes.
 - The San Martín's "twin Oerlikons" were gun directors; she has Bofors only.
-- The Implacable, Lexington, Ryūjō and Sōryū stand 0.3-0.9 m off their
+- The Implacable, Lexington and Sōryū stand 0.3-0.9 m off their
   centreline, hull, deck and guns together. Left so.
 - A turret starts a battle at its `rest` (it started at the middle of its arc).
 - krissShip's cards are cloned per ship: shared, one ship's hits cut the other's.
@@ -2745,7 +2716,7 @@ through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
 survey and the gun sight see through the model's embrasures. The old
 `assets/models/kongo-*.glb` are no longer used.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Ōyodo and the Akagi are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk and the Kuznetsov are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her

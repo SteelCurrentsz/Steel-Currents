@@ -232,19 +232,22 @@ export const SEAPLANE_FITS = {
   },
 
   // ----------------------------------------------------- the others ----
-  // The Littorio's: fixed on her quarterdeck, pointing aft, the scout thrown
-  // off over her stern.
+  // The Trento's laid along her forecastle before her turrets, her scout thrown off over her bow
+  // (build/ships/trento.py draws the girder).
+  trento: { aero: 'ro43', at: [0, 7.00, 65.4], base: 0, back: -6.0, front: 6.0, a: 0.5, gauge: 1.24, draw: false },
+  // The Roma's on its turntable on the middle of her quarterdeck (build/ships/roma.py), stowed
+  // pointing ahead and trained out over her side.
   roma: {
-    aero: 'ro43', at: [0, 7.11, -93], gauge: 1.39, base: PI, back: 0, front: 23, draw: false,
-    cut: [[-7, 7, 7.4, 12, -118, -103]],
+    deep: 0.55, aero: 'ro43', at: [0, 6.75, -105.4], base: 0, back: -9.6, front: 11.2, a: -1, out: 1.2,
   },
-  // Fixed on her quarterdeck abaft Y, pointing aft.
+  // Fixed along her quarterdeck abaft Y on its trestles (build/ships/morosini.py), pointing aft.
   morosini: {
-    aero: 'ro43', at: [0, 5.1, -88], gauge: 0.81, base: PI, back: -8, front: 7.6, a: -5.5, draw: false, cut: [],
+    deep: 0.55, aero: 'ro43', at: [0, 7.45, -90.5], base: PI, back: -9.6, front: 11.2, a: -5.5,
   },
+  // The Cesare Borgia's on its turntable on her quarterdeck (build/ships/borgia.py), stowed
+  // pointing ahead and trained out over her side.
   borgia: {
-    aero: 'ro43', at: [0, 8.47, -88], gauge: 1.08, base: PI, back: 0, front: 19, draw: false,
-    cut: [[-6, 6, 8.95, 12.5, -101, -89]],
+    deep: 0.55, aero: 'ro43', at: [0, 6.90, -87], base: 0, back: -9.6, front: 11.2, a: -1, out: 1.2,
   },
   dunkerque: {
     deep: 1, aero: 'loire', at: [0, 9.6, -91], base: PI, back: -11.5, front: 11.5, out: 1.0,
@@ -320,7 +323,8 @@ export const SEAPLANE_FITS = {
   texas: { deep: 0.55, aero: 'kingfisher', on: 2, at: [-1.65, 10.86, -20.8], base: 0.155, sgn: -1, out: 1.5, back: -8.2, front: 8.2, a: -4.6 },
   // On her port quarter; the ring to starboard never had its girder. Her scout is
   // the Walrus, as the Argentine Navy's cruisers flew.
-  sanmartin: { deep: 0.801, aero: 'walrus', at: [6.29, 7.51, -82.2], base: 0.086, out: 1.15, back: -9.3, front: 9.65, a: -2 },
+  // On her turntable on her port quarter (build/ships/sanmartin.py), stowed pointing ahead.
+  sanmartin: { deep: 0.55, aero: 'walrus', at: [6.31, 8.49, -78.00], base: 0.041, rest: 0, out: 1.1, back: -9.8, front: 9.6, a: -1.5 },
   desmoines: { deep: 0.851, aero: 'kingfisher', pair: true, at: [7.18, 9.82, -85.2], base: 0, out: 1.1, back: -10.5, front: 10.4, a: -2 },
   // On her model's own turntables, toed in as her design sheet draws them (build/ships/puertorico.py).
   puertorico: { deep: 0.55, aero: 'kingfisher', pair: true, at: [7.132, 7.76, -116.92], base: 0, rest: 0.23, out: 1.1, back: -7.1, front: 10.8, a: -1 },
@@ -342,7 +346,8 @@ export const SEAPLANE_FITS = {
   hildebrand: { aero: 'arado', cross: true, at: [0, 4.38, -10.13], gauge: 1.2, front: 11.7, a: 6.9, high: 0.25, draw: false },
   // On her turntable abaft Dora, where the design of 1939 has it (build/ships/kurfurst.py): athwart her, trained out to shoot.
   kurfurst: { deep: 0.55, aero: 'arado', at: [0, 8.40, -109], base: PI / 2, out: 0.2, back: -7.0, front: 7.4, a: 0.5 },
-  sevastopol: { deep: 0.8, aero: 'kor1', at: [0, 14.19, -8.8], base: 0, out: 1.3, back: -10.3, front: 12.9, a: -5.5 },
+  // On the turntable on its house between her funnels (build/ships/sevastopol.py).
+  sevastopol: { deep: 0.8, aero: 'kor1', at: [0, 12.25, -10.9], base: 0, out: 1.3, back: -10, front: 10, a: -4.5 },
   // Either side of her hangar deck, each on a turntable at its after end.
   napoli: { deep: 1, aero: 'ro43', pair: true, at: [5.13, 7.23, -11.94], base: 0, rest: 0.14, out: 1.2, back: -1.2, front: 18.4, a: 7 },
   // Her catapults went at her refit and her model has none: one drawn athwart

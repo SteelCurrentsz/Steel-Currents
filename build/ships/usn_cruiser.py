@@ -406,35 +406,35 @@ def turret8b(b, g):
 
 
 # ---- 6-inch/47 triple, the light cruisers' ---------------------------------------------------------------------
-def turret6(b, g):
-    """A long house, widest over its roller path and drawn in to the rear, its face sloping back over three guns close together."""
-    ty, tz = 1.42, 1.35; GX = (-1.37, 0, 1.37); H = 2.52; s = math.atan2(1.24, H-.3)
+def turret6(b, g, GX=(-1.37, 0, 1.37), dw=0.0):
+    """A long house, widest over its roller path and drawn in to the rear, its face sloping back over three guns close together: or over two, the house `dw` narrower a side."""
+    ty, tz = 1.42, 1.35; H = 2.52; s = math.atan2(1.24, H-.3)
     face = lambda y: 2.86-1.24*max(0, y-.3)/(H-.3)
     def ring(o, y, e=0.0):
-        f = face(y)-o; half = [(2.36-o*.6, f), (3.22-o, f-1.72), (3.24-o, -.6), (2.5-o, -5.2+o), (2.3-o, -5.42+o), (1.2, -5.46+o)]
+        f = face(y)-o; half = [(2.36-dw-o*.6, f), (3.22-dw-o, f-1.72), (3.24-dw-o, -.6), (2.5-dw-o, -5.2+o), (2.3-dw-o, -5.42+o), (1.2-dw*.5, -5.46+o)]
         return [(x, y+e*(z < -1), z) for x, z in half+[(-x, z) for x, z in reversed(half)]]
     b.loft([ring(.1, .02), ring(0, .05), ring(0, .3), ring(0, H-.05), ring(.05, H), ring(.6, H+.03)], 'grey')
-    b.lathe([(0, -.04), (2.72, -.04), (2.72, .04), (0, .04)], ax='y', seg=52, mat='grey')
+    b.lathe([(0, -.04), (2.72-dw*.6, -.04), (2.72-dw*.6, .04), (0, .04)], ax='y', seg=52, mat='grey')
     b.tube([(x*1.002, .07, z) for x, _, z in ring(0, .05)], .028, 5, 'grey', closed=True); b.tube([(x, H, z) for x, _, z in ring(.04, H)], .024, 4, 'grey', closed=True)
-    W = lambda z: lerp(3.24, 2.5, (-.6-z)/4.6) if z < -.6 else 3.24; A = math.atan2(.74, 4.6)              # her side's place at z, and how far it is drawn in
+    W = lambda z: (lerp(3.24, 2.5, (-.6-z)/4.6) if z < -.6 else 3.24)-dw; A = math.atan2(.74, 4.6)              # her side's place at z, and how far it is drawn in
     for q in (-1, 1):
         for z in (-1.5, -3.4): b.beam((q*(W(z)+.005), .1, z), (q*(W(z)+.005), H-.06, z), .02, .13, 'grey')
         # the rangefinder's ends, hooded, their windows forward
         b.box(.86, .56, .95, q*(W(-4.1)+.34), 1.86, -4.1, .06, 'grey'); b.side([(-4.5, 1.58), (-3.7, 1.58), (-4.1, 1.0)], .06, q*(W(-4.1)+.1), mat='grey')
         b.cube(.42, .26, .02, q*(W(-4.1)+.44), 1.9, -3.615, 'glass'); b.cube(.02, .3, .6, q*(W(-4.1)+.775), 1.88, -4.1, 'dark')
         # the sights' round hoods on her side by the face
-        for yy, z in ((1.72, .55), (.98, .2)): b.lathe([(.26, 0), (.26, .16), (.2, .2), (.2, .3), (.15, .32), (0, .32)], q*3.22, yy, z, 'x' if q > 0 else '-x', 20, 'grey'); b.lathe([(.14, 0), (0, 0)], q*3.545, yy, z, 'x' if q > 0 else '-x', 16, 'glass')
+        for yy, z in ((1.72, .55), (.98, .2)): b.lathe([(.26, 0), (.26, .16), (.2, .2), (.2, .3), (.15, .32), (0, .32)], q*(3.22-dw), yy, z, 'x' if q > 0 else '-x', 20, 'grey'); b.lathe([(.14, 0), (0, 0)], q*(3.545-dw), yy, z, 'x' if q > 0 else '-x', 16, 'glass')
         for k in range(6): v = .4+.34*k; z = -1.0; b.tube([(q*(W(z)-.01), v, z), (q*(W(z)+.13), v, z), (q*(W(z-.38)+.13), v, z-.38), (q*(W(z-.38)-.01), v, z-.38)], .015, 4, 'rail')
         b.tube([(q*W(-1.8), 2.28, -1.8), (q*(W(-1.85)+.1), 2.28, -1.85), (q*(W(-3.3)+.1), 2.28, -3.3), (q*W(-3.35), 2.28, -3.35)], .016, 5, 'rail')
-        b.push(T(q*1.55, .42, -5.46) @ RY(pi)); b.door(0, 0, 0, 'z+', .6, 1.36); b.pop(); b.box(.6, .46, .18, q*.55, 1.62, -5.5, .03, 'grey'); [b.cube(.5, .025, .03, q*.55, 1.48+.08*k, -5.6, 'dark') for k in range(4)]
+        b.push(T(q*(1.55-dw*.62), .42, -5.46) @ RY(pi)); b.door(0, 0, 0, 'z+', .6, 1.36); b.pop(); b.box(.6, .46, .18, q*(.55-dw*.28), 1.62, -5.5, .03, 'grey'); [b.cube(.5, .025, .03, q*(.55-dw*.28), 1.48+.08*k, -5.6, 'dark') for k in range(4)]
         # a Carley float on edge along each side, on its hooks
         z = -2.55; b.push(T(q*(W(z)+.2), 1.12, z) @ RY(q*(pi/2+A)) @ RX(pi/2)); raft_flat(b, 0, 0, 0, 2.3, 1.22, .15); b.pop(); [b.beam((q*(W(z+e)-.02), .56, z+e), (q*(W(z+e)+.3), .5, z+e), .06, .05, 'grey') for e in (-.7, .7)]
         for z in (.4, -4.9): b.lathe([(.11, 0), (.11, .05), (.05, .08), (.05, .15), (0, .16)], q*(W(z)-.5), H+.02, z, 'y', 10, 'grey')
     # her roof: seams, ventilators, periscopes, the floater nets in their long low baskets
     for z in (.2, -1.6, -3.4): b.box(2*W(z)-.4, .03, .12, 0, H+.03, z, .008, 'grey')
-    for x in (-1.95, -.66, .66, 1.95): b.lathe([(.18, 0), (.18, .24), (.22, .25), (.22, .36), (.16, .42), (0, .44)], x, H, .95, 'y', 18, 'grey')
+    for x in [k*(1-dw*.36) for k in (-1.95, -.66, .66, 1.95)]: b.lathe([(.18, 0), (.18, .24), (.22, .25), (.22, .36), (.16, .42), (0, .44)], x, H, .95, 'y', 18, 'grey')
     for x, z in ((1.1, -3.9), (-1.1, -3.9), (0, -4.6)): b.lathe([(.14, 0), (.14, .16), (.1, .2), (.1, .36), (0, .38)], x, H+.02, z, 'y', 14, 'grey'); b.cube(.12, .09, .02, x, H+.32, z+.1, 'glass')
-    for x in (-1.72, -.58, .58, 1.72):
+    for x in [k*(1-dw*.36) for k in (-1.72, -.58, .58, 1.72)]:
         z0, z1 = -3.0, .25; b.box(.7, .3, z1-z0, x, H+.23, (z0+z1)/2, .07, 'canvas'); [b.tube([(x-.39, H+.03, z), (x-.39, H+.42, z), (x+.39, H+.42, z), (x+.39, H+.03, z)], .016, 4, 'rail') for z in [lerp(z0+.05, z1-.05, i/5) for i in range(6)]]; [b.tube([(x+e, H+.24, z0), (x+e, H+.24, z1)], .014, 4, 'rail') for e in (-.39, .39)]
     F = lambda x, v, out=0.0: (x, .3+v*math.cos(s)+out*math.sin(s), 2.86-v*math.sin(s)+out*math.cos(s))
     for x in GX:
@@ -444,14 +444,17 @@ def turret6(b, g):
             rows.append([F(x+w*k, v, bel*(1-abs(k)**2.6)-.01) for k in (-1, -.84, -.5, 0, .5, .84, 1)])
         V = [p for r in rows for p in r]; b.add(V, [(j*7+i, j*7+i+1, (j+1)*7+i+1, (j+1)*7+i) for j in range(9) for i in range(6)], 'dark')
         b.tube([F(x+q*(.46-.06*abs(2*t-1)**3), lerp(.14, 2.3, t), .015) for q, ts in ((1, (0, .25, .5, .75, 1)), (-1, (1, .75, .5, .25, 0))) for t in ts], .032, 5, 'grey', closed=True)
-    for x in (-.685, .685):
+    for x in [(a+c)/2 for a, c in zip(GX, GX[1:])]:
         for q in (-1, 1): b.beam(F(x+q*.15, .1, .08), F(x+q*.15, 2.5, .08), .03, .035, 'grey')
         for k in range(7): b.rod(F(x-.15, .28+.33*k, .08), F(x+.15, .28+.33*k, .08), .012, 4, 'rail')
-    b.beam(F(-2.28, 2.52, .02), F(2.28, 2.52, .02), .045, .06, 'grey')
+    b.beam(F(-2.28+dw, 2.52, .02), F(2.28-dw, 2.52, .02), .045, .06, 'grey')
     for x in GX:
         g.lathe([(0, .7), (.29, .7), (.29, 1.35), (.265, 1.4), (.265, 2.2), (.225, 2.3), (.215, 3.3), (.18, 3.4), (.15, 4.6), (.115, 5.85), (.135, 5.98), (.135, 6.06), (.122, 6.1), (.076, 6.1), (.07, 5.95), (.07, 5.6), (0, 5.6)], x, ty, tz, 'z', 20, 'grey')
         g.ring(.24, .018, x, ty, tz+2.24, 'z', 20, 5, 'grey')
     return ty, tz
+
+
+def turret6_2(b, g): return turret6(b, g, (-.8, .8), .7)
 
 
 def radar_sk2(p, x, y, z, r=2.6, yaw=0.0):
@@ -626,4 +629,21 @@ def sg_pole(p, x, v, z, h=6.6):
 def mirror_(a): return a+[(-x, z) for x, z in reversed(a) if abs(x) > 1e-6]
 
 
-KINDS.update({'t203b3': (turret8b, 3), 't152c3': (turret6, 3), 's38t': (five38t, 2), 'm38t': (five38t, 2), 'm38r': (five38r, 2), 't203p2': (turret8_2, 2), 't203p3': (turret8, 3), 'aa11': (quad11, 4), 't203r': (turret8r, 3), 's25': (five25, 1), 'aa4': (bofors4, 4)})
+def oerlikon_twin(b, g):
+    """The twin 20 mm: two guns side by side on one column, a drum over each, one shield with a slot for the pair."""
+    from guns import oerlikon
+    ty, tz = 1.38, 0.0
+    b.lathe([(0, 0), (.46, 0), (.46, .05), (.33, .09), (.22, .3), (.19, .75), (.23, .8), (.23, .92), (.15, .95), (.15, 1.1), (0, 1.1)], ax='y', seg=18, mat='grey'); b.bolts(8, .4, 0, .05, 0, r=.024); b.handwheel(.13, .26, .85, 0, ax='x', mat='dark', knob=False)
+    b.box(.78, .08, .16, 0, 1.12, 0, .02, 'grey')
+    for q in (-1, 1):
+        b.beam((q*.37, 1.1, 0), (q*.37, ty+.08, 0), .05, .13, 'grey'); b.lathe([(.075, 0), (.075, .05), (0, .06)], q*.39, ty, 0, 'x' if q > 0 else '-x', 12, 'grey')
+        b.plate([(q*.34, -.62), (q*.78, -.62), (q*.86, -.3), (q*.86, .28), (q*.58, .5), (q*.34, .5)][::q], .014, m=T(0, ty-.02, .42) @ RX(-.12), c=0, mat='grey'); b.tube([(q*.34, ty-.62, .5), (q*.78, ty-.62, .5), (q*.86, ty-.31, .46), (q*.86, ty+.26, .39), (q*.58, ty+.48, .36), (q*.34, ty+.48, .36)], .014, 5, 'grey')
+        b.rod((q*.37, 1.2, .02), (q*.5, 1.05, .44), .022, 5, 'grey'); b.rod((q*.37, 1.34, .02), (q*.5, 1.64, .37), .022, 5, 'grey')
+    b.plate([(-.34, -.62), (.34, -.62), (.34, -.2), (-.34, -.2)], .014, m=T(0, ty-.02, .42) @ RX(-.12), c=0, mat='grey')
+    one = type(g)('one'); oerlikon(type(b)('none'), one)
+    for q in (-1, 1):
+        n = len(g.V); g.V += [(v[0]+q*.19, v[1], v[2]) for v in one.V]; k = [g.mats.index(m) if m in g.mats else (g.mats.append(m) or len(g.mats)-1) for m in one.mats]; g.F += [tuple(i+n for i in f) for f in one.F]; g.M += [k[m] for m in one.M]
+    g.box(.62, .07, .12, 0, ty-.06, 0, .02, 'grey'); return ty, tz
+
+
+KINDS.update({'t203b3': (turret8b, 3), 't152c3': (turret6, 3), 't152c2': (turret6_2, 2), 's38t': (five38t, 2), 'm38t': (five38t, 2), 'm38r': (five38r, 2), 't203p2': (turret8_2, 2), 't203p3': (turret8, 3), 'aa11': (quad11, 4), 't203r': (turret8r, 3), 's25': (five25, 1), 'aa4': (bofors4, 4), 'aa1t': (oerlikon_twin, 2)})

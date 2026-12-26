@@ -56,6 +56,9 @@ const HELOS = new Set(['sh60', 'nh90', 'ka27', 'ka52']);
  *   guns               pieces of hers that are not the model's own (the owner's AK-630)
  *   skiJump, runT      she has no catapults: her aircraft run up her bow ramp from
  *                      `cats` under their own power, in `runT` seconds
+ *                      (a `to` on one of `cats`: how far off her centreline its run ends, where
+ *                      her deck's tracks come together up her bow)
+ *   landLean           how far across her landing strip leans for each metre it runs forward
  *   label              what she is called in an error
  *   paints             colours for what is built here, over the defaults
  *   look, weathered, lift   as krissShip.js takes them: `look: 'satsuma'` the
@@ -149,50 +152,7 @@ export function supercarrier(cfg) {
       const deck = new THREE.Mesh(deckGeo(), deckMat());
       deck.userData.keepUv = true;
       g.add(deck);
-      // A skirt of plating `deckSkirt` metres deep hung from its outline:
-      // where the picture's edge stops a hair inside her side plating and the
-      // plating's top a hair under her deck, the hangar showed through the
-      // corner as a line along her deck edge (the Kuznetsov's).
-      if (cfg.deckSkirt) {
-        const sk = skirtGeo(deckGeo(), cfg.deckSkirt);
-        if (sk) g.add(new THREE.Mesh(sk, skirtMat()));
-      }
     }
-  }
-
-  let skirtMatCache = null;
-  function skirtMat() {
-    if (!skirtMatCache) skirtMatCache = new THREE.MeshLambertMaterial({ color: P.steel, side: THREE.DoubleSide });
-    return skirtMatCache;
-  }
-  /** Upright strips `depth` deep under every open edge of `geo` (an edge only one of its faces has). */
-  function skirtGeo(geo, depth) {
-    const pos = geo.attributes.position.array, idx = geo.index.array;
-    const key = (i) => `${Math.round(pos[i * 3] * 200)},${Math.round(pos[i * 3 + 2] * 200)}`;
-    const uses = new Map();
-    for (let t = 0; t < idx.length; t += 3) {
-      for (let k = 0; k < 3; k++) {
-        const a = idx[t + k], b = idx[t + (k + 1) % 3];
-        const ka = key(a), kb = key(b);
-        const e = ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
-        const u = uses.get(e);
-        if (u) u.n++; else uses.set(e, { n: 1, a, b });
-      }
-    }
-    const out = [];
-    // Not under anything laid below her deck's own level (her underlay).
-    const top = D.DECK_MARKS.y - 0.01;
-    for (const { n, a, b } of uses.values()) {
-      if (n !== 1 || pos[a * 3 + 1] < top || pos[b * 3 + 1] < top) continue;
-      const ax = pos[a * 3], ay = pos[a * 3 + 1], az = pos[a * 3 + 2];
-      const bx = pos[b * 3], by = pos[b * 3 + 1], bz = pos[b * 3 + 2];
-      out.push(ax, ay, az, bx, by, bz, bx, by - depth, bz, ax, ay, az, bx, by - depth, bz, ax, ay - depth, az);
-    }
-    if (!out.length) return null;
-    const g2 = new THREE.BufferGeometry();
-    g2.setAttribute('position', new THREE.BufferAttribute(new Float32Array(out), 3));
-    g2.computeVertexNormals();
-    return g2;
   }
 
   /**
@@ -725,6 +685,10 @@ export function supercarrier(cfg) {
   /** Her two bow catapults: where each starts, across, and how long its stroke is. */
   const CATS = cfg.cats;
   const STROKE = cfg.stroke;
+  /** How far a take-off run leans across her deck, and how far over she is `s` metres up it. */
+  const catLean = (cat) => (cat.to === undefined ? 0 : (cat.to - cat.x) / STROKE);
+  const catX = (cat, s) => cat.x + catLean(cat) * s;
+  const LAND_LEAN = cfg.landLean ?? 0;
   /** Where a Seahawk lifts off and comes down. */
   const HELO = cfg.helo;
   /** How high a Seahawk hovers over the spot before she goes. */
@@ -766,7 +730,7 @@ export function supercarrier(cfg) {
   function rampOf(cat) {
     if (!RAMPS.has(cat)) {
       const h = [];
-      for (let s = 0, top = 0; s <= STROKE + 1; s++) { top = Math.max(top, ramp(cat.x, cat.z + s)); h.push(top); }
+      for (let s = 0, top = 0; s <= STROKE + 1; s++) { top = Math.max(top, ramp(catX(cat, s), cat.z + s)); h.push(top); }
       RAMPS.set(cat, h);
     }
     return RAMPS.get(cat);
@@ -877,7 +841,7 @@ export function supercarrier(cfg) {
   function routeFor(a, l) {
     if (a.plan === 'launch') {
       const cat = CATS[a.cat || 0];
-      return taxiway(cubic([l.x, l.z], [l.x, l.z + 16], [cat.x, cat.z - 22], [cat.x, cat.z]));
+      return taxiway(cubic([l.x, l.z], [l.x, l.z + 16], [catX(cat, -22), cat.z - 22], [cat.x, cat.z]));
     }
     if (a.plan === 'heloLaunch') {
       return taxiway(cubic([l.x, l.z], [l.x - l.side * 10, l.z], [HELO.x, HELO.z - 12], [HELO.x, HELO.z]));
@@ -887,7 +851,7 @@ export function supercarrier(cfg) {
     }
     // Rolled out to here, nose forward: round about onto a lane eight metres
     // off her centreline, aft down it, and out onto the lift.
-    const x0 = LAND.x, z0 = LAND.z + 95;
+    const x0 = LAND.x + 95 * LAND_LEAN, z0 = LAND.z + 95;
     const s = l.side;
     const R = 4;
     const turn = [];
@@ -1078,13 +1042,13 @@ export function supercarrier(cfg) {
       if (ph.name === 'hold') {
         // Held back against the shuttle at full power.
         p.position.set(cat.x, FD + ON, cat.z);
-        p.rotation.set(-0.012 * Math.sin(k * 30), 0, 0);
+        p.rotation.set(-0.012 * Math.sin(k * 30), Math.atan(catLean(cat)), 0, 'YXZ');
         turn(14);
         return;
       }
       const s = shot(ph.over, cat);
-      p.position.set(cat.x, FD + ON + s.h, cat.z + s.s);
-      p.rotation.set(-s.pitch, 0, 0);
+      p.position.set(catX(cat, s.s), FD + ON + s.h, cat.z + s.s);
+      p.rotation.set(-s.pitch, Math.atan(catLean(cat)), 0, 'YXZ');
       p.userData.gear(ph.over > CAT_T ? Math.min(1, (ph.over - CAT_T) / 2) : 0);
       turn(16);
       if (ph.over >= CAT_T + OFF_T) { a.off = true; done(deck, a, t); }
@@ -1097,7 +1061,10 @@ export function supercarrier(cfg) {
       // Into the wires: a hundred metres from a hundred and thirty knots to
       // nothing in two seconds.
       const u = ph.u;
-      p.position.set(LAND.x, FD + ON, LAND.z + 95 * (1 - (1 - u) * (1 - u)));
+      const d = 95 * (1 - (1 - u) * (1 - u));
+      p.position.set(LAND.x + d * LAND_LEAN, FD + ON, LAND.z + d);
+      // Down the lean of her landing strip, her nose straight again as she stops.
+      p.rotation.y = Math.atan(LAND_LEAN) * Math.min(1, u * 8, (1 - u) * 5);
       turn(8);
       return;
     }
@@ -1262,7 +1229,7 @@ export function supercarrier(cfg) {
       } else {
         const cat = CATS[a.cat];
         const s = shot(CAT_T + OFF_T, cat);
-        a.endPose = { x: cat.x, y: FD + ON + s.h, z: cat.z + s.s, pitch: s.pitch };
+        a.endPose = { x: catX(cat, s.s), y: FD + ON + s.h, z: cat.z + s.s, pitch: s.pitch };
       }
     };
     // One of hers down: a jet in the wires, or a Seahawk on the spot.

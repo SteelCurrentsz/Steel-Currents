@@ -4,19 +4,19 @@ akizuki o D 3.4
 algerie o D 6
 amagi D 2.6
 aoba o D 5.5
-aquila D 4
+aquila o D 4
 b65 D 3.6
 bearn D 3.6
 beowulf D 5
 bismarck F 16.0 Z 36.6 o D 5
-borgia D 3.4
+borgia o D 4
 brooklyn F 15.92 o D 3.8
 cleveland o D 4
 conde Z 18 D 4
 county o W 3.2 D 3.6
 desmoines o D 5
 dido D 4.2
-doria D 2.2
+doria o D 4
 dunkerque o D 4.5
 enterprise o D 6
 essex o D 4.6
@@ -45,8 +45,8 @@ kirov o D 5.5
 kitakami D 4
 kongo Z 34.8 D 5
 kurfurst F 15.32 Z 33.9 o D 5.5
-kuznetsov o D 6
 leviathan F 20.0 Z 35.9 o D 4.4
+kuznetsov o D 6 W 9
 liberty W 5.4 D 4.4
 lion F 22.4 Z 24.95 o D 5.2
 lorraine o D 5
@@ -60,7 +60,7 @@ missouri D 6
 mogami o D 5.5
 montana o D 6
 nevada o D 6
-morosini F 11.85 Z 31 o D 3.6
+morosini o D 4
 mutsu Z 36.6 D 4.6
 nagato o D 4
 nakhimov o D 6
@@ -77,12 +77,12 @@ warspite F 23.0 Z 29.6 o D 3.5
 repulse F 22.3 Z 28.7 o D 5
 revenge D 5
 richelieu Z 8.8 o D 5
-roma Z 17.9 o W 3 D 4
+roma o D 4
 ryujo o W 6 D 5
 samidare D 4
-sanmartin o D 5.5
 scharnhorst F 11.5 Z 35.4 o D 5.5
-sevastopol F 12.5 Z 38.8 o D 5
+sanmartin o D 4
+sevastopol o D 4
 shimakaze D 3.4
 slava o D 4.8
 soldati D 4
@@ -120,3 +120,7 @@ fiji F 16.77 Z 37.7 o D 6
 yodo o D 5.5
 n3 F 22.4 Z 11.75 o D 5.2
 akagi o D 5
+shinano o D 5
+trento o D 4.4
+chapayev o D 4
+arkhangelsk o D 4

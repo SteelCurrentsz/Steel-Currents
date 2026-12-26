@@ -1,4 +1,4 @@
-sanmartin 12.4 28.4 c
+sanmartin 13.20 27.0 c
 guangzhou 12.7 30.2 c
 richelieu 16.5 6.8 c
 dunkerque 15.6 16.2 c
@@ -38,12 +38,12 @@ scheer 13.6 24.8 c
 z57 11.4 24.4 c
 z1 10.0 29.8 o
 sboat 2.6 6.6 o
-roma 17.5 17.5 c
-morosini 14.4 26.5 c
-doria 18.5 18.4 c
+roma 19.67 15.9 c
+morosini 18.31 17.0 c
+doria 17.02 18.9 c
 napoli 12.5 28 c
-trento 13.0 38 c
-borgia 14.7 28 c
+trento 12.12 37.1 c
+borgia 16.52 28.8 c
 soldati 7.9 29 c
 satsuma2 34.6 16.3 c
 satsuma 35.2 3.5 c
@@ -83,11 +83,11 @@ matsu 6.87 21.9 c
 deruyter 10.7 38.8 c
 soyuz 23.4 10.7 c
 ushakov 17.9 10.1 c
-arkhangelsk 21.5 23.4 c
+arkhangelsk 17.77 18.95 c
 stalingrad 19.2 24 c
-sevastopol 14.0 38.5 c
+sevastopol 19.02 27.5 c
 slava 19.1 31.5 c
-chapayev 19.6 44.2 c
+chapayev 13.92 40.6 c
 kirov 13.5 45 c
 sovremenny 13.0 20.5 c
 tillman 15.2 45.4 c
@@ -128,13 +128,13 @@ evarts 8.9 20.6 c
 bearn 21.02 23.30 c -17.55
 implacable 17.6 31.3 c -14
 illustrious 18.1 28.7 o -12.5
-shinano 21.5 11.3 c -22
+shinano 22.05 14.3 c -22.20
 taiho 21.0 32.5 c -17
 soryu 17.0 39.8 c -13.6
 casablanca 15.3 36.5 c -14.6
 bogue 18.8 29.9 c -14.6
 cdg 29.6 51 c -15
-kuznetsov 25.4 3.3 c -25.5
+kuznetsov 22.02 3.9 c -28.1
 ford 28.7 -80 c -24.5
 nimitz 32.1 -39.2 c -28
 midwaycv 22.0 23.3 c -20.4
@@ -145,8 +145,8 @@ enterprise 22.74 32.95 c -11.05
 ranger 25.04 2.26 c -12.39
 wasp 25.61 20.12 c -9.97
 grafzeppelin 17.8 47.5 c -13
-aquila 21.9 20.3 c -13
+aquila 26.32 20.4 c -15.95
 akagi 26.99 25.4 c 14.85
 shokaku 20.4 44.9 c -14.3
 hosho 8.0 57.9 c 0
-ryujo 11.6 66.2 c 0
+ryujo 11.32 68.7 c 0

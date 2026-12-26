@@ -930,7 +930,6 @@ export const SHIPS = {
   // turned, took her breech end for her muzzle; No.4 (360) only has her
   // muzzle put back on her sleeve's tip
   tenryu: { main: { ref: -1, turn: { 2: 180, 3: 360 }, bad: [2] } },
-  shinano: { rk: { skip: true } },
   // her first two 100 mm: turned onto their barrels, which a deck rail hid
   kirov: { sec: { turn: { '-1': -11.5, 1: 5.4 }, bad: [-1, 1] } },
   // casemates 4 and 13: barrels drawn 25 deg off and read from the breech

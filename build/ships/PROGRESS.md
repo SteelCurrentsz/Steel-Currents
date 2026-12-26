@@ -43,6 +43,19 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Yodo (25 Dec 2026)
 - [x] Ōyodo (25 Dec 2026)
 - [x] Akagi (25 Dec 2026)
+- [x] Ryujo (25 Dec 2026)
+- [x] Shinano (25 Dec 2026)
+- [x] Roma (25 Dec 2026)
+- [x] Trento (25 Dec 2026)
+- [x] Andrea Doria (25 Dec 2026)
+- [x] Cesare Borgia (25 Dec 2026)
+- [x] Aquila (25 Dec 2026)
+- [x] Morosini (25 Dec 2026)
+- [x] San Martín (25 Dec 2026)
+- [x] Chapayev (25 Dec 2026)
+- [x] Sevastopol (25 Dec 2026)
+- [x] Arkhangelsk (25 Dec 2026)
+- [x] Kuznetsov (25 Dec 2026)
 - [x] Bismarck (25 Dec 2026, her look approved by the owner)
 - [x] Tirpitz (25 Dec 2026)
 - [x] Scharnhorst (25 Dec 2026)
@@ -68,29 +81,16 @@ On 24 Dec 2026 the owner asked for far more detail on every bridge and superstru
 already done included. `fitout.py` is what does it (see the README); the ten were built again
 with it the same day, and the Nevada is the first drawn with it from the start.
 
-## To do: War Thunder (7 left of 43)
+## To do: War Thunder (0 left of 43)
 
-- [ ] Arkhangelsk
-- [ ] Chapayev
-- [ ] Kuznetsov
-- [ ] Roma
-- [ ] Ryujo
-- [ ] Sevastopol
-- [ ] Trento
 
-## To do: World of Warships (6 left of 23)
+## To do: World of Warships (0 left of 23)
 
-- [ ] Andrea Doria
-- [ ] Aquila
-- [ ] Cesare Borgia
-- [ ] Morosini
-- [ ] San Martín
-- [ ] Shinano
 
 ## Who borrows from the old models
 
 An old model may only go once nothing else is drawn off it.
 
-- On the list: Ryūjō (Mogami's and Suzuya's). HMS Implacable has the new Renown's 4.5-inch, the Sōryū the game's own guns.
-- The spade rudder shape measured on the Kuznetsov is also hung on the Nimitz, Nakhimov,
-  Sovremenny and Charles de Gaulle (`sternGearFits.js`).
+- None is left. HMS Implacable has the new Renown's 4.5-inch, the Sōryū the game's own guns, the Illustrious her own.
+- Off the list: the spade rudder hung on the Nimitz, Nakhimov, Sovremenny and Charles de Gaulle
+  (`sternGearFits.js`) is the new Kuznetsov's, drawn for the game.
