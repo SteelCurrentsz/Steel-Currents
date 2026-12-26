@@ -54,6 +54,9 @@ const GUNS = {
   t100: { as: 'main', guns: 2, tris: 8000, barrelTris: 1600 },
   s127: { as: 'main1', guns: 1, tris: 8000, barrelTris: 1600 },
   h127m: { as: 'main', guns: 2, tris: 7000, barrelTris: 2400 },
+  // The finer mounts of the second pass (ijn_fine.py); a ship asks for more faces for her other kinds with `budgets`.
+  h127sf: { as: 'main', guns: 2, tris: 13000, barrelTris: 3600 },
+  aa25tf: { as: 'aa', guns: 3, tris: 7600, barrelTris: 3600 },
   t203e: { as: 'main', guns: 2, tris: 12000, barrelTris: 2600 },
   t203em: { as: 'main', guns: 2, tris: 15000, barrelTris: 2600 },
   t100s: { as: 'ha', guns: 2, tris: 8000, barrelTris: 1600 },
@@ -103,7 +106,7 @@ const GUNS = {
 };
 export const PAINTS = { ...SATSUMA_PAINTS, deck: 0x4b4d52, glass: 0x1d262d, canvas: 0x8a8678, gun: 0x2c2f33, black: 0x121417, brass: 0x9a7a3c, wood: 0x7d6a52, white: 0xb9bcbd, red: 0x7c2f28, yellow: 0xa8842f, blue: 0x2c3d5e, lino: 0x5f4b41 };
 
-export async function cutShip({ name, id, src, loa, draught, credit, deckFallback, asMade = false, carrier = null, mats = {}, ...more }) {
+export async function cutShip({ name, id, src, loa, draught, credit, deckFallback, asMade = false, carrier = null, mats = {}, budgets = {}, ...more }) {
   const buf = readFileSync(fileURLToPath(new URL(`../../${src}`, import.meta.url)));
   const j = JSON.parse(buf.toString('utf8', 20, 20 + buf.readUInt32LE(12)));
   const mat = j.materials.map((m) => m.name), by = {};
@@ -114,7 +117,7 @@ export async function cutShip({ name, id, src, loa, draught, credit, deckFallbac
   });
   const kinds = {};
   for (const [as, { g, list }] of Object.entries(by)) {
-    const { as: _, ...gun } = g, at = { pivots: list.map(({ seat: [x, y, z] }) => [x, z, y]), rests: list.map((m) => m.seat[3]) };
+    const { as: _, ...gun } = { ...g, ...budgets[as] }, at = { pivots: list.map(({ seat: [x, y, z] }) => [x, z, y]), rests: list.map((m) => m.seat[3]) };
     // One drawing for all of them, or, where the kind takes in more than one sort (a twin turret and a triple), one of each sort.
     const first = list.map((m) => list.findIndex((q) => q.kind === m.kind));
     const one = first.every((i) => !i) ? { shared: true } : { guns: list.map((m) => GUNS[m.kind].guns), drawAs: Object.fromEntries(first.map((j, i) => [i, j]).filter(([i, j]) => i !== j)) };
