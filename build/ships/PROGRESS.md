@@ -105,8 +105,9 @@ real plate shapes off photographs of detailed models, no boxes and cylinders sta
 - [x] Kongō (26 Dec 2026), as in December 1941 (`kongo_bridge.py` is her tower)
 - [x] Amagi (26 Dec 2026), as she might have been rebuilt (`amagi_bridge.py` is her tower)
 - [x] Yumihari (26 Dec 2026), a battlecruiser of the game's own, off the Amagi's lines
+- [x] Tosa (26 Dec 2026), as she would have been finished (`tosa_bridge.py` is her fore mast)
 - [ ] Agano, Aki, B-65, Fubuki, Hyuga, Hōshō, Ise, Kitakami, Owari, Samidare,
-  Shimakaze, Shōkaku, Sōryū, Taihō, Tenryū, Tosa, Yūbari, Yūgumo
+  Shimakaze, Shōkaku, Sōryū, Taihō, Tenryū, Yūbari, Yūgumo
 
 ## Who borrows from the old models
 

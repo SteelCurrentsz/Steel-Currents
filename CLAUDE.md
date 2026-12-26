@@ -2048,7 +2048,7 @@ before picking, and take only your own side's:
   Dido's 5.25-inch were tried first). The Sōryū has the
   game's own (`build/ships/ijn.py`): the Tone's Type 89 twin and the Suzuya's 25 mm twin.
   Repulse: `noWires` as the Renown (her tripod legs and mainmast topmast
-  kept). Tosa: a centreline plate closes her stern walk's passage.
+  kept).
   `build/shot.html` takes `bg=rrggbb`: a loud background shows gaps.
   Sōryū's island (bare blocks in the model) is dressed in code,
   `render/soryuIsland.js` through carrier()'s `dress(g, { M })` hook (run

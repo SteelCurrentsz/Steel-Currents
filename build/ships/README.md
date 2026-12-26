@@ -44,6 +44,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `kongo_lines.py`, `kongo_bridge.py`, `kongo.py` | The Kongō of December 1941: two funnels with her mainmast between them, off photographs of 1936 to 1944 and pictures of detailed models; her tower bridge, storey by storey, is a file of its own; what battleships of her navy had alike is read out of `fuso.py`. |
 | `amagi_lines.py`, `amagi_bridge.py`, `amagi.py` | The Amagi as she might have been finished and rebuilt: her design's figures, her sister the Akagi's hull, a pagoda of her own built on the face of a thick mast; the after tower and mainmast read out of `mutsu.py` and `nagato.py`. |
 | `yumihari_lines.py`, `yumihari.py` | The Yumihari, a battlecruiser of the game's own: `amagi.py` read with her places put in, a trunked funnel on two uptakes, an open aircraft deck, and the light guns laid out as Patrick set them. |
+| `tosa_lines.py`, `tosa_bridge.py`, `tosa.py` | The Tosa as she would have been finished: `fuso.py` read with her places put in for the gear all battleships of her navy had, her own casemates on two decks, funnel, after control and mainmast, and her fore mast on seven legs. |
 | `catapult.py` | The Kure Type 2 No.5 catapult that every ship's working catapult is drawn as: girder, turntable and car, filed by `build/prepare-catapult.mjs`. |
 | `yodo_lines.py`, `yodo.py` | The Yodo, never built: the Tone's hull drawn out to 221 m and her upperworks, with the Suzuya's turrets at either end; what she shares is read out of `tone.py` and `suzuya.py`. |
 | `oyodo_lines.py`, `oyodo.py` | The Ōyodo in 1943, off the photograph of her at Kure square off her side: her hull the Tone's lines brought to her size, her hangar and one great catapult; her masts and the head of her tower are the Tone's, read out of `tone.py`. |
@@ -535,3 +536,10 @@ Amagi*: the two funnels, the shut fighting bridge with its two rows of windows, 
 every platform, the after tower's place, the light guns, and all of the Yumihari but her guns' sizes.
 
 Their searchlights and the Yumihari's catapult girder are the game's own shared pieces.
+
+## IJN Tosa
+
+She was launched and never finished. *Off published figures*: her length, beam, draught, guns, armour. *Off photographs*: her hull under
+tow in 1922 and 1925; the Nagato and the Mutsu as new, for the seven-legged mast. *Off pictures of models of the Kaga class*: her one
+funnel, her two closed bridges, where her casemates stand. *Worked out*: her boats, the make-up of her decks between the guns, the
+quarterdeck's gear.
