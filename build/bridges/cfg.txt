@@ -79,11 +79,11 @@ revenge D 5
 richelieu Z 8.8 o D 5
 roma o D 4
 ryujo o W 6 D 5
-samidare D 4
+samidare F 9.84 Z 28.35 o D 6
 scharnhorst F 11.5 Z 35.4 o D 5.5
 sanmartin o D 4
 sevastopol o D 4
-shimakaze D 3.4
+shimakaze F 11.22 Z 30.55 o D 6
 slava o D 4.8
 soldati D 4
 soryu D 4.5
@@ -104,7 +104,7 @@ victory F 11.6 Z 5.7 W 2.9 D 4.4
 wasp o D 6
 wichita o D 6
 yubari o D 5.4
-yugumo D 2.8
+yugumo F 10.57 Z 29.85 o D 6
 yukikaze o D 3.4
 yumihari F 19.25 Z 41.3 o D 8
 z1 D 5
@@ -115,7 +115,7 @@ aki F 21.87 Z 8.0 o D 6
 musashi o D 4
 yamato D 3.6
 satsuma D 4
-fubuki D 3.4
+fubuki F 11.02 Z 32.15 o D 6
 rodney F 23.6 Z -16.42 o D 4.2
 fiji F 16.77 Z 37.7 o D 6
 yodo o D 5.5

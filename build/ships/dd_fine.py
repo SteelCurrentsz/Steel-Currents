@@ -38,6 +38,11 @@ def tower(out, U, z0, S):
     o = S['glass']; w = S['wing']; fl = [(0, w[0][1])]+[(1.0, w[0][1])]+w+[p for p in o if p[1] > w[-1][1]]; f = mirror(fl); B.prism(f, FL-.09, FL-.002, 'grey', top=False); B.prism(f, FL-.002, FL, 'deck', bottom=False); tread(B, f, FL, .55); q = whole([p for p in o]); L_ = Line(q); top = RF-.09
     B.loft([ring3(soft(S['head']), FL-.5), ring3(mixo(soft(S['head']), soft(S['head']), 0), FL-.32), [(x*1.03, FL-.1, z*1.02) for x, _, z in ring3(soft(S['head']), 0)]], 'grey', caps=False)
     B.wall(q, FL-.06, SILL, .05); B.wall(q, SILL+S['h'], top, .05); framed(B, L_, SILL, S['h'], .56, mull=.07, visor=.15, wipe=2, deep=.045); plated(B, outset(q, .012), FL, SILL-.05, .9); [B.tube([(x, v, z) for x, z in outset(q, .02)], .026, 5, 'grey') for v in (SILL-.03, SILL+S['h']+.03, FL-.04)]
+    if S.get('comb'):                                                                    # the wind trap under her windows: a shelf standing out on a comb of hollow vanes
+        c = [(x, z) for x, z in o if z > S['comb']]; c = whole([(o[1][0]*.98, S['comb'])]+c); C_ = Line(c); y = SILL-.1; e = outset(c, .42); grid(B, [[(x, y, z) for x, z in c], [(x, y+.03, z) for x, z in e]], 'grey'); grid(B, [[(x, y-.04, z) for x, z in c], [(x, y-.01, z) for x, z in e]], 'grey', flip=True); B.tube([(x, y+.01, z) for x, z in e], .03, 5, 'grey'); n = 15; vane = [(0, -.95), (0, -.03), (.42, -.03), (.36, -.16), (.2, -.38), (.09, -.66)]
+        for i in range(n+1):
+            with B.at(C_.frame(C_.L*(i+.02)/(n+.04), y, 0)): fn.web(B, [(q[0], q[1]) for q in vane], .03) if False else B.add([(.0, v, d) for d, v in vane], [tuple(range(6)), tuple(range(6))[::-1]], 'grey')
+        e = outset(c, .03); grid(B, [[(x, y-.95, z) for x, z in c], [(x, y-.9, z) for x, z in e]], 'grey')
     for s in (1, -1):
         u = S_(w, s); e = S_([(o[0][0], o[0][1]-.02)] if False else w, s); screen(B, e, FL-.07, FL+1.08, .8); r = [p for p in w if abs(p[0]) > 2]; hx = lambda z: max(1.2, min(x for x, zz in S['head'] if x > 1.0))
         for z in run_(w[0][1]+.35, w[-1][1]-.15, .85): xw = max(x for (x, a), (x2, b) in zip(w, w[1:]) if min(a, b)-.01 <= z <= max(a, b)+.01) if any(min(a, b)-.01 <= z <= max(a, b)+.01 for (x, a), (x2, b) in zip(w, w[1:])) else w[1][0]; inside = z > S['head'][0][1]+.2; knee(B, (s*(1.85 if inside else .25), z), (s*(xw-.05), z), FL-.09, .75 if inside else .5, .045, True, .1)
@@ -60,7 +65,7 @@ def tower(out, U, z0, S):
         x, z = 1.75, 1.1; B.tube([(s*x, RF, z), (s*(x+.9), RF+1.5, z+.4)], .022, 6, 'grey'); B.box(.24, .3, .18, s*.8, RF+.16, 1.0, .02, 'grey')
     sight95(B, 0, RF, 2.7, 0); B.lathe([(.12, 0), (.12, .5), (.2, .56), (.2, .72), (0, .76)], .75, RF, 2.75, 'y', 14, 'grey')
     # the tower of her director, a cone out of the after end of the roof, its look-out, the director on it
-    z, y = S['DZ'], S['DY']; B.lathe([(1.42, FL), (1.32, RF-.1), (1.28, RF+.4), (1.12, y-.35), (1.12, y-.25), (1.24, y-.15), (1.24, y), (0, y)], 0, 0, z, 'y', 44, 'grey'); [B.ring(q, .02, 0, v, z, 'y', 44, 5, 'grey') for q, v in ((1.33, RF+.05), (1.13, y-.36), (1.25, y-.08))]; [B.beam((1.3*math.sin(a), RF+.1, z+1.3*math.cos(a)), (1.14*math.sin(a), y-.4, z+1.14*math.cos(a)), .07, .012, 'grey') for a in [2*pi*(i+.5)/10 for i in range(10)]] if y-RF > .7 else None; director94(B, 0, y, z, 0)
+    z, y = S['DZ'], S['DY']; B.lathe([(1.42, FL), (1.32, RF-.1), (1.28, RF+.4), (1.12, y-.35), (1.12, y-.25), (1.24, y-.15), (1.24, y), (0, y)], 0, 0, z, 'y', 44, 'grey'); [B.ring(q, .02, 0, v, z, 'y', 44, 5, 'grey') for q, v in ((1.33, RF+.05), (1.13, y-.36), (1.25, y-.08))]; [B.beam((1.3*math.sin(a), RF+.1, z+1.3*math.cos(a)), (1.14*math.sin(a), y-.4, z+1.14*math.cos(a)), .07, .012, 'grey') for a in [2*pi*(i+.5)/10 for i in range(10)]] if y-RF > .7 else None; (S.get('dir') or director94)(B, 0, y, z, 0)
     with B.at(T(0, FL+.05, z) @ RY(pi) @ RX(.05)): B.door(0, 0, 1.42, 'z+', .6, 1.5)
     [B.tube([(-.17, v, z-1.42+.1*(v-FL)/3), (-.17, v, z-1.56+.1*(v-FL)/3), (.17, v, z-1.56+.1*(v-FL)/3), (.17, v, z-1.42+.1*(v-FL)/3)], .013, 4, 'rail') for v in run_(FL+1.8, y, .33)]
     B.pop()
@@ -91,7 +96,7 @@ def bowtie(out, U, z, y, x, name, R=1.95, neck=(1.35, .95), sides=8, legs='box',
         else:
             for e in (-.8, .8): A.tube([(s*(x+.4), v-.02, z+e), (s*(x+.4), y-.1, z+e)], .08, 10, 'grey'); A.lathe([(.18, 0), (.18, .04), (.1, .12)], s*(x+.4), v, z+e, 'y', 12, 'grey')
             A.rod((s*(x+.4), v+.2, z-.8), (s*(x+.4), y-.3, z+.8), .028, 6, 'grey'); A.rod((s*(x+.4), v+.2, z+.8), (s*(x+.4), y-.3, z-.8), .028, 6, 'grey')
-        A.rungs(s*(x-.3), v+.25, y+.6, z-R-.02, 'z-', .36, .32, .1); A.lathe([(.98, 0), (.98, .05), (.88, .07)], s*x, y, z, 'y', 32, 'grey'); ready_box(A, s*(x+R-.42), y, z, .6, .5, .36, s*pi/2); ready_box(A, s*(a0*.6), y, z+a1-.34, .7, .5, .38, 0); A.locker(s*(a0*.55), y, z-a1+.3, .7, .5, .34, pi, 'grey')
+        A.rungs(s*(x-.3), v+.25, y+.6, z+R+.02, 'z+', .36, .32, .1); A.lathe([(.98, 0), (.98, .05), (.88, .07)], s*x, y, z, 'y', 32, 'grey'); ready_box(A, s*(x+R-.42), y, z, .6, .5, .36, s*pi/2); ready_box(A, s*(a0*.6), y, z+a1-.34, .7, .5, .38, 0); A.locker(s*(a0*.55), y, z-a1+.3, .7, .5, .34, pi, 'grey')
     return A
 
 
@@ -126,3 +131,40 @@ def cutter(out, A, s, x, z, L, U, h, cover=False, power=False):
         A.beam((s*(x-.62), H, zz), (s*(x+.62), H, zz), .16, .1, 'grey'); A.box(.9, .14, .14, s*x, H+.1, zz, .03, 'wood')
         a = x+.95; A.tube([(s*(x+.62), v, zz+.2), (s*(x+.95), v+h+.3, zz+.2), (s*(x+.98), v+h+1.15, zz+.2), (s*(x+.7), v+h+1.75, zz+.2), (s*(x+.1), v+h+1.95, zz+.2)], .075, 9, 'grey'); A.lathe([(.2, 0), (.2, .05), (.12, .16)], s*(x+.62), v, zz+.2, 'y', 14, 'grey'); [A.rod((s*(x+.1)+k, v+h+1.93, zz+.2), (s*(x+.1)+k, v+h+1.0, zz), .01, 4, 'rail') for k in (-.04, .04)]; fn.block(A, s*(x+.1), v+h+1.1, zz, .09)
     fn.open_boat(A, s*x, U(x, z)+h+.16, z, L, 1.95, .82, 0, power, cover=cover) if not power else fn.motor_boat(A, s*x, U(x, z)+h+.16, z, 0, L, 2.0, 1.1)
+
+
+def lip(o, d=.05):
+
+    return outset(o, d, True)
+
+
+def walled(A, o, y0, y1, scut=(), drs=(), laps=(), every=1.1, louv=(), top='grey', lip_=True, back=()):
+    """A house of plate: its wall strapped and riveted, scuttles, doors and louvres at lengths along it, its roof with its edge. `y0` may follow her deck."""
+    f = mirror(o); lo = y0 if callable(y0) else (lambda x, z: y0); A.prism(f, lambda x, z: lo(x, z)-.06, y1-.05, 'grey', top=False, bottom=False); b0 = max(lo(x, z) for x, z in o); seamed(A, o, b0, y1-.08, every, laps); deck_plate(A, lip(f) if lip_ else f, y1, .09, top); A.tube([(x*1.002, lo(x, z)+.03, z) for x, z in f], .035, 5, 'grey', closed=True)
+    def on(M, t, y, s, fn_, off=.02):
+        with A.at(M.frame(t if s > 0 else M.L-t, y, off)): fn_()
+    for s in (1, -1):
+        M = Line(S_(o, s))
+        for v, ts in scut: [on(M, t, v, s, lambda: A.port(0, 0, 0, 'z+', .14)) for t in ts]
+        for t in drs: x, z = M.at(t if s > 0 else M.L-t); on(M, t, lo(abs(x), z)+.07, s, lambda: A.door(0, 0, 0, 'z+', .64, 1.5))
+        for t, v, w, h in louv: on(M, t, v, s, lambda: fn.louvre(A, w, h))
+
+
+def vent(A, x, y, z, yaw, w=.62, h=2.3, hood=1.0):
+    """A square ventilator trunk with a hooded mouth, as stood round her boiler rooms: cranked over at its head."""
+    with A.at(T(x, y, z) @ RY(yaw)):
+        k = w/2; path = [(0, 0, 0), (h*.62, 0, 0), (h*.85, .1, .45), (h*.98, .38, .95), (h*.96, .8, 1.35), (h*.84, 1.12*hood, 1.6)]; G = []
+        for y_, z_, a in path: c, s_ = math.cos(a), math.sin(a); G.append([(e*k*(1+.25*(a > 1.2)), y_+f*k*s_*(1+.3*(a > 1.2)), z_-f*k*c*(1+.3*(a > 1.2))) for e, f in ((-1, 1), (1, 1), (1, -1), (-1, -1))])
+        rings_(A, G, cap=False); A.add(G[-1], [(0, 1, 2, 3), (3, 2, 1, 0)], 'black'); [A.tube([g[i] for g in G], .02, 4, 'grey') for i in range(4)]; A.tube(G[-1], .035, 5, 'grey', closed=True); [A.tube(G[i], .016, 4, 'grey', closed=True) for i in (1, 3)]; A.box(w+.14, .06, w+.14, 0, .03, 0, .01, 'grey')
+
+
+def tubes5(b, g):
+    """The one quintuple 61 cm bank the Navy built: the quadruple's shield drawn out over a fifth tube."""
+    return _T5(b, g)
+
+
+import inspect, ijn as _jn
+_q = inspect.getsource(_jn.tubes61)
+for a_, b_ in (("def tubes61", "def _T5"), ("W = 1.84", "W = 2.26"), ("range(4):\n        x = (i-1.5)*d", "range(5):\n        x = (i-2)*d"), ("q*1.25, .5", "q*1.6, .5"), ("(-1.62, h-.05), (-1.55, .5), (1.55, .5), (1.62, h-.05)", "(-2.02, h-.05), (-1.95, .5), (1.95, .5), (2.02, h-.05)"), ("(-1.62, h+.12), (-1.62, h-.06), (1.62, h-.06), (1.62, h+.12)", "(-2.02, h+.12), (-2.02, h-.06), (2.02, h-.06), (2.02, h+.12)"), ("q*2.0-.15", "q*2.0-.15")):
+    assert a_ in _q, a_; _q = _q.replace(a_, b_)
+_ns = dict(_jn.__dict__); exec(compile(_q, 'ijn.py for five tubes', 'exec'), _ns); _T5 = _ns['_T5']

@@ -112,8 +112,11 @@ real plate shapes off photographs of detailed models, no boxes and cylinders sta
 - [x] Aki (26 Dec 2026), a hybrid battleship of the game's own on the Musashi's hull (`aki_bridge.py` is her tower)
 - [x] B-65 (26 Dec 2026), the super cruiser drawn in 1941 and never laid down (`b65_bridge.py` is her tower)
 - [x] Agano (26 Dec 2026), as her class was in 1944 (`agano_bridge.py` is her bridge)
-- [ ] Fubuki, Hōshō, Kitakami, Samidare, Shimakaze, Shōkaku, Sōryū, Taihō, Tenryū,
-  Yūbari, Yūgumo
+- [x] Yūgumo (26 Dec 2026), the Yukikaze's hull lengthened, a bridge and masts of her own (`dd_fine.py`)
+- [x] Shimakaze (26 Dec 2026), the Yukikaze drawn up to her size, three banks of five tubes
+- [x] Fubuki (26 Dec 2026), the Special Type of 1928 as she was in 1942
+- [x] Samidare (26 Dec 2026), the Yukikaze drawn down to her size, as she was in 1944
+- [ ] Hōshō, Kitakami, Shōkaku, Sōryū, Taihō, Tenryū, Yūbari
 
 ## Who borrows from the old models
 

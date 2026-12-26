@@ -15,7 +15,7 @@ from ise import run_
 _p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'yukikaze.py'); _y = open(_p).read()
 def _r(a, b, n=1):
     global _y; assert _y.count(a) == n, (_y.count(a), a); _y = _y.replace(a, b)
-FWD, MID = -2.25, -2.0                                                                    # how far aft of the Yukikaze's her fore funnel and her after one stand
+FWD, MID = -2.25, -2.25                                                                   # how far aft of the Yukikaze's her fore funnel and her after one stand
 _r("Z1, Z3, T1, T2 = 41.4, -35.0, 7.5, -10.7", "Z1, Z3, T1, T2 = 40.1, -36.0, 5.35, -12.0")
 _r("(2.3, 21.6), (2.05, ZB)]", f"(2.3, 21.6), (2.3, 23.3), (2.05, ZB+{-FWD})]"); _r("mirror(HA_[:-1]+[(2.05, ZB-.02)])", f"mirror(HA_[:-1]+[(2.05, ZB+{-FWD}-.02)])")
 _r("HC = [(1.55, -31.6), (1.85, -31.2), (1.85, -17.2)", "HC = [(1.2, -32.25), (1.9, -31.4), (1.9, -17.2)"); _r("A.push(T(0, U(0, -31.6)+.1, -31.6) @ RY(pi)); A.door(-.7,", "A.push(T(0, U(0, -31.6)+.1, -32.27) @ RY(pi)); A.door(-.5,"); _r("A.port(.4, 1.3, 0, 'z+', .14); A.port(1.0, 1.3, 0, 'z+', .14); A.pop()\n    q = [(1.6, -30.4)", "A.port(.4, 1.3, 0, 'z+', .14); A.pop()\n    q = [(1.6, -30.4)")

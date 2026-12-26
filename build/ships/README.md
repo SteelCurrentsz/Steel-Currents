@@ -51,6 +51,10 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `aki_bridge.py`, `aki.py` | The Aki, a hybrid battleship of the game's own: `musashi.py` read without her after turret, a closed tower of her own deck by deck, and the Hyuga's hangar and flight deck stood on her quarter. |
 | `b65_lines.py`, `b65_bridge.py`, `b65.py` | The B-65, the super cruiser of 1941 that was never laid down: the Musashi's form and weather deck brought to her published size, nine 31 cm of her own, a closed tower varied from the Aki's, one raked funnel, a catapult amidships. |
 | `agano_lines.py`, `agano_bridge.py`, `agano.py` | The Agano as her class was in 1944: the Ōyodo's hull brought to her size and her weather decks read out of `oyodo.py`; her bridge tier by tier, her two high-angle twins, her aircraft deck over the fore tubes with its pierced side walls, her masts and her catapult of her own. |
+| `dd_fine.py`, `yugumo.py` | The Yūgumo: the hull and the weather decks of `yukikaze.py`, with what the big destroyers of 1942 to 1944 share drawn in `dd_fine.py`: the closed bridge that spreads as it rises, the tripod foremast, the bow-tie platforms, the cutters' cradles. |
+| `shimakaze.py` | The Shimakaze: `yukikaze.py` read at her own scale, her bridge with the comb of vanes under its windows, her forecastle deck carried aft over openings in her side, her long after house. |
+| `special.py`, `fubuki_lines.py`, `fubuki.py` | The Fubuki on lines of her own. `special.py` has the Special Type's fittings: the A type gunhouse, the triple bank, funnels with two caps under wire domes, the cranked ventilators, the gallows. |
+| `samidare_lines.py`, `samidare.py` | The Samidare: `yukikaze.py` read at her own scale with her break further aft, her bridge, her two after houses and the platform where her single 12.7 cm stood. |
 | `catapult.py` | The Kure Type 2 No.5 catapult that every ship's working catapult is drawn as: girder, turntable and car, filed by `build/prepare-catapult.mjs`. |
 | `yodo_lines.py`, `yodo.py` | The Yodo, never built: the Tone's hull drawn out to 221 m and her upperworks, with the Suzuya's turrets at either end; what she shares is read out of `tone.py` and `suzuya.py`. |
 | `oyodo_lines.py`, `oyodo.py` | The Ōyodo in 1943, off the photograph of her at Kure square off her side: her hull the Tone's lines brought to her size, her hangar and one great catapult; her masts and the head of her tower are the Tone's, read out of `tone.py`. |
@@ -576,3 +580,23 @@ stands on her long house between funnel and mainmast, and the crane's jib is sto
 Measured off pictures of a detailed model of her and the photographs of her at Sasebo in October 1942. Her fore tubes
 fire out through the openings in the walls of her aircraft deck, so they bear a good deal less than the after bank, which
 stands in the open; the arcs in `shared/ships.js` are surveyed. Her 7.6 cm Type 98 twin is the 10 cm's house made small.
+
+## IJN Yūgumo
+
+Measured off pictures of a detailed model of her and photographs of her sisters. She fires the Yukikaze's 12.7 cm twins and
+tubes; the platform ahead of her after funnel stands far enough aft for the tail of the fore bank to swing past it.
+
+## IJN Shimakaze
+
+Her quintuple bank (`tubes5` in `dd_fine.py`) is the quadruple's shield drawn out over a fifth tube. The plating of the
+openings at her break is laid twice, a finger apart, so that each face is lit from its own side.
+
+## IJN Fubuki
+
+Her fore bank stands on the house round her fore funnel's foot, high enough to fire over her motor boats. The two 13 mm on
+the stage ahead of her after funnel are twins that fire: her datasheet had listed guns that nothing drew.
+
+## IJN Samidare
+
+Her three 25 mm mountings are twins (`aa25d`), as her datasheet has them; a depth charge thrower stands either side of
+her quarterdeck on the model where the game fires them from.
