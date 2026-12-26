@@ -125,3 +125,4 @@ shinano o D 5
 trento o D 4.4
 chapayev o D 4
 arkhangelsk o D 4
+tiger D 5.4

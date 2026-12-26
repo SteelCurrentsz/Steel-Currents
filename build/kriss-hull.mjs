@@ -3719,7 +3719,8 @@ export async function prepare(cfg) {
     // elevates as pieces of its own: exactly those nodes' faces go up, about
     // the trunnion given (mounting frame, metres over its foot), drawn at
     // `pitch`; trunnion and pitch may be lists, one entry a mounting. Nothing
-    // is guessed off the shape of a barrel (the De Ruyter's).
+    // is guessed off the shape of a barrel (the De Ruyter's). `stagger`: how far
+    // some of its muzzles stand behind the foremost (an eight-barrelled pom-pom's).
     if (spec.lifts) {
       const E = spec.lifts, up = new Set(E.nodes);
       const at = (v) => (Array.isArray(v) && Array.isArray(v[0]) ? v[template] : v);

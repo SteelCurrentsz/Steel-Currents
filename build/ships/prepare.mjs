@@ -96,6 +96,10 @@ const GUNS = {
   c152r: { as: 'sec', guns: 1, tris: 4200, barrelTris: 1100 },
   h102r: { as: 'dp', guns: 2, tris: 5200, barrelTris: 1800 },
   pp8r: { as: 'pom', guns: 8, tris: 7600, barrelTris: 4200 },
+  // Her last battlecruiser's (rnguns.py), hers over again as she was rebuilt.
+  t343r: { as: 'main', guns: 2, tris: 16000, barrelTris: 4000 }, t343p: { as: 'main', guns: 2, tris: 18000, barrelTris: 4000 },
+  c152n: { as: 'sec', guns: 1, tris: 3400, barrelTris: 1100 }, h102n: { as: 'dp', guns: 2, tris: 10500, barrelTris: 4200 }, pp8n: { as: 'pom', guns: 8, stagger: 0.3, tris: 7600, barrelTris: 5600 },
+  aa1n: { as: 'oer', guns: 1, tris: 1500, barrelTris: 1800 }, aa2n: { as: 'oer2', guns: 2, tris: 2600, barrelTris: 2600 },
   mg12r: { as: 'mg', guns: 4, tris: 1900, barrelTris: 1100 },
   // The Russian navy's, on her carrier (kuzguns.py): each trained whole.
   ak630k: { as: 'ak630', guns: 1, tris: 2600, barrelTris: 700 }, kashtk: { as: 'kashtan', guns: 2, tris: 2800, barrelTris: 2100 }, rbu12k: { as: 'rbu', guns: 10, tris: 1600, barrelTris: 4600 },

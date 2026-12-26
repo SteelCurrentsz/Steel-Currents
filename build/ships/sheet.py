@@ -26,6 +26,8 @@ def mount(kind, tag, s, pad, head=''):
     if arcs and not m: print('no arc measured for', nm)
     a, arc = (m['angle'], m['arc']) if m else (rest, 3.1)
     if tag == 'turret' and arc > ship.SHEET.get('train', 2.62): a, arc = rest, ship.SHEET.get('train', 2.62)     # her stops: 150 degrees a side
+    if m and tag == 'sec' and 'sectrain' in ship.SHEET:                                   # the stops of a casemate gun: from, to, off her bow on its own side
+        q = 1 if x > 0 else -1; lo, hi = max(q*a-arc, ship.SHEET['sectrain'][0]), min(q*a+arc, ship.SHEET['sectrain'][1]); a, arc = q*(lo+hi)/2, (hi-lo)/2
     if abs(a) < .05: a, arc = 0, round(arc-abs(a), 3)                                    # squared up, and nothing past what was measured
     if m and tag == 'aa': m = {**m, 'lift': [], 'mask': [q for q in m['mask'] if len(q) < 3 or q[2] > .1]}
     if tag == 'turret' and kind in ship.SHEET.get('pieces', {}): ex += f", piece: '{ship.SHEET['pieces'][kind]}', reach: {ship.SHEET['reach'][kind]:g}"  # a mounting that is not her others' sort

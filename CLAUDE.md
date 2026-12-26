@@ -2761,6 +2761,15 @@ of her elsewhere in this file is history.
 The Fuso (`fuso.py`) is built the same way, with one row of casemates.
 The Musashi (`musashi.py`) has openings cut in her sides aft for her boats (`recess_cut`), boxed in behind.
 The Yamato's class still takes what it doesn't name from hers in `shared/ships.js`: change the Musashi's there and check the Yamato's and the two Satsumas' come out the same.
+The Tiger (`tiger.py`, the Royal Navy's guns in `rnguns.py`) is a ship that might have been: HMS Tiger kept in 1932 and rebuilt
+as the Warspite was, one long funnel, twelve 6-inch in casemates (26 Dec 2026, a new ship at the owner's asking). Her bridge is laid
+out on measurements of the game's old Warspite (KojfDiscord's, since replaced by her own), whose maker is credited for it; the owner found a round, smooth first one "cartoonish",
+so she is built of flat plates with hard edges (`facet`, `slat`, `faced`) and her side of lapped strakes. Her hard bulge ledge is
+`knots` on `Broken` in `hullform.py`. Her 6-inch are laid out as TZoli's drawing of her has them (the owner's): `BAYS` in `tiger_lines.py` is
+where her side is cut a deck high for each (`bays_cut`), the gun lying along her; `swell` is how far her deck stands out over them, `U6` the sixth of a side. Her
+cross-deck catapult (`CZ`) is built into her, with one Walrus. Her forecastle deck ends in a long blunt point before X turret, off the same
+drawing: `AFT` is its outline, `WALL` the bulkhead under it, `U(x, z)` the deck a thing stands on there and `Q` her upper deck beside it. Her `scuttle` lies flat on her side; the other
+ships' copy of it turns the wrong way fore and aft. Survey her 6-inch with `INNER=1.9`; `sectrain` in her SHEET holds their stops. The Tiger in `ToBeAdded/` is another model and stays there.
 The Bismarck is the game's own model too (`build/ships/bismarck.py`, her guns and fittings in
 `kriegsmarine.py`): her eight 10.5 cm are all one sort of mounting (`dp105`; the owner's word)
 and her middle 15 cm turrets have rangefinder arms the others lack (`s15c28r`), one battery with
