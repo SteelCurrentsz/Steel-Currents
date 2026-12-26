@@ -40,6 +40,32 @@ const FILES = OFFLINE.files.map(at);
 // bytes, and the Hannover's new turrets stood 2.6 m over her old barbettes.
 const TAGS = new Map(OFFLINE.files.map((f) => [at(f), new URL(f, self.location).searchParams.get('h')]).filter(([, h]) => h));
 const TAG = 'x-steel-currents-h';
+// What each file weighs and the tag of what is in it, in the order of the
+// list (the server's and build/standalone.mjs's), for the loading screen
+// (js/loadgate.js) to count by, and so a file a deploy did not touch is known
+// for this version's own and not fetched again.
+const SIZE = new Map(FILES.map((f, i) => [f, OFFLINE.sizes?.[i] || 0]));
+const CONTENT = new Map(FILES.map((f, i) => [f, OFFLINE.tags?.[i]]).filter(([, c]) => c));
+const CTAG = 'x-steel-currents-c';
+function current(f, hit) {
+  if (!hit) return false;
+  if (TAGS.has(f)) return hit.headers.get(TAG) === TAGS.get(f);
+  return hit.headers.get(STAMP) === OFFLINE.version || (CONTENT.has(f) && hit.headers.get(CTAG) === CONTENT.get(f));
+}
+// The bytes in so far, a file at a time.
+const got = new Map();
+function counted(f, res) {
+  if (typeof TransformStream !== 'function' || !res.body?.pipeThrough) return res;
+  let n = 0;
+  const body = res.body.pipeThrough(new TransformStream({
+    transform(part, out) {
+      n += part.byteLength;
+      got.set(f, Math.min(n, SIZE.get(f) || 0));
+      out.enqueue(part);
+    },
+  }));
+  return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
+}
 const tagOf = (req) => new URL(req.url || req, self.location).searchParams.get('h');
 // The ships' CDN, when the server sends their data there (server/index.js):
 // a module that came from it asks it, not this site, for what sits beside
@@ -51,10 +77,11 @@ const FILLED = at('./__filled');
 
 // Every file put away carries the version it was put away under.
 const STAMP = 'x-steel-currents-version';
-function stamped(res, tag) {
+function stamped(key, res, tag) {
   const headers = new Headers(res.headers);
   headers.set(STAMP, OFFLINE.version);
   if (tag) headers.set(TAG, tag);
+  if (CONTENT.has(key)) headers.set(CTAG, CONTENT.get(key));
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 
@@ -67,7 +94,7 @@ function stamped(res, tag) {
 const PACKED = 'x-steel-currents-gz';
 const canPack = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
 function forStore(key, res, tag) {
-  const out = stamped(res, tag);
+  const out = stamped(key, res, tag);
   if (!canPack || !isData(key) || !out.body) return out;
   const headers = new Headers(out.headers);
   headers.set(PACKED, '1');
@@ -98,10 +125,12 @@ async function keep(cache, f) {
     const tag = TAGS.get(f);
     const res = await fetch(tag ? `${f}?h=${tag}` : f, { cache: 'no-cache', signal: ctl.signal });
     if (!res.ok) return false;
-    await cache.put(f, forStore(f, res, tag));
+    await cache.put(f, forStore(f, counted(f, res), tag));
+    got.set(f, SIZE.get(f) || 0);
     return true;
   } catch (e) {
     if (isFull(e)) full = true;
+    got.delete(f);
     return false;
   } finally {
     clearTimeout(timer);
@@ -135,11 +164,17 @@ async function keepAll(files, lanes, yieldToPage = false) {
   return all;
 }
 
+// The shell coming in, for the fill to wait on rather than fetch it twice.
+let shellIn = Promise.resolve();
 self.addEventListener('install', (e) => {
-  e.waitUntil((async () => {
+  e.waitUntil(shellIn = (async () => {
     // Whatever of the shell does not come down is fetched again the first
     // time the game asks for it; the worker takes over regardless.
-    await keepAll(SHELL, 4);
+    // What it has of this version's own already is not fetched again.
+    const cache = await caches.open(CACHE);
+    const want = [];
+    for (const f of new Set(SHELL)) if (!current(f, await cache.match(f))) want.push(f);
+    await keepAll(want, 4);
     await self.skipWaiting();
   })());
 });
@@ -153,7 +188,10 @@ self.addEventListener('activate', (e) => {
 let filling = null;
 self.addEventListener('message', (e) => {
   if (!e.data || e.data.t !== 'fill') return;
+  // Behind the loading screen nothing else wants the line, so several at once.
+  const lanes = Math.max(1, Math.min(6, e.data.lanes | 0));
   filling ||= (async () => {
+    await shellIn.catch(() => {});
     const cache = await caches.open(CACHE);
     const done = await cache.match(FILLED);
     if (done && (await done.text()) === OFFLINE.version) return;
@@ -165,13 +203,42 @@ self.addEventListener('message', (e) => {
     for (const f of FILES) {
       const hit = await cache.match(f);
       if (!hit) missing.push(f);
-      else if (hit.headers.get(STAMP) !== OFFLINE.version || (TAGS.has(f) && hit.headers.get(TAG) !== TAGS.get(f))) have.push(f);
+      else if (!current(f, hit)) have.push(f);
+      else got.set(f, SIZE.get(f) || 0);
     }
-    // One file at a time, behind the game: the line is the captain's first.
-    const all = await keepAll([...missing, ...have], 1, true);
+    // One file at a time behind the game: the line is the captain's first.
+    const all = await keepAll([...missing, ...have], lanes, true);
     if (all) await cache.put(FILLED, new Response(OFFLINE.version));
   })().finally(() => { filling = null; });
   e.waitUntil(filling);
+});
+
+// How much of the game is in, in bytes, for the loading screen (js/loadgate.js).
+// The store is read through once; from then on the count is kept as files land.
+let tallied = null;
+function tally() {
+  tallied ||= (async () => {
+    const cache = await caches.open(CACHE);
+    const mark = await cache.match(FILLED);
+    const all = !!mark && (await mark.text()) === OFFLINE.version;
+    await Promise.all(FILES.map(async (f) => {
+      if (all || current(f, await cache.match(f))) got.set(f, SIZE.get(f) || 0);
+    }));
+  })().catch(() => { tallied = null; });
+  return tallied;
+}
+self.addEventListener('message', (e) => {
+  if (!e.data || e.data.t !== 'load' || !e.ports[0]) return;
+  e.waitUntil((async () => {
+    await tally();
+    const cache = await caches.open(CACHE);
+    const mark = await cache.match(FILLED);
+    const done = !!mark && (await mark.text()) === OFFLINE.version;
+    let have = 0;
+    let total = 0;
+    for (const f of FILES) { have += got.get(f) || 0; total += SIZE.get(f) || 0; }
+    e.ports[0].postMessage({ version: OFFLINE.version, have, total, done, full, wait: OFFLINE.wait !== false && total > 0 });
+  })());
 });
 
 // What is put away, for the line in the corner of the title screen: whether
@@ -274,7 +341,8 @@ async function answer(req, key, { wait = false, onNet = null } = {}) {
   }
   if (isData(key)) {
     const hit = await stored();
-    if (hit && hit.headers.get(STAMP) === OFFLINE.version) return hit;
+    // Asked for by their tag and here under it, they are the very bytes.
+    if (hit && (want || current(key, hit))) return hit;
   }
   const net = fetch(req).then(async (res) => {
     // A bot check (Cloudflare) answering in a file's place is not the file: a

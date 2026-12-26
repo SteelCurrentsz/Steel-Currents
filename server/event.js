@@ -7,9 +7,9 @@
 //    page, battles in progress are ended and nothing else is served;
 //  * chat, the design market and the sign-in buttons that are not wired up are
 //    left out (client/js/storesafe.js). Monster One stays, at the owner's word;
-//  * nothing is saved on the player's device for offline play. The live page
-//    fetches every ship behind the game, over 400 MB for each visitor; here a
-//    battle brings in only the ships it needs;
+//  * there is no offline worker. The loading screen brings every ship in first,
+//    as on the live page (the owner's asking, 26 Dec 2026), but into the
+//    browser's own cache (/load.json, client/js/loadgate.js), once a version;
 //  * a visitor is met by a Christmas letter,
 //    and the menus and panels are dressed for Christmas
 //    (client/event/christmas.css).

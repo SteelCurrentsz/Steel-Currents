@@ -66,7 +66,6 @@
 .event .briefing-foot { background: linear-gradient(0deg, rgba(8, 44, 30, 0.94), rgba(8, 44, 30, 0)); }
 .event .scraps-counter { background: rgba(9, 44, 30, 0.88); border-color: var(--xm-gold); }
 .event .boot { background: var(--chart-dark), var(--xm-pine-deep); }
-.event .gate-ship { border: 2px solid var(--xm-gold); }
 
 /* ---- buttons: ribbon red, and pine for the quiet ones ------------------- */
 .event .btn:not(.ghost):not(:disabled) {
@@ -92,7 +91,7 @@
 
 /* ---- the trimmings: lights and falling snow ------------------------------ */
 .event-lights, .event-snow { position: fixed; pointer-events: none; display: none; }
-body:has(#screen-title.active) .event-lights, body:has(#screen-gate.active) .event-lights { display: block; }
+body:has(#screen-title.active) .event-lights { display: block; }
 .event-lights { left: 0; right: 0; top: 0; height: 34px; }
 .event-lights i {
   position: absolute; inset: 0; background-repeat: repeat-x; background-size: 240px 34px;
@@ -104,7 +103,7 @@ body:has(#screen-title.active) .event-lights, body:has(#screen-gate.active) .eve
 
 /* Behind the title's words and the panels (welcome.html puts it there), and
    never over a battle or a chart. */
-body:has(#screen-title.active) .event-snow, body:has(#screen-gate.active) .event-snow,
+body:has(#screen-title.active) .event-snow,
 body:has(.panel-screen.active) .event-snow, .event-welcome .event-snow { display: block; }
 .event-snow { inset: 0; overflow: hidden; }
 .event-snow i { position: absolute; left: 0; right: 0; top: -400px; bottom: 0; background-size: 400px 400px; will-change: transform; animation: xm-fall 16s linear infinite; }

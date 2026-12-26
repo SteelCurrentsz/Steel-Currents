@@ -32,7 +32,7 @@ for (const [who, fleet] of [['her own captain', ['gato', 'fletcher']], ['aboard 
   await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => globalThis.__title && globalThis.__tutorial, null, { polling: 500 });
   await page.evaluate(async (f) => { (await import('/js/tutorial.js')).DRILL.fleet.allyFleet = f; }, fleet);
-  await page.evaluate(() => { document.getElementById('event-go')?.click(); document.querySelector('#screen-gate.active #gate-guest')?.click(); });
+  await page.evaluate(() => { document.getElementById('event-go')?.click(); });
   await wait(1500);
   await page.evaluate(() => { document.querySelector('[data-action="tutorial"]').click(); document.querySelector('.tut-full').click(); });
   await page.waitForFunction(() => globalThis.__battle?.ownSnap && !globalThis.__battle.building, null, { polling: 500 });

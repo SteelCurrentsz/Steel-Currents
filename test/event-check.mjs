@@ -44,7 +44,7 @@ async function tab(url, { width = 960, height = 540 } = {}) {
 const LOOK = `(() => { const shown = (q) => { const el = document.querySelector(q); if (!el) return null;
     for (let n = el; n && n !== document.body; n = n.parentElement) { if (n.classList.contains('screen') || n.id === 'mp-chat') break; if (getComputedStyle(n).display === 'none') return false; } return true; };
   document.getElementById('mp-chat')?.classList.add('typing');
-  const out = {}; for (const [k, q] of Object.entries({ apple: '#gate-apple', google: '#gate-google', guest: '#gate-guest', lobbyChat: '#mpl-chat-form', battleChat: '#mp-chat-form',
+  const out = {}; for (const [k, q] of Object.entries({ lobbyChat: '#mpl-chat-form', battleChat: '#mp-chat-form',
     market: '[data-mod-tab="market"]', saved: '[data-mod-tab="saved"]', design: '[data-mod-tab="design"]', special: '[data-premium="special"]', monsterOption: '#opt-mo-ally' })) out[k] = shown(q);
   document.getElementById('mp-chat')?.classList.remove('typing'); return out; })()`;
 const fits = (q) => `(() => { const r = document.querySelector('${q}').getBoundingClientRect(); return r.top >= 0 && r.left >= 0 && r.bottom <= innerHeight + 1 && r.right <= innerWidth + 1; })()`;
@@ -61,14 +61,18 @@ try {
   assert.ok(await a.run(`/especially the damage mechanics/.test(document.getElementById('event-welcome').innerText) && !/18/.test(document.getElementById('event-welcome').innerText)`), 'the letter reads as it was asked for');
   assert.ok(await a.run(`(() => { const l = document.querySelector('.event-letter'); return l.scrollHeight <= l.clientHeight + 1; })()`), 'the letter is read without scrolling');
   assert.ok(await a.run(`getComputedStyle(document.querySelector('#screen-options .panel')).borderTopWidth === '7px' && !!document.querySelector('.mark-snow')`), 'the Christmas dress is on');
-  assert.ok(await a.till('!!(globalThis.__title && globalThis.__mp)', 150, 'the title'));
+  // Every ship is brought in first, behind the loading screen.
+  assert.ok(await a.till(`/ MB \\/ .* MB/.test(document.getElementById('boot-mem').textContent)`, 60, 'the figures over the bar'), 'the loading screen says how much is in');
+  console.log('loading:', await a.run(`document.getElementById('boot-mem').textContent`));
+  assert.ok(await a.till('!!(globalThis.__title && globalThis.__mp)', 600, 'the title'));
+  console.log('loaded:', await a.run(`__loaded + ' ' + document.getElementById('boot-mem').textContent`));
   const look = await a.run(LOOK); console.log('look:', JSON.stringify(look));
-  assert.deepEqual(look, { apple: false, google: false, guest: true, lobbyChat: false, battleChat: false, market: false, saved: false, design: true, special: true, monsterOption: true });
+  assert.deepEqual(look, { lobbyChat: false, battleChat: false, market: false, saved: false, design: true, special: true, monsterOption: true });
   await a.run(`document.getElementById('event-go').click()`);
   assert.equal(await a.run(`!!document.getElementById('event-welcome')`), false);
   assert.equal(await a.run(`document.querySelector('.screen.active')?.id`), 'screen-title', 'the letter opens onto the menu, with no login screen');
   assert.equal(await a.run(`JSON.stringify([...Object.keys(localStorage)].map((k) => localStorage.getItem(k))).includes('guest')`), true, 'he is a guest');
-  assert.equal(await a.run(`getComputedStyle(document.getElementById('acc-signout')).display`), 'none', 'no signing out to a login screen');
+  assert.equal(await a.run(`!document.getElementById('screen-gate') && !document.getElementById('acc-signout')`), true, 'no login screen, nor signing out to one');
   await wait(3000);
   console.log('note:', await a.run(`document.getElementById('event-note').textContent`));
   await wait(20000);

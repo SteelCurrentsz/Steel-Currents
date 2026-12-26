@@ -34,7 +34,7 @@ if (!process.env.DRAW) await page.addInitScript(() => {
 });
 await page.goto(url, { waitUntil: 'domcontentloaded' });
 await page.waitForFunction(() => globalThis.__title && globalThis.__tutorial, null, { polling: 500 });
-await page.evaluate(() => { document.getElementById('event-go')?.click(); document.querySelector('#screen-gate.active #gate-guest')?.click(); });
+await page.evaluate(() => { document.getElementById('event-go')?.click(); });
 await wait(1500);
 await page.evaluate(() => document.querySelector('[data-action="tutorial"]').click());
 await wait(500);

@@ -1,4 +1,5 @@
 // Headless checks for the simulation: ballistics, armour, torpedoes, bots.
+import { mbText } from '../client/js/loadgate.js';
 import assert from 'node:assert/strict';
 import { AIR_STORES, stationsOf, stationFor } from '../shared/airstores.js';
 import { readFileSync as readFileRaw, readdirSync, existsSync } from 'node:fs';
@@ -22328,37 +22329,18 @@ check('the yard flies her over a city, with the flak up and the stick going down
     'the flak bursts at a fixed range, or inside the aeroplane');
 });
 
-check('the game asks who is at the wheel once, and then never again', () => {
-  // The gate is the first screen of all, over the burning harbour, and it is
-  // put up only when this device has nobody signed in. An account written on
-  // the first run is read back at every later start -- which is the whole of
-  // the promise, and the thing that breaks if the read is ever dropped.
+check('nobody is asked who he is: a new captain is a guest and goes straight to the menu', () => {
+  // There was a gate, three ships to sign in by. It is gone at the owner's
+  // asking: an account on the device is read back, and a device with none is
+  // given a guest's without a word.
   const main = readFileSync(new URL('../client/js/main.js', import.meta.url), 'utf8');
   assert.ok(/account\.current\(\)/.test(main), 'nothing ever looks for an account');
   const start = main.slice(main.indexOf('const signedIn = account.current()'));
-  assert.ok(/show\(signedIn \? 'title' : 'gate'\)/.test(start),
-    'a device that has signed in before is still asked again');
-
-  // Three ways in, and each of them is a ship.
+  assert.ok(/account\.signIn\('guest'\)/.test(start), 'a new captain is given no account');
+  assert.ok(/show\('title'\)/.test(start), 'the game does not open on its menu');
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const gate = html.slice(html.indexOf('id="screen-gate"'), html.indexOf('id="screen-account"'));
-  for (const [id, provider, name] of [
-    ['gate-apple', 'apple', 'USS Enterprise'],
-    ['gate-guest', 'guest', 'Graf Zeppelin'],
-    ['gate-google', 'google', 'IJN Shinano'],
-  ]) {
-    assert.ok(gate.includes(`id="${id}"`), `the gate has no ${id} button`);
-    assert.ok(gate.includes(`data-provider="${provider}"`),
-      `${id} is not wired to the ${provider} provider`);
-    assert.ok(gate.includes(name), `${id} is not drawn as the ${name}`);
-  }
-  // Left to right: Enterprise, Graf Zeppelin, Shinano.
-  assert.ok(gate.indexOf('gate-apple') < gate.indexOf('gate-guest')
-    && gate.indexOf('gate-guest') < gate.indexOf('gate-google'),
-    'the three hulls are not in the order they were asked for');
-  // Each is a silhouette rather than a word on a rectangle.
-  assert.equal((gate.match(/class="hull"/g) || []).length, 3,
-    'not every way in is drawn as a hull');
+  assert.ok(!/screen-gate|Take command|acc-signout/i.test(html), 'the sign-in screen is still there');
+  assert.ok(!/'gate'/.test(main), 'something still sends him to the sign-in screen');
 
   // And the title menu offers the account rather than a way to quit -- which a
   // browser cannot do anyway, since it cannot close a tab it did not open.
@@ -22536,6 +22518,54 @@ const swTag = await (async () => {
     return { other: (await ask('http://x/js/render/hullA.data.wasm?h=bbbbbbbbbbbb')).body, same: (await ask('http://x/js/render/hullA.data.wasm?h=aaaaaaaaaaaa')).body };
   } catch (err) { return { err }; }
 })();
+// The loading screen counts the bytes the worker has put away (client/js/
+// loadgate.js), and after a deploy only what changed is fetched again. Run
+// ahead of its check, as `check` does not wait.
+const swLoad = await (async () => {
+  const src = readFileSync(new URL('../client/sw.js', import.meta.url), 'utf8');
+  const store = new Map();
+  const cache = {
+    match: async (k) => store.get(k)?.clone(),
+    put: async (k, res) => { const body = await res.arrayBuffer(); store.set(k, new Response(body, { headers: res.headers })); },
+  };
+  const open = async (version, tags) => {
+    const on = {};
+    const asked = [];
+    const ctx = {
+      self: { location: new URL('http://x/sw.js'), addEventListener: (t, f) => { (on[t] ||= []).push(f); }, navigator: { onLine: true }, skipWaiting: async () => {}, clients: { claim: async () => {} } },
+      OFFLINE: { version, shell: ['/a.js'], files: ['/a.js', '/b.data.js', '/b.data.wasm?h=abc'], sizes: [10, 2000, 5000], tags },
+      caches: { open: async () => cache },
+      fetch: async (f) => { asked.push(f); return new Response(new Uint8Array(/wasm/.test(f) ? 5000 : /data/.test(f) ? 2000 : 10)); },
+      URL, Response, Headers, TransformStream, CompressionStream, DecompressionStream, AbortController, Promise, Set, Map, setTimeout, clearTimeout,
+    };
+    vm.runInNewContext(src, ctx);
+    const send = async (type, data) => { const ps = []; let said = null; for (const f of on[type]) f({ data, ports: [{ postMessage: (m) => { said = m; } }], waitUntil: (p) => ps.push(p) }); await Promise.all(ps); return said; };
+    const before = await send('message', { t: 'load' });
+    await send('install');
+    await send('message', { t: 'fill', lanes: 4 });
+    return { before, after: await send('message', { t: 'load' }), asked };
+  };
+  try { return { first: await open('v1', ['ta', 'tb', null]), next: await open('v2', ['ta', 'tb2', null]) }; } catch (err) { return { err }; }
+})();
+check('the loading screen counts every ship in, and a deploy brings down only what changed', () => {
+  if (swLoad.err) throw swLoad.err;
+  const { first, next } = swLoad;
+  assert.equal(first.before.have, 0);
+  assert.equal(first.before.total, 7010);
+  assert.equal(first.after.have, 7010, 'the bytes in do not come to the bytes there are');
+  assert.ok(first.after.done && !first.before.done, 'the worker cannot say it has everything');
+  assert.deepEqual([...first.asked].sort(), ['/a.js', '/b.data.js', '/b.data.wasm?h=abc'], 'a file was fetched twice, or not at all');
+  assert.equal(next.before.have, 5010, 'what a deploy left alone is not counted as in');
+  assert.deepEqual(next.asked, ['/b.data.js'], 'a deploy fetched what it had not changed');
+  assert.ok(next.after.done);
+  assert.equal(mbText(312.44e6, 468e6), '312.4 MB / 468.0 MB');
+  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
+  assert.ok(/id="boot-mem"/.test(html) && html.indexOf('id="boot-mem"') < html.indexOf('id="boot-fill"'), 'the figures are not over the bar');
+  assert.ok(existsSync(new URL('../client/img/loading.jpg', import.meta.url)), 'the loading screen has no painting');
+  const main = readFileSync(new URL('../client/js/main.js', import.meta.url), 'utf8');
+  assert.ok(/loadEverything\([\s\S]{0,500}?putToSea\(\)/.test(main), 'the game is entered before the ships are in');
+});
+
 check('a packed hull is never opened with another build\'s bytes', () => {
   if (swTag.err) throw swTag.err;
   assert.equal(swTag.other, 'new bytes', 'the store handed a module bytes kept under another tag');

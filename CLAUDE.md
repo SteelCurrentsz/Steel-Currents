@@ -55,6 +55,25 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   GitHub Actions (the API for it is blocked from here). Until then the
   manifest is missing and Render serves everything itself.
 
+## Loading screen (26 Dec 2026, owner's asking)
+
+- The game is not entered until every ship is on the device: `client/js/loadgate.js` (`loadEverything`, called at the
+  end of main.js before the title is built) counts bytes for the figures (`#boot-mem`) and the bar. Files are put away,
+  never opened: all ships in memory at once crash a phone.
+- With the worker: it answers `load` with `{have, total, done}` and `fill` takes `lanes`. `OFFLINE.sizes`/`tags` line up
+  with `files` (`inventory()` in server/index.js, standalone.mjs); a file whose content tag has not changed is not
+  fetched again after a deploy. With none (the Christmas event, a private window): `/load.json`, fetched into the
+  browser's cache, the version kept in `steel-currents:loaded`.
+- Nobody is shut out: offline, no new byte for 45 s, a full device, or no CDN manifest (`wait: false`, every hull would
+  come from Render) lets him in as before.
+- There is no sign-in screen ("Take command" taken out 26 Dec 2026, owner's asking): main.js gives a new device a
+  guest account and opens the title; accounts already there are read back.
+- `server/tags.js` also zips every `.data.js` to a `.gz` beside it as the image is built; the server streams that.
+- Look (owner's asking): no logo, a small bar of brush strokes, a shell flying at the head of the fill, Stardos Stencil
+  lettering, over an original oil painting made from the game's ships (`build/loading-art/`).
+- The Christmas site is the branch `christmas-event` (its own Render service): push there too when asked, by its own
+  commit, never by merging this branch into it.
+
 ## Artifact (public web page)
 
 - The claude.ai artifact "Steel Currents" (slug `c087b66a-2ba3-4e48-ad48-12209e464bf2`,
