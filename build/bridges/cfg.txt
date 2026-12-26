@@ -61,7 +61,7 @@ mogami o D 5.5
 montana o D 6
 nevada o D 6
 morosini o D 4
-mutsu Z 36.6 D 4.6
+mutsu F 18.47 Z 37.1 o D 3.4
 nagato o D 4
 nakhimov o D 6
 nimitz o D 6 W 4.2

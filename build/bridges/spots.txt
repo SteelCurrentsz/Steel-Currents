@@ -57,7 +57,7 @@ nagato 19.32 41.0 c
 kongo 26.0 36.3 c
 hyuga 18.5 39.5 c
 ise 20.0 35.7 c
-mutsu 17.5 37.8 c
+mutsu 18.5 36.7 c
 owari 20.0 35.7 c
 fuso 19.52 31.2 c
 b65 20.2 31.5 c

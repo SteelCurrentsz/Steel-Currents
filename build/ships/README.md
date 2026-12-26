@@ -40,6 +40,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `mogami_lines.py`, `mogami.py` | The Mogami as the heavy cruiser of 1939, off the photographs of her on trial in 1935 and aboard her in 1943; the rest is read out of `suzuya.py`, with its lines, with her own numbers put in. |
 | `takao_lines.py`, `takao_bridge.py`, `takao.py` | The Takao in 1944, off drawings of her of that year, photographs of her and the Atago and pictures of detailed models; her bridge, deck by deck, is a file of its own; what her hull shares with the Suzuya is read out of `suzuya.py`. |
 | `maya_bridge.py`, `maya.py` | The Maya in 1944, an anti-aircraft cruiser, off photographs of her in 1938 and May 1944 and pictures of detailed models; the tall bridge she was built with; what she shares with the Takao is read out of `takao.py` and `takao_bridge.py` with her own numbers put in. |
+| `mutsu_lines.py`, `mutsu_bridge.py`, `mutsu.py` | The Mutsu in 1933, with two funnels, the fore one swept back, off photographs of the Nagatos between 1924 and 1934 and pictures of detailed models; her pagoda, platform by platform, is a file of its own; what she shares with the rebuilt Nagato is read out of `nagato.py`. |
 | `yodo_lines.py`, `yodo.py` | The Yodo, never built: the Tone's hull drawn out to 221 m and her upperworks, with the Suzuya's turrets at either end; what she shares is read out of `tone.py` and `suzuya.py`. |
 | `oyodo_lines.py`, `oyodo.py` | The Ōyodo in 1943, off the photograph of her at Kure square off her side: her hull the Tone's lines brought to her size, her hangar and one great catapult; her masts and the head of her tower are the Tone's, read out of `tone.py`. |
 | `akagi_lines.py`, `akagi.py` | The Akagi from Pearl Harbor to Midway, off photographs of her from the air, from abeam, from ahead and from her own decks: a battlecruiser's hull carried up to one long flight deck that falls away aft, her island in its padding to port, her great funnel turned down over the water. |
@@ -495,3 +496,17 @@ A bridge's walls are bent plates and not boxes: `Skin` in `takao_bridge.py` take
 its butts, laps and rivets, and gives the place and slope on it that anything hung there needs (`frame`).
 
 Their four 110 cm searchlights each and their catapults' girders are the game's own.
+
+## IJN Mutsu
+
+The Mutsu before her rebuilding of 1934 to 1936: the shorter stern, no bulges, two funnels with the fore one bent back clear of the
+bridge, casemates along her side and a seaplane catapult abaft her mainmast.
+
+*Off photographs and pictures of models*: the bent funnel and the cages over both, the tiers of the pagoda round its seven legs, the
+towers for her searchlights and directors, the curved stem. *Carried over*: her frames, turrets and side guns from the Nagato, whose
+hull is hers before it was lengthened. *Worked out*: the fittings inside the pagoda's tiers and the lay of the boats.
+
+Every tier is its own shape: a platform's plate with rounded corners, the holed knees that carry it, its bulwark, and the sights and
+glasses on it. The parts that make them (`mutsu_bridge.py`) serve the other pagodas.
+
+Her searchlights and her catapult's girder are the game's own.

@@ -1247,7 +1247,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   head). **A new ship, or a stern that moved, needs her row**: a test asks
   every ship for screws and rudders, clear of each other hard over. Shafts and
   brackets the model leaves out are `shafts` and `arms` (Nimitz, Charles de
-  Gaulle, Mutsu, Yubari, Tenryu, Kitakami, landing craft).
+  Gaulle, Yubari, Tenryu, Kitakami, landing craft).
 - The shapes are other ships' own, cut by `build/prepare-stern-gear.mjs` into
   `render/sternGearShapes.js`: `broad` and `slim` (modern) blades set round a
   boss in any number, and `rudder` and `spade` for ships whose model has none.
@@ -1684,7 +1684,7 @@ Samidare, Shimakaze, Yugumo, Z1, Tribal, Soldati, Evarts, Condé, Agano, Aki, B-
 H-class, Andrea Doria, Tosa, Napoli, Amagi, Nagato, Musashi, Roma, Dunkerque,
 Richelieu, Lorraine, Surcouf, Revenge,
 Victory, U-class, Akagi, Hōshō, Ryūjō, Sōryū, Taihō, Shinano, Aquila,
-Béarn, Implacable, Mutsu, Takao, Maya,
+Béarn, Implacable,
 Shōkaku, Mogami, Suzuya, Yodo, Borgia, Morosini, Agincourt, Ajax, County, Charles de Gaulle
 (Session A's list is all done). Two sessions share the rest; fetch and merge
 before picking, and take only your own side's:
@@ -1705,7 +1705,7 @@ before picking, and take only your own side's:
   9 Dec 2026): Oregon, Alaska, Brooklyn, Indianapolis, North
   Carolina, Tillman, Ticonderoga, Hornet, Burke, Higgins, Liberty, Salem,
   Scheer, Hagen, Slava, Sovremenny, Kuznetsov, Guangzhou, Ford, Nimitz.
-  The rest of Session A's nations' (Mogami, Suzuya, Yodo, Takao, Mutsu,
+  The rest of Session A's nations' (Mogami, Suzuya, Yodo,
   Shokaku, Borgia, Morosini, Agincourt, Ajax, County, CdG) are
   Session A's. The textured ones (`textured-hull.mjs`, World of Warships
   exports wearing the game's own pictures) are ported to kriss-hull, whose
@@ -1904,7 +1904,7 @@ before picking, and take only your own side's:
   alone wants a `floaters.keep` box.
 - Hull sections whose bottoms don't meet (light through the seams):
   `loftBottom` (build/loft-bottom.mjs) as `reshape`, `hull` a regex or an
-  array of node numbers (Yubari, Tenryu, Kitakami, Mutsu).
+  array of node numbers (Yubari, Tenryu, Kitakami).
 - A full rebuild of an older ship often moves her guns (the script has
   drifted since she was checked): compare `GUNS`/`MOUNTS` with git and put
   the checked ones back where nothing about her guns was asked for.
@@ -2557,8 +2557,6 @@ The recipe, per ship:
   Hannover's decks stopped a hand short of her deckhouses all round.
 - The Implacable's hangar floor is at 7.65: at 8.0 her stowed aircraft's
   airscrews stood up through her runway.
-- The Mutsu's `deepscan` shows sky through her bottom: a fault of the software
-  renderer (rays all meet plating). Her waist casemates have a backing plate.
 - Guns, second pass: `off-centre` (barrels to one side of the pivot),
   `left-housing` (a dome or foot left in the hull), `roof-audit` (fittings that
   must turn with their turret), `barbette-round`/`round-drum` (a crushed ring
@@ -2998,3 +2996,5 @@ untouched.
   ship and of detailed models of her. The old model files are looked at and never traced or cut into the new ones, so
   each old model's credit goes with it. `sheet.py` first, then arcs, then shut the chinks a gun could fire through
   between two walls of her own.
+  A pagoda is made with the kit in `mutsu_bridge.py` (`deckp` a platform's plate, `under` the holed knees below it,
+  `bulwark`, `hooded`, `shut_sight`, `legs`).

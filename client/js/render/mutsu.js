@@ -1,23 +1,15 @@
-// DONOTREDO: the Mutsu is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's strays taken off, and checked (no
-// holes, no misshapes, nothing extra; every mounting trains about its own
-// seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// IJN Mutsu, drawn from the owner's model of her.
+// IJN Mutsu as she lay with the Combined Fleet in 1933, the year before her rebuilding: eight
+// 41 cm in four twins, the first sixteen-inch guns on any battleship in the world but her sister's,
+// twenty 14 cm in casemates, four twin 12.7 cm and two twin 40 mm; two funnels, the fore one bent
+// back in a long S off her bridge, and the pagoda round the seven legs of her foremast.
 //
-// Two hundred and sixteen metres of Japanese battleship: eight
-// forty-one-centimetre guns in four twin turrets -- the first sixteen-inch
-// guns on any battleship in the world -- twenty 14 cm in casemates along her
-// sides, and twenty-five knots on thirty-nine thousand tonnes. She and her
-// sister Nagato were the Combined Fleet's pride between the wars, and the
-// Washington Treaty was nearly written round her: she was all but finished
-// when it was signed, and Japan would not give her up.
-//
-// Her hull, her upperworks and every gun of hers are the model -- "Japanese
-// Battleship Mutsu" by kriss50 (https://skfb.ly/ptQvY), under Creative
-// Commons Attribution 4.0 -- cut by build/prepare-mutsu-hull.mjs (see
-// build/kriss-hull.mjs), and put together by krissShip.js with her armour and
-// her insides.
+// Her hull, her upperworks and every gun of hers were modelled in Blender off photographs of her
+// and her sister and pictures of detailed models of them (build/ships/mutsu.py, mutsu_bridge.py),
+// cut for the game by build/prepare-mutsu-hull.mjs, and are put together by krissShip.js with her
+// armour and her insides.
 import * as D from './mutsuHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -26,9 +18,8 @@ const SHIP = krissShip({
   id: 'mutsu', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
-  // Her 305 mm belt from No.4's barbette to No.1's, her armour deck over it,
-  // and her barbettes.
-  armour: { citadel: [-72, 62], deck: 2.2, foot: -3.0, inset: 0.6, barbette: 5.2 },
+  // Her 305 mm belt from No.4's barbette to No.1's, her armour deck over it, and her barbettes.
+  armour: { citadel: [-74, 66], deck: 2.6, foot: -3.4, inset: 0.6, barbette: 5.05 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;
