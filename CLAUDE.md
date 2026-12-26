@@ -2841,6 +2841,11 @@ of her elsewhere in this file is history.
 The Fuso (`fuso.py`) is built the same way, with one row of casemates.
 The Musashi (`musashi.py`) has openings cut in her sides aft for her boats (`recess_cut`), boxed in behind.
 The Yamato's class still takes what it doesn't name from hers in `shared/ships.js`: change the Musashi's there and check the Yamato's and the two Satsumas' come out the same.
+The Tiger (`tiger.py`, the Royal Navy's guns in `rnguns.py`) is a ship that might have been: HMS Tiger kept in 1932 and rebuilt
+as the Warspite was, one long funnel, eight 6-inch in casemates (26 Dec 2026, a new ship at the owner's asking). Her bridge is laid
+out on measurements of the game's Warspite, whose maker is credited for it; the owner found a round, smooth first one "cartoonish",
+so she is built of flat plates with hard edges (`facet`, `slat`, `faced`) and her side of lapped strakes. Her hard bulge ledge is
+`knots` on `Broken` in `hullform.py`. Survey her 6-inch with `INNER=1.9`. The Tiger in `ToBeAdded/` is another model and stays there.
 The Bismarck is the game's own model too (`build/ships/bismarck.py`, her guns and fittings in
 `kriegsmarine.py`): her eight 10.5 cm are all one sort of mounting (`dp105`; the owner's word)
 and her middle 15 cm turrets have rangefinder arms the others lack (`s15c28r`), one battery with

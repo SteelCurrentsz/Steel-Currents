@@ -139,6 +139,7 @@ const SCULPTED = {
   balao: () => import('./balao.js').then((m) => { KRISS.balao = m.buildBalao; }),
   akizuki: () => import('./akizuki.js').then((m) => { KRISS.akizuki = m.buildAkizuki; }),
   arkhangelsk: () => import('./arkhangelsk.js').then((m) => { KRISS.arkhangelsk = m.buildArkhangelsk; }),
+  tiger: () => import('./tiger.js').then((m) => { KRISS.tiger = m.buildTiger; }),
   fiji: () => import('./fiji.js').then((m) => { KRISS.fiji = m.buildFiji; }),
   lion: () => import('./lion.js').then((m) => { KRISS.lion = m.buildLion; }),
   gato: () => import('./gato.js').then((m) => { KRISS.gato = m.buildGato; }),

@@ -208,15 +208,20 @@ class Broken(Form):
             q = c[1]; e1 = s.ends(1)[1][0]; w = max(0, 1-(s.last-q)/18) if s.last-q < 18 else 0
             return q+(a-a1)*fade(q)+(e-e1)*w*w*(3-2*w)
         def tm(c):                                          # the level of her main deck in a column
-            f = c[1] if c[0] == 'f' else s.ends(.8)[1][0]-c[1]; k = s.foot(f); return (s.md(f)-k)/(s.d(max(f, a1))-k)
+            f = c[1] if c[0] == 'f' else s.ends(.8)[1][0]-c[1]; k = s.foot(f); return s.share(f, s.md(f), k) if s.knots else (s.md(f)-k)/(s.d(max(f, a1))-k)
         V, G = [], []; m = rows+1; fw = [i for i, c in enumerate(W) if c[0] == 'f' and c[1] <= s.brk+1e-6]; idx = {}
         def put(sg, i, j, t):
-            c = W[i]; f = F(c, t); (a, _), _e = s.ends(t); k = s.foot(f); h = k+t*(s.d(max(f, a1))-k); f = max(f, a)
+            c = W[i]; f = F(c, t); (a, _), _e = s.ends(t); k = s.foot(f); h = s.height(f, t, k) if s.knots else k+t*(s.d(max(f, a1))-k); f = max(f, a)
             idx[sg, i, j] = len(V); V.append((sg*s.on(sg).b(f, t)*FT if c != ('s', 0) else 0.0, s.y(h), s.z(f)))
         for sg in (1, -1):
             for i, c in enumerate(W):
                 T = tm(c)
-                for j in range(m): put(sg, i, j, T*(j/rows)**1.4)
+                if s.knots:                                              # her rows run along her folds, so that each stays one sharp line
+                    a = [0]+[q[0] for q in s.knots]+[T]; n_ = [max(1, round(rows*(v-u)/T)) for u, v in zip(a, a[1:])]; n_[0] = rows-sum(n_[1:]); T_ = [0.0]
+                    for q, (u, v) in enumerate(zip(a, a[1:])): T_ += [u+(v-u)*((e/n_[q])**1.45 if not q else e/n_[q]) for e in range(1, n_[q]+1)]
+                    for j in range(m): put(sg, i, j, T_[j])
+                else:
+                    for j in range(m): put(sg, i, j, T*(j/rows)**1.4)
                 if i in fw:
                     for j in range(1, up+1): put(sg, i, rows+j, T+(1-T)*j/up)
             for i in range(len(W)-1):

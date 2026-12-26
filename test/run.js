@@ -6118,7 +6118,7 @@ check('the list of measured bridges holds the whole fleet, not the last ship mea
 });
 
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['kuznetsov', 'Admiral-Kuznetsov-blender.glb'], ['arkhangelsk', 'Arkhangelsk-blender.glb'], ['sevastopol', 'Sevastopol-blender.glb'], ['chapayev', 'Chapayev-blender.glb'], ['sanmartin', 'ARA-San-Martin-blender.glb'], ['morosini', 'RN-Morosini-blender.glb'], ['aquila', 'RN-Aquila-blender.glb'], ['borgia', 'RN-Cesare-Borgia-blender.glb'], ['doria', 'RN-Andrea-Doria-blender.glb'], ['trento', 'RN-Trento-blender.glb'], ['roma', 'RN-Roma-blender.glb'], ['shinano', 'IJN-Shinano-blender.glb'], ['ryujo', 'IJN-Ryujo-blender.glb'], ['akagi', 'IJN-Akagi-blender.glb'], ['oyodo', 'IJN-Oyodo-blender.glb'], ['yodo', 'IJN-Yodo-blender.glb'], ['mogami', 'IJN-Mogami-blender.glb'], ['suzuya', 'IJN-Suzuya-blender.glb'], ['tone', 'IJN-Tone-blender.glb'], ['aoba', 'IJN-Aoba-blender'], ['furutaka', 'IJN-Furutaka-blender'], ['matsu', 'IJN-Matsu-blender'], ['akizuki', 'IJN-Akizuki-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['bearn', 'Bearn-blender'], ['algerie', 'Algerie-blender'], ['balao', 'USS-Balao-blender'], ['ranger', 'USS-Ranger-blender'], ['wasp', 'USS-Wasp-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
+const REMADE = [['tiger', 'HMS-Tiger-blender.glb'], ['kuznetsov', 'Admiral-Kuznetsov-blender.glb'], ['arkhangelsk', 'Arkhangelsk-blender.glb'], ['sevastopol', 'Sevastopol-blender.glb'], ['chapayev', 'Chapayev-blender.glb'], ['sanmartin', 'ARA-San-Martin-blender.glb'], ['morosini', 'RN-Morosini-blender.glb'], ['aquila', 'RN-Aquila-blender.glb'], ['borgia', 'RN-Cesare-Borgia-blender.glb'], ['doria', 'RN-Andrea-Doria-blender.glb'], ['trento', 'RN-Trento-blender.glb'], ['roma', 'RN-Roma-blender.glb'], ['shinano', 'IJN-Shinano-blender.glb'], ['ryujo', 'IJN-Ryujo-blender.glb'], ['akagi', 'IJN-Akagi-blender.glb'], ['oyodo', 'IJN-Oyodo-blender.glb'], ['yodo', 'IJN-Yodo-blender.glb'], ['mogami', 'IJN-Mogami-blender.glb'], ['suzuya', 'IJN-Suzuya-blender.glb'], ['tone', 'IJN-Tone-blender.glb'], ['aoba', 'IJN-Aoba-blender'], ['furutaka', 'IJN-Furutaka-blender'], ['matsu', 'IJN-Matsu-blender'], ['akizuki', 'IJN-Akizuki-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['bearn', 'Bearn-blender'], ['algerie', 'Algerie-blender'], ['balao', 'USS-Balao-blender'], ['ranger', 'USS-Ranger-blender'], ['wasp', 'USS-Wasp-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['northcarolina', 'USS-North-Carolina-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },
@@ -9081,6 +9081,26 @@ check('every gun on the Agincourt trains inside its stops and fires only where h
       `the 6-inch at ${m.x}, ${m.z} trains across her deck`);
   }
   surveyedArcsHold('agincourt');
+});
+
+check('the Tiger is the game\'s own model: eight 13.5-inch, one long funnel, eight casemate 6-inch, twelve 4-inch and four pom-poms on the model\'s seats', () => {
+  const cls = SHIP_CLASSES.tiger;
+  assert.ok(WWII_ORDER.includes('tiger'), 'she is not in the WWII yard');
+  assert.equal(cls.fullName, 'HMS Tiger');
+  assert.equal(cls.gun.caliber, 343);
+  assert.deepEqual(cls.turrets.map((t) => [t.name, t.guns, t.rest === 0]), [['A', 2, true], ['B', 2, true], ['Q', 2, false], ['X', 2, false]]);
+  assert.equal(cls.hull.funnels.length, 1, 'rebuilt, she has one funnel');
+  assert.equal(cls.secondary.caliber, 152);
+  assert.equal(cls.secondary.mounts.length, 8);
+  assert.ok(cls.secondary.mounts.every((m) => Math.sign(m.angle) === Math.sign(m.x) && m.arc < Math.PI / 2), 'a casemate gun trains across her deck');
+  assert.deepEqual(cls.aa.guns.map((g) => [g.caliber, g.mounts.length, g.mounts[0].guns]), [[102, 6, 2], [40, 4, 8], [20, 4, 2], [20, 14, 1]]);
+  const built = buildShip('tiger');
+  assert.equal(built.turrets.length, 4);
+  assert.equal(built.secMounts.length, 8);
+  assert.equal(built.aaMounts.length, lightMounts(cls).length);
+  assert.ok(built.turrets.every((t) => t.userData.muzzles.length === 2), 'a turret of hers has not two muzzles');
+  assert.ok(Math.abs(built.length - 214.6) < 0.2, `she is ${built.length} m long`);
+  surveyedArcsHold('tiger');
 });
 
 check('the Credits screen credits the model the Agincourt is drawn from', () => {

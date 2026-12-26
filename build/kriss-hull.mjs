@@ -3719,7 +3719,8 @@ export async function prepare(cfg) {
     // elevates as pieces of its own: exactly those nodes' faces go up, about
     // the trunnion given (mounting frame, metres over its foot), drawn at
     // `pitch`; trunnion and pitch may be lists, one entry a mounting. Nothing
-    // is guessed off the shape of a barrel (the De Ruyter's).
+    // is guessed off the shape of a barrel (the De Ruyter's). `stagger`: how far
+    // some of its muzzles stand behind the foremost (an eight-barrelled pom-pom's).
     if (spec.lifts) {
       const E = spec.lifts, up = new Set(E.nodes);
       const at = (v) => (Array.isArray(v) && Array.isArray(v[0]) ? v[template] : v);
@@ -3751,13 +3752,13 @@ export async function prepare(cfg) {
       let zMax = -Infinity;
       for (let i = 2; i < bar.P.length; i += 3) zMax = Math.max(zMax, bar.P[i]);
       const tips = [];
-      for (let i = 0; i < bar.P.length; i += 3) if (bar.P[i + 2] > zMax - 0.05) tips.push([bar.P[i], bar.P[i + 1]]);
+      for (let i = 0; i < bar.P.length; i += 3) if (bar.P[i + 2] > zMax - (spec.stagger ?? 0.05)) tips.push([bar.P[i], bar.P[i + 1], bar.P[i + 2]]);
       // Three guns or more: the tips fall into as many bunches, port to starboard, wherever they stand.
       const lanes = guns < 3 ? null : bunches(tips, guns);
       const muzzles = [...Array(guns)].map((_, i) => {
         const lane = lanes ? lanes[i] : tips.filter(([x]) => guns === 1 || (x > 0) === (i > 0));
         const mid = (k) => (Math.min(...lane.map((q) => q[k])) + Math.max(...lane.map((q) => q[k]))) / 2;
-        return [+mid(0).toFixed(3), +mid(1).toFixed(3), +zMax.toFixed(3)];
+        return [+mid(0).toFixed(3), +mid(1).toFixed(3), +(spec.stagger ? Math.max(...lane.map((q) => q[2])) : zMax).toFixed(3)];
       });
       const hd = creaseNormals(reduce(part(false), tris, error)), bd = creaseNormals(reduce(bar, barrelTris, 0.002));
       let roof = 0;

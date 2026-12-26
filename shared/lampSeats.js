@@ -144,6 +144,7 @@ export const LAMP_SEATS = {
   tenryu: [['sl_jpn60',1.27,6.62,31.08,1,'Bridge, port'],['sl_jpn60',-1.28,6.62,31.08,-1,'Bridge, starboard'],['sl_jpn60',0.38,8.94,-23.37,0,'After platform']],
   texas: [['sl_us24',6.68,11.77,18.22,1,'Bridge, port'],['sl_us24',-6.67,11.77,18.22,-1,'Bridge, starboard'],['sl_us36',5.62,19.68,15.82,1,'Amidships, port'],['sl_us36',-5.62,19.68,15.82,-1,'Amidships, starboard']],
   ticonderoga: [['sl_us12',1.42,20.09,16.91,1,'Bridge, port'],['sl_us12',-1.43,20.09,16.91,-1,'Bridge, starboard'],['sl_us12',1.72,17.22,-21.2,1,'After platform, port'],['sl_us12',-1.72,17.22,-21.2,-1,'After platform, starboard']],
+  tiger: [['sl_gb20',6.10,20.27,25.5,1,'Bridge, port'],['sl_gb20',-6.10,20.27,25.5,-1,'Bridge, starboard'],['sl_gb44',5.70,18.07,18.4,1,'Amidships, port'],['sl_gb44',-5.70,18.07,18.4,-1,'Amidships, starboard']],
   tillman: [['sl_us36',3.62,17.75,32.32,1,'Bridge, port'],['sl_us36',-3.57,17.75,32.32,-1,'Bridge, starboard'],['sl_us36',3.62,17.75,29.62,1,'Amidships, port'],['sl_us36',-3.57,17.75,29.62,-1,'Amidships, starboard']],
   tirpitz: [['sl_ger150',5.02,14.95,38.5,1,'Bridge, port'],['sl_ger150',-5.03,14.9,38.5,-1,'Bridge, starboard'],['sl_ger150',10.42,14.48,7.6,1,'Amidships, port'],['sl_ger150',-10.43,14.48,7.6,-1,'Amidships, starboard']],
   tone: [['sl_jpn110',3.35,12.66,-12.90,1,'Abaft her funnel, port'],['sl_jpn110',-3.35,12.66,-12.90,-1,'Abaft her funnel, starboard'],['sl_jpn110',0.00,13.16,-19.20,0,'Before her mainmast']],
