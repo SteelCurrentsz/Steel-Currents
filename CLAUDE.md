@@ -2776,7 +2776,8 @@ so she is built of flat plates with hard edges (`facet`, `slat`, `faced`) and he
 where her side is cut a deck high for each (`bays_cut`), the gun lying along her; `swell` is how far her deck stands out over them, `U6` the sixth of a side. Her
 cross-deck catapult (`CZ`) is built into her, with one Walrus. Her forecastle deck ends in a long blunt point before X turret, off the same
 drawing: `AFT` is its outline, `WALL` the bulkhead under it, `U(x, z)` the deck a thing stands on there and `Q` her upper deck beside it. Her `scuttle` lies flat on her side; the other
-ships' copy of it turns the wrong way fore and aft. Survey her 6-inch with `INNER=1.9`; `sectrain` in her SHEET holds their stops. The Tiger in `ToBeAdded/` is another model and stays there.
+ships' copy of it turns the wrong way fore and aft. Her after superstructure is `after()`: one tall wedge with a round end (`AH`, decks `Y1` to `Y3`), laid out off that drawing and
+fitted as the Warspite's. Every `push` in a ship's script wants its `pop` (use `put`): one left on threw her roof gear into the sky. Survey her 6-inch with `INNER=1.9`; `sectrain` in her SHEET holds their stops. The Tiger in `ToBeAdded/` is another model and stays there.
 The Bismarck is the game's own model too (`build/ships/bismarck.py`, her guns and fittings in
 `kriegsmarine.py`): her eight 10.5 cm are all one sort of mounting (`dp105`; the owner's word)
 and her middle 15 cm turrets have rangefinder arms the others lack (`s15c28r`), one battery with
