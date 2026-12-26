@@ -1179,7 +1179,7 @@ export function supercarrier(cfg) {
     const rails = launchers(g);
     mergeMoving(g);
     g.userData.classId = cfg.id;
-    if (D.BRAND) g.userData.brand = D.BRAND;
+    if (cfg.data.BRAND) g.userData.brand = cfg.data.BRAND;
     if (cfg.lift === false) g.userData.paintMean = 1;
     else if (typeof cfg.lift === 'number') g.userData.paintMean = cfg.lift;
 

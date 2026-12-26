@@ -5,10 +5,7 @@
 // how big a thing (metres corner to corner) met on the way may be and still be
 // taken off without being named (6). `auto: false`: only what is named.
 export const CLEAR = {
-  // The model's own scouts, and the gear they stood on.
-  lion: { take: [[-7, 7, 7.45, 13, -19, -4]] },
-  fiji: { take: [[-7, 7, 8.3, 14, -9, 7]] },
-  n3: { take: [[-6, 1, 7.94, 10.5, -78, -72]] },
+  // The models' own scouts, and the gear they stood on.
   pennsylvania: { take: [[-8.5, 8.5, 5.6, 9, -84, -66]] },
   maryland: { take: [[-7, 6, 5.05, 9, -85, -70.5]] },
   newmexico: { take: [[-7, 9, 5.15, 9, -85, -71.5]] },
@@ -17,7 +14,6 @@ export const CLEAR = {
   owari: { take: [[-7.5, -1.7, 5.4, 9, -95, -74]] },
   // (And the derrick boom that lay across hers.)
   mutsu: { take: [[-11.5, 9, 9.2, 14, -37.5, -33.5], [-5, 0.6, 10, 29, -44.2, -26.3]] },
-  scharnhorst: { take: [[-4.1, 4.1, 13.2, 17, -34.5, -20.5]] },
   frithjof: { take: [[-4.4, 4.4, 14.05, 18, -36.2, -21.8]] },
   beowulf: { take: [[-2.4, 4.8, 12.3, 16.5, -22, -7]] },
   hipper: { take: [[-4, 4, 12.95, 17, -15.6, -1.8]] },
@@ -30,7 +26,6 @@ export const CLEAR = {
   yamato: { take: [[8.9, 12.1, 10.1, 11.9, -122.9, -102.9], [-12.1, -8.9, 9.6, 11.9, -122.9, -102.9]] },
   texas: { take: [[-4, 1, 8.2, 13, -29.5, -7]] },
   // Her old scout's hull, and her boat cranes' booms, swung in over the new.
-  warspite: { take: [[-6.5, 3.7, 7.35, 9.4, -21.6, -19.5], [4, 9.9, 11.6, 14.8, -29.4, -11.1], [-9.9, -4, 11.6, 14.8, -29.4, -11.1]] },
   fargo: { take: [[4.8, 7.8, 6.6, 7.7, -81, -59.6], [-7.8, -4.8, 6.6, 7.7, -81, -59.6]] },
   // Her stern crane stood in the wing's way as the scout went.
   tennessee: { take: [[-0.4, 0.5, 6, 15.2, -91.2, -80.8]] },
@@ -44,9 +39,6 @@ export const CLEAR = {
   // The crane lying across her stern.
   // Her crane, her ensign staff, and the stops that caught the car.
   // Her ensign staff.
-  // Her cranes, which stood in the wings' way.
-  bismarck: { take: [[4.9, 16, 12.3, 22.7, -6.4, 8.2], [-16, -4.9, 12.3, 22.7, -6.4, 8.2]] },
-  tirpitz: { take: [[4.9, 16, 12.3, 22.7, -6.4, 8.2], [-16, -4.9, 12.3, 22.7, -6.4, 8.2]] },
   // The stands on her girder, and her ensign staff.
   soyuz: { take: [[-0.7, 0.7, 8.35, 10.5, -123.1, -119.7], [-1.5, 1.5, 5.9, 16, -137.5, -133.3]] },
   satsuma: {

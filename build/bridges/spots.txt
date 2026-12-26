@@ -5,27 +5,27 @@ dunkerque 15.6 16.2 c
 lorraine 12.1 8 c
 conde 22.7 18 c
 algerie 14.52 35.21 c
-hood 23.2 40 c
-g3 21.5 25 c
-n3 26.6 19 c
-vanguard 19.5 34.5 c
-lion 21.4 26 c
-renown 22.0 39 c
-repulse 22.2 28 c
-kgv 19.9 24.6 c
+hood 18.1 37.6 c
+g3 22.3 22.5 c
+n3 22.4 10.4 c
+vanguard 22.5 31.9 o
+lion 22.4 23.6 c
+renown 20.8 37.2 c
+repulse 22.3 27.6 c
+kgv 22.4 27.2 c
 agincourt 19.2 42 o
-warspite 22.2 31.2 c
+warspite 23.0 28.3 o
 revenge 22.5 18.8 o
-ironduke 21.2 23.5 o
-leviathan 20.4 36.7 c
+ironduke 21.8 22.5 o
+leviathan 20.0 34.4 o
 county 16.3 40.2 o
-fiji 18.0 36.1 o
+fiji 18.4 36.0 o
 ajax 13.7 37.3 o
 dido 15.6 28 o
 tribal 9.9 23.5 o
 hclass 9.4 22.6 o
-kurfurst 16.2 29 c
-hannover 13.6 40 c
+kurfurst 15.4 32.9 c
+hannover 16.2 30.4 c
 hagen 12 30.3 c
 bismarck 16.0 36.3 c
 tirpitz 15.7 35.5 c
@@ -115,7 +115,7 @@ alaska 14.2 25 c
 puertorico 15.2 28.6 c
 cleveland 13.8 28.6 c
 fargo 14.5 18.42 c
-rodney 24.2 -17.8 c
+rodney 23.6 -17.8 c
 nakhimov 22.0 13.4 c
 victory 11.6 6.9 c
 liberty 8.1 5.4 c
@@ -127,7 +127,7 @@ fletcher 8.7 24.4 c
 evarts 8.9 20.6 c
 bearn 21.02 23.30 c -17.55
 implacable 17.6 31.3 c -14
-illustrious 20.3 36.5 c -13.5
+illustrious 18.1 28.7 o -12.5
 shinano 22.05 14.3 c -22.20
 taiho 21.0 32.5 c -17
 soryu 17.0 39.8 c -13.6

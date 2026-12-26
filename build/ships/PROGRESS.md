@@ -57,35 +57,35 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Arkhangelsk (25 Dec 2026)
 - [x] Kuznetsov (25 Dec 2026)
 - [x] Bismarck (25 Dec 2026, her look approved by the owner)
+- [x] Tirpitz (25 Dec 2026)
+- [x] Scharnhorst (25 Dec 2026)
+- [x] S-100 (25 Dec 2026)
+- [x] Großer Kurfürst (25 Dec 2026)
+- [x] Hannover (25 Dec 2026)
+- [x] Hood (25 Dec 2026)
+- [x] King George V (25 Dec 2026)
+- [x] Rodney (25 Dec 2026)
+- [x] Fiji (25 Dec 2026)
+- [x] Illustrious (25 Dec 2026)
+- [x] Iron Duke (25 Dec 2026)
+- [x] Renown (25 Dec 2026)
+- [x] Repulse (25 Dec 2026)
+- [x] Warspite (25 Dec 2026)
+- [x] Vanguard (25 Dec 2026)
+- [x] Lion (25 Dec 2026)
+- [x] G3 (25 Dec 2026)
+- [x] N3 (25 Dec 2026)
+- [x] Leviathan (25 Dec 2026)
 
 On 24 Dec 2026 the owner asked for far more detail on every bridge and superstructure, the ten
 already done included. `fitout.py` is what does it (see the README); the ten were built again
 with it the same day, and the Nevada is the first drawn with it from the start.
 
-## To do: War Thunder (13 left of 43)
+## To do: War Thunder (0 left of 43)
 
-- [ ] Fiji
-- [ ] Hood
-- [ ] Illustrious
-- [ ] Iron Duke
-- [ ] King George V
-- [ ] Lion
-- [ ] Renown
-- [ ] Repulse
-- [ ] Rodney
-- [ ] S-100
-- [ ] Scharnhorst
-- [ ] Tirpitz
-- [ ] Warspite
 
-## To do: World of Warships (8 left of 23)
+## To do: World of Warships (0 left of 23)
 
-- [ ] G3
-- [ ] Großer Kurfürst
-- [ ] Hannover
-- [ ] Leviathan
-- [ ] N3
-- [ ] Vanguard
 
 ## Second pass: every bit of them (26 Dec 2026, owner's asking)
 
@@ -99,11 +99,6 @@ ship is drawn to it, bridge and mounts part by part (`fine.py`). One ship first,
 
 An old model may only go once nothing else is drawn off it.
 
-- Off the list: HMS Implacable (the Renown's 4.5-inch), the Liberty ship (King George V's
-  Oerlikons). The Sōryū has the game's own 12.7 cm and 25 mm twins now, the Tone's and the Suzuya's.
-- On it: Illustrious (Renown's),
-  King George V (the Lion's). The Tirpitz stays on the old model of the Bismarck, by herself
-  (`render/tirpitz.js`), until her own is made.
+- None is left. HMS Implacable has the new Renown's 4.5-inch, the Sōryū the game's own guns, the Illustrious her own.
 - Off the list: the spade rudder hung on the Nimitz, Nakhimov, Sovremenny and Charles de Gaulle
   (`sternGearFits.js`) is the new Kuznetsov's, drawn for the game.
-- King George V and Lion themselves borrow the Dido's guns; the Dido is not on the list.

@@ -3748,16 +3748,18 @@ export async function prepare(cfg) {
       const bar = part(true);
       if (!bar.T.length) throw new Error(`${kind}: none of the nodes that elevate is in it`);
       // Each gun's muzzle: the fore end of its lane, at the middle of what is there.
+      // `stagger`: how far abaft the longest reach one gun's muzzle may lie (a triple whose middle gun is set back).
       let zMax = -Infinity;
       for (let i = 2; i < bar.P.length; i += 3) zMax = Math.max(zMax, bar.P[i]);
       const tips = [];
-      for (let i = 0; i < bar.P.length; i += 3) if (bar.P[i + 2] > zMax - 0.05) tips.push([bar.P[i], bar.P[i + 1]]);
+      for (let i = 0; i < bar.P.length; i += 3) if (bar.P[i + 2] > zMax - 0.05 - (spec.stagger || 0)) tips.push([bar.P[i], bar.P[i + 1], bar.P[i + 2]]);
       // Three guns or more: the tips fall into as many bunches, port to starboard, wherever they stand.
       const lanes = guns < 3 ? null : bunches(tips, guns);
       const muzzles = [...Array(guns)].map((_, i) => {
         const lane = lanes ? lanes[i] : tips.filter(([x]) => guns === 1 || (x > 0) === (i > 0));
         const mid = (k) => (Math.min(...lane.map((q) => q[k])) + Math.max(...lane.map((q) => q[k]))) / 2;
-        return [+mid(0).toFixed(3), +mid(1).toFixed(3), +zMax.toFixed(3)];
+        const end = spec.stagger ? Math.max(...lane.map((q) => q[2])) : zMax;
+        return [+mid(0).toFixed(3), +mid(1).toFixed(3), +end.toFixed(3)];
       });
       const hd = creaseNormals(reduce(part(false), tris, error)), bd = creaseNormals(reduce(bar, barrelTris, 0.002));
       let roof = 0;

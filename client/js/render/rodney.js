@@ -1,13 +1,14 @@
-// DONOTREDO: the Rodney is remade (Dec 2026 remake pass): her own model in
-// the Satsuma's colours and look, the model's game traces and strays taken
-// off, and checked (no holes, no misshapes, nothing extra; every mounting
-// trains about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// HMS Rodney off KojfDiscord's model of the Nelson class (CC BY 4.0, credited
-// on the Credits screen), cut by build/prepare-rodney-hull.mjs, in her
-// 1944-45 fit: her three 16-inch triples, six twin 6-inch, six 4.7-inch HA,
-// five quadruple pom-poms and fifty-nine Oerlikons are the model's own. Her
-// two 24.5-inch tubes are in her bow, under the water.
+// HMS Rodney as she was in 1942, the second of the two Nelsons: nine 16-inch in three
+// triples, every one of them forward of her tower, twelve 6-inch in six twins round her
+// after superstructure, six 4.7-inch, six eight-barrelled pom-poms and forty-three
+// Oerlikons. Her two 24.5-inch tubes are in her bow, under the water.
+//
+// Her hull, her upperworks and every gun of hers were modelled in Blender for the game
+// (build/ships/rodney.py), cut for it by build/prepare-rodney-hull.mjs, and are put
+// together by krissShip.js with her armour and her insides.
 import * as D from './rodneyHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -15,6 +16,9 @@ import { SATSUMA_GEAR } from './satsumaLook.js';
 const RODNEY = krissShip({
   id: 'rodney', data: D,
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
+  // Her rudder and shafts stand down where her bottom rises aft: her insides are held
+  // inside her plating.
+  holdBottom: true,
   // Her short citadel from A's barbette to abaft her tower, her armour deck
   // over it and the barbettes of her three turrets.
   armour: { citadel: [-30, 50], deck: 4.0, foot: -2.6, inset: 0.6, barbette: 5.8 },
