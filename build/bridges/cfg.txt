@@ -129,3 +129,4 @@ tiger D 5.4
 tosa F 17.25 Z 33.0 o D 8
 agano F 13.65 Z 26.55 o D 3.4
 tenryu F 11.00 Z 46.55 o D 3.4
+shokaku F 19.18 Z 45.5 o D 5.5

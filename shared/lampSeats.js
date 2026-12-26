@@ -128,7 +128,7 @@ export const LAMP_SEATS = {
   sevastopol: [['sl_eu120',3.40,16.30,5.30,1,'Fore funnel, port'],['sl_eu120',-3.40,16.30,5.30,-1,'Fore funnel, starboard'],['sl_eu120',3.20,15.70,-29.30,1,'After funnel, port'],['sl_eu120',-3.20,15.70,-29.30,-1,'After funnel, starboard']],
   shimakaze: [['sl_jpn60',1.45,12.22,26.25,1,'Bridge port'],['sl_jpn60',-1.45,12.22,26.25,-1,'Bridge starboard'],['sl_jpn110',0.00,7.85,-16.50,1,'Lamp tower']],
   shinano: [['sl_jpn110',21.70,12.42,9.00,1,'Deck edge, port'],['sl_jpn110',21.70,12.42,-20.00,1,'Deck edge, port'],['sl_jpn110',-21.70,12.42,-30.60,-1,'Deck edge, starboard']],
-  shokaku: [['sl_jpn110',-11.07,14.79,54.12,-1,'Island, forward'],['sl_jpn110',-19.17,16.93,45.87,-1,'Island, after']],
+  shokaku: [['sl_jpn110',16.30,12.57,20.60,1,'Deck edge, port'],['sl_jpn110',-18.00,15.58,50.20,-1,'Tower, before the island']],
   slava: [['sl_modern',4.22,21.77,26.64,1,'Bridge, port'],['sl_modern',-4.18,21.77,26.64,-1,'Bridge, starboard'],['sl_modern',8.42,18.51,14.79,1,'Amidships, port'],['sl_modern',-8.38,18.51,14.79,-1,'Amidships, starboard']],
   soldati: [['sl_modern',1.75,9.14,27.52,1,'Bridge, port'],['sl_modern',-1.7,9.14,27.52,-1,'Bridge, starboard'],['sl_eu75',0.25,8.1,-28.88,0,'After platform']],
   soryu: [['sl_jpn110',14.70,10.62,4.60,1,'Deck edge, port'],['sl_jpn110',-15.77,17.01,31.80,-1,'Island']],
