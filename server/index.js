@@ -84,6 +84,7 @@ const server = http.createServer((req, res) => {
     });
   }
   if (req.url.split('?')[0] === '/sw.js') return serveWorker(req, res);
+  if (req.url.split('?')[0] === '/load.json') return serveLoadList(res);
   const away = cdnRedirect(req.url);
   if (away) {
     res.writeHead(302, { Location: away, 'Cache-Control': 'no-cache' });
@@ -166,14 +167,15 @@ function pageName(f) {
   const rel = path.relative(ROOT, f).split(path.sep).join('/');
   return `/${rel.startsWith('client/') ? rel.slice('client/'.length) : rel}`;
 }
-const OFFLINE_FILES = [path.join(ROOT, 'client/css/style.css'), ...everyModule()];
+const LOADING_ART = path.join(ROOT, 'client/img/loading.jpg');
+const OFFLINE_FILES = [path.join(ROOT, 'client/css/style.css'), LOADING_ART, ...everyModule()];
 // What the worker has to have before it takes over: the page, everything it
 // imports before its first frame, and the aircraft, which no battle can be
 // joined without. A few megabytes, where the whole list is forty -- and a
 // worker that waited for all forty on a weak line never took over at all, so
 // nothing was ever kept. The hulls are kept afterwards, behind the game; a
 // battle joined before one is in draws her plain (see buildModel).
-const SHELL = ['/', ...[path.join(ROOT, 'client/css/style.css'), ...BOOT,
+const SHELL = ['/', ...[path.join(ROOT, 'client/css/style.css'), LOADING_ART, ...BOOT,
   ...OFFLINE_FILES.filter((f) => /Model\.data\.js$/.test(f))].map(pageName)];
 
 // The ships' data from GitHub Pages, the game's free CDN.
@@ -207,8 +209,10 @@ async function refreshCdn() {
     // Pages unreachable: keep what was known, or serve from here.
   }
 }
+// The first answer about it, waited for before any list is handed out.
+let cdnFirst = null;
 if (CDN_ON) {
-  refreshCdn();
+  cdnFirst = refreshCdn();
   // Pages deploys a few minutes after Render does; looked at again until then.
   setInterval(refreshCdn, 2 * 60 * 1000).unref();
 }
@@ -254,8 +258,52 @@ function cdnExtras() {
   return { all, shell };
 }
 
+// How many bytes a file is as the browser counts it, for the loading screen
+// (client/js/loadgate.js). One on the CDN is as the manifest says; a manifest
+// from before it said is guessed at, and put right when the file is in.
+function bytesOf(file) {
+  const size = fs.statSync(file).size;
+  const m = /([A-Za-z0-9_]+\.data)\.js$/.exec(file);
+  const entry = m && cdnEntry(m[1]);
+  if (!entry) return [size, 0];
+  if (entry.n) return entry.n;
+  return entry.bin ? [6000, Math.round(size * 0.36)] : [Math.round(size * 0.5), 0];
+}
+/** Every file the worker keeps: `[name, bytes, tag of what is in it]`. */
+function inventory() {
+  const extra = cdnExtras();
+  const by = new Map();
+  const list = [['/', fs.statSync(INDEX).size, tagOf(INDEX, fs.statSync(INDEX))]];
+  for (const f of OFFLINE_FILES) {
+    const [n, bin] = bytesOf(f);
+    const name = pageName(f);
+    const entry = /\.data\.js$/.test(f) && cdnEntry(path.basename(f, '.js'));
+    // Packed for the CDN it is another file than the one it was packed from.
+    const tag = contentTag(f, fs.statSync(f));
+    list.push([name, n, entry ? `${tag}-${entry.h || 'p'}` : tag]);
+    if (bin) by.set(name.replace(/\.js$/, '.wasm'), bin);
+  }
+  for (const f of extra.all) list.push([f, by.get(f.split('?')[0]) || 6000, null]);
+  return { list, extra };
+}
+// The same for a page with no worker (the loading screen fetches it into the
+// browser's own cache): each file named just as the module that wants it asks.
+async function serveLoadList(res) {
+  await Promise.all([tagEverything(), cdnFirst]);
+  const { list } = inventory();
+  const files = list.filter(([f]) => f !== '/').map(([f, n]) => {
+    const beside = /^\/js\/render\/([A-Za-z0-9_]+\.data\.wasm\?.*|unpack\.js)$/.exec(f);
+    return [beside ? `${DATA_CDN}/${beside[1]}` : f, n];
+  });
+  const version = crypto.createHash('sha1').update(JSON.stringify(list)).digest('hex').slice(0, 12);
+  json(res, 200, { version, wait: waitForShips(), files });
+}
+// With the CDN out of reach every hull would come from here, over two
+// gigabytes a captain: the game is entered at once then, as it used to be.
+const waitForShips = () => !CDN_ON || !!cdn;
+
 async function serveWorker(req, res) {
-  await tagEverything();
+  await Promise.all([tagEverything(), cdnFirst]);
   let tags;
   let body;
   try {
@@ -264,14 +312,17 @@ async function serveWorker(req, res) {
   } catch {
     return notFound(res);
   }
-  const extra = cdnExtras();
+  const { list, extra } = inventory();
   const version = crypto.createHash('sha1').update(tags).update(extra.all.join())
     .digest('hex').slice(0, 12);
   const offline = {
     version,
     ...(extra.all.length ? { cdn: DATA_CDN } : {}),
     shell: [...SHELL, ...extra.shell],
-    files: ['/', ...OFFLINE_FILES.map(pageName), ...extra.all],
+    files: list.map(([f]) => f),
+    sizes: list.map(([, n]) => n),
+    tags: list.map(([, , tag]) => tag),
+    wait: waitForShips(),
   };
   const data = Buffer.from(`const OFFLINE = ${JSON.stringify(offline)};\n${body}`);
   send(req, res, {
@@ -336,6 +387,7 @@ function builtTag(file, st) {
   const b = BUILT[path.relative(ROOT, file).split(path.sep).join('/')];
   return b && b[0] === st.size ? b[1] : null;
 }
+const zippedAhead = (file, st) => !!builtTag(file, st) && BUILT[path.relative(ROOT, file).split(path.sep).join('/')][2] === 1;
 function contentTag(file, st) {
   const k = HASHED.get(file);
   if (k && k.size === st.size && k.mtime === st.mtimeMs) return k.tag;
@@ -381,6 +433,19 @@ function serveFile(req, res, file) {
       res.writeHead(304, head);
       return res.end();
     }
+    // Zipped as the image was built (server/tags.js): straight off the disk, nothing held.
+    if (zippedAhead(file, st) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+      const gz = `${file}.gz`;
+      return fs.stat(gz, (err2, zst) => {
+        if (err2) return notFound(res);
+        res.writeHead(200, { ...head, 'Content-Encoding': 'gzip', 'Content-Length': zst.size });
+        if (req.method === 'HEAD') return res.end();
+        const from = fs.createReadStream(gz);
+        from.on('error', () => res.destroy());
+        res.on('close', () => from.destroy());
+        from.pipe(res);
+      });
+    }
     const hit = served.get(file);
     if (hit && hit.etag === etag) return send(req, res, head, hit, file);
     load(file, etag, (entry) => (entry ? send(req, res, head, entry, file) : notFound(res)));
@@ -405,12 +470,21 @@ function load(file, etag, done) {
     if (entry) served.set(file, entry);
     for (const fn of waiting) fn(entry);
   };
-  fs.readFile(file, (err, read) => {
-    if (err) return finish(null);
+  // The big ones two at a time: a loading screen asks for hulls several at
+  // once, and as many held here together are more than a small host has.
+  heavyTurn(file, (over) => fs.readFile(file, (err, read) => {
+    if (err) { over(); return finish(null); }
     const data = file === INDEX ? Buffer.from(withPreloads(read.toString('utf8'))) : read;
-    if (!(ZIPPABLE.has(path.extname(file)) && data.length > 1024)) return finish({ etag, data, gz: null });
-    zlib.gzip(data, { level: 6 }, (err2, gz) => finish({ etag, data: keepRaw(data, gz), gz: err2 ? null : gz }));
-  });
+    if (!(ZIPPABLE.has(path.extname(file)) && data.length > 1024)) { over(); return finish({ etag, data, gz: null }); }
+    zlib.gzip(data, { level: 6 }, (err2, gz) => { over(); finish({ etag, data: keepRaw(data, gz), gz: err2 ? null : gz }); });
+  }));
+}
+let heavies = 0;
+const heavyQueue = [];
+function heavyTurn(file, work) {
+  if (!file.endsWith('.data.js')) return work(() => {});
+  const start = () => { heavies++; work(() => { heavies--; heavyQueue.shift()?.(); }); };
+  if (heavies < 2) start(); else heavyQueue.push(start);
 }
 
 // What is kept of a big file unzipped: nothing. Every browser asks for gzip,

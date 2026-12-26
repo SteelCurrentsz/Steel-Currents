@@ -1,0 +1,32 @@
+<!doctype html><body style="margin:0;background:transparent"><script type="module">
+import * as THREE from '/vendor/three.module.js';
+try{
+const q=new URL(location).searchParams,id=q.get('id');
+const ships=await import('/client/js/render/ships.js');
+await ships.loadShips([id]);
+const b=ships.buildShip(id);
+const scene=new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xdfe6ea,0x3a4650,1.1));
+const sun=new THREE.DirectionalLight(0xffe2bd,2.2);sun.position.set(+(q.get('sx')||-60),50,+(q.get('sz')||70));scene.add(sun);
+const w=+q.get('w'),h=+q.get('h');
+const tr=+(q.get('train')||0)*Math.PI/180, el=+(q.get('elev')||0)*Math.PI/180;
+b.group.traverse(o=>{if(!o.userData.mounting)return;const k=o.userData.kind||'';if(/aa|oer|light/i.test(k))return;const fwd=Math.cos(o.rotation.y)>0;o.rotation.y+=(fwd?1:-1)*tr;for(const c of o.children)if(c.isGroup)c.rotation.x-=el;});
+scene.add(b.group);
+// pitch and heel; everything under the sea cut off
+b.group.rotation.set(+(q.get('pitch')||0),0,+(q.get('heel')||0));
+b.group.updateMatrixWorld(true);
+const r=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+r.setSize(w,h,false);r.setClearColor(0,0);document.body.append(r.domElement);
+r.clippingPlanes=[new THREE.Plane(new THREE.Vector3(0,1,0),+(q.get('cut')||0.0))];
+const yaw=+q.get('yaw')*Math.PI/180,d=+q.get('d'),ey=+q.get('ey');
+const cam=new THREE.PerspectiveCamera(+q.get('fov'),w/h,1,9000);
+cam.position.set(Math.sin(yaw)*d,ey,Math.cos(yaw)*d);cam.lookAt(0,+(q.get('ty')||12),+(q.get('tz')||0));
+await new Promise(s=>setTimeout(s,2500));
+r.render(scene,cam);
+const p=v=>{const u=new THREE.Vector3(...v).project(cam);return[(u.x+1)/2*w,(1-u.y)/2*h]};
+const box=new THREE.Box3().setFromObject(b.group);
+window.__out={bow:p([0,0,box.max.z]),stern:p([0,0,box.min.z]),len:box.max.z-box.min.z,hz:p([-Math.sin(yaw)*1e5,ey,-Math.cos(yaw)*1e5])};
+const muz=[];b.group.traverse(o=>{if(o.userData.mounting&&!/aa|oer|light/i.test(o.userData.kind||'')){const v=o.getWorldPosition(new THREE.Vector3());muz.push([o.userData.kind,...p(v.toArray()).map(Math.round)])}});window.__out.m=muz;
+window.__png=r.domElement.toDataURL();
+}catch(e){window.__err=String(e.stack||e)}window.__done=1;
+</script>
