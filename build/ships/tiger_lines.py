@@ -5,12 +5,13 @@ to her published size (704 ft over all, 90 ft 6 in broad, 32 ft 5 in deep, 28,50
 rebuilt ships were given laid on outside, square-shouldered as the Warspite's.
 
 A frame is a foot, frame 0 the foremost point of her stem; heights are feet over her keel. She is plated to her
-forecastle deck forward of frame 544 and to her upper deck, a deck lower, abaft it."""
+forecastle deck forward of her aftermost 6-inch gun, and to her upper deck, a deck lower, abaft it. From that corner her forecastle deck runs in on
+either side to a blunt point before X turret: that shape is off TZoli's drawing of her rebuilt (AFT and WALL in tiger.py)."""
 import math
 from hullform import Broken, FT
 from kitship import table
 
-T0F, F0, BRK = 32.42, 352, 544
+T0F, F0 = 32.42, 352; BRK = F0+32.2/FT
 T0 = T0F*FT
 KEEL = [(14, .6), (17, .12), (21, 0), (616, 0), (624, 2.2), (634, 5.2), (647, 8.4), (660, 12.0), (671, 16.2), (680, 20.4), (687, 24.0), (693, 27.4), (698.6, 31.4)]
 DECK = [(0, 63.4), (40, 62.2), (90, 60.7), (150, 59.2), (220, 58.0), (300, 57.5), (420, 57.3), (704, 57.3)]
