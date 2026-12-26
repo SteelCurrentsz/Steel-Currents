@@ -2068,19 +2068,10 @@ before picking, and take only your own side's:
   hung anchors make her plating read wide).
   Implacable: the model's 4.5-inch are ~1,000-face blocks,
   so she carries the Renown's 4.5-inch twins (borrowed, repainted; the
-  Dido's 5.25-inch were tried first). The Sōryū has the
-  game's own (`build/ships/ijn.py`): the Tone's Type 89 twin and the Suzuya's 25 mm twin.
+  Dido's 5.25-inch were tried first).
   Repulse: `noWires` as the Renown (her tripod legs and mainmast topmast
   kept).
   `build/shot.html` takes `bg=rrggbb`: a loud background shows gaps.
-  Sōryū's island (bare blocks in the model) is dressed in code,
-  `render/soryuIsland.js` through carrier()'s `dress(g, { M })` hook (run
-  before `mergeStatic`): bridge windows and visor, scuttles, binoculars,
-  binnacle, rangefinder, pole mast with platform and yard, signal lamps,
-  ladders, canvas hood. Her 12.7 cm arcs are cut where the gunhouse or its
-  level barrels would meet her (a sweep of each mounting's drawn faces
-  against her hull, 1 deg steps); her after starboard one sinks 0.55 m so
-  its roof clears the strake under her deck edge.
   Renown: her node 26 (taken off with the War Thunder skeleton) is her
   waterline plating, her counter's too; without it her port quarter was
   pinched in a metre and open underneath (black in the yard). Kept now; her
@@ -2648,7 +2639,7 @@ Where a model's
 hull sections butt without meeting, `render/seams.js` closes the slit with a
 bulkhead at the station.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Amagi, the Yumihari, the Tosa, the Ise, the Hyuga, the Owari, the Aki, the B-65, the Agano, the Yūgumo, the Shimakaze, the Fubuki, the Samidare, the Kitakami, the Tenryū, the Yūbari, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk and the Kuznetsov are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Amagi, the Yumihari, the Tosa, the Ise, the Hyuga, the Owari, the Aki, the B-65, the Agano, the Yūgumo, the Shimakaze, the Fubuki, the Samidare, the Kitakami, the Tenryū, the Yūbari, the Hōshō, the Sōryū, the Shōkaku, the Taihō, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk and the Kuznetsov are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her

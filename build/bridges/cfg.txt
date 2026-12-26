@@ -33,7 +33,7 @@ hclass D 5
 hildebrand F 13 Z 32.8 o D 5
 hipper F 12 Z 44.6 o D 5
 hornet Z 34.4 o D 5
-hosho o W 2.5 D 4
+hosho F 9.50 Z 58.9 o D 3.4
 hyuga F 18.47 Z 35.6 o D 6
 illustrious F 16.5 Z 30.2 o D 5
 implacable o D 5
@@ -86,11 +86,11 @@ sevastopol o D 4
 shimakaze F 9.75 Z 30.55 o D 3.4
 slava o D 4.8
 soldati D 4
-soryu D 4.5
+soryu F 16.95 Z 37.85 o D 4.5
 sovremenny o D 5.5
 stalingrad D 5
 suzuya o D 5.5
-taiho D 4.6
+taiho F 18.85 Z 30.2 o D 5.5
 maya F 17.55 Z 30.3 o D 5.5
 takao F 17.45 Z 30.7 o D 5.5
 tennessee o W 3 D 5
@@ -129,3 +129,4 @@ tiger D 5.4
 tosa F 17.25 Z 33.0 o D 8
 agano F 13.65 Z 26.55 o D 3.4
 tenryu F 11.00 Z 46.55 o D 3.4
+shokaku F 19.18 Z 45.5 o D 5.5

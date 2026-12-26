@@ -58,6 +58,10 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `old_cruiser.py`, `kuma_lines.py`, `kitakami.py` | The Kitakami: the lines of the 5,500-ton cruisers, drawn so that they stretch to their smaller sisters; what the old light cruisers share (the 14 cm single, the tall funnels, the slatted fan trunks, the mast platforms, the davits); her sponsons, her row of houses, her boat deck. |
 | `tenryu.py` | The Tenryū: `kuma_lines.py` at her size, her round bridge, the open bank of three 53 cm tubes and the rolled mats lashed along a rail (`tubes3o` and `mats` in `old_cruiser.py`), her boat-deck house, her after house on its pillars. |
 | `yubari.py` | The Yūbari: her swept funnel in one lofted trunk, the bridge heaped on its tripod, the twin 14 cm gunhouse, the twin bank of 61 cm tubes, the stage between her banks. Her underwater gear, break and quarterdeck are the Tenryū's, taken over by `_take`. |
+| `hosho.py` | The Hōshō: her flight deck on its posts and lattices, the bridge under its fore end with a wing either side, three funnels let down along her starboard side, her boats between hangar and deck's edge. Her deck's plate, girders, edges and nets are the Ryūjō's makers (`_r`). |
+| `soryu.py`, `soryu_lines.py` | The Sōryū: the makers a carrier with an island and down-turned funnels wants (hangar walls and what hangs on them, sponsons, tubs, the funnels, the walk along her deck's edge), written on her own numbers so that the Shōkaku and the Taihō can take them over with `_lift`; her island in three rounded stages, glazed compass bridge, open bridge and director. |
+| `shokaku.py`, `shokaku_lines.py` | The Shōkaku as she was from the summer of 1942: her flight deck on its sponsons and walks, her island (two houses, the compass bridge in its bulwark, the air look-out, the radar's room), the searchlight's tower and the director's tub outboard of it, her lattice mast. What is made as the Sōryū's is taken over from `soryu.py` with `_lift`. |
+| `taiho.py`, `taiho_island.py`, `taiho_lines.py` | The Taihō as commissioned in March 1944. Her side is one shell up to her flight deck, so `UPY` is only the height at which what hangs on it begins; `swell` is where it stands out to carry her island. `taiho_island.py` holds the island's makers: two storeys, look-outs' platform, compass bridge, deckhouse, air look-out, tripod mast, funnel, `curtain`. |
 | `catapult.py` | The Kure Type 2 No.5 catapult that every ship's working catapult is drawn as: girder, turntable and car, filed by `build/prepare-catapult.mjs`. |
 | `yodo_lines.py`, `yodo.py` | The Yodo, never built: the Tone's hull drawn out to 221 m and her upperworks, with the Suzuya's turrets at either end; what she shares is read out of `tone.py` and `suzuya.py`. |
 | `oyodo_lines.py`, `oyodo.py` | The Ōyodo in 1943, off the photograph of her at Kure square off her side: her hull the Tone's lines brought to her size, her hangar and one great catapult; her masts and the head of her tower are the Tone's, read out of `tone.py`. |
@@ -617,3 +621,25 @@ She has the two twin 25 mm she was given in February 1942, which the model she r
 
 She is armed as in the spring of 1944: No.1 is a gun of her main battery with a shape of its own (`main1`), her after single
 has made way for a triple 25 mm.
+
+## IJN Hōshō
+
+She is as at the end of 1944, her flight deck carried out to 180.8 m. `kuma_lines.py` takes another ship's half breadths and
+rise of keel at her own frames (`rows`), which is how her hull is drawn.
+
+## IJN Sōryū
+
+Her after starboard 12.7 cm twin has the shield against her funnels' smoke, a second shape in her main battery: `h127s1` in
+her model, `main1` in the game (`SHEET['pieces']`, `SHEET['reach']` and a row in `prepare.mjs`). A deck gun's reach is measured
+by shape, so a shielded one wants its own. Her island is 3.4 m across, so her bridge spot carries an x offset (`c -13.25`).
+
+## IJN Shōkaku
+
+`kuma_lines.lines` takes a stem of its own and how round (`soft`) and how hollow (`vee`) she is under water, by frame, where a
+bulb fills out her forefoot and her run is cut up over her screws. She is armed as the real ship: eight 12.7 cm twins (the model she
+replaced had 10 cm and 40 mm Bofors) and eighteen triple 25 mm, two of them in tubs on her flight deck inside the island's box.
+
+## IJN Taihō
+
+She is armed as the real ship: six 10 cm twins and seventeen triple 25 mm (the model she replaced had twelve and twenty-two). Her
+flight deck lies at its real 12.9 m over the water, two metres over the old model's.
