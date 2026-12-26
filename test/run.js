@@ -39107,7 +39107,9 @@ check("the Hyuga's rocket launchers train, lay, ripple their 28 rockets and burs
     last[f.m] = f.t;
   }
   // Every salvo is 28 rockets, each of which bursts (and none lays a mine).
-  assert.ok(r.ev.thermite >= r.fires.length * AR.tubes * 0.9, `${r.ev.thermite} bursts for ${r.fires.length} salvoes`);
+  // The salvoes of the last ten seconds may still be in the air when the fight is stopped.
+  const done = r.fires.filter((f) => f.t < 230).length;
+  assert.ok(r.ev.thermite >= done * AR.tubes * 0.9, `${r.ev.thermite} bursts for ${done} salvoes of ${r.fires.length} (${r.fires.map((f) => f.t.toFixed(0))})`);
   assert.ok(!r.ev.upOpen, 'a thermite rocket laid a mine');
   assert.ok((r.ev.planeFire || 0) + (r.ev.planeDown || 0) > 0, 'the thermite set no aeroplane alight and brought none down');
 });
