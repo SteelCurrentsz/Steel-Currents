@@ -132,7 +132,7 @@ export const SEAPLANE_FITS = {
   },
   // Her pair amidships, out by her sides.
   alaska: {
-    deep: 0.61, aero: 'kingfisher', pair: true, at: [11.75, 10.4, -2.3], a: -4, base: 0, back: -10.2, front: 10.4, out: 0.9,
+    deep: 0.61, aero: 'kingfisher', pair: true, at: [11.75, 10.52, -2.3], a: -4, base: 0, back: -10.2, front: 10.4, out: 0.9,
     cut: [[8.8, 12, 9.0, 13, -10, 10], [-12, -8.8, 9.0, 13, -10, 10]],
   },
   // On the roof of her hangar between her funnels, trained out to starboard.
@@ -168,7 +168,7 @@ export const SEAPLANE_FITS = {
     deep: 0.55, aero: 'jake', at: [0, 9.45, -27.5], base: 0, back: -8.6, front: 10.6, out: 1.2,
   },
   b65: {
-    deep: 0.85, aero: 'jake', at: [0, 9.6, -20], base: PI, back: -9, front: 8, out: -1.2,
+    deep: 0.85, aero: 'jake', at: [0, 9.62, -20], base: PI, back: -9, front: 7.8, out: -1.2,
     cut: [[-1.6, 2.6, 8.6, 10.4, -29, -10], [-7, 7, 9.6, 14.5, -9.5, 1.5]],
   },
   // Hers on her starboard quarter on its column (build/ships/fuso.py), stowed along her deck
