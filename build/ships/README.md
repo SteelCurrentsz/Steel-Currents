@@ -42,6 +42,8 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `maya_bridge.py`, `maya.py` | The Maya in 1944, an anti-aircraft cruiser, off photographs of her in 1938 and May 1944 and pictures of detailed models; the tall bridge she was built with; what she shares with the Takao is read out of `takao.py` and `takao_bridge.py` with her own numbers put in. |
 | `mutsu_lines.py`, `mutsu_bridge.py`, `mutsu.py` | The Mutsu in 1933, with two funnels, the fore one swept back, off photographs of the Nagatos between 1924 and 1934 and pictures of detailed models; her pagoda, platform by platform, is a file of its own; what she shares with the rebuilt Nagato is read out of `nagato.py`. |
 | `kongo_lines.py`, `kongo_bridge.py`, `kongo.py` | The Kongō of December 1941: two funnels with her mainmast between them, off photographs of 1936 to 1944 and pictures of detailed models; her tower bridge, storey by storey, is a file of its own; what battleships of her navy had alike is read out of `fuso.py`. |
+| `amagi_lines.py`, `amagi_bridge.py`, `amagi.py` | The Amagi as she might have been finished and rebuilt: her design's figures, her sister the Akagi's hull, a pagoda of her own built on the face of a thick mast; the after tower and mainmast read out of `mutsu.py` and `nagato.py`. |
+| `yumihari_lines.py`, `yumihari.py` | The Yumihari, a battlecruiser of the game's own: `amagi.py` read with her places put in, a trunked funnel on two uptakes, an open aircraft deck, and the light guns laid out as Patrick set them. |
 | `catapult.py` | The Kure Type 2 No.5 catapult that every ship's working catapult is drawn as: girder, turntable and car, filed by `build/prepare-catapult.mjs`. |
 | `yodo_lines.py`, `yodo.py` | The Yodo, never built: the Tone's hull drawn out to 221 m and her upperworks, with the Suzuya's turrets at either end; what she shares is read out of `tone.py` and `suzuya.py`. |
 | `oyodo_lines.py`, `oyodo.py` | The Ōyodo in 1943, off the photograph of her at Kure square off her side: her hull the Tone's lines brought to her size, her hangar and one great catapult; her masts and the head of her tower are the Tone's, read out of `tone.py`. |
@@ -524,3 +526,12 @@ under the after 12.7 cm guns, the raised deck for her aeroplanes. *Carried over*
 from the Fusō. *Worked out*: her sections under water, filled out between her published figures, and the lay of her boats.
 
 Her searchlights are the game's own.
+
+## IJN Amagi and IJN Yumihari
+
+The Amagi was never finished and the Yumihari never existed, so neither can be measured. *Off published figures*: the Amagi's length,
+beam, draught, guns and armour. *Off photographs*: the run of the hull, from the Akagi. *Off pictures of models others have made of the
+Amagi*: the two funnels, the shut fighting bridge with its two rows of windows, the shape of the pagoda. *The game's own*: the make-up of
+every platform, the after tower's place, the light guns, and all of the Yumihari but her guns' sizes.
+
+Their searchlights and the Yumihari's catapult girder are the game's own shared pieces.

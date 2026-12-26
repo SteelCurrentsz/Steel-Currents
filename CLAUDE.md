@@ -2464,7 +2464,6 @@ The recipe, per ship:
   on them was put back to the live game's (their classes, hulls, arcs and hit
   shapes); it is in the history before `1f6171ce`. A note below about one of them
   tells of that work: look at the ship before trusting it.
-- The Yumihari's 26 single 25 mm stand on her deck (they were sunk 0.3 m in it).
 - Tools, in order: `heal-hull` (cracks), `patch-hull` (what a scan saw
   through), `restick`, `strays`, `barrels-left`, `round-wires`/`slim-wires`,
   `afloat`, `seat-fittings`; for guns `regun`/`reaim` (their jobs are kept in
@@ -2706,9 +2705,8 @@ casemates are the Ise's (`render/iseDress.js`, shared so she doesn't load the
 Ise's hull data). Where a model's
 hull sections butt without meeting, `render/seams.js` closes the slit with a
 bulkhead at the station.
-The old `ijn_kongo-balanced-compressed.glb` stays only for the Yumihari, whose hull is still cut from it.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk and the Kuznetsov are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Amagi, the Yumihari, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk and the Kuznetsov are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her

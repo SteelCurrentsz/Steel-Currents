@@ -87,7 +87,7 @@ const SCULPTED = {
   agincourt: () => import('./agincourt.js').then((m) => { KRISS.agincourt = m.buildAgincourt; }),
   // And the Kongo, in the Satsuma's look (see kongo.js).
   kongo: () => import('./kongo.js').then((m) => { KRISS.kongo = m.buildKongo; }),
-  // And the Yumihari, on the Kongo's model made over (see yumihari.js).
+  // And the Yumihari, the game's own battlecruiser (see yumihari.js).
   yumihari: () => import('./yumihari.js').then((m) => { KRISS.yumihari = m.buildYumihari; }),
   fletcher: () => import('./fletcher.js').then((m) => { KRISS.fletcher = m.buildFletcher; }),
   evarts: () => import('./evarts.js').then((m) => { KRISS.evarts = m.buildEvarts; }),

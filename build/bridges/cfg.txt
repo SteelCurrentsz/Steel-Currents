@@ -2,7 +2,7 @@ agincourt D 3.4
 ajax D 5
 akizuki o D 3.4
 algerie o D 6
-amagi D 2.6
+amagi F 19.25 Z 44.6 o D 8
 aoba o D 5.5
 aquila o D 4
 b65 D 3.6
@@ -106,7 +106,7 @@ wichita o D 6
 yubari o D 5.4
 yugumo D 2.8
 yukikaze o D 3.4
-yumihari D 2.4
+yumihari F 19.25 Z 41.3 o D 8
 z1 D 5
 z57 o D 4
 frithjof F 12.4 Z 36.2 o D 5

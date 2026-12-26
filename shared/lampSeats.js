@@ -11,7 +11,7 @@ export const LAMP_SEATS = {
   akizuki: [['sl_jpn110',0.00,7.80,-16.40,0,'Lamp tower']],
   alaska: [['sl_us36',5.53,10.24,27.69,1,'Bridge, port'],['sl_us36',-5.58,10.24,27.69,-1,'Bridge, starboard'],['sl_us12',5.07,17.65,-15.81,1,'Amidships, port'],['sl_us12',-5.12,17.63,-15.81,-1,'Amidships, starboard']],
   algerie: [['sl_eu75',2.45,24.42,30.35,1,'Tower, port'],['sl_eu75',-2.45,24.42,30.35,-1,'Tower, starboard'],['sl_eu120',3.55,17.02,-8.70,1,'After platform, port'],['sl_eu120',-3.55,17.02,-8.70,-1,'After platform, starboard'],['sl_eu120',0.00,19.12,-8.70,0,'After platform, top']],
-  amagi: [['sl_jpn60',4.32,27.11,33.29,1,'Bridge, port'],['sl_jpn60',-4.37,27.11,33.29,-1,'Bridge, starboard'],['sl_jpn110',4.62,18.35,-15.01,1,'Amidships, port'],['sl_jpn110',-4.67,18.35,-15.01,-1,'Amidships, starboard']],
+  amagi: [['sl_jpn110',4.85,22.08,31.00,1,'Bridge, port'],['sl_jpn110',-4.85,22.08,31.00,-1,'Bridge, starboard'],['sl_jpn110',3.95,20.92,18.60,1,'Funnel, port'],['sl_jpn110',-3.95,20.92,18.60,-1,'Funnel, starboard'],['sl_jpn110',3.05,19.86,-14.70,1,'After tower, port'],['sl_jpn110',-3.05,19.86,-14.70,-1,'After tower, starboard']],
   aoba: [['sl_jpn110',4.45,10.96,-2.00,1,'Between her funnels, port'],['sl_jpn110',-4.45,10.96,-2.00,-1,'Between her funnels, starboard']],
   aquila: [['sl_eu120',-18.50,26.37,12.00,-1,'Island, forward'],['sl_eu120',-18.40,23.62,-14.40,-1,'Island, after']],
   arkhangelsk: [['sl_gb44',3.75,15.75,-2.35,1,'Abaft her funnel, port'],['sl_gb44',-3.75,15.75,-2.35,-1,'Abaft her funnel, starboard'],['sl_gb20',5.00,17.82,9.90,1,'Bridge, port'],['sl_gb20',-5.00,17.82,9.90,-1,'Bridge, starboard']],
@@ -165,7 +165,7 @@ export const LAMP_SEATS = {
   yubari: [['sl_modern',1.88,14.39,17.38,1,'Bridge, port'],['sl_modern',-1.88,14.39,17.38,-1,'Bridge, starboard'],['sl_jpn60',0.67,9.78,-33.61,0,'After platform']],
   yugumo: [['sl_jpn60',1.42,11.38,27.3,1,'Bridge, port'],['sl_jpn60',-1.43,11.38,27.3,-1,'Bridge, starboard'],['sl_jpn110',0.07,7.53,10.35,0,'Amidships']],
   yukikaze: [['sl_jpn110',0.00,7.13,-4.75,0,'Lamp tower']],
-  yumihari: [['sl_jpn60',3.57,25.21,30.35,1,'Bridge, port'],['sl_jpn60',-3.62,25.21,30.35,-1,'Bridge, starboard'],['sl_jpn110',4.62,17.13,-35.5,1,'After platform, port'],['sl_jpn110',-4.67,17.13,-35.5,-1,'After platform, starboard']],
+  yumihari: [['sl_jpn110',4.85,22.08,27.70,1,'Bridge, port'],['sl_jpn110',-4.85,22.08,27.70,-1,'Bridge, starboard'],['sl_jpn110',4.50,16.52,11.80,1,'Funnel, port'],['sl_jpn110',-4.50,16.52,11.80,-1,'Funnel, starboard'],['sl_jpn110',3.05,19.86,-35.20,1,'After tower, port'],['sl_jpn110',-3.05,19.86,-35.20,-1,'After tower, starboard']],
   z1: [['sl_ger60',1.47,9.4,30.79,1,'Bridge, port'],['sl_ger60',-1.53,9.4,30.94,-1,'Bridge, starboard'],['sl_modern',0.72,9.62,14.14,0,'Amidships']],
   z57: [['sl_ger60',1.7,10.0,27.2,1,'Bridge, port'],['sl_ger60',-1.7,10.0,27.2,-1,'Bridge, starboard'],['sl_ger60',0.0,8.5,-8.1,0,'Amidships']],
 };

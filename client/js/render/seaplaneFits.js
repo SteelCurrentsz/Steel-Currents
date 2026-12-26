@@ -179,14 +179,9 @@ export const SEAPLANE_FITS = {
   // On the raised deck between her after turrets, on its column (build/ships/kongo.py), stowed
   // pointing ahead and trained out over her beam.
   kongo: { deep: 0.55, aero: 'jake', at: [0, 9.30, -48.6], base: 0, out: 1.45, back: -5.6, front: 10.4, a: -1 },
-  // The Yumihari's: the Kongo's catapult, on her centreline on her upper
-  // deck (6.2 m, as the Kongo's stands), its fore end stowed a little abaft
-  // the foot of her funnel's sloped after face, its turntable at its after
-  // end, stowed pointing forward and trained out to starboard. Her after
-  // superstructure stands abaft it.
-  yumihari: {
-    deep: 0.88, aero: 'jake', at: [0, 7.7, -21.5], base: 0, back: -2.5, front: 17.5, out: 1.2,
-  },
+  // On its column on her open deck abaft her funnel (build/ships/yumihari.py), stowed pointing
+  // ahead and trained out over her beam.
+  yumihari: { deep: 0.55, aero: 'jake', at: [0, 9.45, -19.3], base: 0, out: 1.45, back: -5.6, front: 10.4, a: -1 },
   // The aircraft cruisers: a catapult either side at the fore end of the
   // aircraft deck, abreast the mainmast, stowed aft and trained out -- far
   // enough out that the two Jakes' wings clear each other.
