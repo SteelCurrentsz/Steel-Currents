@@ -26073,7 +26073,7 @@ Object.assign(SHIP_CLASSES, {
     hull: {
       // Where her two funnels come out, [across, along, up] in metres: what she makes smoke
       // from. See funnelsOf in game.js.
-      funnels: [[0, 7.3, 21.8], [0, -29.9, 20]], length: 250.5, beam: 31.6, draft: 9.45, superstructure: 1.35 },
+      funnels: [[0, 8.3, 20.4], [0, -29.9, 20]], length: 250.5, beam: 31.6, draft: 9.45, superstructure: 1.35 },
     hp: 56000,
     maxSpeed: 33 * KNOTS,
     reverseSpeed: 8 * KNOTS,
@@ -28772,7 +28772,7 @@ Object.assign(SHIP_CLASSES, {
     blurb: 'The Royal Sovereign under the Red Navy\'s flag: eight fifteen-inch guns, lent in 1944 for the Northern Fleet and the Arctic convoys.',
     hull: {
       // Where her one funnel comes out, [across, along, up].
-      funnels: [[0, 4.6, 24]], length: 189.2, beam: 31.2, draft: 9.0, superstructure: 1.3 },
+      funnels: [[0, 4.6, 22.3]], length: 189.2, beam: 31.2, draft: 9.0, superstructure: 1.3 },
     hp: 52000,
     // Twenty-one and a half knots as built; less, worn as she was in 1944.
     maxSpeed: 20 * KNOTS,
