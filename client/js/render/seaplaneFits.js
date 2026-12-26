@@ -16,6 +16,11 @@ const PI = Math.PI;
 // is built. Read again for a ship whose catapult or deck is changed.
 
 export const SEAPLANE_FITS = {
+  // The Tiger's, across her forecastle deck abaft Q turret, built into her model (build/ships/tiger.py): one
+  // Walrus on it, as the drawing of her rebuilt has it.
+  tiger: {
+    aero: 'walrus', cross: true, one: true, at: [0, 8.33, -49.3], gauge: 2.0, front: 13.9, draw: false,
+  },
   // ---------------------------------------------------- the Royal Navy ----
   // The fixed cross-deck D-type abaft her after funnel, with a Walrus on it.
   repulse: {
