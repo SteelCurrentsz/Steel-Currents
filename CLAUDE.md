@@ -2986,7 +2986,7 @@ untouched.
 - **Second pass, "every single bit"** (26 Dec 2026, owner's asking; the builds were "too simplified, round
   and boxy"): a written specification by sub-assemblies first (`build/ships/SHINANO-SPEC.md` is the pattern),
   then the ship drawn to it with `fine.py` and `ijn_fine.py`, her counts checked (`count_shinano.py`). The Shinano
-  is first; no other ship until the owner has seen her. Mounts stay plain solid shapes inside.
+  is first; no other ship until the owner has seen her. Mounts stay plain solid shapes inside. Shields are plates bent one way with square corners (`fine.Bent` and its straps, steps and ports), never domes.
   Keep a hull near 900,000 faces: `stud`/`strap`/`web` for boxes on walls, `budgets` in her prepare script.
 - `render/lod.js` makes copies of anything over 800 faces now (light guns were drawn in full at any range).
 - The Iowa (24 Dec 2026) is the first battleship: `usn_battleship.py` holds the 16-inch turret, main

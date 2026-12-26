@@ -480,3 +480,75 @@ def motor_boat(p, x, y, z, yaw=0.0, L=11.6, B=2.9, H=1.5):
             for t in (.2, .3, .42): c = W(t)*.76; p.ring(.1, .016, sg*(c+.0), H+.26, t*L/2, 'x', 12, 4, 'brass')
         p.lathe([(.05, 0), (.05, .1), (.12, .12), (.13, .28), (0, .3)], 0, H+1.31, .03*L, 'y', 12, 'grey'); p.cyl(.11, .2, 0, H+1.5, .035*L, 'z', 14, .015, 'grey'); p.lathe([(.09, .1), (0, .11)], 0, H+1.5, .035*L, 'z', 12, 'glass'); p.lathe([(.02, 0), (.03, .16), (.06, .24)], .35, H+1.36, .05*L, 'z', 10, 'brass')
         p.box(.14, .18, .14, 0, G(.88)+.09, .44*L, .02, 'dark'); [p.ring(.2-.05*k, .022, .0, G(.72)+.04+.04*k, .36*L, 'y', 14, 5, 'wood') for k in range(3)]; p.tube([(0, .34, -L*.3), (0, .2, -L*.45)], .035, 6, 'dark'); [p.beam((0, .2, -L*.46), (.22*math.cos(q), .2+.22*math.sin(q), -L*.46), .1, .02, 'brass') for q in (.3, .3+2*pi/3, .3+4*pi/3)]
+
+
+# ---- shields bent from plate ----------------------------------------------------------------------------------------------------
+class Bent:
+    """The outline of a plate bent one way, seen from the side: points (z, y) from the foot of its face, up and over. Frames on it look outward, +y the way it runs."""
+    def __init__(s, o):
+        s.o = [tuple(q) for q in o]; s.c = [0.0]
+        for a, b in zip(o, o[1:]): s.c.append(s.c[-1]+math.hypot(b[0]-a[0], b[1]-a[1]))
+        s.L = s.c[-1]
+    def at(s, t):
+        i = max(0, min(len(s.o)-2, next((k-1 for k, c in enumerate(s.c) if c >= t and k), len(s.o)-2))); a, b = s.o[i], s.o[i+1]; l = s.c[i+1]-s.c[i] or 1; k = (t-s.c[i])/l
+        return a[0]+(b[0]-a[0])*k, a[1]+(b[1]-a[1])*k, (b[0]-a[0])/l, (b[1]-a[1])/l
+    def frame(s, t, x=0.0, off=0.0):
+        z, y, dz, dy = s.at(t); return Matrix(((1, 0, 0, x), (0, dy, -dz, y-dz*off), (0, dz, dy, z+dy*off), (0, 0, 0, 1)))
+    def inset(s, d): return [(z-dy*d, y+dz*d) for z, y, dz, dy in [s.at(c) for c in s.c]]
+    def span(s, t0, t1): return [t0]+[c for c in s.c if t0+.02 < c < t1-.02]+[t1]
+
+
+def bent_strap(p, B, x, w, t0, t1, every=.17, th=.024, rows=2, r=.016):
+    """A butt strap run along a bent plate, both its edges showing, a row of rivets down each side of the joint."""
+    T_ = B.span(t0, t1); a = w/2; n = len(T_); V = []
+    for e, o in ((-a, 0), (-a+th*.4, th), (a-th*.4, th), (a, 0)):
+        for t in T_: z, y, dz, dy = B.at(t); V.append((x+e, y-dz*o, z+dy*o))
+    p.add(V, [(j*n+i, (j+1)*n+i, (j+1)*n+i+1, j*n+i+1) for j in range(3) for i in range(n-1)], 'grey')
+    m = max(2, round((t1-t0)/every))
+    for k in range(m+1):
+        with p.at(B.frame(lerp(t0+.05, t1-.05, k/m), x, th)): [stud(p, e, 0, -.002, r, r) for e in ((-a*.55, a*.55) if rows == 2 else (0,))]
+
+
+def cross_strap(p, B, t, x0, x1, w=.13, every=.15, th=.024, r=.016):
+    """The same, across it."""
+    with p.at(B.frame(t, (x0+x1)/2, 0)): strap(p, x1-x0, w, 0, 0, -.003, th); m = max(2, round((x1-x0)/every)); [stud(p, lerp(x0, x1, (k+.5)/m)-(x0+x1)/2, e*w*.28, th-.005, r, r) for k in range(m) for e in (-1, 1)]
+
+
+def flat_strap(p, w, h, every=.17, th=.024, r=.016, rows=2):
+    """The same on a flat, standing, at the middle of the frame it is called in."""
+    strap(p, w, h, 0, 0, -.003, th); m = max(1, round((h-.1)/every)); [stud(p, e, lerp(-h/2+.05, h/2-.05, k/m), th-.005, r, r) for k in range(m+1) for e in ((-w*.28, w*.28) if rows == 2 else (0,))]
+
+
+def step_iron(p, w=.36, h=.2, out=.1, r=.014):
+    """One of the framed steps up a shield: its backing plate, the bar bent out over it, a stay either side."""
+    strap(p, w+.06, h, 0, 0, -.003, .012); p.tube([(-w/2, -h*.3, .004), (-w/2, -h*.3, out), (w/2, -h*.3, out), (w/2, -h*.3, .004)], r, 5, 'rail'); [p.tube([(q*w/2, h*.36, .004), (q*w/2, -h*.3, out)], r*.75, 4, 'rail') for q in (-1, 1)]
+
+
+def port_frame(p, w, h, shut=.45, slide=1, hood=True):
+    """What stands round an opening in a flat plate, at +z: its riveted frame, the runners over and under it, the shutter part drawn across, a drip strip."""
+    for q in (-1, 1): p.cube(.07, h+.16, .022, q*(w/2+.035), 0, .009, 'grey'); p.cube(w+.0, .07, .022, 0, q*(h/2+.035), .009, 'grey'); [stud(p, q*(w/2+.035), lerp(-h/2, h/2, k/4), .02, .011, .01) for k in range(5)]
+    L = w*1.9; c = slide*w*.42
+    for q in (-1, 1): p.cube(L, .03, .05, c, q*(h/2+.095), .035, 'grey')
+    x = slide*(w*(1-shut)); p.cube(w+.02, h+.14, .02, x, 0, .04, 'grey'); p.cube(.03, h*.8, .012, x-slide*w*.3, 0, .055, 'grey'); p.tube([(x-slide*w*.12, -.1, .05), (x-slide*w*.12, -.1, .1), (x-slide*w*.12, .1, .1), (x-slide*w*.12, .1, .05)], .011, 4, 'rail')
+    if hood: p.add([(-w/2-.08, h/2+.13, .01), (w/2+.08, h/2+.13, .01), (w/2+.08, h/2+.1, .12), (-w/2-.08, h/2+.1, .12)], [(0, 3, 2, 1), (0, 1, 2, 3)], 'grey')
+
+
+def dress_hood(p, W, pr, S1, ft, skip, cols, laps, s=1.0, steps=(), top=None):
+    """The plates of a closed smoke hood made to show: straps along its bent sheet at `cols` (x, where from, where to along it), across it at `laps` (how far along, x from, x to),
+    framed steps at `steps` (x, how far along); the rows of rivets round either end, the straps and the sill on it. `skip` (z, y, half breadth, half height) are what stands on an end."""
+    B = Bent(pr); clear = lambda z, y, m=.05: all(abs(z-a) > w+m or abs(y-c) > h+m for a, c, w, h in skip)
+    for x, t0, t1 in cols: bent_strap(p, B, x, .13*s, t0, min(t1, B.L-.04), .19*s, .024, 2 if abs(x) > .05 else 1, .016*s)
+    for t, x0, x1 in laps: cross_strap(p, B, t, x0, x1, .13*s, .17*s, .024, .016*s)
+    for x, t in steps:
+        with p.at(B.frame(t, x, .012)): step_iron(p, .34*s, .19*s, .1*s)
+    E = Bent(S1); I = Bent(E.inset(.07*s)); zs = [z for z, y in S1]
+    def roof(z): return max((y for (a, ya), (b, yb) in zip(S1, S1[1:]) if min(a, b)-1e-6 <= z <= max(a, b)+1e-6 for y in [lerp(ya, yb, (z-a)/((b-a) or 1))]), default=ft)
+    for q in (-1, 1):
+        with p.at(T(q*W, 0, 0) @ RY(q*pi/2)):
+            m = round(I.L/(.17*s)); [stud(p, -q*z, y, .001, .014*s, .014*s) for z, y, *_ in [I.at(I.L*(k+.5)/m) for k in range(m)] if y > ft+.08]
+            for z in (top or ()):
+                y1 = roof(z)-.12*s; ys = [ft+.05]; hit = [(c-h-.05, c+h+.05) for a, c, w, h in skip if abs(z-a) < w+.1*s]
+                for lo, hi in sorted(hit)+[(y1, y1)]:
+                    if lo-ys[-1] > .25*s: p.push(T(-q*z, (ys[-1]+min(lo, y1))/2, 0)); flat_strap(p, .13*s, min(lo, y1)-ys[-1], .18*s, .024, .016*s); p.pop()
+                    ys.append(max(ys[-1], hi))
+            p.cube(max(zs)-min(zs)-.12, .07, .05, -q*(max(zs)+min(zs))/2, ft+.02, .02, 'grey')
