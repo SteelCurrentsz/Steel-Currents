@@ -34,12 +34,12 @@ hildebrand F 13 Z 32.8 o D 5
 hipper F 12 Z 44.6 o D 5
 hornet Z 34.4 o D 5
 hosho o W 2.5 D 4
-hyuga Z 38 D 5
+hyuga F 18.47 Z 35.6 o D 6
 illustrious F 16.5 Z 30.2 o D 5
 implacable o D 5
 iowa o D 6
 ironduke F 20.15 Z 23.3 o D 3.5
-ise o D 5.5
+ise F 18.47 Z 35.6 o D 6
 kgv F 22.4 Z 28.55 o D 5.2
 kirov o D 5.5
 kitakami D 4
@@ -67,7 +67,7 @@ nakhimov o D 6
 nimitz o D 6 W 4.2
 northcarolina o D 6
 oregon o D 6
-owari o D 5.5
+owari F 18.47 Z 35.6 o D 6
 oyodo o D 5.5
 pensacola D 4
 puertorico o D 6

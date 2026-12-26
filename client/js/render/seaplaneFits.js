@@ -276,11 +276,11 @@ export const SEAPLANE_FITS = {
   // built into her model (build/ships/bismarck.py), throwing an Arado off either beam: her
   // two stand on it tail to tail.
   bismarck: {
-    aero: 'arado', cross: true, at: [0, 9.25, -7.4], gauge: 1.9, front: 17, a: 6.75, draw: false,
+    aero: 'arado', cross: true, at: [0, 9.5, -7.4], gauge: 1.9, front: 17, a: 6.75, draw: false,
   },
   // Her sister's is the same, with four aboard.
   tirpitz: {
-    aero: 'arado', cross: true, at: [0, 9.25, -7.4], gauge: 1.9, front: 17, a: 6.75, draw: false,
+    aero: 'arado', cross: true, at: [0, 9.5, -7.4], gauge: 1.9, front: 17, a: 6.75, draw: false,
   },
   // The Aki's pair on her flight deck abaft her lift, one either side of her
   // centreline: her model carries no catapult (the lattice girders along her
@@ -324,9 +324,10 @@ export const SEAPLANE_FITS = {
   desmoines: { deep: 0.851, aero: 'kingfisher', pair: true, at: [7.18, 9.82, -85.2], base: 0, out: 1.1, back: -10.5, front: 10.4, a: -2 },
   // On her model's own turntables, toed in as her design sheet draws them (build/ships/puertorico.py).
   puertorico: { deep: 0.55, aero: 'kingfisher', pair: true, at: [7.132, 7.76, -116.92], base: 0, rest: 0.23, out: 1.1, back: -7.1, front: 10.8, a: -1 },
-  // On her starboard quarter abreast No.6's guns, lying out along her deck edge.
-  ise: { deep: 1, aero: 'jake', at: [-4.33, 7.03, -86.9], base: -0.166, sgn: -1, out: 1.2, back: -7.3, front: 12.1, a: -3.5 },
-  owari: { deep: 1, aero: 'jake', at: [-4.33, 7.03, -86.9], base: -0.166, sgn: -1, out: 1.2, back: -7.3, front: 12.1, a: -3.5 },
+  // Hers on her starboard quarter on its column (build/ships/ise.py), as the Fuso's.
+  ise: { deep: 0.55, aero: 'jake', at: [-4.4, 7.90, -88.6], base: -0.27, back: -6.5, front: 9.5, a: -1, out: -1.45 },
+  // Hers as the Ise's (build/ships/owari.py).
+  owari: { deep: 0.55, aero: 'jake', at: [-4.4, 7.90, -88.6], base: -0.27, back: -6.5, front: 9.5, a: -1, out: -1.45 },
   // Athwart her on the after deckhouse, thrown off to starboard.
   mutsu: { deep: 0.55, aero: 'jake', at: [5.5, 9.90, -36.97], base: 0, out: 1.45, back: -5.6, front: 10.4, a: -1 },
   // Hers to port between her after tower and No.3, on its column (build/ships/nagato.py), stowed
@@ -345,10 +346,10 @@ export const SEAPLANE_FITS = {
   // On the turntable on its house between her funnels (build/ships/sevastopol.py).
   sevastopol: { deep: 0.8, aero: 'kor1', at: [0, 12.25, -10.9], base: 0, out: 1.3, back: -10, front: 10, a: -4.5 },
   // Either side of her hangar deck, each on a turntable at its after end.
-  napoli: { deep: 1, aero: 'ro43', pair: true, at: [5.13, 7.23, -11.94], base: 0, rest: 0.14, out: 1.2, back: -1.2, front: 18.4, a: 7 },
+  napoli: { deep: 1, aero: 'ro43', pair: true, at: [5.13, 7.31, -11.94], base: 0, rest: 0.14, out: 1.2, back: -1.2, front: 18.4, a: 7 },
   // Her catapults went at her refit and her model has none: one drawn athwart
   // her quarterdeck, forward of her Bofors.
-  richelieu: { deep: 0.986, aero: 'loire', at: [0, null, -91.6], lift: 1.42, base: PI / 2, back: -9.5, front: 10, a: -4 },
+  richelieu: { deep: 0.986, aero: 'loire', at: [0, null, -91.6], lift: 1.75, base: PI / 2, back: -9.5, front: 9.7, a: -4 },
   // A pair on sponsons at her deck edge, abreast her catapult deck.
   // One at either side of her aircraft deck on its column out over her side (build/ships/takao.py),
   // stowed fore and aft and trained out over her side.
@@ -359,7 +360,8 @@ export const SEAPLANE_FITS = {
     deep: 0.55, aero: 'jake', pair: true, at: [9.05, 9.55, -24.9], rest: 0, a: 4.3, base: 0, out: 1.2, back: -7.0, front: 11.4,
   },
   // On her sponsons either side forward of her flight deck, a Suisei on each.
-  hyuga: { deep: 1, aero: 'suisei', pair: true, at: [13.2, 11.4, -32], base: 0, out: 1.0, back: -8.8, front: 16.4, a: -1 },
+  // Hers on their columns abreast No.4 turret (build/ships/hyuga.py).
+  hyuga: { deep: 0.7, aero: 'suisei', pair: true, at: [13.2, 11.4, -32], base: 0, out: 1.0, back: -7.0, front: 16.4, a: -1 },
   // Hers on their columns at either edge of her aircraft deck (build/ships/musashi.py),
   // stowed along the edge and pointing aft.
   musashi: {

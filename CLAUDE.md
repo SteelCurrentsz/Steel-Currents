@@ -1859,8 +1859,7 @@ before picking, and take only your own side's:
   Rebuilt for it, only `GUNS` and `MOUNTS` were spliced into each ship's
   data (her hull is as checked); seats were copied into ships.js (Graf Spee
   takes the Scheer's). Missouri and Soyuz have their own
-  `PIVOTS`; Iowa's 5-inch and the Ise/Owari's No.2 and No.4 too
-  (ise-config).
+  `PIVOTS`; Iowa's 5-inch too.
   Second pass (the owner's Kirov shot: No.1 trained bared its ring): the
   survey's W-pass reads each ring at the gunhouse's own breadth W (upright
   hull faces, judged face by face, from foot -1.5 to +0.6 m, `wlo`/`whi`;
@@ -2659,54 +2658,11 @@ turned into game data by `build/heavy-source.mjs`, `b29`/`b52` sources); the
 procedural lofts in `client/js/render/planekit.js` stand in until a model has
 loaded. Airmen come from the owner's Russian pilot model (`render/airman.js`).
 The G4M Betty (made with Meshy) is out of the game for now, in `ToBeAdded/`.
-The Ise and the battlecarrier Hyuga (`HyugaBattleCarrier.glb`, kriss50's
-"Ise-class battleship") wear the Satsuma's colours (`SATSUMA_PAINTS` in
-`build/kriss-paints.mjs`, matched to her in-game shade) and look at full
-strength (`weathered: true`, `lift: false` in krissShip), and carry the
-Satsuma's own textured 25 mm triples (`render/yamatoGuns.js`, cut from the
-Yamato skin by `build/prepare-yamato-guns.mjs`, which only reads it); their
-12.7 cm are their own model's. Both are cut with `decimate: false`: thinned,
-their superstructures broke into slivers. Stray poles and ribbons in the
-model are taken off with `removeFaces` (`node:`, `minLen:`, `minY:`,
-`upright:`, `thin:`); `MARK=n,m`, `RUNS=metres`, `FACES=n` and `PROBE=box` on a
-prepare script help find them. The Ise's model drew her 14 cm battery as an
-open trench (forecastle deck short of her side, no side above her upper
-deck); `iseLines.js` (CASEMATES) and `ise.js` build her casemates: deck out to
-the side, side up to it with a port per gun (`ports()`, from each gun's arc),
-rail and lip; the model's old edge rail, waterway bar and forward side plate
-are removed in `prepare-ise-hull.mjs`. Abaft the battery the model's
-forecastle deck ends on a slant over open space; `CASEMATES.well` closes that
-edge down to the upper deck as far as the inner wall (`z0`), and from there
-the casemate deck and side follow the slant out to her side (`edgeAt`), as the
-Hyuga's does; the after two 14 cm a side fire aft through ports in it. The
-model's ladder, rail and lip on that edge are removed. No.3's barbette was
-open on its forward port quarter; `BARBETTE3` in ise.js plates it. The Hyuga's model draws her forecastle as a deckhouse in from her side, her upper deck
-running on outside it as a ledge down her side; `FLUSH` in `hyugaLines.js` and
-`flushSide()` in hyuga.js carry her side up flush to her forecastle deck from the
-break (a slant out to her side, as the Ise's) to where the model's wall flares
-out over her bow, deck it over, and run her rail along the new edge.
-`prepare-hyuga-hull.mjs` takes off the model's rail and its wall and lip in that
-band (`lipBoxes`) and paints the ledge grey under it. The Owari is the Ise made over, cut from the same model by
-`prepare-owari-hull.mjs` (the Ise's description is in `build/ise-config.mjs`):
-the Ise's funnel, boats and boat crane go (`goes()`), the trunked funnel cut
-out of the owner's `KiiOwariSuperstructure` model (`build/owari-funnel.mjs`)
-stands in their place (its cut's holes closed flat by `closeHoles`/`earClip`,
-a plated casing up its back, `AFT_CASING`) on a plain deckhouse (`BASE`)
-whose sides slant in from the boat deck's to the funnel's after leg, replacing
-the boat deck's after end and the Ise's slanted plates. Forward of it stands the Kii model's deckhouse with its two
-25 mm tubs (`owariTower`: its port half, mirrored, as the model's tubs aren't
-symmetric), a triple in each tub (`tubSeat`). No.2 gets a round barbette
-(`BARBETTE2`): the model left her turret's plate open underneath. Her added
-12.7 cm (`ha2`, four twins: abreast the mainmast and outside the funnel's
-deckhouse, `AFT_TWINS`) and twenty-four 25 mm triples (`aa`) are planted with
-`plantGuns`; the forecastle pair stands clear of No.1's guns. Her radar is the Yamato's Type 21
-aerials cut from yamatoSkin (read only) by `prepare-owari-radar.mjs`; her
-casemates are the Ise's (`render/iseDress.js`, shared so she doesn't load the
-Ise's hull data). Where a model's
+Where a model's
 hull sections butt without meeting, `render/seams.js` closes the slit with a
 bulkhead at the station.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Amagi, the Yumihari, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk and the Kuznetsov are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Amagi, the Yumihari, the Tosa, the Ise, the Hyuga, the Owari, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk and the Kuznetsov are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her

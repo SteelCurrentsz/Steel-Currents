@@ -114,9 +114,6 @@ import {
 import { twoFingerGesture, TouchControls } from '../client/js/touch.js';
 import { startManeuver, flyManeuver, pathOf } from '../shared/pilot.js';
 import { suiseiGeometries, SUISEI, SUISEI_SEGS, SUISEI_PARTS } from '../client/js/render/suiseiModel.js';
-import { CASEMATES as ISE_CASEMATES, BATTERY_WALL as ISE_BATTERY_WALL, along as iseAlong, edgeAt as iseEdgeAt } from '../client/js/render/iseLines.js';
-import { FLUSH as HYUGA_FLUSH, along as hyugaAlong, flushEdge as hyugaFlushEdge } from '../client/js/render/hyugaLines.js';
-import { ports as isePorts, BARBETTE3 as ISE_BARBETTE3 } from '../client/js/render/ise.js';
 import { Bombs, bombScale } from '../client/js/render/ordnance.js';
 import { Nukes } from '../client/js/render/nuke.js';
 import { NukeVolumes, shapeOf as nukeShape, gradeFor, MUSHROOM_LIFE } from '../client/js/render/nukevolume.js';
@@ -4264,7 +4261,7 @@ const STANDARD_MODELS = [
   { id: 'newmexico', link: 'ptOVP', title: 'USS New Mexico', by: 'kriss50' },
   { id: 'maryland', link: 'ptOoS', title: 'USS Maryland', by: 'kriss50' },
   { id: 'pennsylvania', link: 'ptOoD', title: 'USS Pennsylvania', by: 'kriss50' },
-  { id: 'ise', link: 'ptuAM', title: 'Japanese Battleship Hyūga', by: 'kriss50' },
+  { id: 'ise' },                                                               // her own model now (build/ships/ise.py): no credit
   { id: 'implacable', link: 'ptKt7', title: 'HMS Implacable', by: 'kriss50' },
 ];
 
@@ -4318,8 +4315,8 @@ check('the Hyuga is a battlecarrier after the Ise: eight 35.6 cm, twenty-two Sui
   assert.equal(C.datasheet.tertiary[1].barrels, 27 * 3 + 10);
 });
 
-check('the Hyuga and the Ise build with every mounting, in the Satsuma\'s look and her light guns, their seams closed and the Ise\'s flat yard gone', () => {
-  for (const id of ['hyuga', 'ise']) {
+check('the Hyuga, the Ise and the Owari build with every mounting, in the Satsuma\'s look, their guns on their own seats', () => {
+  for (const id of ['hyuga', 'ise', 'owari']) {
     const cls = SHIP_CLASSES[id];
     const built = buildShip(id);
     assert.equal(built.turrets.length, cls.turrets.length, `${id}: turrets`);
@@ -4327,204 +4324,33 @@ check('the Hyuga and the Ise build with every mounting, in the Satsuma\'s look a
     assert.equal((built.secMounts || []).length, cls.secondary ? cls.secondary.mounts.length : 0, `${id}: secondaries`);
     const r = readFileSync(new URL(`../client/js/render/${id}.js`, import.meta.url), 'utf8');
     assert.ok(/look: 'satsuma'/.test(r), `${id} is not in the Satsuma's look`);
-    assert.ok((built.group.userData.seams || 0) >= 3, `${id}: her hull's seams are open`);
-    // Her 25 mm triples are the Satsuma's own, in their pictures; her 12.7 cm
-    // her own model's (the Ise class's open twins, not the Yamato's gunhouse).
-    const guns = (cls.aa.guns || []);
-    const triples = guns.filter((g) => g.caliber === 25 && /triple/.test(g.name)).reduce((n, g) => n + g.mounts.filter((m) => !m.turret).length, 0);
-    const ms = built.aaMounts.filter((m) => m.userData.skinKey === 'triple');
-    assert.equal(ms.length, triples, `${id}: 25 mm triples drawn as the Satsuma's`);
-    for (const m of ms) assert.ok(m.children.some((c) => c.isMesh && c.material.userData.skin && c.geometry.attributes.uv), `${id}: a triple without the Satsuma's mesh`);
-    assert.ok(!built.aaMounts.some((m) => m.userData.skinKey === 'ha'), `${id}: her 12.7 cm are not her own model's`);
-    // In the Satsuma's shade: not lightened as a dark ship is.
     assert.ok(!(built.group.userData.lifted > 1), `${id}: her paint was lightened`);
   }
-  const prep = readFileSync(new URL('../build/ise-config.mjs', import.meta.url), 'utf8');
-  assert.ok(/SATSUMA_PAINTS/.test(prep) && /removeFaces/.test(prep), 'the Ise is not cut in the Satsuma\'s colours, or keeps her flat yard');
-  // Neither is thinned out (thinned, their superstructures came apart into
-  // slivers), and the Hyuga's rail through her superstructure is gone.
-  const hy = readFileSync(new URL('../build/prepare-hyuga-hull.mjs', import.meta.url), 'utf8');
-  for (const t of [prep, hy]) assert.ok(/decimate: false/.test(t), 'a model is thinned out');
-  assert.ok(/node: 206/.test(hy), 'the Hyuga keeps the rail through her superstructure');
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const screen = html.slice(html.indexOf('id="screen-credits"'));
-  const at = screen.indexOf('Ise-class battleship</a>');
-  assert.ok(at >= 0, 'the Hyuga\'s model is not credited');
-  const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
-  assert.ok(credit.includes('https://skfb.ly/ptM6K') && credit.includes('kriss50') && credit.includes('licenses/by/4.0/'), 'the Hyuga\'s credit is not as its licence asks');
 });
 
-check('the Owari is the Ise made over: twelve 41 cm, radar, the Kii\'s funnel, sixteen 12.7 cm and twenty-four triple 25 mm, every added gun in a pair across her', () => {
-  const C = SHIP_CLASSES.owari, I = SHIP_CLASSES.ise;
+check('the Owari carries twelve 41 cm, sixteen 12.7 cm and twenty-four triple 25 mm, every gun but her turrets with its fellow across her, and clear of No.1\'s guns', () => {
+  const C = SHIP_CLASSES.owari;
   assert.ok(WWII_ORDER.includes('owari'), 'she is not in the WWII yard');
   assert.equal(C.fullName, 'IJN Owari');
-  // All but how far each trains: that is surveyed off each one's own upperworks.
-  const gun = ({ angle, arc, lift, mask, ...t }) => t;
-  assert.deepEqual(C.turrets.map(gun), I.turrets.map(gun), 'her turrets are not the Ise\'s');
+  assert.equal(C.turrets.length, 6);
+  assert.equal(C.turrets.reduce((n, t) => n + t.guns, 0), 12);
   assert.equal(C.gun.caliber, 406);
   assert.ok(Math.abs(C.maxSpeed / KNOTS - 29) < 1e-9, 'she does not make 29 knots');
   assert.equal(C.datasheet.displacement, 48285);
   assert.ok(C.radarRange > 0, 'she has no radar');
-  const by = Object.fromEntries(C.aa.guns.map((g) => [g.piece, g]));
-  assert.equal(by.ha.mounts.length + by.ha2.mounts.length, 8);
-  assert.equal(by.aa.mounts.length, 24);
-  assert.ok(/triple/.test(by.aa.name));
+  const of = (re) => C.aa.guns.filter((g) => re.test(g.name)).flatMap((g) => g.mounts);
+  const ha = of(/12\.7 cm/), tri = of(/triple/), tw = of(/25 mm.*twin/);
+  assert.equal(ha.length, 8);
+  assert.equal(tri.length, 24);
   assert.equal(C.datasheet.tertiary[0].barrels, 16);
-  assert.equal(C.datasheet.tertiary[1].barrels, by.aa2.mounts.length * 2 + 72);
-  // Her forecastle triples are clear of No.1's guns however it trains.
+  assert.equal(C.datasheet.tertiary[1].barrels, tri.length * 3 + tw.length * 2);
   const no1 = C.turrets[0];
-  for (const m of by.aa.mounts.filter((n) => n.z > no1.z || Math.abs(n.my - no1.my) < 1.5)) {
-    assert.ok(Math.hypot(m.x - no1.x, m.z - no1.z) > C.gun.reach + 1.5, `the triple at ${m.x}, ${m.z} is in the way of No.1's guns`);
+  for (const m of tri.filter((n) => n.z > no1.z || Math.abs(n.my - no1.my) < 1.5)) {
+    assert.ok(Math.hypot(m.x - no1.x, m.z - no1.z) > C.gun.reach + 1.5 || Math.abs(Math.atan2(m.x - no1.x, m.z - no1.z)) > no1.arc, `the triple at ${m.x}, ${m.z} is in the way of No.1's guns`);
   }
-  // Each of her added guns has its fellow on her other side.
-  for (const g of [by.ha2, by.aa]) for (const m of g.mounts) {
-    assert.ok(g.mounts.some((n) => n.x === -m.x && n.z === m.z && n.my === m.my), `the ${g.name} at ${m.x}, ${m.z} has no fellow`);
+  for (const g of C.aa.guns) for (const m of g.mounts) {
+    assert.ok(g.mounts.some((n) => Math.abs(n.x + m.x) < 0.02 && Math.abs(n.z - m.z) < 0.02 && Math.abs(n.my - m.my) < 0.05), `the ${g.name} at ${m.x}, ${m.z} has no fellow`);
   }
-  const built = buildShip('owari');
-  assert.equal(built.turrets.length, 6);
-  assert.equal(built.aaMounts.length, lightMounts(C).length);
-  assert.equal(built.secMounts.length, 16);
-  assert.equal(built.aaMounts.filter((m) => m.userData.skinKey === 'triple').length, 24, 'her triples are not the Satsuma\'s');
-  // No.2 stands on a barbette all round, down to her forecastle deck: no
-  // looking in under her turret from any side.
-  {
-    built.group.updateMatrixWorld(true);
-    const meshes = [];
-    built.group.traverse((o) => { if (o.isMesh) meshes.push(o); });
-    const rc = new THREE.Raycaster(), c = new THREE.Vector3(0, 0, 47.75);
-    for (let a = 0; a < 360; a += 30) for (const y of [8, 10]) {
-      const d = new THREE.Vector3(-Math.sin((a * Math.PI) / 180), 0, -Math.cos((a * Math.PI) / 180));
-      rc.set(c.clone().setY(y).addScaledVector(d, -12), d);
-      rc.far = 12.5;
-      const hit = rc.intersectObjects(meshes, false)[0];
-      assert.ok(hit, `No.2's barbette is open at ${a} degrees, ${y} m up`);
-    }
-  }
-  // Her radar, in the Yamato's pictures, on her rangefinder's arms.
-  let radar = null;
-  built.group.traverse((o) => { if (o.userData.skinKey === 'radar') radar = o; });
-  assert.ok(radar && radar.children.some((c) => c.isMesh && c.geometry.attributes.uv), 'she has no radar drawn');
-  const box = new THREE.Box3().setFromObject(radar);
-  assert.ok(box.min.y > 38 && box.max.y < 42.5 && box.min.z > 25 && box.max.z < 29.5, `her radar is not on her rangefinder: ${JSON.stringify(box)}`);
-  // Her funnel is the Kii's, cut out of the owner's model, and credited.
-  const src = readFileSync(new URL('../build/prepare-owari-hull.mjs', import.meta.url), 'utf8');
-  assert.ok(/owariFunnel/.test(src), 'her funnel is not the Kii\'s');
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const screen = html.slice(html.indexOf('id="screen-credits"'));
-  assert.ok(screen.includes('Owari'), 'the Owari\'s funnel model is not credited');
-});
-
-check('the Hyuga\'s side goes up flush to her forecastle deck from the break to her bow: no ledge down it, and no wall or rail of the model\'s standing on it', () => {
-  const F = HYUGA_FLUSH;
-  const built = buildShip('hyuga');
-  const g = built.group;
-  g.updateMatrixWorld(true);
-  // Her side at its foot and at her deck's edge, both sides, every few metres.
-  const want = [];
-  for (let z = 14; z < F.z1 - 1; z += 4) for (const sx of [1, -1]) for (const y of [F.foot, hyugaAlong(F.deck, z) - 2 * F.under]) want.push([sx * hyugaFlushEdge(z), y, z]);
-  const found = new Set();
-  const w = new THREE.Vector3();
-  g.traverse((o) => {
-    if (!o.isMesh) return;
-    const p = o.geometry.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      w.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
-      want.forEach(([x, y, z], k) => { if (Math.abs(w.x - x) < 2e-3 && Math.abs(w.y - y) < 2e-3 && Math.abs(w.z - z) < 0.26) found.add(k); });
-    }
-  });
-  assert.equal(found.size, want.length, `her side is not plated up to her forecastle deck (${want.length - found.size} of ${want.length} corners missing)`);
-  // The slant from the break meets the model's wall where it ends, and runs
-  // out to her side; the new deck's edge never runs in of the model's wall.
-  assert.ok(Math.abs(hyugaFlushEdge(F.z0) - F.slant.x) < 1e-9, 'the slant does not start at the break');
-  for (let z = F.z0; z <= F.z1; z += 0.5) assert.ok(along(z) < hyugaFlushEdge(z) - 0.3, `her new deck is too narrow at ${z}`);
-  function along(z) { return hyugaAlong(F.inner, z); }
-  // Nothing of her hull or her fittings stands out through her side, from
-  // its foot to her forecastle deck, where it stands on her hull.
-  const zc = F.z0 + (hyugaAlong(F.side, 11) + 0.015 - F.slant.x) / F.slant.k;
-  const zs = [];
-  for (let z = Math.ceil(zc) + 0.25; z < F.z1 - 0.2; z += 0.75) zs.push(z);
-  const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-  const out = [];
-  g.traverse((o) => {
-    if (!o.isMesh) return;
-    for (let q = o; q; q = q.parent) if (q.userData && q.userData.mounting) return;
-    const p = o.geometry.attributes.position, ix = o.geometry.index, n = ix ? ix.count : p.count;
-    for (let t = 0; t < n; t += 3) {
-      for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(p, ix ? ix.getX(t + k) : t + k).applyMatrix4(o.matrixWorld);
-      for (const z of zs) {
-        for (let k = 0; k < 3; k++) {
-          const a = v[k], b = v[(k + 1) % 3];
-          if ((a.z - z) * (b.z - z) >= 0) continue;
-          const s = (z - a.z) / (b.z - a.z), x = Math.abs(a.x + (b.x - a.x) * s), y = a.y + (b.y - a.y) * s;
-          if (y > F.foot + 0.03 && y < hyugaAlong(F.deck, z) - 0.02 && x > hyugaFlushEdge(z) + 0.01) out.push(`${o.name || 'hull'} at z ${z}, y ${y.toFixed(2)}, ${(x - hyugaFlushEdge(z)).toFixed(2)} m out`);
-        }
-      }
-    }
-  });
-  assert.equal(out.length, 0, `through her side: ${out.slice(0, 4).join('; ')}`);
-  // The model's rail along its wall, and the wall's lip over her deck, are
-  // taken off; the ledge's planking under her side is painted out.
-  const hy = readFileSync(new URL('../build/prepare-hyuga-hull.mjs', import.meta.url), 'utf8');
-  assert.ok(/node: 238/.test(hy) && /lipBoxes\(\)/.test(hy), 'the model\'s rail or lip along her forecastle wall is kept');
-  assert.ok(/FLUSH/.test(hy) && /up: false/.test(hy), 'the ledge under her side is still planked');
-});
-
-check('the Ise\'s battery is in casemates: her forecastle deck out to her side over it, her side up to it, a port for each 14 cm', () => {
-  const C = ISE_CASEMATES, BATTERY_WALL = ISE_BATTERY_WALL, along = iseAlong, ports = isePorts;
-  const sec = SHIP_CLASSES.ise.secondary;
-  const P = ports(sec.mounts, sec.reach);
-  assert.ok(P.length >= 4, `her side is open in ${P.length} ports`);
-  // Each gun stands in a port, and between them her side stands whole.
-  for (const m of sec.mounts.filter((q) => q.x > 0)) assert.ok(P.some(([a, b]) => m.z > a && m.z < b), `the 14 cm at ${m.z} has no port`);
-  const whole = P.slice(1).reduce((n, p, i) => n + (p[0] - P[i][1]), 0);
-  assert.ok(whole > 5, `only ${whole.toFixed(1)} m of her side stands between her ports`);
-  // No barrel crosses her side where it is plated, trained anywhere over its arc.
-  for (const m of sec.mounts) {
-    for (let a = m.angle - m.arc; a <= m.angle + m.arc; a += 0.01) {
-      for (let s = 0; s <= sec.reach; s += 0.1) {
-        const x = Math.abs(m.x + s * Math.sin(a)), z = m.z + s * Math.cos(a);
-        if (z < C.z0 || z > C.z1 || x < iseEdgeAt(z) - C.t - 0.12 || x > iseEdgeAt(z) + 0.05) continue;
-        assert.ok(P.some(([p0, p1]) => z > p0 && z < p1), `the 14 cm at (${m.x}, ${m.z}) trained ${a.toFixed(2)} meets her side at ${z.toFixed(2)}`);
-      }
-    }
-  }
-  // Her deck over the battery clears every shield (6.96 m) and lies under
-  // the model's own where the two meet; her side stands outboard of every
-  // shield's middle, and her inner wall inboard of it.
-  for (const m of sec.mounts.filter((q) => q.x > 0)) {
-    for (let dz = -1.4; dz <= 1.4; dz += 0.2) assert.ok(along(C.roof, m.z + dz) - C.under > 6.955, `her deck over the 14 cm at ${m.z} comes down on its shield`);
-    assert.ok(iseEdgeAt(m.z) > m.x + 0.5 && along(BATTERY_WALL.line, m.z) < m.x - 1.2, `the 14 cm at ${m.z} is not between her side and her inner wall`);
-  }
-  const built = buildShip('ise');
-  assert.equal(built.secMounts.length, sec.mounts.length);
-  // The model's rail along her old deck edge, its waterway bar and its side
-  // plate forward are off her, and the round of her gunwale is painted steel.
-  const prep = readFileSync(new URL('../build/ise-config.mjs', import.meta.url), 'utf8');
-  assert.ok(/remove: \[-1, 1\]/.test(prep) && /upright: true/.test(prep) && /thin: 0\.25/.test(prep) && /gunwale\(f\)/.test(prep), 'the Ise\'s old deck edge is left on her');
-  // Abaft the battery the model's forecastle deck ends on a slant over open
-  // space: that edge is closed down to her upper deck as far as the inner
-  // wall, and from there the battery's deck and side run along the slant to
-  // her side, as her sister the Hyuga's do (and not squared off across her,
-  // where it stood out as a box beside No.3); the model's ladder, rail and
-  // lip on it are off her. And No.3's barbette is closed.
-  const W = C.well, wAt = (z) => W.a[1] + ((W.b[1] - W.a[1]) * (z - W.a[0])) / (W.b[0] - W.a[0]);
-  assert.ok(W.a[0] < C.z0 && Math.abs(wAt(C.z0) - along(BATTERY_WALL.line, C.z0)) < 0.05, 'the slant abaft her battery does not meet her inner wall at its after end');
-  for (let z = C.z0; z < C.z1; z += 0.5) assert.ok(Math.abs(iseEdgeAt(z) - Math.min(wAt(z), along(C.side, z))) < 1e-9, `her deck's edge at ${z} is neither the slant nor her side`);
-  assert.ok(wAt(P[0][0]) < along(C.side, P[0][0]), 'her aftmost port is not in the slant');
-  assert.ok(W.y < along(C.roof, C.z0) + 0.01 && W.floor < W.y, 'the Ise\'s slanting edge is not closed under her deck');
-  assert.ok(/nodes: \[247\], slack: 0\.05, wires: true \}/.test(prep) && /thin: 0\.12/.test(prep), 'the Ise\'s ladder off her slanting edge is left on her');
-  let closed = 0, barbette = 0;
-  built.group.traverse((o) => {
-    if (!o.isMesh) return;
-    const p = o.geometry.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      const x = Math.abs(p.getX(i)), y = p.getY(i), z = p.getZ(i);
-      if (z > W.a[0] && z < C.z0 && Math.abs(x - wAt(z)) < 0.01 && Math.abs(y - W.floor) < 0.01) closed++;
-      if (Math.abs(Math.hypot(p.getX(i) - ISE_BARBETTE3.c[0], z - ISE_BARBETTE3.c[1]) - ISE_BARBETTE3.r) < 0.01 && Math.abs(y - ISE_BARBETTE3.y[0]) < 0.01) barbette++;
-    }
-  });
-  assert.ok(closed > 10, 'nothing closes the edge abaft the Ise\'s battery');
-  assert.ok(barbette > 20, 'No.3\'s barbette is left open');
 });
 
 check('the Implacable flies eighty-one Seafires, Fireflies and Avengers, the Fireflies with bombs or sixteen rockets', () => {
@@ -4587,10 +4413,10 @@ check('the Implacable has her two lifts, and they run', () => {
   assert.ok(a.some((y, i) => Math.abs(y - b[i]) > 1), 'no lift moved');
 });
 
-check('the Credits screen credits the Standards, the Hyuga and the Implacable', () => {
+check('the Credits screen credits the Standards and the Implacable', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   const screen = html.slice(html.indexOf('id="screen-credits"'));
-  for (const m of STANDARD_MODELS) {
+  for (const m of STANDARD_MODELS.filter((q) => q.link)) {
     const at = screen.indexOf(`${m.title}</a>`);
     assert.ok(at >= 0, `${m.title} is not credited`);
     const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
@@ -6094,7 +5920,7 @@ check('the list of measured bridges holds the whole fleet, not the last ship mea
 });
 
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['tosa', 'IJN-Tosa-blender'], ['yumihari', 'IJN-Yumihari-blender'], ['amagi', 'IJN-Amagi-blender'], ['kongo', 'IJN-Kongo-blender'], ['tiger', 'HMS-Tiger-blender'], ['mutsu', 'IJN-Mutsu-blender'], ['maya', 'IJN-Maya-blender'], ['takao', 'IJN-Takao-blender'], ['warspite', 'HMS-Warspite-blender'], ['repulse', 'HMS-Repulse-blender'], ['renown', 'HMS-Renown-blender'], ['ironduke', 'HMS-Iron-Duke-blender'], ['illustrious', 'HMS-Illustrious-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['hood', 'HMS-Hood-blender'], ['kgv', 'HMS-King-George-V-blender'], ['rodney', 'HMS-Rodney-blender'], ['fiji', 'HMS-Fiji-blender'], ['wasp', 'USS-Wasp-blender'], ['ranger', 'USS-Ranger-blender'], ['balao', 'USS-Balao-blender'], ['algerie', 'Algerie-blender'], ['bearn', 'Bearn-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['akizuki', 'IJN-Akizuki-blender'], ['matsu', 'IJN-Matsu-blender'], ['vanguard', 'HMS-Vanguard-blender'], ['aoba', 'IJN-Aoba-blender'], ['furutaka', 'IJN-Furutaka-blender'], ['n3', 'HMS-N3-blender'], ['g3', 'HMS-G3-blender'], ['lion', 'HMS-Lion-blender'], ['leviathan', 'HMS-Leviathan-blender'], ['kuznetsov', 'Admiral-Kuznetsov-blender'], ['arkhangelsk', 'Arkhangelsk-blender'], ['sevastopol', 'Sevastopol-blender'], ['chapayev', 'Chapayev-blender'], ['sanmartin', 'ARA-San-Martin-blender'], ['morosini', 'RN-Morosini-blender'], ['aquila', 'RN-Aquila-blender'], ['borgia', 'RN-Cesare-Borgia-blender'], ['doria', 'RN-Andrea-Doria-blender'], ['trento', 'RN-Trento-blender'], ['roma', 'RN-Roma-blender'], ['shinano', 'IJN-Shinano-blender'], ['ryujo', 'IJN-Ryujo-blender'], ['akagi', 'IJN-Akagi-blender'], ['oyodo', 'IJN-Oyodo-blender'], ['yodo', 'IJN-Yodo-blender'], ['mogami', 'IJN-Mogami-blender'], ['suzuya', 'IJN-Suzuya-blender'], ['tone', 'IJN-Tone-blender']];
+const REMADE = [['owari', 'IJN-Owari-blender'], ['hyuga', 'IJN-Hyuga-blender'], ['ise', 'IJN-Ise-blender'], ['tosa', 'IJN-Tosa-blender'], ['yumihari', 'IJN-Yumihari-blender'], ['amagi', 'IJN-Amagi-blender'], ['kongo', 'IJN-Kongo-blender'], ['tiger', 'HMS-Tiger-blender'], ['mutsu', 'IJN-Mutsu-blender'], ['maya', 'IJN-Maya-blender'], ['takao', 'IJN-Takao-blender'], ['warspite', 'HMS-Warspite-blender'], ['repulse', 'HMS-Repulse-blender'], ['renown', 'HMS-Renown-blender'], ['ironduke', 'HMS-Iron-Duke-blender'], ['illustrious', 'HMS-Illustrious-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['hood', 'HMS-Hood-blender'], ['kgv', 'HMS-King-George-V-blender'], ['rodney', 'HMS-Rodney-blender'], ['fiji', 'HMS-Fiji-blender'], ['wasp', 'USS-Wasp-blender'], ['ranger', 'USS-Ranger-blender'], ['balao', 'USS-Balao-blender'], ['algerie', 'Algerie-blender'], ['bearn', 'Bearn-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['akizuki', 'IJN-Akizuki-blender'], ['matsu', 'IJN-Matsu-blender'], ['vanguard', 'HMS-Vanguard-blender'], ['aoba', 'IJN-Aoba-blender'], ['furutaka', 'IJN-Furutaka-blender'], ['n3', 'HMS-N3-blender'], ['g3', 'HMS-G3-blender'], ['lion', 'HMS-Lion-blender'], ['leviathan', 'HMS-Leviathan-blender'], ['kuznetsov', 'Admiral-Kuznetsov-blender'], ['arkhangelsk', 'Arkhangelsk-blender'], ['sevastopol', 'Sevastopol-blender'], ['chapayev', 'Chapayev-blender'], ['sanmartin', 'ARA-San-Martin-blender'], ['morosini', 'RN-Morosini-blender'], ['aquila', 'RN-Aquila-blender'], ['borgia', 'RN-Cesare-Borgia-blender'], ['doria', 'RN-Andrea-Doria-blender'], ['trento', 'RN-Trento-blender'], ['roma', 'RN-Roma-blender'], ['shinano', 'IJN-Shinano-blender'], ['ryujo', 'IJN-Ryujo-blender'], ['akagi', 'IJN-Akagi-blender'], ['oyodo', 'IJN-Oyodo-blender'], ['yodo', 'IJN-Yodo-blender'], ['mogami', 'IJN-Mogami-blender'], ['suzuya', 'IJN-Suzuya-blender'], ['tone', 'IJN-Tone-blender']];
 const NEW_MODELS = [
   { id: 'fubuki', link: 'ptWOV', title: 'Japanese Destroyer Fubuki', by: 'kriss50' },
   { id: 'shimakaze', link: 'ptTAs', title: 'Japanese destroyer Shimakaze', by: 'kriss50' },

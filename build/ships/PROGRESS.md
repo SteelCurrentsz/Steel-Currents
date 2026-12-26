@@ -106,7 +106,10 @@ real plate shapes off photographs of detailed models, no boxes and cylinders sta
 - [x] Amagi (26 Dec 2026), as she might have been rebuilt (`amagi_bridge.py` is her tower)
 - [x] Yumihari (26 Dec 2026), a battlecruiser of the game's own, off the Amagi's lines
 - [x] Tosa (26 Dec 2026), as she would have been finished (`tosa_bridge.py` is her fore mast)
-- [ ] Agano, Aki, B-65, Fubuki, Hyuga, Hōshō, Ise, Kitakami, Owari, Samidare,
+- [x] Ise (26 Dec 2026), as she was from 1937 to 1942 (`ise_bridge.py` is her pagoda)
+- [x] Hyuga (26 Dec 2026), the battlecarrier of 1943
+- [x] Owari (26 Dec 2026), a battleship of the game's own on the Ise's lines
+- [ ] Agano, Aki, B-65, Fubuki, Hōshō, Kitakami, Samidare,
   Shimakaze, Shōkaku, Sōryū, Taihō, Tenryū, Yūbari, Yūgumo
 
 ## Who borrows from the old models

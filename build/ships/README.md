@@ -45,6 +45,9 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `amagi_lines.py`, `amagi_bridge.py`, `amagi.py` | The Amagi as she might have been finished and rebuilt: her design's figures, her sister the Akagi's hull, a pagoda of her own built on the face of a thick mast; the after tower and mainmast read out of `mutsu.py` and `nagato.py`. |
 | `yumihari_lines.py`, `yumihari.py` | The Yumihari, a battlecruiser of the game's own: `amagi.py` read with her places put in, a trunked funnel on two uptakes, an open aircraft deck, and the light guns laid out as Patrick set them. |
 | `tosa_lines.py`, `tosa_bridge.py`, `tosa.py` | The Tosa as she would have been finished: `fuso.py` read with her places put in for the gear all battleships of her navy had, her own casemates on two decks, funnel, after control and mainmast, and her fore mast on seven legs. |
+| `ise_lines.py`, `ise_bridge.py`, `ise.py` | The Ise as she was from 1937 to 1942: `fuso.py` read with her places put in, her pagoda deck by deck of her own, her casemates, funnel and after control. |
+| `hyuga_bridge.py`, `hyuga.py` | The Hyuga as rebuilt in 1943: `ise.py` read with her quarter changed for a hangar and a flight deck, their galleries, rocket launchers and catapult columns, and her pagoda with its radar. |
+| `owari.py` | The Owari, a battleship of the game's own: `ise.py` read with six twin 41 cm, two uptakes trunked into one stack, a long house before it and forty light guns. |
 | `catapult.py` | The Kure Type 2 No.5 catapult that every ship's working catapult is drawn as: girder, turntable and car, filed by `build/prepare-catapult.mjs`. |
 | `yodo_lines.py`, `yodo.py` | The Yodo, never built: the Tone's hull drawn out to 221 m and her upperworks, with the Suzuya's turrets at either end; what she shares is read out of `tone.py` and `suzuya.py`. |
 | `oyodo_lines.py`, `oyodo.py` | The Ōyodo in 1943, off the photograph of her at Kure square off her side: her hull the Tone's lines brought to her size, her hangar and one great catapult; her masts and the head of her tower are the Tone's, read out of `tone.py`. |
@@ -543,3 +546,12 @@ She was launched and never finished. *Off published figures*: her length, beam, 
 tow in 1922 and 1925; the Nagato and the Mutsu as new, for the seven-legged mast. *Off pictures of models of the Kaga class*: her one
 funnel, her two closed bridges, where her casemates stand. *Worked out*: her boats, the make-up of her decks between the guns, the
 quarterdeck's gear.
+
+## IJN Ise, Hyuga and Owari
+
+The Ise and the Hyuga are off the published accounts of the two, photographs of them of 1937 to 1945 and
+pictures of detailed models of the class. One pagoda, `ise_bridge.py`, stands on all three: its shaft and its
+seven decks are each their own outline with their own windows, brackets, shut sights and glasses, and the
+Hyuga's and the Owari's carry their aerials. The Hyuga's flight deck stands 11.95 m up over her hangar,
+its galleries under its edge, her six rocket launchers aft. The Owari was never laid down: her figures are
+the game's, and the shape of her trunked stack is after the navy's cruisers and the Nagato's first years.

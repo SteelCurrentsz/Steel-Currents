@@ -55,10 +55,10 @@ yumihari 19.3 40.9 c
 tosa 17.3 32.5 c
 nagato 19.32 41.0 c
 kongo 18.55 38.2 c
-hyuga 18.5 39.5 c
-ise 20.0 35.7 c
+hyuga 18.5 35.2 c
+ise 18.5 35.2 c
 mutsu 18.5 36.7 c
-owari 20.0 35.7 c
+owari 18.5 35.2 c
 fuso 19.52 31.2 c
 b65 20.2 31.5 c
 maya 18.6 30.0 c
