@@ -1,0 +1,1878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#05080f" />
+<title>Steel Currents</title>
+<link rel="stylesheet" href="css/style.css" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230a1a2e'/><path d='M4 21h24l-3 5H7z' fill='%238e969d'/><rect x='13' y='9' width='6' height='9' fill='%238e969d'/><rect x='15' y='4' width='2' height='6' fill='%23c02a34'/></svg>" />
+</head>
+<body>
+<!-- ========================= LOADING ============================= -->
+<!-- Up from the moment the markup is parsed, before a line of the game has
+     run, and taken down once the harbour has drawn its first frame. There was
+     nothing here before: the browser got the page, painted a black rectangle,
+     and held it while two megabytes of game was parsed and a burning harbour
+     was built out of nothing — which on a phone is several seconds of a screen
+     that gives a player no reason to believe anything is happening at all. -->
+<div id="boot" class="boot">
+  <!-- Painted for this screen over the game's own ships (build/loading-art/). -->
+  <img class="boot-art" src="img/loading.jpg" alt="" aria-hidden="true" />
+  <div class="boot-inner">
+    <div class="boot-foot">
+      <!-- The bytes in and the bytes there are, as they land (js/loadgate.js). -->
+      <p class="boot-mem" id="boot-mem"></p>
+      <!-- A shell in flight, her tracer behind her: she rides the end of the
+           fill, so she is as far along as the ships are in. -->
+      <div class="boot-bar"><i id="boot-fill"><b class="boot-shell"></b></i></div>
+      <p class="boot-say" id="boot-say">Casting off</p>
+    </div>
+  </div>
+</div>
+
+<canvas id="stage"></canvas>
+
+<!-- ============================ TITLE ============================ -->
+<section id="screen-title" class="screen active">
+  <h1 class="game-title">
+    <span class="sr-only">Steel Currents</span>
+    <!-- The wordmark, drawn rather than set: the stencil it is cut from is not a
+         face any browser can be relied on to have, and the shadow is a hard
+         offset copy of the artwork rather than a filter, so it stays clean at
+         any size. Shadow laid down first, face over it. -->
+    <svg class="title-mark" viewBox="0 0 525 181" aria-hidden="true" focusable="false">
+      <defs><path id="wordmark" d="M16.3 0L22.5 0L24.9 2.4L24.9 28L60.4 28L75.9 43.4L75.9 62.5L60.5 77.9L49.8 77.9L49.8 49L16.3 49L0.3 33.5L0.3 15.4ZM31.3 0L60.1 0L71.9 11.7L71.9 12.8L73.9 14.1L73.9 21.4L50.6 21.4L49.2 14.7L29 14.7L29 2.2ZM81.3 0L146.1 0L146.1 16.9L79 16.9L79 2.2ZM153.9 0L177.5 0L179.8 2.4L179.8 31L204.1 31L204.1 46L179.8 46L179.8 77.9L153.9 77.9ZM184.3 0L223.9 0L223.9 22.9L200.6 22.9L199.1 14.7L184.3 14.7ZM236 0L255.8 0L258.9 3.4L258.9 3.3L258.9 31L281.5 31L283.7 33.2L283.7 46L258.9 46L258.9 77.9L232.4 77.9L232.4 2ZM265.2 0L300.5 0L303 2.5L303.9 7L303.1 22.9L279.6 22.9L278.1 14.7L263 14.7L263 2.2ZM316.6 0L336.5 0L338.8 2.3L338.8 77.9L312.8 77.9L311.9 8L312.7 2.1ZM99.1 21.4L125.8 21.4L125.8 77.9L101.3 77.9L99.1 75.8ZM355.9 53L378.8 53L378.8 77.9L342.9 77.9L342.9 62.5L355.9 62.5ZM0.7 55L26.2 55L26.2 60.8L28 64L45.7 64L45.7 77.9L14.8 77.9L2 65.1L0 57.5ZM198.6 55L223.9 55L223.9 77.9L184.3 77.9L184.3 62.5L197.2 62.5ZM277.1 55L301.5 55L303.3 56.8L303.3 77.9L263 77.9L263 62.5L274.9 62.5L277.1 60.3ZM109.4 108L125.8 108L125.8 157.5L113 170.4L103.9 171L99.4 170.1L96.9 167.6L96.9 157.3L102.6 157.3L104.8 153.3L104.8 108.6ZM11.2 108L19.8 108L19.8 170.1L11.3 170.1L0.3 158.4L0.3 119.5ZM25 108L45.4 108L51.1 113.7L57.8 118.7L57.8 132.4L36.8 132.4L36.8 119.8L23.8 119.8L23.8 110.5ZM65.9 108L86.9 108L86.9 156.2L93.7 157.7L93.7 170.1L77.4 170.1L65.9 158.4ZM134 108L153.9 108L153.9 170.1L134.7 170.1L132.9 167.4L132.9 116ZM159 108L181.4 108L193.8 120.3L193.8 138.6L184.3 147.5L184.3 150.3L193.8 166.7L193.8 170.1L172.8 170.1L165.8 154.3L162.6 151.1L157 150.1L157 141L159.4 138.8L172.9 138.8L172.9 119.8L159.4 119.8L157 117.6L157 111.7ZM199.9 108L220.8 108L220.8 170.1L199.9 170.1ZM223.9 108L248.4 108L260.7 120.3L260.7 138.6L251.9 147.5L251.9 150.4L255.9 157L255.9 158.8L257.6 159.9L260.1 166L262 167.2L260.9 170.1L239.8 170.1L233.4 155.8L232.4 154.8L232.4 151.7L223.9 150.2L223.9 138.8L239.9 138.8L239.9 119.8L223.9 119.8ZM267.9 108L288.8 108L288.8 132.4L309.1 132.4L309.1 144.9L288.8 144.9L288.8 170.1L267.9 170.1ZM292.1 108L325 108L325 125.2L305.7 125.2L304 119.8L292.1 119.8ZM333.5 108L352.4 108L355.4 110.9L360.2 119.8L363.1 123.7L374.9 143.5L375.3 143.7L388.7 166.4L390 167.2L389 170.1L367.9 170.1L367.9 167.9L360.9 158.4L356.5 148.8L355.6 148.3L347.1 133.6L346 132.9L344.7 129L343 127.9L341.7 124L340 122.9L338.7 119L337 117.9L335.7 114L333.5 112.6ZM372.9 108L390.8 108L390.8 161.7L388 159.9L386.7 156L385 154.9L383.7 151L382 149.9L381.3 147.7L372.9 134.5ZM397.1 108L449.9 108L451.9 113.2L451.9 115.7L449.9 121L397.1 121ZM466.1 108L474 108L474 130L502.4 130L514.7 142.3L514.7 157.6L502.6 170.1L493.8 170.1L493.8 147.5L467.2 147.5L454.2 134.2L454.2 119.8ZM477.1 108L502.4 108L512.9 118.4L512.9 125.2L494.7 125.2L493 119.8L477.1 119.8ZM331.1 117L335.2 119.6L345.6 137.2L349.8 143.3L349.8 170.1L331.1 170.1ZM413.9 125.2L434.8 125.2L434.8 170.1L413.9 170.1ZM39.3 147.5L55.5 147.5L57.8 150.4L57.8 157.5L45.2 170.1L23.8 170.1L23.8 158.6L36.8 156.5L36.8 150.6ZM323.5 150.9L323.8 151L325 153.6L325 170.1L297.2 170.1L292.1 169.3L292.1 157.3L301.8 157.3L305 150.9ZM456.3 150.9L473.9 150.9L476.6 159L490.7 159L490.7 170.1L465.9 170.1L454.2 157.8L454.2 153.4Z" /></defs>
+      <!-- The face of the mark is a chart: buff paper ruled in map squares,
+           contoured, and -- once the game is up -- the world off the
+           deployment chart itself (see paintTitleChart in worldmap.js). -->
+      <defs>
+        <filter id="mark-grain" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="3" seed="4" />
+          <feColorMatrix values="0 0 0 0 0.25  0 0 0 0 0.16  0 0 0 0 0.07  0 0 0 0.6 -0.12" />
+          <feComposite in2="SourceGraphic" operator="in" />
+        </filter>
+        <pattern id="mark-chart" patternUnits="userSpaceOnUse" x="0" y="0" width="525" height="181">
+          <rect width="525" height="181" fill="#d3bf8f" />
+          <path d="M0 40c60-18 90 22 150 6s80-30 140-10 100 26 150 4 60-8 85-2V0H0z M0 150c40-14 80 6 120-6s70-26 120-8 80 30 130 10 90-20 155-6V181H0z" fill="#56737a" />
+          <g fill="none" stroke="#3a2a16" stroke-opacity="0.32" stroke-width="0.7">
+            <path d="M0 30H525M0 60H525M0 90H525M0 120H525M0 150H525M35 0V181M105 0V181M175 0V181M245 0V181M315 0V181M385 0V181M455 0V181" />
+          </g>
+          <image id="mark-chart-img" x="0" y="0" width="525" height="181" preserveAspectRatio="none" href="" />
+          <rect width="525" height="181" filter="url(#mark-grain)" />
+        </pattern>
+      </defs>
+      <use class="mark-shadow" href="#wordmark" x="10" y="10" />
+      <use class="mark-face" href="#wordmark" />
+    </svg>
+  </h1>
+  <!-- Two menus, one in each bottom corner. On a phone the corners are close
+       enough together that they walk into each other, so this wrapper lets the
+       stylesheet stack them into a single centred column instead. -->
+  <div class="title-menus">
+    <nav class="menu menu-left">
+      <button class="menu-item" data-action="multiplayer">Multiplayer Battle</button>
+      <button class="menu-item" data-action="campaign">Campaign</button>
+      <button class="menu-item" data-action="arcade">Arcade Battle</button>
+      <button class="menu-item" data-action="pvp">Staged Battle</button>
+      <button class="menu-item" data-action="custom">Custom Battle</button>
+      <button class="menu-item" data-action="tutorial">Tutorial</button>
+    </nav>
+    <nav class="menu menu-right">
+      <button class="menu-item" data-action="premium">Premium Equipment</button>
+      <button class="menu-item" data-action="modding">Modding</button>
+      <button class="menu-item" data-action="options">Options</button>
+      <button class="menu-item" data-action="credits">Credits</button>
+      <button class="menu-item" data-action="account">Account Settings</button>
+    </nav>
+  </div>
+  <div class="version">1.25</div>
+  <div class="net-state" id="offline-state" hidden></div>
+  <!-- The captain's Steel Scraps, under the fullscreen button. Earned in the
+       store's Steel Scraps department and every second battle (premium.js). -->
+  <button class="scraps-counter" id="scraps-counter" type="button" title="Steel Scraps: earn more in Premium Equipment">
+    <span class="scrap-icon" aria-hidden="true"></span>
+    <b id="scraps-count">0</b><span class="scraps-word">Steel Scraps</span>
+    <i class="scraps-gain" id="scraps-gain" aria-hidden="true"></i>
+  </button>
+</section>
+
+<!-- ======================= ACCOUNT SETTINGS ====================== -->
+<section id="screen-account" class="screen panel-screen">
+  <div class="panel">
+    <header class="panel-head">
+      <h2>Account</h2>
+    </header>
+    <div class="panel-body">
+      <div class="grid-2">
+        <label class="field"><span>Signed in with</span><b id="acc-provider">-</b></label>
+        <label class="field"><span>Since</span><b id="acc-since">-</b></label>
+      </div>
+      <label class="field"><span>Captain</span>
+        <input type="text" id="acc-name" maxlength="24" /></label>
+      <label class="field" hidden><span>Account</span><b id="acc-id" class="acc-id">-</b></label>
+      <p class="help" id="acc-note"></p>
+    </div>
+    <footer class="panel-foot">
+      <button class="btn ghost" data-action="back">Back</button>
+    </footer>
+  </div>
+</section>
+
+<!-- ======================= PREMIUM EQUIPMENT ======================= -->
+<!-- The three departments of the store. Ships is stocked; the other two are
+     doors with nothing behind them until they are. -->
+<section id="screen-premium" class="screen panel-screen">
+  <div class="panel">
+    <header class="panel-head">
+      <h2>Premium Equipment</h2>
+    </header>
+    <div class="panel-body">
+      <div class="premium-cats">
+        <button class="premium-cat" type="button" data-premium="ships">
+          <b>Ships</b><span>Premium hulls</span><small class="gate-state" data-gate-state="ships"></small></button>
+        <button class="premium-cat" type="button" data-premium="equipment">
+          <b>Equipment</b><span>Fittings and upgrades</span><small class="gate-state" data-gate-state="equipment"></small></button>
+        <button class="premium-cat" type="button" data-premium="aircraft">
+          <b>Aircraft</b><span>Me 262s, A-10, AC-130</span><small class="gate-state" data-gate-state="aircraft"></small></button>
+        <button class="premium-cat premium-special" type="button" data-premium="special">
+          <b>Special</b><span>Monster One</span><small class="gate-state" data-gate-state="special"></small></button>
+        <button class="premium-cat premium-scraps" type="button" id="premium-scraps">
+          <b>Steel Scraps</b><span>Watch an ad for 100 Steel Scraps</span><small class="gate-state" id="scraps-state"></small></button>
+      </div>
+    </div>
+    <footer class="panel-foot">
+      <button class="btn ghost" data-action="back">Back</button>
+    </footer>
+  </div>
+</section>
+
+<!-- ============================ TUTORIAL ============================ -->
+<!-- One battle that goes through every button in the game, one at a time, with
+     a card that says what it is for and an arrow on it. See tutorial.js. -->
+<section id="screen-tutorial" class="screen panel-screen">
+  <div class="panel">
+    <header class="panel-head">
+      <h2>Tutorial</h2>
+      <p>Learn every button, one at a time, in one easy battle. Nobody can sink you! <b id="tut-reward"></b></p>
+    </header>
+    <div class="panel-body">
+      <ol class="tut-parts" id="tut-parts"></ol>
+      <p class="tut-note">Stop whenever you like. You carry on from the part you reached.</p>
+    </div>
+    <footer class="panel-foot">
+      <button class="btn ghost" data-action="back">Back</button>
+      <button class="btn ghost" id="tut-again" type="button" hidden>Start again</button>
+      <button class="btn" id="tut-go" type="button">Start</button>
+    </footer>
+  </div>
+</section>
+
+<!-- ============================ MODDING ============================ -->
+<!-- Ships of the captain's own design, out of the parts every ship in the
+     game is built from, and the public market where designs are shared.
+     Held behind its own ad pass in the app; drawn by modding.js. -->
+<section id="screen-modding" class="screen panel-screen">
+  <div class="panel wide mod-panel">
+    <header class="panel-head">
+      <h2>Modding</h2>
+    </header>
+    <nav class="mod-tabs" role="tablist">
+      <button type="button" class="mod-tab" data-mod-tab="design" role="tab">Design</button>
+      <button type="button" class="mod-tab" data-mod-tab="mine" role="tab">My designs</button>
+      <button type="button" class="mod-tab" data-mod-tab="saved" role="tab">Saved</button>
+      <button type="button" class="mod-tab" data-mod-tab="market" role="tab">Market</button>
+    </nav>
+    <!-- The dock: the design in an empty space ruled with a grid, to be
+         turned and looked over (dock.js). Shown on the Design tab. -->
+    <div class="mod-dock" id="mod-dock" hidden>
+      <canvas id="md-dock" aria-label="Your design in 3D"></canvas>
+      <p class="mod-dock-status" id="md-dock-status"></p>
+      <p class="mod-dock-hint">Drag to turn · pinch or scroll to zoom</p>
+    </div>
+    <div class="panel-body mod-body" id="modding-body"></div>
+    <footer class="panel-foot">
+      <button class="btn ghost" data-action="back">Back</button>
+    </footer>
+  </div>
+</section>
+
+<!-- A full list of designs: which one a new design takes the place of. -->
+<div id="slot-pick" class="era-pick" hidden role="dialog" aria-modal="true" aria-labelledby="slot-title">
+  <div class="era-box">
+    <h3 id="slot-title">No room left</h3>
+    <p class="era-sub" id="slot-sub">Choose a design to replace.</p>
+    <div class="slot-choices" id="slot-choices"></div>
+    <button class="btn ghost era-cancel" id="slot-cancel" type="button">Cancel</button>
+  </div>
+</div>
+
+<!-- ===================== PREMIUM EQUIPMENT: SPECIAL ================ -->
+<!-- What sails with a fleet and is not a ship: Monster One. Opens in the
+     yard like a hull, to be looked over and commissioned into a fleet. -->
+<section id="screen-premium-special" class="screen panel-screen">
+  <div class="panel">
+    <header class="panel-head">
+      <h2>Special</h2>
+    </header>
+    <div class="panel-body">
+      <div class="premium-ships" id="premium-special-list"></div>
+    </div>
+    <footer class="panel-foot">
+      <button class="btn ghost" id="premium-special-back">Back</button>
+    </footer>
+  </div>
+</section>
+
+<!-- ==================== PREMIUM EQUIPMENT: AIRCRAFT ================ -->
+<!-- The store's aircraft: the two Me 262s, the A-10 and the AC-130. Each opens in the bomber yard and
+     is commissioned the way a heavy squadron is; see premium.js for the pass. -->
+<section id="screen-premium-aircraft" class="screen panel-screen">
+  <div class="panel">
+    <header class="panel-head">
+      <h2>Premium Aircraft</h2>
+    </header>
+    <div class="panel-body">
+      <div class="premium-ships" id="premium-aircraft-list"></div>
+    </div>
+    <footer class="panel-foot">
+      <button class="btn ghost" id="premium-aircraft-back">Back</button>
+    </footer>
+  </div>
+</section>
+
+<!-- ===================== PREMIUM EQUIPMENT: SHIPS ================== -->
+<!-- The store's hulls. Each opens in the yard, to be looked over and
+     commissioned into a fleet; see premium.js for what it takes to sail one. -->
+<section id="screen-premium-ships" class="screen panel-screen">
+  <div class="panel">
+    <header class="panel-head">
+      <h2>Premium Ships</h2>
+    </header>
+    <div class="panel-body">
+      <div class="premium-ships" id="premium-ships-list"></div>
+    </div>
+    <footer class="panel-foot">
+      <button class="btn ghost" id="premium-ships-back">Back</button>
+    </footer>
+  </div>
+</section>
+
+<!-- ========================= STAGED BATTLE ======================== -->
+<section id="screen-pvp" class="screen panel-screen">
+  <div class="panel">
+    <header class="panel-head">
+      <h2 id="pvp-title">Staged Battle</h2>
+    </header>
+    <div class="panel-body">
+      <label class="field">
+        <span>Captain</span>
+        <input id="pvp-name" maxlength="18" placeholder="Captain" />
+      </label>
+      <div class="field">
+        <span>Ship</span>
+        <div class="ship-picker" id="pvp-ships"></div>
+      </div>
+      <div class="field">
+        <span>Opposition</span>
+        <div class="room-list" id="room-list"><p class="muted">Four enemy ships, three allies.</p></div>
+      </div>
+    </div>
+    <footer class="panel-foot">
+      <button class="btn ghost" data-action="back">Back</button>
+      <button class="btn" id="pvp-quick">Put to sea</button>
+    </footer>
+  </div>
+</section>
+
+<!-- ========================= MULTIPLAYER ========================== -->
+<!-- The one screen in the game that needs a connection: battles against, or
+     beside, other captains. Everything else is fought alone on this device.
+     See js/multiplayer.js and server/mp.js. -->
+<section id="screen-mp" class="screen panel-screen">
+  <div class="panel wide">
+    <header class="panel-head">
+      <h2>Multiplayer Battle</h2>
+    </header>
+    <div class="panel-body">
+      <label class="field">
+        <span>Captain</span>
+        <input id="mp-name" maxlength="18" placeholder="Captain" />
+      </label>
+      <div class="field">
+        <span>Host a battle</span>
+        <div class="mp-host">
+          <button class="btn" id="mp-host" type="button">Host a Battle</button>
+          <span class="muted">You get a code to send to your friends.</span>
+        </div>
+      </div>
+      <div class="field">
+        <span>Join a battle</span>
+        <div class="mp-join">
+          <input id="mp-code" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+          <button class="btn" id="mp-join" type="button">Join</button>
+          <button class="btn ghost" id="mp-refresh" type="button">Refresh</button>
+        </div>
+        <div class="room-list" id="mp-list"><p class="muted">Looking for battles…</p></div>
+      </div>
+      <p class="mp-state muted" id="mp-state" hidden></p>
+    </div>
+    <footer class="panel-foot">
+      <button class="btn ghost" id="mp-back" type="button">Back</button>
+    </footer>
+  </div>
+</section>
+
+<section id="screen-mplobby" class="screen panel-screen">
+  <div class="panel wide">
+    <header class="panel-head">
+      <h2 id="mpl-title">Multiplayer Battle</h2>
+      <p id="mpl-sub"></p>
+    </header>
+    <div class="panel-body">
+      <div class="mpl-code">
+        <span>Battle code</span><b id="mpl-code">----</b>
+        <button class="btn ghost" id="mpl-copy" type="button">Copy</button>
+        <span class="muted">Send it to the captains you want in this battle.</span>
+      </div>
+      <div class="field" id="mpl-mode-field">
+        <span>Battle</span>
+        <p class="muted" id="mpl-mode-wait">The host is choosing the battle…</p>
+        <div class="mp-modes" id="mpl-modes">
+          <button class="mp-mode" type="button" data-mp="arcadeFleet"><b>Arcade Fleet Multiplayer</b><span>Build your own fleet. Both sides see everything.</span></button>
+          <button class="mp-mode" type="button" data-mp="customFleet"><b>Custom Fleet Multiplayer</b><span>Build your own fleet. You only see what you spot.</span></button>
+          <button class="mp-mode" type="button" data-mp="fvf"><b>Fleet VS Fleet</b><span>One ship each, plus up to three bomber squadrons.</span></button>
+          <button class="mp-mode" type="button" data-mp="stations"><b>Battle Stations Co-Op</b><span>Everyone on one Yamato against the American carriers.</span></button>
+        </div>
+      </div>
+      <div class="field" id="mpl-side-field">
+        <span>Your side</span>
+        <div class="mpl-sides">
+          <button class="btn ghost" id="mpl-side-0" type="button">Allied</button>
+          <button class="btn ghost" id="mpl-side-1" type="button">Enemy</button>
+        </div>
+      </div>
+      <div class="field" id="mpl-field-field">
+        <span>Battlefield</span>
+        <div class="mpl-settings">
+          <b id="mpl-place"></b>
+          <label id="mpl-map-wrap">Sea <select id="mpl-map"></select></label>
+          <label>Hour <select id="mpl-time"></select></label>
+          <label>Weather <select id="mpl-weather"></select></label>
+          <label><input type="checkbox" id="mpl-fog" /> Fog</label>
+        </div>
+      </div>
+      <div class="field" id="mpl-ship-field" hidden>
+        <span>Your ship</span>
+        <div class="ship-picker mpl-ships" id="mpl-ships"></div>
+      </div>
+      <div class="field" id="mpl-bomber-field" hidden>
+        <span>Your bombers <small id="mpl-bomber-count"></small></span>
+        <div class="ship-picker mpl-bombers" id="mpl-bombers"></div>
+      </div>
+      <div class="field">
+        <span>Captains</span>
+        <div class="mpl-roster">
+          <div class="mpl-team t0" id="mpl-team-0"></div>
+          <div class="mpl-team t1" id="mpl-team-1"></div>
+        </div>
+      </div>
+      <div class="field">
+        <span>Chat</span>
+        <div class="mpl-chat">
+          <div class="mpl-chat-log" id="mpl-chat-log"></div>
+          <form id="mpl-chat-form" autocomplete="off"><input id="mpl-chat-input" maxlength="140" placeholder="Say something to the lobby" /></form>
+        </div>
+      </div>
+      <p class="mpl-note" id="mpl-note" role="status"></p>
+    </div>
+    <footer class="panel-foot">
+      <button class="btn ghost" id="mpl-leave" type="button">Leave</button>
+      <button class="btn ghost" id="mpl-forces" type="button">Commission My Forces</button>
+      <button class="btn" id="mpl-ready" type="button">Ready</button>
+      <button class="btn" id="mpl-start" type="button">Start Battle</button>
+    </footer>
+  </div>
+</section>
+
+<!-- The chat over a multiplayer battle: Enter to talk. -->
+<div id="mp-chat" class="mp-chat" hidden>
+  <div class="mp-chat-log" id="mp-chat-log"></div>
+  <form id="mp-chat-form" autocomplete="off"><input id="mp-chat-input" maxlength="140" placeholder="Talk to everyone in the battle" /></form>
+  <button class="mp-chat-open" id="mp-chat-open" type="button" aria-label="Chat">Chat</button>
+</div>
+
+<!-- ========================= CUSTOM BATTLE ======================== -->
+<section id="screen-custom" class="screen briefing">
+  <canvas id="custom-map-canvas" class="briefing-map"></canvas>
+  <div class="briefing-veil"></div>
+
+  <header class="briefing-head">
+    <div class="bh-left">
+      <h2>Custom Battle</h2>
+      <p class="bh-side ally">Your Forces</p>
+    </div>
+    <div class="bh-right">
+      <div class="bh-steps">
+        <button class="bh-step rev" id="time-next" type="button">
+          <span class="chev">&gt;&gt;&gt;</span><span class="bh-val" id="time-val">Dawn</span>
+        </button>
+        <button class="bh-step rev" id="fog-next" type="button">
+          <span class="chev">&gt;&gt;&gt;</span><span class="bh-val" id="fog-val">No Fog</span>
+        </button>
+        <button class="bh-step rev" id="weather-next" type="button">
+          <span class="chev">&gt;&gt;&gt;</span><span class="bh-val" id="weather-val">Sunny</span>
+        </button>
+      </div>
+      <p class="bh-side axis" id="enemy-side">Enemy Forces</p>
+    </div>
+  </header>
+
+  <div class="briefing-body">
+    <!-- Each side's order of battle, down the outer edges: every hull that
+         will sail with her type and her name, and under them every battery
+         that side has ashore. -->
+    <div class="roster ally">
+      <ul class="fleet-list" id="ally-fleet-list" aria-label="Your fleet"></ul>
+      <ul class="gun-list" id="ally-gun-list" aria-label="Your coast batteries"></ul>
+      <ul class="bomber-list" id="ally-bomber-list" aria-label="Your bomber squadrons"></ul>
+    </div>
+    <div class="roster axis">
+      <ul class="fleet-list" id="enemy-fleet-list" aria-label="Enemy fleet"></ul>
+      <ul class="gun-list" id="enemy-gun-list" aria-label="Enemy coast batteries"></ul>
+      <ul class="bomber-list" id="enemy-bomber-list" aria-label="Enemy bomber squadrons"></ul>
+    </div>
+
+    <div class="force-row">
+      <div class="force-cell" id="ally-add-cell" role="button" tabindex="0"></div>
+      <div class="force-gap"></div>
+      <div class="force-cell" id="enemy-add-cell" role="button" tabindex="0"></div>
+    </div>
+
+    <div class="force-row turret-row">
+      <button class="turret-btn" id="ally-turret" type="button"
+              aria-label="Your coast batteries"></button>
+      <div class="force-gap"></div>
+      <button class="turret-btn rev" id="enemy-turret" type="button"
+              aria-label="Enemy coast batteries"></button>
+    </div>
+
+    <!-- The bombers each side has on call, under the batteries the way the
+         batteries sit under the fleets. -->
+    <div class="force-row bomber-row">
+      <button class="bomber-btn" id="ally-bomber" type="button"
+              aria-label="Your bomber squadrons"></button>
+      <div class="force-gap"></div>
+      <button class="bomber-btn rev" id="enemy-bomber" type="button"
+              aria-label="Enemy bomber squadrons"></button>
+    </div>
+
+    <div class="force-row">
+      <div class="force-cell" id="ally-del-cell" role="button" tabindex="0"></div>
+      <div class="force-gap"></div>
+      <div class="force-cell" id="enemy-del-cell" role="button" tabindex="0"></div>
+    </div>
+  </div>
+
+  <footer class="briefing-foot">
+    <button class="globe-btn" id="theatre-btn" type="button">
+      <span class="globe" aria-hidden="true"></span>
+      <span class="globe-label">Deployment Location:</span>
+      <span class="globe-name" id="theatre-name">North Atlantic Ocean</span>
+    </button>
+    <!-- Why Sortie is greyed out, said where the eye already is rather than
+         left for a captain to work out. It is the footer's own item, not one
+         of the buttons', so that on a narrow phone it wraps onto its own line
+         instead of shouldering Sortie off the side of the screen. -->
+    <p class="sortie-note" id="sortie-note" role="status"></p>
+    <div class="briefing-actions">
+      <button class="btn ghost" data-action="back">Back</button>
+      <button class="btn ghost" id="custom-loadouts" type="button" title="Save this battle, or load one you kept">Load Outs</button>
+      <button class="btn" id="custom-start">Sortie</button>
+    </div>
+  </footer>
+
+</section>
+
+<!-- =========================== OPTIONS =========================== -->
+<section id="screen-options" class="screen panel-screen">
+  <div class="panel wide">
+    <header class="panel-head">
+      <h2>Options</h2>
+      <p>Steel Currents v1.25</p>
+    </header>
+    <div class="panel-body">
+      <div>
+        <h3>Settings</h3>
+        <label class="field"><span>Captain name</span><input id="opt-name" maxlength="18" /></label>
+        <label class="field"><span>Master volume <b id="vol-val">70</b></span>
+          <input type="range" id="opt-volume" min="0" max="100" value="70" /></label>
+        <label class="field"><span>Aim sensitivity <b id="sens-val">1.0</b></span>
+          <input type="range" id="opt-sens" min="20" max="300" value="100" /></label>
+        <label class="field"><span>Enemy skill</span>
+          <select id="opt-skill">
+            <option value="rookie">Rookie</option>
+            <option value="regular" selected>Regular</option>
+            <option value="veteran">Veteran</option>
+          </select>
+        </label>
+        <label class="field"><span>Main screen</span>
+          <select id="opt-title">
+            <option value="tengo" selected>Operation Ten-Go, 1945</option>
+            <option value="denmark">Battle of the Denmark Strait, 1941</option>
+            <option value="midway">Battle of Midway, 1942</option>
+          </select>
+        </label>
+        <label class="field"><span>Render quality</span>
+          <select id="opt-quality">
+            <option value="low">Low</option>
+            <option value="medium" selected>Medium</option>
+            <option value="high">High</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="opt-shadows" checked /> <span>Shadows</span></label>
+        <label class="check"><input type="checkbox" id="opt-potato" /> <span>Potato mode</span></label>
+        <label class="check"><input type="checkbox" id="opt-recoil" checked /> <span>Gunfire camera recoil</span></label>
+        <label class="check"><input type="checkbox" id="opt-pencam" checked /> <span>Penetration camera</span></label>
+        <label class="check"><input type="checkbox" id="opt-ff" /> <span>Friendly fire</span></label>
+        <label class="check"><input type="checkbox" id="opt-mo-ally" checked /> <span>Allied Monster One uses her atomic breath</span></label>
+        <label class="check"><input type="checkbox" id="opt-mo-enemy" checked /> <span>Enemy Monster One uses her atomic breath</span></label>
+        <label class="check"><input type="checkbox" id="opt-ur" /> <span>Ultra-Realism Mechanics</span></label>
+        <label class="check"><input type="checkbox" id="opt-ultra-gfx" /> <span>Ultra Graphics</span></label>
+        <label class="check"><input type="checkbox" id="opt-ultra-lite" /> <span>Ultra Graphics Lite</span></label>
+        <p class="gfx-unable" id="ultra-note" hidden>Device Unable To Handle Graphics</p>
+        <label class="check"><input type="checkbox" id="opt-arcade-spot" /> <span>Spotting in Arcade battles</span></label>
+        <label class="check"><input type="checkbox" id="opt-arcade-radar" /> <span>Radar accuracy in Arcade battles</span></label>
+
+      </div>
+    </div>
+    <footer class="panel-foot">
+      <button class="btn ghost" data-action="back">Back</button>
+    </footer>
+  </div>
+</section>
+
+
+
+<!-- =========================== CREDITS =========================== -->
+<!-- The models other people made and let the game use, each credited as its
+     licence asks: title, link, author, and the licence it is under. -->
+<section id="screen-credits" class="screen panel-screen">
+  <div class="panel">
+    <header class="panel-head">
+      <h2>Credits</h2>
+      <p>Steel Currents v1.25</p>
+    </header>
+    <div class="panel-body credits">
+      <p class="credit">The loading screen is lettered in "<a href="https://fonts.google.com/specimen/Stardos+Stencil" target="_blank" rel="noopener">Stardos Stencil</a>"
+        by Vernon Adams, licensed under the
+        <a href="https://openfontlicense.org" target="_blank" rel="noopener">SIL Open Font License</a>.</p>
+      <p class="credit">The ground's turf, forest floor, rock and earth are from photographs by
+        <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a>, given to the public domain
+        (<a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>).</p>
+      <p class="credit">"<a href="https://skfb.ly/osGUs" target="_blank" rel="noopener">Russian pilot</a>"
+        by <a href="https://sketchfab.com/Chernov-Egor" target="_blank" rel="noopener">Chernov-Egor</a> is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/pvX9u" target="_blank" rel="noopener">B-17</a>"
+        by <a href="https://sketchfab.com/Bomber3749" target="_blank" rel="noopener">Bomber3749</a> is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://sketchfab.com/3d-models/avro-lancaster-bi-r5868-s-for-sugar-9fc474d5aee94b55854c9d3059775aea" target="_blank" rel="noopener">Avro Lancaster B.I — R5868 S for Sugar</a>"
+        by <a href="https://sketchfab.com/mgg8" target="_blank" rel="noopener">mgg8</a>, dedicated to the public domain under
+        <a href="http://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/o8Rtz" target="_blank" rel="noopener">P-51 Mustang</a>"
+        by Tommy is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/oRvTA" target="_blank" rel="noopener">Helijah's Me 262</a>"
+        by <a href="https://sketchfab.com/sabrezor" target="_blank" rel="noopener">Secret Weapons - Arma 3 Mod</a> is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/pGut9" target="_blank" rel="noopener">[PBR] A-10 Thunderbolt</a>"
+        by Immersive3D is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/oU77E" target="_blank" rel="noopener">Douglas SBD-5</a>"
+        by <a href="https://sketchfab.com/KOG_THORNS" target="_blank" rel="noopener">KOG_THORNS</a> is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/oNUIw" target="_blank" rel="noopener">messershmit Bf-109</a>"
+        by <a href="https://sketchfab.com/adamero33susuwu33" target="_blank" rel="noopener">adamero33susuwu33</a> is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/pzLFD" target="_blank" rel="noopener">A6M Zero Low Poly</a>"
+        by <a href="https://sketchfab.com/Waroxed" target="_blank" rel="noopener">Waroxed</a> is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">The Devastator is drawn from "Douglas TBD-1 Devastator — 1512"
+        by <a href="https://sketchfab.com/mgg8" target="_blank" rel="noopener">mgg8</a>, dedicated to the public domain under
+        <a href="http://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>.</p>
+      <p class="credit">The Val is drawn from "Aichi D3A1 Type 99 Carrier Bomber — AI-208"
+        by <a href="https://sketchfab.com/mgg8" target="_blank" rel="noopener">mgg8</a>, dedicated to the public domain under
+        <a href="http://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/S8Ls" target="_blank" rel="noopener">88mmFlak37</a>"
+        by Arkikon is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://sketchfab.com/3d-models/gustav-830ec297e9364c138a0934983403eba2" target="_blank" rel="noopener">Gustav</a>"
+        by <a href="https://sketchfab.com/Leaf_dev" target="_blank" rel="noopener">Leafia dev.</a> is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/oLo8p" target="_blank" rel="noopener">Boeing B-52 Stratofortress</a>"
+        by <a href="https://sketchfab.com/bohmerang" target="_blank" rel="noopener">bohmerang</a> is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/oHuvB" target="_blank" rel="noopener">The Third Reich Navy large cruiser HAGEN</a>"
+        by 全斗焕 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/oHGQz" target="_blank" rel="noopener">US Super Battleship Rhodeisland</a>"
+        by 全斗焕 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/oHGQC" target="_blank" rel="noopener">US Super Battleship Oregon</a>"
+        by 全斗焕 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/ptTKX" target="_blank" rel="noopener">Japanese Aircraft Carrier Hōshō</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/o6w8T" target="_blank" rel="noopener">IJN CV SHOUKAKU 1960</a>"
+        by 全斗焕 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/pwnZy" target="_blank" rel="noopener">IJN Soryu</a>"
+        by 42manako is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/oTGEQ" target="_blank" rel="noopener">HMS Revenge 1915</a>"
+        by martyn169 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/pBNos" target="_blank" rel="noopener">Kirov-class cruiser</a>"
+        by SB-129 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/pzRIK" target="_blank" rel="noopener">Maine</a>"
+        by vvmilleriii is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/ptMsq" target="_blank" rel="noopener">Soviet Cruiser Voroshilov</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/o6xMN" target="_blank" rel="noopener">French battleship Lorraine</a>"
+        by 全斗焕 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/oHuvE" target="_blank" rel="noopener">The Third Reich Navy large cruiser HILDEBRAND</a>"
+        by 全斗焕 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/oHuvu" target="_blank" rel="noopener">The Third Reich Navy large cruiser BEOWULF</a>"
+        by 全斗焕 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/oKuwP" target="_blank" rel="noopener">British Navy CLAA Tier 6 SIRIUS</a>"
+        by 全斗焕 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/pBIKp" target="_blank" rel="noopener">German Graf Zeppelin Aircraft Carrier</a>"
+        by Mixmamo.studio is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/oHuvz" target="_blank" rel="noopener">The Third Reich Navy large cruiser FRITHJOF</a>"
+        by 全斗焕 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/pKArr" target="_blank" rel="noopener">Project 82 "Stalingrad" battlecruiser model</a>"
+        by Lanko Mykhailo is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/6WYUF" target="_blank" rel="noopener">Gato Sub</a>"
+        by AcesWild1965 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/oouFu" target="_blank" rel="noopener">USS Cleveland (CL-55)</a>"
+        by bsterling is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/osU9D" target="_blank" rel="noopener">French Submarine Cruiser Surcouf</a>"
+        by martyn169 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/oP7AS" target="_blank" rel="noopener">USS California</a>"
+        by HappySunpore is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/o6M9r" target="_blank" rel="noopener">U.S. Navy Aircraft Carrier USS Hornet(CV-8)</a>"
+        by 全斗焕 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/oHuvq" target="_blank" rel="noopener">The Third Reich Navy large cruiser ADM. SCHEER</a>"
+        by 全斗焕 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/oHyvM" target="_blank" rel="noopener">USS Missouri (BB-63) 1991</a>"
+        by 全斗焕 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/oHFAG" target="_blank" rel="noopener">US CLAA Ticonderoga</a>"
+        by 全斗焕 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/oFMxF" target="_blank" rel="noopener">Chinese PLANavy Guangzhou Ship（中国人民解放军海军广州舰）</a>"
+        by 全斗焕 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/o7TNV" target="_blank" rel="noopener">1:1 Low poly US NAVY DDG-51 USS Arleigh Burke.</a>"
+        by Yi Tsung Lee is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/pBN6X" target="_blank" rel="noopener">Sovremenny-class destroyer</a>"
+        by SB-129 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://sketchfab.com/3d-models/project-1164-b13773d65e7440bca803ec6485e5f1b6" target="_blank" rel="noopener">Project 1164</a>"
+        by KlyushnikovAI is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/oIxAL" target="_blank" rel="noopener">Liberty ship</a>"
+        by AlanTinka is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/oKNtE" target="_blank" rel="noopener">LCVP Higgins boat (1945)</a>"
+        by RedC130 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/ptKuX" target="_blank" rel="noopener">HMS Ajax</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">HNLMS De Ruyter (1935) and her Fokker C.XI-W were modelled for Steel Currents,
+        off her plan of 1941 and photographs of her.</p>
+      <p class="credit">USS Casablanca (CVE-55) and USS Bogue (CVE-9) were modelled for Steel Currents,
+        off the U.S. Navy's published figures and photographs of them and their sisters.</p>
+      <p class="credit">"<a href="https://skfb.ly/pt97Q" target="_blank" rel="noopener">Type VIIC41 U-boat 3D Model</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/pt9xJ" target="_blank" rel="noopener">British U-class III</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/pt9wq" target="_blank" rel="noopener">Type VIIC U-boat</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/p9GpJ" target="_blank" rel="noopener">USS NIMITZ CVN-68 AIRCRAFT CARRIER</a>"
+        by Muhamad Mirza Arrafi is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/oEAwB" target="_blank" rel="noopener">Gerald R Ford aircraft Carrier</a>"
+        by waelXcm is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/pLzwC" target="_blank" rel="noopener">Charles De Gaulle Aircraft Carrier</a>"
+        by Muhamad Mirza Arrafi is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/ptOqN" target="_blank" rel="noopener">USS Alaska</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/ptKUo" target="_blank" rel="noopener">USS Salem (CA-139)</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/ptOpW" target="_blank" rel="noopener">USS Indianapolis</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/ptOVJ" target="_blank" rel="noopener">USS Brooklyn</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/ptKSI" target="_blank" rel="noopener">HMS Sussex</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/ptuBZ" target="_blank" rel="noopener">HMS Agincourt (1913)</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/ptByP" target="_blank" rel="noopener">Evarts Destroyer Escort</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/ptKqU" target="_blank" rel="noopener">HMS Harvester 1939</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/ptwqF" target="_blank" rel="noopener">Tribal-class Destroyer (1936)</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/ptvyI" target="_blank" rel="noopener">Type 34 Destroyer</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/o6KVM" target="_blank" rel="noopener">German Destroyer Z-57</a>"
+        by 全斗焕 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/ptBxW" target="_blank" rel="noopener">Soldati Destroyer</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/pt9CU" target="_blank" rel="noopener">Victory Cargo</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/ptOpy" target="_blank" rel="noopener">USS Texas</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/ptOVP" target="_blank" rel="noopener">USS New Mexico</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/ptOoS" target="_blank" rel="noopener">USS Maryland</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/ptOoD" target="_blank" rel="noopener">USS Pennsylvania</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/pzJ8Q" target="_blank" rel="noopener">Yamato</a>"
+        by vvmilleriii is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">The Shikishima is drawn from the same "Yamato" model, grown, with her 51 cm twin turrets drawn
+        from the owner's model of the Shikishima's 510 mm main gun, her lower 100 mm twins in the gunhouse of
+        the owner's sculpt of the Yukikaze, and her upper ones drawn from the Mogami's model.</p>
+      <p class="credit">The Satsuma is the same "Yamato" model again, lengthened aft for a fourth 51 cm twin turret,
+        her guns, her secondary triples (the Shikishima's 15.5 cm gunhouses, carrying 20.3 cm in her) and her light battery drawn as the Shikishima's are.</p>
+      <p class="credit">"<a href="https://skfb.ly/ptKt7" target="_blank" rel="noopener">HMS Implacable</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/ptKrU" target="_blank" rel="noopener">French Battleship Dunkerque</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/ptOWO" target="_blank" rel="noopener">USS Lexington</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/p9vxQ" target="_blank" rel="noopener">USS Essex (CV-9)</a>"
+        by kriss50 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/owIX6" target="_blank" rel="noopener">US Marine Landing Craft Utility</a>"
+        by LM3D is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/pI7S8" target="_blank" rel="noopener">American Soldier WW2</a>"
+        by Diplomattheftgun1945 is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">"<a href="https://skfb.ly/oPwXw" target="_blank" rel="noopener">M1 Garand Asset</a>"
+        by lennur is licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">Monster One is drawn from "<a href="https://sketchfab.com/3d-models/godzilla-minus-one-ccaf341a3e734263a88cecb5c49eac0e" target="_blank" rel="noopener">Godzilla Minus One</a>"
+        by <a href="https://sketchfab.com/vang807" target="_blank" rel="noopener">ArachnoBoy</a>, under the
+        <a href="https://sketchfab.com/licenses" target="_blank" rel="noopener">Sketchfab Standard</a> licence.</p>
+      <p class="credit">The Massachusetts is drawn from "<a href="https://skfb.ly/ptO7T" target="_blank" rel="noopener">USS Alabama</a>"
+        by kriss50, licensed under
+        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">More model credits, with their makers and licences, are in
+        <a href="https://github.com/SteelCurrentsz/Steel-Currents/blob/HEAD/docs/CREDITS.html" target="_blank" rel="noopener">the game's GitHub repository</a>.</p>
+    </div>
+    <footer class="panel-foot">
+      <button class="btn ghost" data-action="back">Back</button>
+    </footer>
+  </div>
+</section>
+
+<!-- ============================= HUD ============================== -->
+<section id="screen-battle" class="screen battle">
+  <div id="reticle" class="reticle"><div class="ret-cross"></div><div class="ret-lead"></div></div>
+
+  <!-- The clock, and nothing else. A captain fighting his ship is not watching
+       a running total, and the zones his side happens to be standing in are
+       not something the bridge windows show him. -->
+  <div class="hud-top" id="hud-top">
+    <div class="battle-timer" id="battle-timer">0:00</div>
+  </div>
+
+  <div class="hud-left" id="hud-left">
+    <!-- What the camera is riding, when it is not a ship: an aeroplane, a
+         round, a torpedo. -->
+    <div class="spec-plate" id="spec-plate" hidden>
+      <div class="spec-what" id="spec-what"></div>
+      <div class="spec-sub" id="spec-sub"></div>
+    </div>
+    <!-- Her integrity: every way she has been hurt, added up. The pale end of
+         the track is what she can never be mended back to. Where the damage
+         is stays on the damage board behind the wrench. -->
+    <!-- Walking about her in the human view: the stick moves you, a drag
+         anywhere else turns your head. -->
+    <div class="human-stick" id="human-stick" hidden>
+      <div class="human-stick-knob" id="human-stick-knob"></div>
+    </div>
+    <div class="ship-plate">
+      <div class="name" id="own-name">-</div>
+      <!-- Her integrity in three: her hull and upperworks, the sea in her,
+           and what is inside her and working. -->
+      <div class="integrity" id="integrity" title="Any one bar destroyed she survives; two destroyed and she sinks">
+        <div class="ig-row" id="ig-structural" title="Structural Integrity: holes, shell, bomb and torpedo damage to her hull and superstructure, and her fires">
+          <div class="integrity-head"><span>STRUCTURAL INTEGRITY</span><b>100%</b></div>
+          <div class="integrity-track">
+            <div class="integrity-lost" id="integrity-lost"></div>
+            <div class="integrity-fill"></div>
+          </div>
+        </div>
+        <div class="ig-row flood" id="ig-flooding" title="Flooding: how much water is in her, out of what would sink her, and whether it is still coming in">
+          <div class="integrity-head"><span>FLOODING</span><b>0%</b></div>
+          <div class="integrity-track"><div class="integrity-fill"></div></div>
+        </div>
+        <div class="ig-row" id="ig-internal" title="Internal Integrity: her guns, engines, steering and magazines">
+          <div class="integrity-head"><span>INTERNAL INTEGRITY</span><b>100%</b></div>
+          <div class="integrity-track"><div class="integrity-fill"></div></div>
+        </div>
+      </div>
+      <div class="cond-row" id="cond-row"></div>
+      <div class="status-row" id="status-row"></div>
+    </div>
+  </div>
+
+  <!-- The top-left column: the missile radar, the event log and the battle
+       chat, one under the other in a single flex column, so none of them can
+       ever be drawn over another. When the screen is too short for all of them
+       the column wraps and the next one goes alongside. -->
+  <div class="hud-stack" id="hud-stack">
+  <!-- The missile radar: only on a ship that carries missiles. A fire button
+       for each kind she carries and what is left of it (and, on a VLS ship,
+       her Aegis switch), the ship the next one goes for, and every one of
+       hers in the air on a scope round the one being ridden -- tap one on
+       the scope or in the list to ride it in. -->
+  <div class="msl-radar" id="msl-radar" hidden>
+    <div class="msl-head"><span>MISSILE RADAR</span><b id="msl-mode">OWN SHIP</b></div>
+    <canvas id="msl-scope" width="300" height="300"></canvas>
+    <div class="msl-target"><span>TGT</span><b id="msl-target">AUTO &middot; NEAREST</b>
+      <button type="button" id="msl-next" aria-label="Next target"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 2.5 L13.5 8 L4 13.5 Z" /></svg></button></div>
+    <div class="msl-fire" id="msl-fire">
+    </div>
+    <div class="msl-air" id="msl-air"></div>
+    <p class="msl-hint" id="msl-hint">Z Tomahawk &middot; V Harpoon &middot; N target &middot; J ride</p>
+  </div>
+  <!-- The event log, in three books: Sea (damage to ships), Air (to aircraft)
+       and Land (to coast batteries and tanks), or all of them. Small in the top left corner (under
+       the missile radar when she has one); its title brings it up large in the
+       middle of the screen, and the button there puts it back. -->
+  <div class="event-log" id="event-log" hidden>
+    <div class="ev-head">
+      <button type="button" class="ev-title" id="ev-title" aria-expanded="false"
+              title="Show the whole log">EVENT LOG</button>
+      <button type="button" class="ev-shrink" id="ev-shrink" hidden>Minimise</button>
+    </div>
+    <div class="ev-tabs" id="ev-tabs" role="tablist" aria-label="Event log"></div>
+    <ol class="ev-list" id="ev-list"></ol>
+  </div>
+  </div>
+  <div class="hud-right" id="hud-right">
+    <!-- The one way into the free camera. It used to start the moment anybody
+         shift-dragged, which meant the camera wandered off its ship by
+         accident; now it is a thing you ask for and a thing you can see is on.
+         Picking anything off the plot below comes straight back out of it. -->
+    <button class="free-cam-key" id="free-cam" type="button"
+            aria-pressed="false">Free cam</button>
+    <div class="minimap-wrap" id="minimap-wrap">
+      <canvas id="minimap" width="440" height="440"></canvas>
+      <!-- The corner plot is worked directly now, so the way to the big chart
+           had to become a thing of its own rather than a tap anywhere on it. -->
+      <button class="plot-zoom-key" id="plot-open" type="button"
+              aria-label="Open the chart table">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="10" cy="10" r="6.2" fill="none" stroke="currentColor" stroke-width="2.1"/>
+          <path d="M14.6 14.6 L21 21" stroke="currentColor" stroke-width="2.4"
+                stroke-linecap="round"/>
+          <path d="M10 7.2v5.6M7.2 10h5.6" stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+    <p class="minimap-hint">Tap a ship, then the sea &middot; M for the big chart</p>
+    <!-- Fleets and squadrons. The key puts the plot into picking your own
+         ships or flights; the bar forms what was picked into one, or splits it
+         out of the one it is in. A course given to one ship of a fleet is
+         given to all of it, and a squadron flies and fights as one. -->
+    <div class="group-row" id="group-row">
+      <button class="free-cam-key group-key" id="group-key" type="button"
+              aria-pressed="false">Fleets &amp; squadrons</button>
+      <div class="group-bar" id="group-bar" role="status" hidden>
+        <span class="group-what" id="group-what"></span>
+        <button class="watch-back" id="group-form" type="button">Form</button>
+        <button class="watch-back" id="group-split" type="button">Split</button>
+      </div>
+      <!-- An attack: your own ships, aircraft and batteries picked off the
+           plot, then an enemy tapped, and everything they have goes at it. -->
+      <button class="free-cam-key group-key attack-key" id="attack-key" type="button"
+              aria-pressed="false">Attack</button>
+      <div class="group-bar attack-bar" id="attack-bar" role="status" hidden>
+        <span class="group-what" id="attack-what"></span>
+        <button class="watch-back" id="attack-cease" type="button">Cease</button>
+      </div>
+    </div>
+    <!-- Whose view the camera has gone to, and how to come back. Only up while
+         the camera is somewhere other than your own bridge. -->
+    <div class="watch-banner" id="watch-banner" role="status" hidden>
+      <!-- Folds the banner away to a small tab, to clear the view; the same
+           tab brings it back. Remembered on this device. -->
+      <button class="watch-tuck" id="watch-tuck" type="button" aria-label="Hide this bar" title="Hide this bar" aria-expanded="true">&#9656;</button>
+      <span class="watch-what" id="watch-what"></span>
+      <button class="watch-back" id="watch-swap" type="button">View</button>
+      <!-- A heavy squadron of yours under the camera: call fighters off a
+           carrier to escort it, or stand them down. -->
+      <button class="watch-back" id="watch-escort" type="button" hidden>Call escort</button>
+      <button class="watch-back" id="watch-back" type="button">Back to my bridge</button>
+    </div>
+  </div>
+
+  <!-- What is left for a captain to do. His guns are fought for him; the con,
+       the aircraft and the damage control parties are his. Three keys along the
+       bottom, and each raises its own panel above them. -->
+  <div class="conn-panel" id="conn-panel" hidden>
+    <div class="conn-panel-head"><span id="conn-panel-title">ENGINE</span>
+      <span class="conn-panel-sub" id="conn-panel-sub"></span></div>
+    <div class="conn-panel-body" id="conn-panel-body"></div>
+  </div>
+
+  <!-- Taking an aeroplane. Tap a flight of your own on the plot and this comes
+       up under it: the one button that puts you in the cockpit. -->
+  <button class="fly-take" id="fly-take" type="button" hidden>
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <path d="M16 3.5c1.3 0 2 1.4 2 3.2v4.1l10.5 5.6v2.7L18 16.4v5.4l3.4 2.3v2.3L16 25l-5.4 1.4v-2.3l3.4-2.3v-5.4L3.5 19.1v-2.7L14 10.8V6.7c0-1.8.7-3.2 2-3.2z"
+            fill="currentColor"/>
+    </svg>
+    <span>CONTROL</span>
+  </button>
+  <!-- The gunner's seat of whatever aeroplane is being watched: a carrier
+       bomber's back seat or a heavy's tail turret. And his trigger, while he
+       is sitting in it and nobody of ours is flying her. -->
+  <button class="fly-take gunner" id="gun-seat" type="button" hidden><span>REAR GUNNER</span></button>
+  <button class="gunner-fire" id="gunner-fire" type="button" hidden>FIRE</button>
+
+  <!-- The cockpit, laid out the way War Thunder Mobile lays one out, because
+       that is the layout everybody's thumbs already know. There is no stick:
+       drag anywhere and the view goes where the thumb goes -- left is left,
+       up is up -- and the aeroplane flies herself onto the little four-point
+       marker in the middle of it. The ring is where her guns are pointed. Two
+       triggers, one under each thumb, the throttle up the right edge, and the
+       chart stays where it always is, in the top right corner. -->
+  <div class="cockpit" id="cockpit" hidden>
+    <!-- The flying surface, under everything else in the cockpit: it takes any
+         drag that no button wanted. -->
+    <div class="fly-swipe" id="fly-swipe"></div>
+    <!-- Where she is being flown to: the view's own centre, four points. -->
+    <div class="fly-aim" id="fly-aim"><i></i><i></i><i></i><i></i></div>
+    <!-- The bomb aimer's sight: a crosshair on the sea where the stick will
+         fall, seen from the bomb bay. Only up while a heavy's DROP has been
+         pressed once. -->
+    <div class="bomb-sight" id="bomb-sight" hidden><i></i><i></i><b></b></div>
+    <p class="bomb-sight-hint" id="bomb-sight-hint" hidden></p>
+    <!-- The gunsight: a hollow ring where the bore lines cross, which is
+         where the rounds go. It lags the marker while she comes round onto it
+         and sits on it once she is there. -->
+    <div class="fly-reticle" id="fly-reticle"></div>
+    <!-- The lead: where to put the ring to hit the aeroplane she is after. -->
+    <div class="fly-lead" id="fly-lead" hidden><i></i></div>
+    <!-- The missile seeker: a box round whatever it has, closing to LOCK. -->
+    <div class="fly-lock" id="fly-lock" hidden><b id="fly-lock-label"></b></div>
+    <p class="fly-far" id="fly-far" hidden>Enemy is too far, fly closer</p>
+    <div class="fly-readout" id="fly-readout">
+      <div><i>SPD</i><b id="fly-speed">0</b><i>km/h</i></div>
+      <div><i>ALT</i><b id="fly-alt">0</b><i>m</i></div>
+      <div class="fly-readout-g"><i>G</i><b id="fly-g">1.0</b></div>
+    </div>
+    <div class="fly-stall" id="fly-stall" hidden>STALL</div>
+    <!-- The throttle: a ladder up the right edge with a knob on it. The top of
+         it, over the red line, is emergency power. -->
+    <div class="fly-throttle" id="fly-throttle">
+      <div class="fly-throttle-rail"></div>
+      <div class="fly-throttle-wep"></div>
+      <div class="fly-throttle-fill" id="fly-throttle-fill"></div>
+      <div class="fly-throttle-knob" id="fly-throttle-knob"></div>
+      <span class="fly-throttle-val" id="fly-thr">100</span>
+    </div>
+    <!-- The two triggers: the big one under the left thumb, and one by the
+         throttle under the right. Either fires everything she has forward. -->
+    <button class="fly-fire left" id="fly-guns" type="button" aria-label="Fire">
+      <span class="fly-ammo" id="fly-ammo">0</span>
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+          <g fill="currentColor">
+            <path d="M14 34l15-19 3 2.4-15 19z"/><path d="M28.6 13.4l3.6-4.6 2.4 1.9-3.6 4.6z"/>
+            <path d="M22 38l15-19 3 2.4-15 19z"/><path d="M36.6 17.4l3.6-4.6 2.4 1.9-3.6 4.6z"/>
+            <path d="M9 37.5l5-3 1.6 2.2-4.4 3.8zM17 41.5l5-3 1.6 2.2-4.4 3.8z" opacity="0.75"/>
+          </g>
+        </svg>
+    </button>
+    <button class="fly-fire right" id="fly-guns2" type="button" aria-label="Fire">
+      <span class="fly-ammo" id="fly-ammo2">0</span>
+      <svg viewBox="0 0 48 48" aria-hidden="true">
+          <g fill="currentColor">
+            <path d="M14 34l15-19 3 2.4-15 19z"/><path d="M28.6 13.4l3.6-4.6 2.4 1.9-3.6 4.6z"/>
+            <path d="M22 38l15-19 3 2.4-15 19z"/><path d="M36.6 17.4l3.6-4.6 2.4 1.9-3.6 4.6z"/>
+            <path d="M9 37.5l5-3 1.6 2.2-4.4 3.8zM17 41.5l5-3 1.6 2.2-4.4 3.8z" opacity="0.75"/>
+          </g>
+        </svg>
+    </button>
+    <!-- A glass to the eye, for a long shot. -->
+    <button class="fly-round zoom" id="fly-zoom" type="button" aria-label="Zoom">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.2">
+        <circle cx="10" cy="19" r="5.2"/><circle cx="22" cy="19" r="5.2"/>
+        <path d="M12 9h8M10 14l2-5M22 14l-2-5M15.2 19h1.6"/></g></svg>
+    </button>
+    <div class="fly-actions">
+      <!-- Her armament, as the ship's arsenal panel lists a ship's: every gun
+           and every powered turret aboard, and pressing one puts you in it. -->
+      <button class="fly-btn arms" id="fly-arms" type="button">TURRETS</button>
+      <!-- And the bombs, on their way down. The bridge has this key beside the
+           target plate; a pilot needs his own, because the bridge's keys are
+           not on screen while he is flying. -->
+      <button class="fly-btn bombcam" id="fly-bombcam" type="button" hidden>BOMBS<br>AWAY</button>
+      <!-- Her dive brakes, on a type that has them: out for the dive, in for
+           everything else. X at a desk. -->
+      <button class="fly-btn brakes" id="fly-brakes" type="button" hidden>DIVE<br>BRAKES</button>
+      <!-- A heavy's: down out of the cockpit and into the body of her, on
+           foot, while her crew fly her on. I at a desk. -->
+      <button class="fly-btn walk" id="fly-walk" type="button" hidden>WALK<br>ABOARD</button>
+      <button class="fly-btn drop" id="fly-drop" type="button">DROP</button>
+    </div>
+    <!-- A modern aeroplane's missiles, in a column of their own beside the
+         others: step the seeker on to the next thing in its cone (R), and
+         fire at what it has locked (F). -->
+    <div class="fly-missiles">
+      <button class="fly-btn msl" id="fly-msl" type="button" hidden>MSL<br>F</button>
+      <button class="fly-btn lockon" id="fly-lockon" type="button" hidden>LOCK<br>R</button>
+      <!-- Flares and chaff, on a modern aeroplane: a salvo out behind her to
+           pull a missile coming for her off her (V), and how many are left. -->
+      <button class="fly-btn chaff" id="fly-chaff" type="button" hidden>CHAFF<br><span id="fly-chaff-n">0</span> V</button>
+      <!-- The hover hold, at the foot of the column on the head of the
+           throttle: a helicopter (or a VTOL aeroplane) only. Pressed, she
+           stops where she is and hangs there, neither climbing nor sinking
+           nor drifting; moving the throttle again lets her go. H at a desk.
+           In the column, so the missile keys stack above it, not over it. -->
+      <button class="fly-hover" id="fly-hover" type="button" hidden>HOVER</button>
+    </div>
+    <!-- Her release selector, the bomb-selector box off a wartime panel: a
+         station for every store her load out put on her, a lamp on the one
+         DROP lets go of, and the single / ripple switch. T steps it on, 1-9
+         picks a station, Y is the switch, G lets go. -->
+    <div class="fly-stores" id="fly-stores" hidden>
+      <div class="fly-stores-head"><span>WEAPON SELECT</span><em id="fly-stores-load"></em></div>
+      <div class="fly-stores-list" id="fly-stores-list"></div>
+      <button class="fly-salvo" id="fly-salvo" type="button" aria-label="Single or ripple release"><i></i><span>RIPPLE</span></button>
+    </div>
+    <button class="fly-leave" id="fly-leave" type="button">LEAVE THE COCKPIT</button>
+    <p class="fly-hint" id="fly-hint"><span class="for-keys">Drag to steer, right-drag to look around · Q/E roll · X dive brakes · T/1-9 weapon · G release · Y single/ripple · R lock · F missile · V chaff</span><span class="for-touch">Drag to steer · hold a gun button to fire · two fingers to look around</span></p>
+    <!-- Her name, and her condition along the bottom: which aeroplane this is
+         and how much of her is left. -->
+    <div class="fly-ident" id="fly-ident">
+      <span class="fly-ident-type" id="fly-ident-type">Wildcat</span>
+      <span class="fly-ident-sub" id="fly-ident-sub">off Enterprise</span>
+    </div>
+    <div class="fly-damage" id="fly-damage">
+      <canvas class="fly-damage-board" id="fly-damage-board"></canvas>
+      <div class="fly-damage-parts" id="fly-damage-parts"></div>
+    </div>
+  </div>
+
+  <div class="conn-keys" id="conn-keys">
+    <button class="conn-key" id="key-helm" type="button" data-panel="helm"
+            aria-label="Engine room telegraph">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="6.4" fill="none" stroke="currentColor" stroke-width="2"/>
+        <circle cx="16" cy="16" r="12.4" fill="none" stroke="currentColor" stroke-width="2"/>
+        <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <path d="M16 3.6v6M16 22.4v6M3.6 16h6M22.4 16h6"/>
+          <path d="M7.2 7.2l4.2 4.2M20.6 20.6l4.2 4.2M24.8 7.2l-4.2 4.2M11.4 20.6l-4.2 4.2"/>
+        </g>
+      </svg>
+      <span>HELM</span>
+    </button>
+    <button class="conn-key" id="key-dmg" type="button" data-panel="dmg"
+            aria-label="Damage board">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M22.6 4.4a7.4 7.4 0 0 0-8.9 9.4L4.6 22.9a2.9 2.9 0 0 0 4.1 4.1l9.1-9.1a7.4 7.4 0 0 0 9.4-8.9l-4.3 4.3-3.8-1-1-3.8z"
+              fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+      </svg>
+      <span>DAMAGE</span>
+    </button>
+    <button class="conn-key" id="key-arms" type="button" data-panel="arms"
+            aria-label="Arsenal">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 2.6c2.6 2.4 4 5.6 4 9v10.6h-8V11.6c0-3.4 1.4-6.6 4-9z"
+              fill="currentColor"/>
+        <path d="M12 22.2h8v3.1a1.4 1.4 0 0 1-1.4 1.4h-5.2a1.4 1.4 0 0 1-1.4-1.4z"
+              fill="none" stroke="currentColor" stroke-width="1.9"/>
+        <path d="M12.2 15.4h7.6" stroke="currentColor" stroke-width="1.7"/>
+        <path d="M14 29.4h4" stroke="currentColor" stroke-width="1.9"
+              stroke-linecap="round"/>
+      </svg>
+      <span>ARSENAL</span>
+    </button>
+    <button class="conn-key" id="key-air" type="button" data-panel="air"
+            aria-label="Air group">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 3.5c1.3 0 2 1.4 2 3.2v4.1l10.5 5.6v2.7L18 16.4v5.4l3.4 2.3v2.3L16 25l-5.4 1.4v-2.3l3.4-2.3v-5.4L3.5 19.1v-2.7L14 10.8V6.7c0-1.8.7-3.2 2-3.2z"
+              fill="currentColor"/>
+      </svg>
+      <span>AIR</span>
+    </button>
+    <!-- The one key nothing but a submarine has. It takes her down and brings
+         her up, and the ring round it is the air she has left. -->
+    <button class="conn-key dive-key" id="key-dive" type="button" data-panel="dive"
+            aria-label="Dive and surface" hidden>
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M3 11.5c2.6 0 2.6 2 5.2 2s2.6-2 5.2-2 2.6 2 5.2 2 2.6-2 5.2-2 2.6 2 5.2 2"
+              fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M6.5 21.5h14a4 4 0 0 0 0-7h-14a3.5 3.5 0 0 0 0 7z" fill="currentColor"/>
+        <rect x="12" y="9.5" width="4.5" height="5.5" rx="1" fill="currentColor"/>
+        <path d="M22 18l5 2.5-5 2.5z" fill="currentColor"/>
+      </svg>
+      <span id="dive-label">DIVE</span>
+      <i class="air-bar" aria-hidden="true"><b id="air-fill"></b></i>
+      <!-- Her air, over the key: a gauge with the figure on it, where a
+           captain can read it at a glance without the key under his thumb. -->
+      <span class="o2-gauge" id="o2-gauge" role="meter" aria-label="Oxygen"
+            aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+        <span class="o2-head"><b>O&#8322;</b><span id="o2-pct">100%</span></span>
+        <i class="o2-bar" aria-hidden="true"><b id="o2-fill"></b></i>
+      </span>
+    </button>
+    <button class="conn-key" id="key-ship" type="button" data-panel="ship"
+            aria-label="Damage control">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 3l11 4v8.2c0 6.7-4.4 11.9-11 13.8-6.6-1.9-11-7.1-11-13.8V7z"
+              fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M16 10.5v9M11.5 15h9" stroke="currentColor" stroke-width="2.4"
+              stroke-linecap="round"/>
+      </svg>
+      <span>SHIP</span>
+    </button>
+    <!-- Targeting. Only the key for now; nothing behind it yet. -->
+    <button class="conn-key" id="key-targeting" type="button" data-panel="targeting"
+            aria-label="Targeting">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="16" cy="16" r="9.6" fill="none" stroke="currentColor" stroke-width="2.2"/>
+        <path d="M16 2.6v8M16 21.4v8M2.6 16h8M21.4 16h8" stroke="currentColor"
+              stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="16" cy="16" r="1.8" fill="currentColor"/>
+      </svg>
+      <span>TARGETING</span>
+    </button>
+    <!-- Her searchlights: a plan of her from overhead with the lamps on it,
+         and a tap on one puts you behind it. -->
+    <button class="conn-key" id="key-lamps" type="button" data-panel="lamps"
+            aria-label="Search lights">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M12.2 12.5h7.6l1.9 15.5H10.3z" fill="currentColor"/>
+        <path d="M11.5 9h9v3.5h-9z" fill="none" stroke="currentColor" stroke-width="1.8"/>
+        <path d="M13 9V6.6L16 4.6l3 2V9" fill="currentColor"/>
+        <path d="M8.6 28.8h14.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <path d="M23.2 8.4l5.4-2.2M23.2 12.2l5.4 2.2M8.8 8.4L3.4 6.2M8.8 12.2l-5.4 2.2"
+              stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+      </svg>
+      <span>SEARCH<br>LIGHTS</span>
+    </button>
+    <!-- Go and stand on her: a plan of her from overhead to put a pin in, and
+         Deploy puts you there, on your own two feet. -->
+    <button class="conn-key" id="key-human" type="button" data-panel="human"
+            aria-label="Human view">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <circle cx="13.5" cy="13.5" r="8.2" fill="none" stroke="currentColor" stroke-width="2.6"/>
+        <path d="M19.6 19.6L28 28" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
+      </svg>
+      <span>HUMAN<br>VIEW</span>
+    </button>
+    <!-- What the bridge you are standing on is shooting at. Beside the keys
+         rather than in a panel behind one of them, because it is the thing
+         you want to be able to read without taking your eyes off the sea. -->
+    <div class="target-plate" id="target-plate">
+      <div class="target-label">TARGET</div>
+      <div class="target-name" id="target-name">NO TARGET</div>
+      <div class="target-line" id="target-line"></div>
+    </div>
+    <!-- Ride the salvo. Beside the target plate because it is the same
+         question: that is what she is shooting at, and this is the shot. -->
+    <button class="conn-key" id="shell-cam" type="button" hidden>
+      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <!-- A shell in flight, nose up along its own arc, with the arc under
+             it: a camera icon here would say "camera", and what this does is
+             follow the round. -->
+        <path d="M3 25c6-13 15-19 25-20" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-dasharray="3 3"/>
+        <path d="M20.5 15.5c1.8-2 3-4.2 3.4-6.6-2.4.4-4.6 1.6-6.6 3.4l-2.6 2.4
+                 2.4 2.4z" fill="currentColor"/>
+        <path d="M14.2 17.5l-2.6 2.6 2.4 2.4 2.6-2.6" stroke="currentColor"
+              stroke-width="2" stroke-linejoin="round"/>
+      </svg>
+      <span>SHELL</span>
+    </button>
+    <!-- How fast the battle runs: pressed round from one to five times. The
+         whole action goes faster -- ships, shells, aircraft, the deck and the
+         smoke -- not only the picture of it. -->
+    <button class="conn-key" id="time-warp" type="button" aria-label="Speed up time">
+      <b class="warp-n" id="time-warp-n">1&times;</b>
+      <span>SPEED</span>
+    </button>
+    <!-- And slower: pressed round from three quarters to half to a quarter of
+         life, and back to life. The whole action, as with the speed key. -->
+    <button class="conn-key" id="time-slow" type="button" aria-label="Slow motion">
+      <b class="warp-n" id="time-slow-n">1&times;</b>
+      <span>SLOW</span>
+    </button>
+    <!-- AI Control: on, off for the ships (no captain on either side
+         undoes what is ordered off the plot; their guns are still worked),
+         or off completely (nothing acts unless ordered). Pressed round.
+         Not in a multiplayer or campaign battle. -->
+    <button class="conn-key" id="ai-ctl" type="button" aria-pressed="true"
+            aria-label="Bot Control: on" title="Bot Control is on: press to take both sides yourself" hidden>
+      <b class="warp-n">BOTS</b>
+      <span id="ai-ctl-s">ON</span>
+    </button>
+    <!-- On a phone: what is not wanted from moment to moment is put in the
+         tray this raises. See js/phonehud.js. -->
+    <button class="more-key" id="key-more" type="button" aria-label="More orders"
+            aria-expanded="false" aria-controls="more-tray">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><g fill="currentColor">
+        <circle cx="7" cy="16" r="3"/><circle cx="16" cy="16" r="3"/><circle cx="25" cy="16" r="3"/></g></svg>
+      <span>MORE</span>
+    </button>
+    <div class="more-tray" id="more-tray" hidden></div>
+  </div>
+
+  <!-- The big plot: the chart table, in the middle of the screen where a
+       captain would stand over it. Raised by tapping the corner plot and put
+       away the same way. -->
+  <div class="plot-table" id="plot-table" hidden>
+    <div class="plot-table-box">
+      <div class="plot-table-canvas">
+        <canvas id="minimap-big" width="640" height="640"></canvas>
+        <div class="deploy-zoom plot-zoom">
+          <button id="plot-in" type="button" aria-label="Zoom in">+</button>
+          <button id="plot-out" type="button" aria-label="Zoom out">&minus;</button>
+          <button id="plot-fit" type="button" aria-label="Whole battlefield"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.500 2.500 H13.5 V13.5 H2.500 Z M4.300 4.300 V11.700 H11.700 V4.300 Z" /></svg></button>
+        </div>
+      </div>
+      <p class="plot-table-hint">Drag to pan &middot; scroll or pinch to zoom &middot; tap a contact to watch it</p>
+    </div>
+  </div>
+
+  <div id="touch-controls" class="touch-controls" hidden></div>
+
+  <div class="killfeed" id="killfeed"></div>
+  <div class="ribbons" id="ribbons"></div>
+
+  <div class="scoreboard" id="scoreboard"><table id="scoreboard-table"></table></div>
+
+  <!-- The way home, once the action is over. Bottom left, out of the way of
+       the conn keys along the bottom middle and the plot in the top right,
+       and it does nothing until it is pressed: the battle goes on being drawn
+       behind it for as long as anybody wants to look at it. -->
+  <!-- Standing at a gun. The sight is a fixed crosshair in the middle of the
+       screen -- the gun comes round to where you are looking, not the other
+       way about -- with the range under it and, for anything but the
+       close-range battery, a trigger. A Bofors has no trigger here because an
+       automatic gun fires itself for as long as it is laid. -->
+  <!-- Behind a searchlight: drag to train it, and the two keys to switch it
+       and to come away from it. -->
+  <div class="lamp-sight" id="lamp-sight" hidden>
+    <p class="lamp-name" id="lamp-name"></p>
+    <button class="lamp-switch" id="lamp-switch" type="button">Light on</button>
+    <button class="gun-leave" id="lamp-leave" type="button">Leave searchlight</button>
+  </div>
+  <!-- On your own two feet, in the human view. -->
+  <div class="human-sight" id="human-sight" hidden>
+    <p class="lamp-name" id="human-where"></p>
+    <button class="human-jump" id="human-jump" type="button">Jump</button>
+    <div class="scope-asks" id="scope-asks" hidden></div>
+    <button class="gun-leave" id="human-leave" type="button">Leave human view</button>
+  </div>
+  <!-- At a boat's periscope: the glass, its wires, and the bearing under them. -->
+  <div class="human-sight scope-sight" id="scope-sight" hidden>
+    <div class="scope-glass" aria-hidden="true"></div>
+    <div class="scope-ring" aria-hidden="true"><b class="sv"></b><b class="sh"></b></div>
+    <div class="scope-tape" aria-hidden="true"><div id="scope-card"></div><u></u></div>
+    <p class="scope-read"><span id="scope-name"></span><strong id="scope-bearing">000</strong><span id="scope-true"></span></p>
+    <button class="human-jump" id="scope-power" type="button">1.5x</button>
+    <button class="human-jump scope-other" id="scope-other" type="button">Search</button>
+    <button class="gun-leave" id="scope-leave" type="button">Down periscope</button>
+  </div>
+  <!-- A soldier in hand: the stick walks him, the drag aims, and the keys
+       fire, crouch, sprint, jump and reload. See troops.js. -->
+  <div class="lamp-sight sol-sight" id="sol-sight" hidden>
+    <div class="gun-cross" aria-hidden="true">
+      <i class="gp"></i>
+      <span class="gt gt-u"></span><span class="gt gt-d"></span>
+      <span class="gt gt-l"></span><span class="gt gt-r"></span>
+    </div>
+    <div class="sol-hit" id="sol-hit" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <p class="lamp-name" id="sol-name">Rifleman</p>
+    <p class="bat-read" id="sol-read"></p>
+    <div class="sol-status" aria-hidden="true">
+      <div class="sol-ammo" id="sol-ammo"></div>
+      <div class="sol-hpbar"><i id="sol-hp"></i></div>
+    </div>
+    <div class="sol-keys">
+      <button class="sol-key" id="sol-crouch" type="button">Crouch</button>
+      <button class="sol-key" id="sol-sprint" type="button">Sprint</button>
+      <button class="sol-key" id="sol-jump" type="button">Jump</button>
+      <button class="sol-key" id="sol-reload" type="button">Reload</button>
+    </div>
+    <button class="gun-fire" id="sol-fire" type="button">Fire</button>
+    <button class="gun-leave" id="sol-leave" type="button">Leave soldier</button>
+  </div>
+  <div class="sol-blood" id="sol-blood" aria-hidden="true"></div>
+  <!-- Down among it, with a soldier or a tank in hand: the dark at the
+       edges, being shot at, dirt thrown over the view, a bad wound, which way
+       a hit came from, and a word when one of his goes down. See immersion.js. -->
+  <div class="cc-fx" id="cc-fx" aria-hidden="true">
+    <div class="cc-vig"></div>
+    <div class="cc-supp"></div>
+    <div class="cc-dirt"></div>
+    <div class="cc-hurt"></div>
+    <div class="cc-dmg" id="cc-dmg"></div>
+    <div class="cc-pop" id="cc-pop"></div>
+  </div>
+  <!-- The tank gunner's sight: a German TZF's triangles or an American
+       telescope's mil scale, round the edge of the glass. -->
+  <div class="tank-optic" id="tank-optic" data-kind="m70" hidden aria-hidden="true">
+    <svg viewBox="-100 -100 200 200" preserveAspectRatio="xMidYMid meet">
+      <g class="tzf">
+        <path d="M0 0 L-6 11 L6 11 Z" />
+        <path d="M-18 0 L-22 7 L-14 7 Z M18 0 L14 7 L22 7 Z M-36 0 L-40 7 L-32 7 Z M36 0 L32 7 L40 7 Z M-54 0 L-58 7 L-50 7 Z M54 0 L50 7 L58 7 Z" />
+        <path class="thin" d="M-70 0 L-62 0 M62 0 L70 0 M0 22 L0 70" />
+        <path class="thin" d="M-40 -62 A 74 74 0 0 1 40 -62" fill="none" />
+        <g class="ticks">
+          <path class="thin" d="M-40 -62 l-2 -5 M-20 -69 l-1 -5 M0 -72 l0 -6 M20 -69 l1 -5 M40 -62 l2 -5" />
+          <text x="-44" y="-70">0</text><text x="-22" y="-77">4</text><text x="0" y="-80">8</text><text x="22" y="-77">12</text><text x="44" y="-70">16</text>
+        </g>
+      </g>
+      <g class="m70">
+        <path class="thin" d="M0 -70 L0 -3 M0 3 L0 70 M-70 0 L-3 0 M3 0 L70 0" />
+        <path class="thin" d="M-10 8 L10 8 M-6 16 L6 16 M-10 24 L10 24 M-6 32 L6 32 M-10 40 L10 40 M-6 48 L6 48" />
+        <path class="thin" d="M-16 -2 L-16 2 M-32 -3 L-32 3 M-48 -2 L-48 2 M16 -2 L16 2 M32 -3 L32 3 M48 -2 L48 2" />
+        <text x="14" y="10">4</text><text x="14" y="26">8</text><text x="14" y="42">12</text>
+      </g>
+    </svg>
+    <p class="tank-optic-range"><span id="tank-optic-range">0</span> m</p>
+  </div>
+  <!-- A tank's instruments: speed and gear, the hull under the turret, the loader. -->
+  <div class="tank-hud" id="tank-hud" hidden aria-hidden="true">
+    <svg class="tank-pose" viewBox="0 0 100 100">
+      <g id="tank-hull"><rect x="36" y="26" width="28" height="50" rx="3" /><rect class="tr" x="31" y="24" width="6" height="54" rx="2" /><rect class="tr" x="63" y="24" width="6" height="54" rx="2" /></g>
+      <g id="tank-turret"><circle cx="50" cy="52" r="10" /><rect x="48.2" y="12" width="3.6" height="32" rx="1" /></g>
+      <path class="fov" d="M50 52 L36 8 M50 52 L64 8" />
+    </svg>
+    <div class="tank-dials">
+      <p class="tank-spd"><b id="tank-speed">0</b><span>km/h</span></p>
+      <p class="tank-gear">Gear <b id="tank-gear">N</b></p>
+      <div class="tank-loadbar"><i id="tank-load"></i></div>
+      <p class="tank-load-lab" id="tank-load-lab">Ready</p>
+    </div>
+  </div>
+  <!-- At the guns of a battery ashore. The view is the sight: drag it, and
+       the guns are laid on whatever is under the crosshair -- a ship by name,
+       anything else as a point -- and fired on the key. A ship, a town or a
+       wall tapped on the plot lays them as well, and swings the view onto it. -->
+  <div class="lamp-sight bat-sight" id="bat-sight" hidden>
+    <div class="gun-cross" aria-hidden="true">
+      <i class="gp"></i>
+      <span class="gt gt-u"></span><span class="gt gt-d"></span>
+      <span class="gt gt-l"></span><span class="gt gt-r"></span>
+      <span class="gring"></span>
+    </div>
+    <p class="gun-read" id="bat-aim"></p>
+    <p class="lamp-name" id="bat-name"></p>
+    <p class="bat-read" id="bat-read"></p>
+    <button class="gun-fire" id="bat-fire" type="button">Fire</button>
+    <button class="gun-leave" id="bat-leave" type="button">Leave battery</button>
+  </div>
+  <!-- A gunship's gun sight: the view out of the port her guns look from,
+       held level and on the point it is laid on. Drag to lay it, FIRE (or
+       Space) to shoot, the keys along the top for the gun, ZOOM for the glass. -->
+  <div class="lamp-sight bat-sight gs-sight" id="gs-sight" hidden>
+    <div class="gs-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="gun-cross" aria-hidden="true">
+      <i class="gp"></i>
+      <span class="gt gt-u"></span><span class="gt gt-d"></span>
+      <span class="gt gt-l"></span><span class="gt gt-r"></span>
+      <span class="gring"></span>
+    </div>
+    <p class="gun-read" id="gs-aim"></p>
+    <p class="lamp-name" id="gs-name"></p>
+    <p class="bat-read" id="gs-read"></p>
+    <div class="gs-guns" id="gs-guns"></div>
+    <button class="gs-zoom" id="gs-zoom" type="button">Zoom</button>
+    <button class="gun-fire" id="gs-fire" type="button">Fire</button>
+    <button class="gun-leave" id="gs-leave" type="button">Leave sight</button>
+  </div>
+  <button class="gs-take" id="gs-take" type="button" hidden>Gun sight</button>
+  <div class="gun-sight" id="gun-sight" hidden>
+    <div class="gun-cross" aria-hidden="true">
+      <i class="gp"></i>
+      <span class="gt gt-u"></span><span class="gt gt-d"></span>
+      <span class="gt gt-l"></span><span class="gt gt-r"></span>
+      <span class="gring"></span>
+    </div>
+    <p class="gun-read" id="gun-read"></p>
+    <button class="gun-fire" id="gun-fire" type="button">Fire</button>
+    <button class="gun-leave" id="gun-leave" type="button">Leave gun</button>
+  </div>
+  <button class="port-key" id="btn-port" type="button" hidden>Back To Port</button>
+
+  <!-- Your ship is gone; the battle is not. A notice, not a curtain: the chart
+       and the conn keys stay live, because the flag shifts to whatever is left
+       of your division and you fight her out from there. -->
+  <div class="sink-overlay" id="sink-overlay">
+    <button class="leave-key" id="btn-leave" type="button">Return to port</button>
+    <h2>Your ship has gone down</h2>
+    <p>The flag shifts to your next ship. </p>
+  </div>
+
+  <!-- The director's chair: a staged battle or a replay. The bar takes the
+       conning keys' place along the foot of the screen; the peek is the one
+       thing left when the screen is cleared for a shot, in the corner nothing
+       is drawn in. See director.js. -->
+  <div class="director-bar" id="director-bar" hidden></div>
+  <button class="director-peek" id="director-peek" type="button" aria-label="Show the controls" title="Show HUD">&times;</button>
+</section>
+
+<!-- ============================ RESULT ============================ -->
+<section id="screen-result" class="screen panel-screen">
+  <div class="panel wide">
+    <header class="panel-head"><h2 id="result-title">Victory</h2><p id="result-sub"></p></header>
+    <div class="panel-body"><table class="result-table" id="result-table"></table></div>
+    <footer class="panel-foot">
+      <button class="btn ghost" id="result-replay" type="button" hidden>Watch replay</button>
+      <button class="btn" data-action="back">Return to port</button>
+    </footer>
+  </div>
+</section>
+
+<!-- The shipyard: one hull under way, with the camera free to walk round her.
+     Everything here sits over the live 3D view, so the panels are the only
+     thing in the section that takes a pointer. -->
+<!-- The deployment chart. Full-bleed: the chart is the screen, and the only
+     furniture on it is the readout, the zoom keys and the way out. -->
+<section id="screen-map" class="screen map-screen">
+  <canvas id="deploy-canvas"></canvas>
+  <div class="deploy-head">
+    <h2>Deployment Location</h2>
+    <div id="deploy-readout" class="deploy-readout"></div>
+  </div>
+  <div class="deploy-zoom">
+    <button id="deploy-in" type="button" aria-label="Zoom in">+</button>
+    <button id="deploy-out" type="button" aria-label="Zoom out">&minus;</button>
+  </div>
+  <p id="deploy-hint" class="deploy-hint"></p>
+  <button class="deploy-close" id="deploy-close" type="button" aria-label="Close the chart">&times;</button>
+</section>
+
+<!-- ====================== THE ORDER OF BATTLE ===================== -->
+<!-- The last thing before the guns: a plan of the battlefield with a token on
+     it for every hull and every battery, laid out where they will start. Same
+     furniture as the deployment chart, because it is the same kind of screen —
+     the chart is everything and the controls are held to the edges. -->
+<section id="screen-lay" class="screen map-screen lay-screen">
+  <canvas id="lay-canvas"></canvas>
+  <div class="deploy-head">
+    <h2>Order of Battle</h2>
+    <div id="lay-readout" class="deploy-readout"></div>
+  </div>
+  <div class="deploy-zoom lay-zoom">
+    <button id="lay-in" type="button" aria-label="Zoom in">+</button>
+    <button id="lay-out" type="button" aria-label="Zoom out">&minus;</button>
+    <button id="lay-fit" type="button" aria-label="Fit the whole battlefield"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.500 2.500 H13.5 V13.5 H2.500 Z M4.300 4.300 V11.700 H11.700 V4.300 Z" /></svg></button>
+  </div>
+  <!-- The works ashore: towns and sea walls, each raised off a seed. A press
+       and then a tap on the chart puts one down there, as many as are
+       wanted; the cross takes the last one away again. See shared/works.js. -->
+  <div class="lay-works" id="lay-works">
+    <div class="lay-work">
+      <button class="btn ghost" id="lay-city" type="button" title="Put a town down: press, then tap anywhere on land">+ Town</button>
+      <button class="lay-x" id="lay-city-x" type="button" aria-label="Take away the last town" title="Take away the last town" hidden>&times;</button>
+    </div>
+    <div class="lay-work">
+      <button class="btn ghost" id="lay-walls" type="button" title="Build sea walls: press, then tap by the shore">+ Sea Walls</button>
+      <button class="lay-x" id="lay-walls-x" type="button" aria-label="Take away the last sea walls" title="Take away the last sea walls" hidden>&times;</button>
+    </div>
+    <!-- Air bases and harbours, under the sea walls. An air base goes on dry
+         land, with a runway and hangars: drop a bomber on it and she starts
+         the battle in a hangar, taking off down the runway and landing back
+         on it to rearm. A harbour goes by the shore, with a quay: drop a ship
+         by it and she starts the battle docked there. -->
+    <div class="lay-work">
+      <button class="btn ghost" id="lay-airbase" type="button" title="Build an air base: press, then tap anywhere on dry land. Runway and hangars for bombers and planes.">+ Air Base</button>
+      <button class="lay-x" id="lay-airbase-x" type="button" aria-label="Take away the last air base" title="Take away the last air base" hidden>&times;</button>
+    </div>
+    <div class="lay-work">
+      <button class="btn ghost" id="lay-harbor" type="button" title="Build a harbour: press, then tap by the shore. Ships can dock at its quay.">+ Harbour</button>
+      <button class="lay-x" id="lay-harbor-x" type="button" aria-label="Take away the last harbour" title="Take away the last harbour" hidden>&times;</button>
+    </div>
+    <!-- Barracks: press, then tap the chart on land, and fifty soldiers fall
+         in outside it. Tap a barracks to change whose it is. -->
+    <div class="lay-work">
+      <button class="btn ghost" id="lay-barracks" type="button" title="Put a barracks down: press, then tap anywhere on land. Fifty soldiers each.">+ Barracks</button>
+      <button class="lay-x" id="lay-barracks-x" type="button" aria-label="Take away the last barracks" title="Take away the last barracks" hidden>&times;</button>
+    </div>
+    <div class="lay-work lay-side" id="lay-barracks-side" hidden>
+      <button class="btn ghost on" id="lay-barracks-ally" type="button" title="New towns, barracks and air bases are allied">Allied</button>
+      <button class="btn ghost" id="lay-barracks-enemy" type="button" title="New towns, barracks and air bases are enemy">Enemy</button>
+    </div>
+  </div>
+  <p id="lay-hint" class="deploy-hint"></p>
+  <div class="lay-actions">
+    <button class="btn ghost" id="lay-back" type="button">Back</button>
+    <button class="btn ghost" id="lay-auto" type="button">Form Up</button>
+    <button class="btn ghost" id="lay-loadouts" type="button" title="Save this battle, positions and all, or load one you kept">Load Outs</button>
+    <!-- A staged battle is scripted on this same chart. See scripteditor.js. -->
+    <button class="btn ghost" id="lay-mode" type="button" hidden>Script</button>
+    <button class="btn" id="lay-go" type="button">Sortie</button>
+  </div>
+  <aside class="script-panel" id="script-panel" hidden aria-label="Script"></aside>
+</section>
+
+<section id="screen-yard" class="screen yard-screen">
+  <div class="yard-grab" id="yard-grab"></div>
+
+  <div class="yard-head">
+    <!-- Find a hull by name, class or type without walking the list to her:
+         what matches drops down under the box, and choosing one puts her on
+         the water, whichever era's list she is in. -->
+    <div class="yard-search" id="yard-search-wrap">
+      <input id="yard-search" class="yard-search-input" type="search" placeholder="Search ships" autocomplete="off"
+        spellcheck="false" enterkeyhint="go" role="combobox" aria-label="Search for a ship" aria-autocomplete="list"
+        aria-controls="yard-search-list" aria-expanded="false">
+      <ul id="yard-search-list" class="yard-search-list" role="listbox" aria-label="Ships found" hidden></ul>
+    </div>
+    <h2 id="yard-name">Iowa</h2>
+    <p class="yard-class" id="yard-class">Iowa Class Battleship</p>
+    <button class="yard-commission" id="yard-commission" type="button">Commission Vessel</button>
+    <!-- The arrows say where they go. Two rows of chevrons told a captain
+         nothing about what was behind them, so nobody pressed them nine times
+         and half the fleet went unseen. -->
+    <div class="yard-arrows">
+      <button class="yard-arrow" id="yard-prev" type="button" aria-label="Previous ship">
+        <span class="chev">&lt;&lt;&lt;</span><span class="peek" id="yard-prev-name"></span>
+      </button>
+      <button class="yard-arrow" id="yard-next" type="button" aria-label="Next ship">
+        <span class="peek" id="yard-next-name"></span><span class="chev">&gt;&gt;&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="yard-sheet yard-hull" id="yard-hull"></div>
+  <div class="yard-sheet yard-arms" id="yard-arms"></div>
+
+  <!-- What she embarks. Opens off either air-group row on the armament sheet. -->
+  <div class="airgroup" id="airgroup" hidden>
+    <h3>Air Group</h3>
+    <p class="ag-sub" id="ag-sub"></p>
+    <div class="ag-row" data-kind="fighters">
+      <span class="ag-name">Fighters<em>Wildcat</em></span>
+      <button class="ag-step" type="button" data-kind="fighters" data-step="-1" aria-label="Fewer fighters">&minus;</button>
+      <span class="ag-n" id="ag-n-fighters">4</span>
+      <button class="ag-step" type="button" data-kind="fighters" data-step="1" aria-label="More fighters">+</button>
+    </div>
+    <div class="ag-row" data-kind="dive">
+      <span class="ag-name">Dive bombers<em>Dauntless</em></span>
+      <button class="ag-step" type="button" data-kind="dive" data-step="-1" aria-label="Fewer dive bombers">&minus;</button>
+      <span class="ag-n" id="ag-n-dive">4</span>
+      <button class="ag-step" type="button" data-kind="dive" data-step="1" aria-label="More dive bombers">+</button>
+    </div>
+    <div class="ag-row" data-kind="torpedo">
+      <span class="ag-name">Torpedo bombers<em>Avenger</em></span>
+      <button class="ag-step" type="button" data-kind="torpedo" data-step="-1" aria-label="Fewer torpedo bombers">&minus;</button>
+      <span class="ag-n" id="ag-n-torpedo">4</span>
+      <button class="ag-step" type="button" data-kind="torpedo" data-step="1" aria-label="More torpedo bombers">+</button>
+    </div>
+    <!-- A deckload ranged over her flight deck, outside her hangar: the
+         Hornet's B-25s. Shown only for a carrier that has one. -->
+    <div class="ag-row" data-kind="deckload" id="ag-row-deckload" hidden>
+      <span class="ag-name">Deck bombers<em>B-25 Mitchell</em></span>
+      <button class="ag-step" type="button" data-kind="deckload" data-step="-1" aria-label="Fewer deck bombers">&minus;</button>
+      <span class="ag-n" id="ag-n-deckload">16</span>
+      <button class="ag-step" type="button" data-kind="deckload" data-step="1" aria-label="More deck bombers">+</button>
+    </div>
+    <!-- What each type is armed with, for a carrier whose types have a choice
+         of loads (the Nimitz's Hornets and Seahawks). Built when it opens. -->
+    <div class="ag-loads" id="ag-loads" hidden></div>
+    <div class="ag-total" id="ag-total"><span>Embarked</span><span id="ag-total-n">12 / 12</span></div>
+    <p class="ag-note" id="ag-note"></p>
+    <div class="ag-actions">
+      <button class="btn ghost" id="ag-reset" type="button">Default</button>
+      <button class="btn" id="ag-done" type="button">Done</button>
+    </div>
+  </div>
+
+  <!-- How her vertical launchers are loaded: a row a missile, as many of
+       each as she likes, so long as they fit her cells. Shown only for a ship
+       with a VLS; the rows are built for her kinds when it opens. -->
+  <div class="airgroup" id="vlspanel" hidden>
+    <h3>VLS Loadout</h3>
+    <p class="ag-sub" id="vls-sub"></p>
+    <div id="vls-rows"></div>
+    <div class="ag-total" id="vls-total"><span>Cells loaded</span><span id="vls-total-n">90 / 90</span></div>
+    <p class="ag-note" id="vls-note"></p>
+    <div class="ag-actions">
+      <button class="btn ghost" id="vls-reset" type="button">Default</button>
+      <button class="btn" id="vls-done" type="button">Done</button>
+    </div>
+  </div>
+
+  <!-- How many soldiers a landing craft carries in her well: any number up
+       to what she has room for. Opens off the Soldiers row of her hull sheet,
+       or off her row in a fleet. -->
+  <div class="airgroup" id="troopspanel" hidden>
+    <h3>Soldiers</h3>
+    <p class="ag-sub" id="troops-sub"></p>
+    <div class="ag-row" data-kind="troops">
+      <span class="ag-name">Soldiers<em>Infantry</em></span>
+      <button class="ag-step troops-step" type="button" data-step="-1" aria-label="Fewer soldiers">&minus;</button>
+      <span class="ag-n" id="troops-n">36</span>
+      <button class="ag-step troops-step" type="button" data-step="1" aria-label="More soldiers">+</button>
+    </div>
+    <div class="ag-total" id="troops-total"><span>Embarked</span><span id="troops-total-n">36 / 36</span></div>
+    <p class="ag-note" id="troops-note"></p>
+    <div class="ag-actions">
+      <button class="btn ghost" id="troops-reset" type="button">Full</button>
+      <button class="btn" id="troops-done" type="button">Done</button>
+    </div>
+  </div>
+
+  <button class="btn ghost yard-back" id="yard-back" type="button">Back</button>
+</section>
+
+<!-- ======================= THE GUN PARK ========================== -->
+<!-- The shipyard's opposite number, and deliberately the same screen: the
+     name and the two arrows in one corner, a datasheet in each of the other
+     two, and the thing itself behind all of them. -->
+<section id="screen-guns" class="screen yard-screen">
+  <div class="yard-grab" id="battery-grab"></div>
+
+  <div class="yard-head">
+    <h2 id="battery-name">Longues-sur-Mer Battery</h2>
+    <p class="yard-class" id="battery-piece">15 cm Tbts KC/36</p>
+    <p class="yard-class battery-place" id="battery-place">Longues-sur-Mer, Normandy</p>
+    <button class="yard-commission" id="battery-emplace" type="button">Deploy Battery</button>
+    <div class="yard-arrows">
+      <button class="yard-arrow" id="battery-prev" type="button" aria-label="Previous battery">&lt;&lt;&lt;</button>
+      <button class="yard-arrow" id="battery-next" type="button" aria-label="Next battery">&gt;&gt;&gt;</button>
+    </div>
+  </div>
+
+  <div class="yard-sheet yard-hull" id="battery-works"></div>
+  <div class="yard-sheet yard-arms" id="battery-guns"></div>
+
+  <button class="btn ghost yard-back" id="battery-back" type="button">Back</button>
+</section>
+
+<!-- ======================= THE BOMBER YARD ======================= -->
+<!-- The third of the same screen. Name, arrows and the commission control in
+     the upper left; what she weighs, does and is armoured with in the lower
+     left; the back button in the upper right; what she carries and what she
+     defends herself with in the lower right; and the aeroplane herself over a
+     burning city behind all of them. -->
+<section id="screen-bombers" class="screen yard-screen">
+  <div class="yard-grab" id="bomber-grab"></div>
+
+  <div class="yard-head">
+    <h2 id="bomber-name">Avro Lancaster</h2>
+    <p class="yard-class" id="bomber-mark">Avro Lancaster B.I</p>
+    <p class="yard-class bomber-role" id="bomber-role">Heavy night bomber</p>
+    <button class="yard-commission" id="bomber-commission" type="button">Commission Bomber</button>
+    <div class="bomber-count" id="bomber-count" role="group" aria-label="How many fly">
+      <button type="button" data-n="3" aria-pressed="true">Flight of 3</button>
+      <button type="button" data-n="1" aria-pressed="false">Single</button>
+      <button type="button" data-n="8" aria-pressed="false" hidden>8 Aircraft</button>
+    </div>
+    <div class="yard-arrows">
+      <button class="yard-arrow" id="bomber-prev" type="button" aria-label="Previous bomber">
+        <span class="chev">&lt;&lt;&lt;</span><span class="peek" id="bomber-prev-name"></span>
+      </button>
+      <button class="yard-arrow" id="bomber-next" type="button" aria-label="Next bomber">
+        <span class="peek" id="bomber-next-name"></span><span class="chev">&gt;&gt;&gt;</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="yard-sheet yard-hull" id="bomber-airframe"></div>
+  <div class="yard-sheet yard-arms" id="bomber-payload"></div>
+
+  <button class="btn ghost yard-back" id="bomber-back" type="button">Back</button>
+  <!-- Her skin off. The four corners are spoken for, so this sits under the
+       way out rather than taking one of them. -->
+  <button class="btn ghost yard-extra" id="bomber-cutaway" type="button"
+          aria-pressed="false">Cutaway</button>
+  <!-- Aboard her: the camera at a man's eye on her floor. -->
+  <button class="btn ghost yard-extra yard-walk" id="bomber-walk" type="button"
+          aria-pressed="false">Walk aboard</button>
+  <p class="yard-walk-hint" id="bomber-walk-hint"><span class="for-keys">WASD to walk, Shift to hurry, drag to look.</span><span class="for-touch">Left side walks, right side looks.</span></p>
+</section>
+
+<section id="screen-fleet" class="screen panel-screen">
+  <div class="panel">
+    <header class="panel-head">
+      <h2 id="fleet-title">Add a ship</h2>
+      <p id="fleet-sub"></p>
+    </header>
+    <div class="panel-body">
+      <div class="ship-picker" id="fleet-list"></div>
+    </div>
+    <footer class="panel-foot">
+      <button class="btn ghost" id="fleet-back">Back</button>
+    </footer>
+  </div>
+</section>
+
+<button id="btn-fullscreen" class="fs-toggle" type="button" title="Fullscreen (F)">
+  <span class="fs-icon" aria-hidden="true"></span><span class="fs-label">FULLSCREEN</span>
+</button>
+
+<div id="rotate-prompt" class="rotate-prompt">
+  <div class="rot-icon"></div>
+  <p>Turn your device sideways</p>
+  <span>Steel Currents needs the horizon across the screen.</span>
+</div>
+
+<!-- What the ship icon opens first: which era's hulls the shipyard shows. -->
+<div id="era-pick" class="era-pick" hidden role="dialog" aria-modal="true" aria-labelledby="era-title">
+  <div class="era-box">
+    <h3 id="era-title">Commission Vessel</h3>
+    <p class="era-sub">Which navy?</p>
+    <div class="era-choices">
+      <button class="btn era-btn" type="button" data-era="ww1">WWI<em>1914&ndash;1918</em></button>
+      <button class="btn era-btn" type="button" data-era="wwii">WWII<em>1939&ndash;1945</em></button>
+      <button class="btn era-btn" type="button" data-era="modern">Modern<em>Post WWII&ndash;Missile Age</em></button>
+      <button class="btn era-btn" type="button" data-era="civil">Transport and Cargo<em>Merchantmen &amp; Transports</em></button>
+      <button class="btn era-btn" type="button" data-era="premium">Premium<em>Tillman &amp; the store&rsquo;s hulls</em></button>
+      <button class="btn era-btn" type="button" data-era="designs">My designs<em>Built on the Modding screen</em></button>
+    </div>
+    <button class="btn ghost era-cancel" id="era-cancel" type="button">Cancel</button>
+  </div>
+</div>
+
+<!-- The ad pass: asked for whenever a locked door is tried (a Premium Equipment
+     department, or Modern equipment). Watch its videos and it opens for some
+     hours; see premium.js. -->
+<div id="gate-pick" class="era-pick" hidden role="dialog" aria-modal="true" aria-labelledby="gate-title">
+  <div class="era-box">
+    <h3 id="gate-title"></h3>
+    <p class="era-sub" id="gate-text"></p>
+    <div class="gate-bar" aria-hidden="true"><i id="gate-fill"></i></div>
+    <div class="era-choices">
+      <button class="btn era-btn" id="gate-watch" type="button">Watch ad</button>
+    </div>
+    <button class="btn ghost era-cancel" id="gate-cancel" type="button">Not now</button>
+  </div>
+</div>
+
+<!-- The Steel Scraps department: an ad pays 100, ten to a round, then it
+     rests for 12 hours; see premium.js. -->
+<div id="scraps-pick" class="era-pick" hidden role="dialog" aria-modal="true" aria-labelledby="scraps-title">
+  <div class="era-box">
+    <h3 id="scraps-title">Steel Scraps</h3>
+    <p class="scraps-have"><span class="scrap-icon" aria-hidden="true"></span><b id="scraps-have">0</b></p>
+    <p class="era-sub" id="scraps-text"></p>
+    <div class="gate-bar" aria-hidden="true"><i id="scraps-fill"></i></div>
+    <div class="era-choices">
+      <button class="btn era-btn" id="scraps-watch" type="button">Watch ad</button>
+    </div>
+    <button class="btn ghost era-cancel" id="scraps-close" type="button">Close</button>
+  </div>
+</div>
+
+<!-- What the bomber icon opens first: which generation of heavies the bomber
+     yard shows. -->
+<div id="bomber-era-pick" class="era-pick era-wide" hidden role="dialog" aria-modal="true" aria-labelledby="bomber-era-title">
+  <div class="era-box">
+    <h3 id="bomber-era-title">Commission Land-Based Aircraft</h3>
+    <p class="era-sub">Which air force?</p>
+    <div class="era-choices">
+      <button class="btn era-btn" type="button" data-bera="ww2">WWII<em>1939&ndash;1945</em></button>
+      <button class="btn era-btn" type="button" data-bera="escort">Escorts<em>P-51 Mustang</em></button>
+      <button class="btn era-btn" type="button" data-bera="modern">Modern<em>Jet Age&ndash;Nuclear Strike</em></button>
+      <button class="btn era-btn" type="button" data-bera="premium">Premium<em>Me 262, A-10, AC-130</em></button>
+    </div>
+    <button class="btn ghost era-cancel" id="bomber-era-cancel" type="button">Cancel</button>
+  </div>
+</div>
+
+<!-- What the gun icon opens first: coast batteries or tanks, each a gun park
+     of its own. -->
+<div id="arm-pick" class="era-pick" hidden role="dialog" aria-modal="true" aria-labelledby="arm-title">
+  <div class="era-box">
+    <h3 id="arm-title">Ground Forces</h3>
+    <p class="era-sub">What goes ashore?</p>
+    <div class="era-choices">
+      <button class="btn era-btn" type="button" data-arm="batteries">Coastal Batteries<em>Guns dug into the shore</em></button>
+      <button class="btn era-btn" type="button" data-arm="tanks">Tanks<em>Armour that drives, or lands from the sea</em></button>
+    </div>
+    <button class="btn ghost era-cancel" id="arm-cancel" type="button">Cancel</button>
+  </div>
+</div>
+
+<!-- Load outs: five battles kept on this device, both sides' forces and
+     where they start, to be fought again. See loadouts.js. -->
+<div id="loadout-pick" class="era-pick" hidden role="dialog" aria-modal="true" aria-labelledby="loadout-title">
+  <div class="era-box lo-box">
+    <h3 id="loadout-title">Load Outs</h3>
+    <p class="era-sub" id="loadout-sub"></p>
+    <ol class="lo-list" id="loadout-list"></ol>
+    <button class="btn ghost era-cancel" id="loadout-cancel" type="button">Close</button>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<div id="gfx-note" class="gfx-note">Device Unable To Handle Graphics</div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
