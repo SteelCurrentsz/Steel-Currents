@@ -9070,7 +9070,7 @@ check('every gun on the Agincourt trains inside its stops and fires only where h
   surveyedArcsHold('agincourt');
 });
 
-check('the Tiger is the game\'s own model: eight 13.5-inch, one long funnel, eight casemate 6-inch, twelve 4-inch and four pom-poms on the model\'s seats', () => {
+check('the Tiger is the game\'s own model: eight 13.5-inch, one long funnel, twelve casemate 6-inch, twelve 4-inch and four pom-poms on the model\'s seats', () => {
   const cls = SHIP_CLASSES.tiger;
   assert.ok(WWII_ORDER.includes('tiger'), 'she is not in the WWII yard');
   assert.equal(cls.fullName, 'HMS Tiger');
@@ -9078,12 +9078,12 @@ check('the Tiger is the game\'s own model: eight 13.5-inch, one long funnel, eig
   assert.deepEqual(cls.turrets.map((t) => [t.name, t.guns, t.rest === 0]), [['A', 2, true], ['B', 2, true], ['Q', 2, false], ['X', 2, false]]);
   assert.equal(cls.hull.funnels.length, 1, 'rebuilt, she has one funnel');
   assert.equal(cls.secondary.caliber, 152);
-  assert.equal(cls.secondary.mounts.length, 8);
+  assert.equal(cls.secondary.mounts.length, 12);
   assert.ok(cls.secondary.mounts.every((m) => Math.sign(m.angle) === Math.sign(m.x) && m.arc < Math.PI / 2), 'a casemate gun trains across her deck');
   assert.deepEqual(cls.aa.guns.map((g) => [g.caliber, g.mounts.length, g.mounts[0].guns]), [[102, 6, 2], [40, 4, 8], [20, 4, 2], [20, 14, 1]]);
   const built = buildShip('tiger');
   assert.equal(built.turrets.length, 4);
-  assert.equal(built.secMounts.length, 8);
+  assert.equal(built.secMounts.length, 12);
   assert.equal(built.aaMounts.length, lightMounts(cls).length);
   assert.ok(built.turrets.every((t) => t.userData.muzzles.length === 2), 'a turret of hers has not two muzzles');
   assert.ok(Math.abs(built.length - 214.6) < 0.2, `she is ${built.length} m long`);

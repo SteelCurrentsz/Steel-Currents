@@ -1,7 +1,7 @@
 """Steel Currents: Naval Battles. The battlecruiser HMS Tiger, a ship that might have been: she was scrapped in 1932, and here she was
 kept, gutted and rebuilt in the 1930s as the Queen Elizabeths were, and stands as she would have in 1943. Her eight 13.5-inch are where they
-always were, opened up for thirty degrees, and eight of her 6-inch in their casemates; one long funnel in place of three; the Warspite's
-bridge; six twin 4-inch, four eight-barrelled pom-poms on stages round her funnel, and Oerlikons.
+always were, opened up for thirty degrees, and her twelve 6-inch, five a side in bays cut in her side and one over them; one long funnel in place of three; the Warspite's
+bridge; six twin 4-inch, four eight-barrelled pom-poms on stages round her funnel, and Oerlikons; a catapult across her abaft Q turret.
 
 Where her turrets, her funnel, her bridge, her stages and her masts stand is off two drawings of her so rebuilt; the bridge itself, deck by
 deck, is on measurements of the game's old Warspite (KojfDiscord's model, CC BY, credited; the owner's asking) and photographs of her in 1942 to
@@ -10,12 +10,12 @@ are the game's own (shared/lampSeats.js)."""
 from rnguns import *
 import rnguns as rn
 import roma as ro, doria as do, algerie as al
-from kriegsmarine import smooth, cowl, cable_drum, cradle, lamp_, windscreen, voicepipes, stand_box, wall_gear, tower_gear, plated, joists, duckboard, speaker, jbox
+from kriegsmarine import smooth, cowl, cable_drum, cat_track, cradle, lamp_, windscreen, voicepipes, stand_box, wall_gear, tower_gear, plated, joists, duckboard, speaker, jbox
 from usn_cruiser import pole, yard_on, raft_flat
 from usn import carley, hatch, hosereel, ready_box, pelorus, signal12, vent_goose, stanchions, oval
 from ijn import skin, whole, flat, glasses
 from hullform import FT
-from tiger_lines import L, STATIONS, STERN, F0, T0
+from tiger_lines import L, STATIONS, STERN, F0, T0, BAYS
 from parts import bilge_keel, rudder
 import random, types
 from marine import windows
@@ -32,33 +32,45 @@ SD, BD, SG, L1, CD, YD = 10.2, 12.9, 17.95, 20.2, 23.6, 26.1                    
 FZ, FA, FB, FK, YR = 7.5, 2.15, 6.25, .67, 23.5                                         # her funnel: where, how broad, how long, how straight its sides, how high its shell
 MF, MZ, DZ = 19.5, -4.9, 26.7                                                           # her foremast, her mainmast, the director on her bridge
 TT = [(56.6, 8.98), (42.6, 11.78), (-22.8, 8.6), (-66.2, 6.08)]; BR = 4.42
-C6 = (-8.0, 2.7, 13.5, 24.2); C6X, C6Y = .78, 5.15                                       # her 6-inch casemates: where, how far in from her side, their floor
-H4 = [(11.15, 21.6, .55), (11.15, -4.0, 2.4), (11.0, -11.8, 2.6)]
+C6 = tuple(b[2] for b in BAYS); C6X = .75; X6, XZ = 1.02, (-2.3, .6, 12.7, 16.0)                 # her 6-inch: where, how far in from her side; how far her side swells out over each, and the long sponson two of them share
+U6 = (11.9, 20.6)                                                                       # the sixth of a side, on her forecastle deck abreast her bridge, a 4-inch on the platform over it
+IN6 = [(-40.8, -31.3), (-12.1, 16.2), (19.6, 28.4)]                                     # where her side is bays and swells: nothing else is hung on it there
+in6 = lambda z, e=0: any(a-e < z < b+e for a, b in IN6)
+
+
+def swell(z):
+    """How far her forecastle deck stands out past her side over her 6-inch guns."""
+    a, b, c, d = XZ; v = max(0, min(1, (z-a)/(b-a), (d-z)/(d-c)))*X6
+    return max([v]+[X6*math.cos(pi/2*(z-c)/2.6)**2 for c in (C6[0], C6[1], C6[4]) if abs(z-c) < 2.6])
+
+
+H4 = [(11.4, 20.6, .55, SD), (11.15, -4.0, 2.4), (11.0, -11.8, 2.6)]
 PP = [(8.4, 13.5, 11.4, .7), (8.8, 14.7, 2.5, 2.3)]; HF = (5.1, 23.3, 22.75)
-O1 = [(7.05, SD+.08, 29.1, .9), (5.3, SD+.08, 33.6, .5), (3.3, L1+2.38, 29.8, 1.0), (6.4, None, -85.4, 2.6), (4.7, None, -91.2, 2.8)]; O2 = [(11.3, None, -36.0, 2.0), (9.7, None, -53.4, 2.2)]
+O1 = [(7.05, SD+.08, 29.1, .9), (5.3, SD+.08, 33.6, .5), (3.3, L1+2.38, 29.8, 1.0), (6.4, None, -85.4, 2.6), (4.7, None, -91.2, 2.8)]; O2 = [(11.3, None, -32.2, 1.9), (11.2, None, -37.4, 2.1)]; CZ = -49.3                 # her catapult, across her
 KINDS = rn.KINDS
 SEATS = [('t343p' if n in 'BX' else 't343r', f'Turret_{n}', 0, v, z, 0 if i < 2 else pi) for i, (n, (z, v)) in enumerate(zip('ABQX', TT))]
 for sg, s in ((1, 'P'), (-1, 'S')):
-    for i, z in enumerate(C6[::-1]): SEATS.append(('c152n', f'Six_{s}{i+1}', sg*(L.half(z, 6.3)-C6X), C6Y, z, sg*pi/2))
-    for i, (x, z, a) in enumerate(H4): SEATS.append(('h102n', f'Four_{s}{i+1}', sg*x, U(x, z)+.16, z, sg*a))
+    for i, (_, _, z, d) in enumerate(BAYS[::-1]): SEATS.append(('c152n', f'Six_{s}{i+1}', sg*(L.half(z, 6.3)-C6X), FM(z)+.012, z, sg*(.42 if d > 0 else pi-.42)))
+    SEATS.append(('c152n', f'Six_{s}6', sg*U6[0], U(*U6)+.012, U6[1], sg*.42))
+    for i, (x, z, a, *v) in enumerate(H4): SEATS.append(('h102n', f'Four_{s}{i+1}', sg*x, (v[0] if v else U(x, z))+.16, z, sg*a))
     for i, (x, v, z, a) in enumerate(PP): SEATS.append(('pp8n', f'Pompom_{s}{i+1}', sg*x, v, z, sg*a))
 for sg, s in ((1, 'P'), (-1, 'S')):
     for i, (x, v, z, a) in enumerate(O1): SEATS.append(('aa1n', f'Oerlikon_{s}{i+1}', sg*x, (U(x, z)+.06) if v is None else v, z, sg*a))
     for t, f in ((1, 1), (3, -1)): SEATS.append(('aa1n', f'Oerlikon_{"ABQX"[t]}{s}', sg*1.72, TT[t][1]+3.2, TT[t][0]-.65*f, sg*.35 if f > 0 else sg*(pi-.35)))
     for i, (x, v, z, a) in enumerate(O2): SEATS.append(('aa2n', f'Twin_{s}{i+1}', sg*x, U(x, z)+.06, z, sg*a))
-SHEET = {'main': ['t343r', 't343p'], 'names': ['A', 'B', 'Q', 'X'], 'sec': ['c152n'], 'on': {f'Oerlikon_{t}{s}': t for t in 'BX' for s in 'PS'}, 'aa': [
-    ('h102n', '4" QF Mk XVI twin', 102, 3.0, 5000, 'dp', (-.175, 1.4), ['Her six twin 4-inch, three a side on her forecastle deck: one abreast her bridge, two abaft her', 'funnel.'], 'dp'),
+SHEET = {'main': ['t343r', 't343p'], 'names': ['A', 'B', 'Q', 'X'], 'sec': ['c152n'], 'sectrain': (0, 2.75), 'on': {f'Oerlikon_{t}{s}': t for t in 'BX' for s in 'PS'}, 'aa': [
+    ('h102n', '4" QF Mk XVI twin', 102, 3.0, 5000, 'dp', (-.175, 1.4), ['Her six twin 4-inch, three a side: one on a platform abreast her bridge, two on her forecastle deck abaft her', 'funnel.'], 'dp'),
     ('pp8n', '2-pdr Mk VIII octuple', 40, .35, 3600, 'pom', (-.17, 1.4), ['Her four eight-barrelled pom-poms, on stages at the four corners of her funnel.']),
     ('aa2n', '20 mm Oerlikon twin', 20, .12, 1800, 'oer2', (-.17, 1.4), ['Her four power-worked twin Oerlikons, abaft Q turret.']),
     ('aa1n', '20 mm Oerlikon', 20, .13, 1800, 'oer', (-.17, 1.4), ['And her fourteen single Oerlikons, two of them in tubs on the roofs of B and of X.'])]}
 FIT = dict(seed=14, dense=.8, bridges=('Compass_Platform', 'Admirals_Bridge'))
-VIEWS = {'port': ((285, 20, 0), (0, 11, 0), 43), 'stbd': ((-285, 14, 0), (0, 14, 0), 43), 'top': ((0, 300, 0), (0, 0, .01), 42), 'bow': ((-70, 30, 165), (0, 9, 40), 34), 'quarter': ((76, 34, -172), (0, 7, -36), 34), 'photo1': ((44, 36, 70), (2, 17, 14), 36), 'photo2': ((-27, 27, 53), (-1, 18.5, 23), 40), 'bridge': ((30, 20, 58), (0, 18, 25), 38), 'bridgeaft': ((27, 31, -2), (0, 20, 21), 44), 'top_': ((-14, 33, 46), (0, 25.5, 27), 38), 'ahead': ((0, 22, 98), (0, 19, 20), 32),
+VIEWS = {'bat': ((58, 17, 30), (10, 6, 4), 36), 'bat1': ((25, 11, 14), (13, 6, 6), 52), 'bat2': ((26, 10, 33), (12, 8, 21), 50), 'batp': ((60, 60, 0), (6, 5, -4), 40), 'cat': ((34, 24, -72), (3, 7, -44), 42), 'bat3': ((25, 10, -46), (12.5, 6, -33), 50), 'port': ((285, 20, 0), (0, 11, 0), 43), 'stbd': ((-285, 14, 0), (0, 14, 0), 43), 'top': ((0, 300, 0), (0, 0, .01), 42), 'bow': ((-70, 30, 165), (0, 9, 40), 34), 'quarter': ((76, 34, -172), (0, 7, -36), 34), 'photo1': ((44, 36, 70), (2, 17, 14), 36), 'photo2': ((-27, 27, 53), (-1, 18.5, 23), 40), 'bridge': ((30, 20, 58), (0, 18, 25), 38), 'bridgeaft': ((27, 31, -2), (0, 20, 21), 44), 'top_': ((-14, 33, 46), (0, 25.5, 27), 38), 'ahead': ((0, 22, 98), (0, 19, 20), 32),
          'sidecl': ((62, 20, 9), (0, 17, 9), 42), 'waist': ((34, 25, -34), (2, 12, -4), 42), 'mid': ((-40, 20, 24), (-6, 12, 4), 44), 'funnel': ((25, 32, 26), (0, 18, 6), 44), 'after': ((-26, 24, -76), (0, 10, -46), 42), 'mast': ((22, 30, -26), (0, 21, -4), 46), 'fcsl': ((22, 20, 112), (0, 7, 78), 42), 'stern': ((-27, 13, -134), (0, 3, -92), 40), 'under': ((-32, -15, -126), (0, -4, -86), 34), 'guns': ((24, 20, 82), (0, 10, 49), 36), 'qdeck': ((21, 18, -84), (0, 6, -68), 46), 'break': ((26, 10, -78), (8, 6, -56), 38), 'case': ((32, 9, 16), (12, 6.5, 8), 42), 'foremast': ((12, 40, 40), (0, 35, 19.5), 40)}
 LAMPS = [('sl_gb44', sg*5.7, SG+.12, 18.4, sg) for sg in (1, -1)]+[('sl_gb20', sg*6.1, L1+.02, 25.5, sg) for sg in (1, -1)]
 
 
 def build():
-    out = []; H = P('Hull'); top, low, dk = L.shell(H, STATIONS, STERN, rows=34); H.crease = 40; out.append(H); dk(top, lambda z: 'wood' if z < 92 else 'grey'); dk(low, lambda z: 'wood')
+    out = []; H = P('Hull'); top, low, dk = L.shell(H, STATIONS, STERN, rows=34); H.crease = 40; bays_cut(H); out.append(H); dk(top, lambda z: 'wood' if z < 92 else 'grey'); dk(low, lambda z: 'wood')
     for f in PARTS: f(out)
     return out, stand(out, SEATS, KINDS, crease_by={'t343r': 30, 't343p': 30, 'h102n': 30, 'c152n': 34})
 
@@ -231,8 +243,8 @@ def on_side(out):
     y0, y1 = 2.75, -1.2
     F.port_seg = 14; zz = [lerp(ZB, -101, i/30) for i in range(31)]+[-103, -104.4, -105.4, -105.8, -106.1, -106.35, -106.55, -106.72, -106.85, -106.94]; R = [(L.half(z, lo(z))+.012, lo(z)+.018, z) for z in zz]; F.tube(R+[(0, lo(-107)+.018, -107.0)]+[(-a, b, c) for a, b, c in reversed(R)], .06, 5, 'grey')   # her quarterdeck's edge, right round her stern
     for sg in (1, -1):
-        F.tube([(sg*(ME(z)+.014), FC(z)+.018, z) for z in [lerp(ZB, 104.2, i/80) for i in range(81)]], .06, 5, 'grey')
-        strake(F, sg, ZB+.1, 101, lambda z: FC(z)-.4, .034, 90); strake(F, sg, ZB, 98, lambda z: lo(z)-.02, .03, 90); strake(F, sg, -98, ZB-.2, lambda z: lo(z)-.36, .028, 60)
+        F.tube([(sg*(ME(z)+swell(z)+.014), FC(z)+.018, z) for z in edge_z(ZB, 104.2)], .06, 5, 'grey')
+        G6 = [ZB+.4]+[e for g in IN6 for e in g]+[97]; [strake(F, sg, a, b, lambda z: FC(z)-.4, .034, max(4, round((b-a)/1.8))) for a, b in zip(G6[::2], G6[1::2])]; strake(F, sg, ZB, 98, lambda z: lo(z)-.02, .03, 90); strake(F, sg, -98, ZB-.2, lambda z: lo(z)-.36, .028, 60)
         # her armour's edges: the upper belt's top, the main belt's top, her degaussing cable in its clips under the deck
         strake(F, sg, -52, 62, lambda z: lo(z)-.1, .04, 70); strake(F, sg, -92, 94, lambda z: y0, .045, 110)
         # her plating, in and out: every other strake lapped over its neighbours, three centimetres proud, each sheet's butt staggered on the next; her main belt's plates under them, thicker, their edges bevelled
@@ -244,30 +256,29 @@ def on_side(out):
                 for lo_, hi_ in zip(R_, R_[1:]):
                     q = lo_+hi_; w = len(lo_); F.add(q, [(i, i+1, w+i+1, w+i)[::1 if sg < 0 else -1] for i in range(w-1)], 'grey')
                 for e in (0, -1): f = [r_[e] for r_ in R_]; facet(F, f if (e == 0) == (sg > 0) else f[::-1])
-        cs = sorted(C6); spans = [(ZB+.6, cs[0]-3.0)]+[(a+3.0, b-3.0) for a, b in zip(cs, cs[1:])]+[(cs[-1]+3.0, 95)]
+        spans = [(a+(.2 if a < -50 else 0), min(b, 95)) for a, b in zip(G6[::2], G6[1::2])]
         for a, b in spans: lapped(a, b, lambda z: lo(z)+.04, lambda z: FC(z)-1.68, 5.4) if b-a > 1 else None
         lapped(-92, ZB-.5, lambda z: 2.28, lambda z: lo(z)-1.52, 5.6, off=.4); lapped(ZB-.5, 92, lambda z: 3.05, lambda z: lo(z)-1.1, 5.6, off=.3)
         lapped(-52, 62, lambda z: 1.72, lambda z: 2.72, 4.6, .05, .05)
-        G_ = [ZB+.4]+[c+e for c in C6 for e in (-2.9, 2.9)]+[97]
-        for h in (.74, .84): [F.tube([(sg*(L.half(z, FC(z)-h)+.03), FC(z)-h, z) for z in [lerp(a, b, i/24) for i in range(25)]], .036, 4, 'grey') for a, b in zip(G_[::2], G_[1::2])]
+        for h in (.74, .84): [F.tube([(sg*(L.half(z, FC(z)-h)+.03), FC(z)-h, z) for z in [lerp(a, b, i/24) for i in range(25)]], .036, 4, 'grey') for a, b in zip(G6[::2], G6[1::2])]
         for i in range(70):
             z = ZB+1+2.2*i
-            if any(abs(z-c) < 3.0 for c in C6): continue
+            if in6(z, .15): continue
             F.push(T(sg*(L.half(z, FC(z)-.79)+.04), FC(z)-.79, z) @ RY(sg*pi/2)); F.cube(.07, .28, .09, 0, 0, 0, 'grey'); F.pop()
         for h in (.74, .84): F.tube([(sg*(L.half(z, lo(z)-h)+.03), lo(z)-h, z) for z in [lerp(-99, ZB-.4, i/30) for i in range(31)]], .036, 4, 'grey')
         for i in range(48):                                                               # the butts of her plates
             z = -98+4.1*i
             if z > 97: break
-            for a, b in (((FC(z)-.42, lo(z)+.05),) if z > ZB+.5 else ())+((lo(z)-.08 if z > ZB else lo(z)-.38, y0+.04), (y0-.04, .3)): z_ = z+(2.05 if b < 2 else 0); F.tube([(sg*(L.half(z_, v)+.004), v, z_) for v in [lerp(a, b, k/4) for k in range(5)]], .016, 4, 'grey')
-        for z in (89, 70, 49, 34, 8, -13.5, -33, -48, -63.4, -78, -91):                     # rungs up her side
+            for a, b in (((FC(z)-.42, lo(z)+.05),) if z > ZB+.5 and not in6(z) else ())+((lo(z)-.08 if z > ZB else lo(z)-.38, y0+.04), (y0-.04, .3)): z_ = z+(2.05 if b < 2 else 0); F.tube([(sg*(L.half(z_, v)+.004), v, z_) for v in [lerp(a, b, k/4) for k in range(5)]], .016, 4, 'grey')
+        for z in (89, 70, 49, 34, 18.3, -13.5, -28.5, -46, -63.4, -78, -91):                     # rungs up her side
             v = .7; h1 = (FC(z) if z > ZB else lo(z))-.3
             while v < h1: x = L.half(z, v); F.tube([(sg*(x-.02), v, z-.2), (sg*(x+.12), v, z-.2), (sg*(x+.12), v, z+.2), (sg*(x-.02), v, z+.2)], .016, 4, 'rail'); v += .38
         # her scuttles: the forecastle's row, the old battery's behind its new plating, the row under them fore and aft
-        for z in (97, 94.2, 91.4, 88.0, 84.6, 81.8, 78.6, 75.4, 72.4, 69.4, 66.2, 63.6, 60.6, 57.4, 54.6, 51.4, 48.6, 45.4, 42.6, 39.4, 36.6, 33.8, 30.4, 27.6, 24.4, 21.6, 18.6, 15.2, 12.8, 9.4, 6.6, 3.2, .4, -3, -5.8, -9.2, -12, -15.4, -18.2, -21.6, -24.4, -27.8, -30.6, -34.4, -37.2, -40.6, -43.4, -46.6, -49.6, -53, -55.8): any(abs(z-c) < 3.9 for c in C6) or scuttle(F, sg, z, FC(z)-1.4, .16)
+        for z in (97, 94.2, 91.4, 88.0, 84.6, 81.8, 78.6, 75.4, 72.4, 69.4, 66.2, 63.6, 60.6, 57.4, 54.6, 51.4, 48.6, 45.4, 42.6, 39.4, 36.6, 33.8, 30.4, 27.6, 24.4, 21.6, 18.6, 15.2, 12.8, 9.4, 6.6, 3.2, .4, -3, -5.8, -9.2, -12, -15.4, -18.2, -21.6, -24.4, -27.8, -30.6, -34.4, -37.2, -40.6, -43.4, -46.6, -49.6, -53, -55.8): in6(z, .3) or scuttle(F, sg, z, FC(z)-1.4, .16)
         for z in (93, 89.8, 86.4, 83, 79.8, 76.4, 73.2, 70, 66.8, 63.4): scuttle(F, sg, z, lo(z)-.85, .16)
         for z in (-54.4, -58, -61.6, -64.4, -68.4, -71.4, -75, -78.2, -81.4, -84.6, -87.6, -90.6, -93.6, -99.6): scuttle(F, sg, z, lo(z)-1.25, .17)
         for z in (-74, -77.6, -81, -84.4, -88): scuttle(F, sg, z, lo(z)-3.1, .15)
-        for z in (76, 57, 29.4, 17.5, -2, -20, -40, -56, -83): t = FC(z) if z > ZB else lo(z); F.tube([(sg*(L.half(z, t-.5)-.05), t-.5, z)]+[(sg*(L.half(z, v)+.065), v, z) for v in [lerp(t-.6, 1.6 if abs(z) < 50 else .9, k/8) for k in range(9)]], .05, 6, 'grey')
+        for z in (76, 57, 29.4, 17.2, -14.6, -22, -42, -56, -83): t = FC(z) if z > ZB else lo(z); F.tube([(sg*(L.half(z, t-.5)-.05), t-.5, z)]+[(sg*(L.half(z, v)+.065), v, z) for v in [lerp(t-.6, 1.6 if abs(z) < 50 else .9, k/8) for k in range(9)]], .05, 6, 'grey')
         for z, v in ((29, 3.6), (22.4, 1.7), (8.8, 1.6), (4.8, 1.6), (-7.6, 1.6), (-11, 1.6), (-26, 1.7), (-45, 3.4), (-70, 1.8)): F.push(T(sg*(L.half(z, v)-.02), v, z) @ RY(sg*pi/2)); F.lathe([(.2, -.05), (.2, .06), (.14, .07), (.13, -.02), (0, -.02)], ax='z', seg=16, mat='grey'); F.box(.5, .04, .22, 0, .27, .09, .012, 'grey'); F.pop()   # her discharges under their lips
         one_anchor(F, sg, 97.4, FC(97.4)-2.0, 1.35)
         q = [(sg*(L.half(z, 5.9)+.24), 5.9, z) for z in [lerp(52, 35, i/8) for i in range(9)]]; F.tube(q, .14, 12, 'wood'); [F.cube(.4, .1, .16, a-sg*.12, b-.18, c, 'grey') for a, b, c in q[::4]]                                             # her boat boom
@@ -284,6 +295,19 @@ def on_side(out):
     v = FC(105); F.lathe([(.26, -.35), (.34, -.3), (.34, .3), (.26, .35), (.2, .3), (.2, -.3), (.26, -.35)], 0, v+.28, 105.0, 'z', 24, 'grey'); F.box(.5, .1, .8, 0, v+.02, 105.0, .02, 'grey')
 
 
+def edge_z(a, b):
+    """Places along her deck's edge from a to b, close together where it swells out over her guns."""
+    q = {a, b, *XZ, *[z for z in [lerp(-60, 106, i/80) for i in range(81)] if a < z < b and not in6(z)]}
+    for c in (C6[0], C6[1], C6[4]): q |= {c-2.6+5.2*i/16 for i in range(17)}
+    return sorted(z for z in q if a <= z <= b)
+
+
+def rails6(F):
+    """Her lifelines from her bridge aft, out round the swells over her guns, open where her catapult goes over her side."""
+    for sg in (1, -1):
+        for a, b, h in ((CZ+1.75, 18.2, 1.0), (18.4, 27.0, .5), (27.2, 29.4, 1.0), (ZB+.3, CZ-1.75, 1.0)): lines_on(F, [(sg*(ME(z)+swell(z)-.12), z) for z in edge_z(a, b)], lambda x, z: U(min(abs(x), ME(z)), z)-.01, h=h, every=1.75)       # low before the sixth gun, struck down for its barrel
+
+
 # ---- her forecastle ----------------------------------------------------------------------------------------------------------------------------------------------------
 def forecastle(out):
     F = P('Forecastle'); out.append(F); zc, zh = 83.4, 93.6
@@ -297,20 +321,20 @@ def forecastle(out):
             v = U(x, z); F.lathe([(a*k, b*k) for a, b in ((1.3, -.05), (1.3, .08), (1.1, .14), (.92, .3), (.68, .5), (.62, .95), (.74, 1.3), (.94, 1.42), (.96, 1.5), (.96, 1.82), (.86, 1.9), (0, 1.94))], x, v, z, 'y', 44, 'grey'); [F.box(.2*k, .16*k, .05, x+.96*k*math.sin(a), v+1.66*k, z+.96*k*math.cos(a), .01, 'black', RY(a)) for a in [2*pi*i/12 for i in range(12)]]
             for i in range(8): a = 2*pi*i/8; F.tube([(x+r_*k*math.sin(a), v+h_*k, z+r_*k*math.cos(a)) for r_, h_ in ((1.06, .2), (.8, .44), (.68, .8), (.74, 1.12), (.91, 1.38))], .055*k, 5, 'dark')
             F.bolts(16, 1.18*k, x, v+.08*k, z, r=.026)
-        for x, z, r, h, w in ((1.3, 100.4, .28, .7, 0), (3.2, 90.4, .34, .8, 1), (6.0, 81.6, .36, .85, 0), (6.8, 76.0, .38, .9, 1), (9.3, 62.4, .38, .9, 0), (10.0, 49.4, .38, .9, 0), (11.0, 40.6, .36, .85, 1), (11.6, 16.4, .34, .8, 0), (11.6, 9.4, .34, .8, 1), (11.6, 3.0, .34, .8, 0), (10.6, -22.6, .36, .85, 1), (10.8, -44.0, .36, .85, 1), (8.6, -30.6, .36, .85, 0), (7.4, -57.0, .34, .8, 1)): fungo(F, sg*x, U(x, z), z, r, h, bool(w))
-        for x, z, w, l in ((5.2, 84.0, .9, 1.3), (7.6, 72.4, .95, 1.4), (9.2, 58.4, 1.0, 1.4), (9.0, 47.4, 1.0, 1.4), (10.4, 36.2, .95, 1.3), (9.8, -27.0, 1.0, 1.4), (4.6, -34.0, 1.0, 1.4), (4.2, -56.0, .9, 1.2)): hatch(F, sg*x, U(x, z), z, w, l)
-        for x, z, a in ((5.4, 88.4, .3), (8.4, 67.0, .25), (11.0, 46.6, pi/2), (9.1, 15.6, pi/2), (11.2, -30.4, pi/2), (10.0, -47.8, 1.5)): hosereel(F, sg*x, U(x, z), z, sg*a, .44, .68)
-        cable_drum(F, sg*5.6, U(5.6, 72.4), 71.4, 0, .6, .95); us.paravane(F, sg*10.6, U(10.6, 55)+.45, 55.0, pi); us.paravane(F, sg*11.0, U(11, 51)+.45, 50.6, pi); F.locker(sg*2.6, U(2.6, 89), 88.6, 1.3, .85, .6, .2*sg, 'grey'); F.locker(sg*2.3, U(2.3, 70), 70.8, 1.4, .85, .6, 0, 'grey'); cable_drum(F, sg*9.6, U(9.6, -34), -34.0, pi/2, .55, .9)
+        for x, z, r, h, w in ((1.3, 100.4, .28, .7, 0), (3.2, 90.4, .34, .8, 1), (6.0, 81.6, .36, .85, 0), (6.8, 76.0, .38, .9, 1), (9.3, 62.4, .38, .9, 0), (10.0, 49.4, .38, .9, 0), (11.0, 40.6, .36, .85, 1), (11.6, 16.4, .34, .8, 0), (11.6, 9.4, .34, .8, 1), (11.6, 3.0, .34, .8, 0), (10.6, -22.6, .36, .85, 1), (11.6, -43.4, .36, .85, 1), (6.6, -28.4, .36, .85, 0), (7.4, -57.0, .34, .8, 1)): fungo(F, sg*x, U(x, z), z, r, h, bool(w))
+        for x, z, w, l in ((5.2, 84.0, .9, 1.3), (7.6, 72.4, .95, 1.4), (9.2, 58.4, 1.0, 1.4), (9.0, 47.4, 1.0, 1.4), (10.4, 36.2, .95, 1.3), (9.6, -24.6, 1.0, 1.4), (4.6, -34.0, 1.0, 1.4), (4.2, -56.0, .9, 1.2)): hatch(F, sg*x, U(x, z), z, w, l)
+        for x, z, a in ((5.4, 88.4, .3), (8.4, 67.0, .25), (11.0, 46.6, pi/2), (9.1, 15.6, pi/2), (12.0, -28.6, pi/2), (11.4, -45.4, 1.5)): hosereel(F, sg*x, U(x, z), z, sg*a, .44, .68)
+        cable_drum(F, sg*5.6, U(5.6, 72.4), 71.4, 0, .6, .95); us.paravane(F, sg*10.6, U(10.6, 55)+.45, 55.0, pi); us.paravane(F, sg*11.0, U(11, 51)+.45, 50.6, pi); F.locker(sg*2.6, U(2.6, 89), 88.6, 1.3, .85, .6, .2*sg, 'grey'); F.locker(sg*2.3, U(2.3, 70), 70.8, 1.4, .85, .6, 0, 'grey'); cable_drum(F, sg*6.2, U(6.2, -36.4), -36.4, pi/2, .55, .9)
         q = side(smooth([(10.2, 63.4), (8.6, 66.6), (6.0, 69.6), (3.0, 72.6), (.02, 74.6)], 3), sg); hh = .95; F.wall(q, lambda a, b: U(a, b)-.05, lambda a, b: U(a, b)+hh, .06); F.tube([(a, U(a, b)+hh, b) for a, b in q], .05, 6, 'grey')         # her breakwater, its knees behind
         for (a, b), (c, d) in zip(q, q[1:]):
             for t in (.25, .75): x, z = lerp(a, c, t), lerp(b, d, t); F.push(T(x, U(x, z), z-.03)); F.side([(0, 0), (0, hh-.05), (-.1, hh-.05), (-.7, .06), (-.7, 0)], .035, 0, mat='grey'); F.pop()
         F.tube([(sg*12.1, U(12, 4)+.55, 14.6), (sg*12.1, U(12, 4)+.55, .4)], .13, 12, 'wood'); [F.box(.3, .5, .2, sg*12.1, U(12, 6)+.22, lerp(14.6, .4, t), .03, 'grey') for t in (.08, .5, .92)]
-        for z in (-24.4, -31.6): raft_flat(F, sg*(11.4 if z > -30 else 7.4), U(8.6, z)+.22, z, 1.6, 2.8, .17)
+        for z in (-24.4, -31.6): raft_flat(F, sg*(11.6 if z > -30 else 7.0), U(8.6, z)+.22, z, 1.6, 2.8, .17)
         K_.davit_boat(F, sg, fr(34.2), sg > 0)
         for x, z in ((12.9, 17.2), (12.9, 6.4), (12.9, .4), (11.9, -18.6)): bitt_(F, sg*x, U(x, z), z)
     for z, w, l in ((97.6, .8, 1.0), (87.8, .9, 1.2), (79.4, 1.0, 1.4), (68.6, 1.2, 1.5), (-32.0, 1.6, 2.0), (-55.6, 1.2, 1.5)): hatch(F, 0, U(0, z), z, w, l)
     v = U(0, 91.4); F.lathe([(.76, 0), (.76, .1), (.52, .2), (.48, .48), (0, .48)], 0, v, 91.4, 'y', 28, 'grey'); F.box(.94, .7, .76, 0, v+.8, 91.4, .08, 'grey'); [F.cyl(.18, .16, q*.55, v+.82, 91.4, 'x', 18, .02, 'dark') for q in (-1, 1)]
-    K_.lines(F, fr(103.0), fr(98.6), 1.5); K_.lines(F, fr(93.6), fr(39.0), 1.75); K_.lines(F, fr(29.4), fr(ZB+.3), 1.75); K_.gear(F, tuple(fr(z) for z in (99.6, 85.0, 71.0, 53.0, 26.6, -26.0, -48.0)), tuple(fr(z) for z in (80.6, 64.6, 48.0, -29.0, -50.0)), (), nets=(), rafts=())
+    K_.lines(F, fr(103.0), fr(98.6), 1.5); K_.lines(F, fr(93.6), fr(39.0), 1.75); rails6(F); K_.gear(F, tuple(fr(z) for z in (99.6, 85.0, 71.0, 53.0, 29.0, -27.0, -45.0)), tuple(fr(z) for z in (80.6, 64.6, 48.0, -25.0, -42.4)), (), nets=(), rafts=())
     b = U(0, 102.6); F.tube([(.26, b, 102.6), (.26, b+5.6, 103.0)], .05, 8, 'grey'); F.lathe([(.08, 0), (.08, .09), (0, .14)], .26, b+5.6, 103.0, 'y', 12, 'grey'); [F.rod((.26+q*.6, b, 101.5), (.26, b+2.8, 102.8), .03, 5, 'grey') for q in (-1, 1)]
     lines_on(F, [(-11.9, ZB+.25), (-6.2, ZB+.25)], U, every=1.6); lines_on(F, [(6.2, ZB+.25), (11.9, ZB+.25)], U, every=1.6); lines_on(F, [(-5.2, ZB+.25), (5.2, ZB+.25)], U, every=1.6)
     for sg in (1, -1): F.stairs((sg*5.7, Q(5.7, ZB-3), ZB-2.5), (sg*5.7, U(5.7, ZB+.4), ZB-.05), .85)
@@ -336,27 +360,84 @@ def break_(out):
 
 
 # ---- the rings under her guns, the seats of the rest -----------------------------------------------------------------------------------------------------------------
+def bays_cut(H):
+    """Her side cut away over each bay, from her upper deck to her forecastle deck."""
+    n = len(H.F)
+    def gone(f): q = [H.V[k] for k in f]; z = sum(v[2] for v in q)/len(q); y = sum(v[1] for v in q)/len(q); return any(a < z < b for a, b, *_ in BAYS) and FM(z) < y < FC(z) and all(abs(v[0]) > 5 for v in q)
+    keep = [i for i, f in enumerate(H.F) if not gone(f)]
+    for name, v in list(vars(H).items()):
+        if isinstance(v, list) and len(v) == n and name != 'V': setattr(H, name, [v[i] for i in keep])
+
+
+def strip(A, s, p, q, mat='grey'):
+    """Flat plates between two lines of places (port side), looking the way they are laid."""
+    for (a, b), (c, d) in zip(zip(p, p[1:]), zip(q, q[1:])):
+        f = [a, b, d, c]; f = [v for k, v in enumerate(f) if math.dist(v, f[k-1]) > 1e-4]
+        if len(f) > 2: facet(A, [(s*x, y, z) for x, y, z in (f if s > 0 else f[::-1])], mat)
+
+
 def casemates(out):
-    """Her 6-inch battery: each gun's drum stands in an angular sponson of flat plates, square across its front and cut back to her side at
-    either end, a ledge below it carried down to her belt on a sloping plate and frames, her deck's edge carried out over it as its roof."""
-    A = P('Casemates'); out.append(A); A.crease = 20; hx = lambda y, z: L.half(z, y); Y0, Y1 = C6Y-.02, C6Y+2.23; X0 = 1.78-C6X+.03; W0, W1 = 1.35, 2.95; Y2 = Y0-.42
+    """Her 6-inch battery. Each gun's drum stands at the after end of a bay cut a deck high in her side, the bay's back wall coming out to her
+    side ahead of it, so that the gun lies along her; over the drum her deck's edge swells out in a curve, and under it a ledge does, carried
+    down to her side on a curved plate and its frames. Two amidships share one long sponson with a straight front, a plated house between them;
+    the after one looks aft. The sixth stands a deck higher, abreast her bridge, under the platform of a 4-inch."""
+    A = P('Casemates'); out.append(A); A.crease = 24; hx = lambda z: L.half(z, 6.3); Y0 = FM; Y1 = lambda z: FC(z)-.2; DP = 1.0
+    runs = [(C6[0]-2.6, C6[0]+2.6), (C6[1]-2.6, C6[1]+2.6), (XZ[0], XZ[3]), (C6[4]-2.6, C6[4]+2.6)]
     for s in (1, -1):
-        def fc(v): A.add([(s*x, y, z) for x, y, z in v], [tuple(range(len(v)))[::s]], 'grey')
-        for c in C6:
-            K = [c-W1, c-W0, c+W0, c+W1]; top = lambda z: FC(z)-.005; xf = lambda y, z: hx(y, c)+X0 if abs(z-c) < W0+.01 else hx(y, z)-.03; x0 = hx(Y1, c)+X0
-            q = lambda y, i: ((x0 if i in (1, 2) else hx(y, K[i])-.03), y, K[i])
-            for i in range(3):                                                         # the front and the two cheeks: the roof's edge above the drum, the ledge's below it, the slope under that
-                for hi, lo in ((None, Y1), (Y0, Y2)): u = lambda j, y: q(top(K[j]) if y is None else y, j); fc([u(i, lo), u(i, hi), u(i+1, hi), u(i+1, lo)])
-                b = lambda j: (hx(Y0-1.75, K[j])-.02, Y0-1.75, K[j]) if j in (1, 2) else (hx(Y2-.2, K[j])-.03, Y2-.2, K[j]); fc([b(i), q(Y2, i), q(Y2, i+1), b(i+1)])
-            for y, up in ((Y0, 1), (Y1, 0), (None, 1)):
-                yy = lambda j: top(K[j]) if y is None else y; v = [q(yy(j), j) for j in range(4)]+[(hx(5.5, K[3])-1.9, yy(3), K[3]), (hx(5.5, K[0])-1.9, yy(0), K[0])]; fc(v[::-1] if up else v)
-            for j in (1, 2): z = K[j]; [A.beam((s*(x0+.01), a, z), (s*(x0+.01), b_, z), .07, .07, 'grey') for a, b_ in ((Y1, top(z)), (Y2, Y0))]
-            for y in (Y0, Y1, Y2, None): A.tube([(s*(q(top(K[j]) if y is None else y, j)[0]+.004), (top(K[j])+.015 if y is None else y), K[j]) for j in range(4)], .038 if y != Y2 else .025, 4, 'grey')
-            for z in (c-W0+.06, c-.45, c+.45, c+W0-.06): xb = hx(Y0-1.75, z); slat(A, [(s*x, y, z+e) for x, y in ((xb-.03, Y0-1.95), (x0-.02, Y2), (x0+.03, Y2-.1), (xb+.12, Y0-1.98)) for e in (-.025, .025)])     # frames on the slope
-            [A.bolt(s*(x0+.012), Y1+.12, z, .024, ax='x' if s > 0 else '-x', mat='grey') for z in [lerp(c-W0+.15, c+W0-.15, k/8) for k in range(9)]]; [A.bolt(s*(x0+.012), Y0-.2, z, .024, ax='x' if s > 0 else '-x', mat='grey') for z in [lerp(c-W0+.15, c+W0-.15, k/8) for k in range(9)]]
-            w = math.sqrt(1.78**2-(C6X-.02)**2)
-            for e in (-1, 1):                                                          # the jambs either side of the drum, bolted armour
-                z = c+e*(w-.02); xj = hx(6.2, z); A.box(.3, Y1-Y0, .3, s*(xj+.08), (Y0+Y1)/2, z, .015, 'grey'); [A.bolt(s*(xj+.23), v, z, .028, ax='x' if s > 0 else '-x', mat='grey') for v in [lerp(Y0+.2, Y1-.2, k/6) for k in range(7)]]
+        X = 'x' if s > 0 else '-x'; W_ = lambda x, z, w: T(s*x, 0, z) @ RY(s*w)
+        # the swells: her deck carried out, its thick edge, the ceiling under it, the ledge the gun stands on, the curved plate below
+        for a, b in runs:
+            long = b-a > 8; zs = sorted({a, b, *(XZ if long else ()), *[lerp(a, b, i/(26 if long else 18)) for i in range((26 if long else 18)+1)]}); o = lambda z, y, k=1.0, e=0.0: (hx(z)+swell(z)*k+e, y, z); w = lambda z: hx(z)-.12
+            strip(A, s, [(w(z), FC(z)+.003, z) for z in zs], [o(z, FC(z)+.003) for z in zs], 'wood'); strip(A, s, [o(z, FC(z)+.003, 1, -.002) for z in zs], [o(z, Y1(z)) for z in zs])
+            strip(A, s, [o(z, Y1(z)) for z in zs], [(w(z), Y1(z), z) for z in zs]); strip(A, s, [(w(z), Y0(z)+.004, z) for z in zs], [o(z, Y0(z)+.004) for z in zs])
+            lv = [(0.004, 1.0), (-.3, 1.0), (-.62, .84), (-1.0, .52), (-1.36, .2), (-1.7, 0)]; R = [[o(z, Y0(z)+h, k, .0 if k else -.02) for z in zs] for h, k in lv]; [strip(A, s, p, q) for p, q in zip(R, R[1:])]
+            for v, r_ in ((lambda z: Y1(z), .03), (lambda z: Y0(z)+.004, .034), (lambda z: Y0(z)-.3, .024)): A.tube([(s*(hx(z)+swell(z)+.004), v(z), z) for z in zs], r_, 4, 'grey')
+            n = round((b-a-1.6)/.95)
+            for i in range(n+1):                                                        # the frames on the curved plate, the bolts of the two edges
+                z = lerp(a+.8, b-.8, i/n); q = [(hx(z)+swell(z)*k+e, Y0(z)+h) for h, k, e in ((-.34, 1, -.01), (-.34, 1, .05), (-.64, .84, .06), (-1.0, .52, .07), (-1.36, .2, .06), (-1.7, 0, .02), (-1.7, 0, -.04))]
+                for (x0, y0), (x1, y1) in zip(q[1:], q[2:]): A.beam((s*(x0-.03), y0, z), (s*(x1-.03), y1, z), .035, .1, 'grey')
+            for z in [lerp(a+.5, b-.5, i/round((b-a)/.42)) for i in range(round((b-a)/.42)+1)]: [A.bolt(s*(hx(z)+swell(z)+.006), v, z, .022, ax=X, mat='grey') for v in (FC(z)-.1, Y0(z)-.15)]
+        for (a, b, c, d) in BAYS:
+            y0, y1 = Y0(c), Y1(c); zj = a if d > 0 else b; ze = b if d > 0 else a; h = hx(c); k0, k1 = c+d*1.75, ze-d*.02; dep = lambda z: DP if (z-k0)*d <= 0 else lerp(DP, .14, (z-k0)/(k1-k0)); at = lambda z: hx(z)-dep(z)
+            zs = sorted({a, b, k0, *[lerp(a, b, i/12) for i in range(13)]})
+            strip(A, s, [(at(z), Y1(z), z) for z in zs], [(at(z), Y0(z), z) for z in zs])            # its back wall; its floor and its ceiling; its two ends
+            strip(A, s, [(at(z), Y0(z)+.002, z) for z in zs], [(L.half(z, Y0(z)), Y0(z)+.002, z) for z in zs]); strip(A, s, [(L.half(z, Y1(z)), Y1(z), z) for z in zs], [(at(z), Y1(z), z) for z in zs]); strip(A, s, [(L.half(z, FC(z)), FC(z), z) for z in zs], [(L.half(z, Y1(z)), Y1(z), z) for z in zs])
+            for z, f in ((a, 1), (b, -1)): v = [(at(z), Y0(z), z), (at(z), Y1(z), z)]+[(L.half(z, y)+.004, y, z) for y in [lerp(Y1(z), Y0(z), k/5) for k in range(6)]]; v = v if f > 0 else v[::-1]; facet(A, [(s*x, y, w) for x, y, w in (v if s < 0 else v[::-1])])
+            # the drum's collar under the deck, its path on the floor, the armour jambs either side of it
+            yb = y0+2.13; A.lathe([(1.77, y1+.01), (1.77, yb+.04), (1.7, yb), (1.665, yb), (1.6, y1+.01)], s*(h-C6X), 0, c, 'y', 56, 'grey'); A.lathe([(1.84, y0), (1.84, y0+.035), (1.7, y0+.05), (1.6, y0+.05)], s*(h-C6X), 0, c, 'y', 56, 'grey')
+            for e in (-1, 1):
+                z = c+e*1.72; A.box(.34, y1-y0, .2, s*(h-DP+.14), (y0+y1)/2, z, .015, 'grey'); [A.bolt(s*(h-DP+.31), v, z, .026, ax=X, mat='grey') for v in [lerp(y0+.2, y1-.2, k/5) for k in range(6)]]
+            # the cheek behind the gun: her side carried out round the drum to the edge of its port
+            hc = c-d*1.36; zc = sorted(lerp(hc, c-d*2.6, i/8) for i in range(9)) if c not in C6[2:4] else ([XZ[0], XZ[1]-.95, hc] if c == C6[2] else [])
+            if zc:
+                o = lambda z, e=0: hx(z)+swell(z)+e; strip(A, s, [(o(z), Y1(z)+.01, z) for z in zc], [(o(z), Y0(z), z) for z in zc]); strip(A, s, [(o(z)-.07, Y0(z), z) for z in zc], [(o(z)-.07, Y1(z)+.01, z) for z in zc])
+                A.beam((s*(o(hc)-.03), y0, hc), (s*(o(hc)-.03), y1, hc), .14, .1, 'grey'); [A.bolt(s*(o(hc-d*.16)+.004), v, hc-d*.16, .024, ax=X, mat='grey') for v in [lerp(y0+.16, y1-.14, k/7) for k in range(8)]]; A.tube([(s*(o(z)+.012), y0+1.12, z) for z in zc], .014, 4, 'grey')
+                A.beam((s*(h-DP+.1), (y0+y1)/2, hc-d*.36), (s*(o(hc)-.05), (y0+y1)/2, hc-d*.02), .03, y1-y0, 'grey')
+            # what is on its back wall: the frames, scuttles, a door, lockers for ready rounds, a rail to hold by, pipes and a lamp under the ceiling
+            l = abs(k1-k0); w = pi/2+d*math.atan2(DP-.14, l); q = lambda t: lerp(k0, k1, t)
+            for t in (.24, .5, .76): z = q(t); A.beam((s*(at(z)+.03), y0, z), (s*(at(z)+.03), y1, z), .07, .06, 'grey'); A.side([(z-.03, y1), (z+.03, y1), (z+.03, y1-.02), (z-.03, y1-.02)], .5, s*(at(z)+.25), mat='grey'); bracket(A, (s*(at(z)+.02), z), (s*(hx(z)-.04), z), y1, .3, .03)
+            for t in (.37, .63) if l > 3.2 else (.37,): z = q(t); A.push(W_(at(z), z, w)); A.port(0, y0+1.55, .0, 'z+', .15); A.pop()
+            z = q(.12); A.push(W_(at(z), z, w)); A.door(0, y0+.1, .0, 'z+', .6, 1.6); A.pop()
+            z = q(.4); A.push(W_(at(z), z, w)); A.box(.8, .62, .26, 0, y0+.36, .15, .02, 'grey'); [A.box(.02, .5, .03, e, y0+.36, .29, .004, 'dark') for e in (-.2, 0, .2)]; A.pop()
+            A.tube([(s*(at(z)+.07), y0+1.02, z) for z in (q(.27), q(.48))], .016, 5, 'rail'); [A.tube([(s*(at(z)+.08), y1-e, z) for z in (q(.04), q(.96))], .028, 5, 'grey') for e in (.16, .25)]
+            z = q(.56); A.push(W_(at(z), z, w)); lamp_(A, 0, y0+1.95, .0, 0); jbox(A, .0, y0+1.0, .0, 0, .22, .28, .5, 1); A.pop()
+        # the plated house between the two that share a sponson, its front flush with the sponson's edge
+        a, b = BAYS[2][1], BAYS[3][0]; e = lambda z: hx(z)+X6-.012; zs = [lerp(a, b, i/4) for i in range(5)]; strip(A, s, [(e(z), Y1(z)+.01, z) for z in zs], [(e(z), Y0(z), z) for z in zs])
+        for z, f in ((a, -1), (b, 1)): v = [(hx(z)-.002, Y0(z), z), (hx(z)-.002, Y1(z), z), (e(z), Y1(z), z), (e(z), Y0(z), z)]; v = v if f < 0 else v[::-1]; facet(A, [(s*x, y, w) for x, y, w in (v if s > 0 else v[::-1])]); A.beam((s*(e(z)-.02), Y0(z), z), (s*(e(z)-.02), Y1(z), z), .09, .09, 'grey')
+        z = (a+b)/2; y = Y0(z); A.push(W_(e(z), z, pi/2)); [A.port(u, y+1.5, 0, 'z+', .16) for u in (-.95, .95)]; A.box(.94, 1.7, .035, 0, y+1.12, .012, .01, 'grey'); [A.bolt(u, y+v, .03, .024, mat='grey', ax='z') for u in (-.4, .4) for v in (.36, .72, 1.08, 1.44, 1.84)]; [A.tube([(u, y+.14, .012), (u, y+2.28, .012)], .013, 4, 'grey') for u in (-1.35, -.55, .55, 1.35)]; A.tube([(-1.42, y+.62, .012), (1.42, y+.62, .012)], .013, 4, 'grey'); A.pop()
+        # the sixth gun's house, on her forecastle deck: a wall aft and a slanting one ahead, from her shelter house out to the drum
+        x, zz = U6; y0 = lambda a, b: U(a, b)-.03; yt = SD-.12
+        for n_, w_ in enumerate(([(6.85, 18.95), (10.5, 18.95), (10.98, 19.32)], [(10.72, 21.8), (8.0, 24.75)])):
+            for (ax, az), (bx, bz) in zip(w_, w_[1:]):
+                for f in (1, -1): v = [(ax, y0(ax, az), az), (bx, y0(bx, bz), bz), (bx, yt, bz), (ax, yt, az)]; facet(A, [(s*p, q, r_) for p, q, r_ in v[::f*s]])
+                l = math.dist((ax, az), (bx, bz))
+                if l > 1: m = lambda t: (lerp(ax, bx, t), lerp(az, bz, t)); aw = pi if n_ == 0 else math.atan2(2.95, 2.72)*1.0; [A.beam((s*m(t)[0], y0(*m(t)), m(t)[1]), (s*m(t)[0], yt, m(t)[1]), .07, .07, 'grey') for t in (.0, .33, .66, 1)]; [(A.push(T(s*m(t)[0], U(*m(t)), m(t)[1]) @ RY(s*aw)), (A.port(0, 1.55, .0, 'z+', .16) if k_ else A.door(0, .12, .0, 'z+', .66, 1.6)), A.pop()) for t, k_ in ((.8 if n_ == 0 else .18, 1), (.5 if n_ == 0 else .82, 0))]; A.tube([(s*lerp(ax, bx, t), U(*m(t))+.04, lerp(az, bz, t)) for t in (0, 1)], .06, 4, 'grey')
+        yb = U(*U6)+2.13; A.lathe([(1.78, yt+.01), (1.78, yb+.04), (1.71, yb), (1.665, yb), (1.6, yt+.01)], s*x, 0, zz, 'y', 56, 'grey'); A.lathe([(1.84, U(*U6)-.05), (1.84, U(*U6)+.04), (1.7, U(*U6)+.055), (1.6, U(*U6)+.055)], s*x, 0, zz, 'y', 56, 'grey')
+        o = [(s*a, b) for a, b in TUB][::s]; deck_plate(A, o, SD, .13); [A.beam((s*a, SD-.2, b), (s*c, SD-.2, d), .08, .14, 'grey') for a, b, c, d in ((8.5, 18.6, 13.3, 18.6), (8.5, 22.7, 13.1, 22.7), (12.9, 18.2, 12.9, 23.0))]
+        e = [(s*a, b) for a, b in TUB[1:]]; shield(A, e if s > 0 else e, SD-.1, SD+1.0, every=.8); plated(A, e, SD-.05, SD+.96, 1.1); lines_on(A, [(s*8.65, 17.95), (s*9.5, 17.72)], SD, every=.9)
+
+
+TUB = [(8.4, 17.95), (9.9, 17.6), (12.5, 17.6), (13.85, 18.9), (13.85, 22.3), (12.5, 23.6), (10.3, 23.6), (8.42, 22.75)]
 
 
 def barbettes(out):
@@ -371,8 +452,9 @@ def barbettes(out):
                     A.push(RY(s*1.3)); A.rungs(0, b+.4, v1-.1, r, 'z+', .38, .33, .11); A.pop()
     G = P('Gun_Seats'); out.append(G)
     for s in (1, -1):
-        for i, (x, z, a) in enumerate(H4):
-            y = U(x, z); G.lathe([(2.0, y-.1), (2.0, y+.07), (1.9, y+.11), (0, y+.13)], s*x, 0, z, 'y', 60, 'grey'); G.bolts(24, 1.95, s*x, y+.09, z, r=.022)
+        for i, (x, z, a, *v) in enumerate(H4):
+            y = v[0] if v else U(x, z); G.lathe([(2.0, y-.1), (2.0, y+.07), (1.9, y+.11), (0, y+.13)], s*x, 0, z, 'y', 60, 'grey'); G.bolts(24, 1.95, s*x, y+.09, z, r=.022)
+            if v: [ready_box(G, s*q, SD, w, 1.1, .9, .46, r_) for q, w, r_ in ((9.0, 21.9, s*pi/2), (12.9, 23.0, 0))]; continue
             a0, a1 = ((.36, .86), (.16, .68), (.14, .72))[i]; o = ring_of(s*x, z, 2.5, *((a0*pi, a1*pi) if s > 0 else ((2-a1)*pi, (2-a0)*pi)), 26); shield(G, o, y-.05, y+1.0, every=.8); plated(G, o, y, y+.96, 1.1)
             for dz in ((-3.4, 3.2) if i == 0 else (3.6,)): ready_box(G, s*(x-1.55 if i else x-1.7), U(x, z+dz), z+dz, 1.2, .95, .5, -s*pi/2)
         for (x, y, z, a), dz in zip(PP, (1, -1)):                                        # her pom-poms' stages: an angular tray on a square house, its floor drawn out from it in flat plates
@@ -464,9 +546,9 @@ def shelter(out):
         for z in (15.6, 17.2, 18.8): a, b = edge_(HS, z), edge_(DS, z); bracket(A, (s*(a-.02), z), (s*(b-.05), z), SD-.13, .9, .04)
         for z in (28.05, 29.1, 30.15): bracket(A, (s*(edge_(HS, z)-.02), z), (s*(dsx(z)+.66), z), SD-.13, 1.25, .05)
         for z, w_ in ((3.0, 1.7), (9.2, 1.7), (11.6, 1.5)): louvre(A, s, 8.13, 8.8, z, w_, .9)
-        e = [q for q in DS if q[1] >= 20]; e[-1] = (4.5, lerp(38.85, 39.5, (5.93-4.5)/(5.93-3.25))); shield(W, side(e, s), SD-.1, SD+1.06, every=.8); plated(W, side(e, s), SD-.05, SD+1.02, 1.2)             # the splinter screen before and beside her bridge
-        lines_on(W, side([(x-.05, z) for x, z in DS if -15.2 < z < 20], s), SD, every=1.5)
-        A.stairs((s*9.25, FCD(9.3, 19), 18.6), (s*8.9, SD, 15.4), .8); [A.rungs(s*edge_(HS, z), FC(0)+.3, SD-.2, z, 'x+' if s > 0 else 'x-', .4, .33, .11) for z in (7.3, -10.8)]
+        e = [(8.53, 22.75)]+[q for q in DS if q[1] >= 23]; e[-1] = (4.5, lerp(38.85, 39.5, (5.93-4.5)/(5.93-3.25))); shield(W, side(e, s), SD-.1, SD+1.06, every=.8); plated(W, side(e, s), SD-.05, SD+1.02, 1.2)             # the splinter screen before and beside her bridge
+        lines_on(W, side([(x-.05, z) for x, z in DS if -15.2 < z < 17]+[(8.45, 17.6)], s), SD, every=1.5)
+        A.stairs((s*9.35, FCD(9.4, 17.9), 17.9), (s*9.1, SD, 15.35), .8); [A.rungs(s*edge_(HS, z), FC(0)+.3, SD-.2, z, 'x+' if s > 0 else 'x-', .4, .33, .11) for z in (7.3, -10.8)]
         A.tube([(s*(edge_(HS, z)+.36), 8.55, z) for z in (31.4, 36.2)], .12, 12, 'wood'); [A.box(.4, .08, .14, s*(edge_(HS, z)+.2), 8.42, z, .01, 'dark') for z in (31.8, 33.8, 35.8)]
         for z in (1.0, 6.0): wall_float(A, s, edge_(HS, z), 8.8, z, 1.25, .62)
         for z0, z1 in ((23.0, 25.2), (32.4, 34.6)): a, b = edge_(DS, z0)+.18, edge_(DS, z1)+.18; A.tube([(s*a, SD+.45, z0), (s*b, SD+.45, z1)], .17, 12, 'canvas'); [A.ring(.18, .02, s*lerp(a, b, t), SD+.45, lerp(z0, z1, t), 'z', 12, 5, 'dark') for t in (.12, .4, .7, .92)]
@@ -681,11 +763,26 @@ def boats(out):
     B = P('Boats'); out.append(B)
     for s in (1, -1):
         cradle(B, s*4.0, BD, 7.0, 8.8, .4); us.launch(B, s*4.0, BD+.38, 7.0, 9.0, 2.25, 1.35, cover=True) if s < 0 else pinnace(B, s*4.0, BD+.38, 7.0, 9.0, 2.25, 1.35)                                                   # one either side of her funnel
-        v = U(2, -46); cradle(B, s*1.95, U(1.95, -46), -46.0, 12.0, .3); us.launch(B, s*1.95, v+.28, -46.0, 12.4, 3.1, 1.45, cover=True) if s > 0 else pinnace(B, s*1.95, v+.28, -46.0, 11.6, 2.9, 1.4)
-        v = U(5.3, -46); cradle(B, s*5.35, v, -44.6, 8.6, .3); B.whaleboat(s*5.35, v+.28, -44.6, L=9.1, B=2.4, H=1.0, cover=s < 0, gripes=(-2.6, 2.6)); [raft_flat(B, s*5.3, v+.2+.34*k, -51.6, 1.6, 2.6, .17) for k in range(3)]
-        # her crane: a short stout post, its machinery house, the jib laid aft low along her deck
-        x, z = s*8.6, -37.2; v = U(8.6, z); B.lathe([(1.0, -.05), (1.0, .1), (.72, .2), (.62, .3), (.62, .8), (.95, .84), (.95, .95), (0, .97)], x, v, z, 'y', 40, 'grey'); B.box(1.5, .8, 1.5, x, v+1.3, z+.35, .08, 'grey'); [B.side([(z-.9, v+.95), (z+.5, v+.95), (z-.1, v+2.0), (z-.3, v+2.0)], .07, x+e, mat='grey') for e in (-.42, .42)]; B.lathe([(.18, -.55), (.18, .55), (0, .56)], x, v+1.92, z-.2, 'x', 18, 'dark')
-        a, b = (x, v+1.15, z-.75), (x, v+1.0, z-13.2); lattice(B, a, b, .34, .74, 18); B.lathe([(.26, -.1), (.26, .1), (0, .1)], x, v+1.0, z-13.3, 'x', 20, 'dark'); [B.rod((x+e, v+1.96, z-.25), (x+e, v+1.2, z-13.2), .014, 4, 'rail') for e in (-.12, .12)]; B.box(.9, .55, .3, x, v+.28, z-11.0, .04, 'wood'); B.lathe([(0, 0), (.1, -.05), (.16, -.22), (.1, -.4), (0, -.5)], x, v+.95, z-13.5, 'y', 14, 'dark')
+        [raft_flat(B, s*5.7, U(5.7, -39.6)+.2+.34*k, -39.6, 1.6, 2.6, .17) for k in range(3)]
+        # her crane, beside Q's guns and within reach of her catapult: a short stout post, its machinery house, the jib laid forward low along her deck
+        x, z = s*8.95, -41.0; v = U(9.0, z); B.push(T(x, v, z) @ RY(pi)); B.lathe([(1.0, -.05), (1.0, .1), (.72, .2), (.62, .3), (.62, .8), (.95, .84), (.95, .95), (0, .97)], 0, 0, 0, 'y', 40, 'grey'); B.box(1.5, .8, 1.5, 0, 1.3, .35, .08, 'grey'); [B.side([(-.9, .95), (.5, .95), (-.1, 2.0), (-.3, 2.0)], .07, e, mat='grey') for e in (-.42, .42)]; B.lathe([(.18, -.55), (.18, .55), (0, .56)], 0, 1.92, -.2, 'x', 18, 'dark')
+        a, b = (0, 1.15, -.75), (0, 1.0, -13.2); lattice(B, a, b, .34, .74, 18); B.lathe([(.26, -.1), (.26, .1), (0, .1)], 0, 1.0, -13.3, 'x', 20, 'dark'); [B.rod((e, 1.96, -.25), (e, 1.2, -13.2), .014, 4, 'rail') for e in (-.12, .12)]; B.box(.9, .75, .3, 0, .36, -11.0, .04, 'wood'); B.lathe([(0, 0), (.1, -.05), (.16, -.22), (.1, -.4), (0, -.5)], 0, .95, -13.5, 'y', 14, 'dark'); B.pop()
+
+
+# ---- her catapult ---------------------------------------------------------------------------------------------------------------------------------------------
+def catapult(out):
+    """The double-ended catapult laid across her deck abaft Q turret: its track from side to side, its ends out over her side on knees."""
+    K = P('Catapult_Track'); out.append(K); y = U(0, CZ)-.02; cat_track(K, y, CZ, HC, 1.0); w = ME(CZ)
+    [K.beam((lerp(-w+.3, w-.3, i/14), (y+U(lerp(-w+.3, w-.3, i/14), CZ))/2-.05, CZ-1.25), (lerp(-w+.3, w-.3, i/14), (y+U(lerp(-w+.3, w-.3, i/14), CZ))/2-.05, CZ+1.25), .24, y-U(lerp(-w+.3, w-.3, i/14), CZ)+.16, 'grey') for i in range(15)]        # its sleepers, down to her cambered deck
+    for s in (1, -1):
+        o = side([(w-.1, CZ-2.2), (w-.1, CZ+2.2), (HC+.2, CZ+1.25), (HC+.2, CZ-1.25)], s); K.prism(o, y-.5, y-.12, 'grey'); [bracket(K, (s*(w-.02), z), (s*HC, z), y-.5, 1.4, .08) for z in (CZ-1.5, CZ, CZ+1.5)]
+        for z in (CZ-1.95, CZ+1.95): lines_on(K, [(s*(w-.15), z), (s*(HC+.05), lerp(CZ, z, .6))], y-.12, every=1.1)
+        # its winch, the lockers of its cartridges, the trolley's stops, the planks a man walks out on
+        K.box(1.3, .8, .9, s*6.3, U(6.3, CZ+2.7)+.4, CZ+2.7, .05, 'grey'); [K.cyl(.3, .28, s*6.3+e, U(6.3, CZ+2.7)+.66, CZ+2.7, 'x', 18, .02, 'grey') for e in (-.8, .8)]; ready_box(K, s*3.6, U(3.6, CZ-2.6), CZ-2.6, 1.1, .85, .5, 0); K.locker(s*9.4, U(9.4, CZ-2.7), CZ-2.7, 1.3, .8, .6, 0, 'grey')
+        K.beam((s*2.2, U(3, CZ)+.03, CZ-1.7), (s*(w-.4), U(w-.4, CZ)+.03, CZ-1.7), .5, .05, 'dark')
+
+
+HC = 14.2
 
 
 # ---- her quarterdeck -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -715,4 +812,4 @@ def rigging(out):
     w.rod((0, 45.2, t), (0, 42.8, MZ-.62), .011, 4, 'rail')
 
 
-PARTS = [underwater, on_side, forecastle, break_, casemates, barbettes, shelter, bridge, masts, funnels, boats, quarterdeck, rigging]
+PARTS = [underwater, on_side, forecastle, break_, casemates, barbettes, shelter, bridge, masts, funnels, boats, catapult, quarterdeck, rigging]

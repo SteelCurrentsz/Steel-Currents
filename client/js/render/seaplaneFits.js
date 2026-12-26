@@ -21,6 +21,11 @@ export const SEAPLANE_FITS = {
   repulse: {
     aero: 'walrus', cross: true, at: [0, 8.02, -27.0], gauge: 2.0, front: 14.5, draw: false,
   },
+  // The Tiger's, across her forecastle deck abaft Q turret, built into her model (build/ships/tiger.py): one
+  // Walrus on it, as the drawing of her rebuilt has it.
+  tiger: {
+    aero: 'walrus', cross: true, one: true, at: [0, 8.33, -49.3], gauge: 2.0, front: 13.9, draw: false,
+  },
   // The King George V's, built into her model (build/ships/kgv.py) from side to side of her
   // between her funnels, a Walrus out either way along it.
   kgv: {
