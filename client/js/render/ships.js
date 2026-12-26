@@ -63,7 +63,8 @@ const SCULPTED = {
   // The Admiral Scheer and her sister the Graf Spee, both off the model of the Scheer.
   scheer: () => import('./scheer.js').then((m) => { KRISS.spee = m.buildSpee; KRISS.scheer = m.buildScheer; }),
   // The Takao and her sister the Maya, both off the model of the Atago.
-  takao: () => import('./takao.js').then((m) => { KRISS.takao = m.buildTakao; KRISS.maya = m.buildMaya; }),
+  takao: () => import('./takao.js').then((m) => { KRISS.takao = m.buildTakao; }),
+  maya: () => import('./maya.js').then((m) => { KRISS.maya = m.buildMaya; }),
   kgv: () => import('./kgv.js').then((m) => { KRISS.kgv = m.buildKgv; }),
   soyuz: () => import('./soyuz.js').then((m) => { buildSoyuz = m.buildSoyuz; }),
   hagen: () => import('./hagen.js').then((m) => { KRISS.hagen = m.buildHagen; }),
@@ -234,7 +235,7 @@ const SCULPTED = {
   lcm: () => import('./vehicles.js').then((m) => { buildLcm = m.buildLcm; }),
 };
 // The module each class is drawn by, where it is not her own name.
-const SCULPT_OF = { spee: 'scheer', maya: 'takao' };
+const SCULPT_OF = { spee: 'scheer' };
 const fetched = new Map();
 const ready = new Set();
 // When each fetch last failed. With no signal every ask fails at once, and

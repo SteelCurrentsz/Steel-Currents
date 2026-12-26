@@ -6,7 +6,7 @@ import * as THREE from '../vendor/three.module.js';
 import { buildShip, loadShips } from '../client/js/render/ships.js';
 import { SHIP_CLASSES } from '../shared/ships.js';
 import fs from 'node:fs'; import { readHull, writeHull, tidy } from './heal-hull.mjs';
-const FIX = !!process.env.FIX, UPTO = Number(process.env.UPTO || 45), ALIAS = { baltimore: 'baltimore2', massachusetts: 'massachusetts2', grafzeppelin: 'grafzeppelin2', yukikaze: 'yukikaze2', spee: 'scheer', maya: 'takao', salem: 'desmoines' };
+const FIX = !!process.env.FIX, UPTO = Number(process.env.UPTO || 45), ALIAS = { baltimore: 'baltimore2', massachusetts: 'massachusetts2', grafzeppelin: 'grafzeppelin2', yukikaze: 'yukikaze2', spee: 'scheer', salem: 'desmoines' };
 const args = process.argv.slice(2), part = /^\d+\/\d+$/.test(args[0] || '') ? args.shift().split('/').map(Number) : [0, 1], CELL = Number(process.env.CELL || 0.25);
 const ids = (args.length ? args : Object.keys(SHIP_CLASSES).filter((i) => !SHIP_CLASSES[i].monster)).filter((_, i) => i % part[1] === part[0]);
 for (const id of ids) {

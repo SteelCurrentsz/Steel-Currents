@@ -354,8 +354,14 @@ export const SEAPLANE_FITS = {
   // her quarterdeck, forward of her Bofors.
   richelieu: { deep: 0.986, aero: 'loire', at: [0, null, -91.6], lift: 1.42, base: PI / 2, back: -9.5, front: 10, a: -4 },
   // A pair on sponsons at her deck edge, abreast her catapult deck.
-  takao: { deep: 0.633, aero: 'jake', pair: true, at: [9.9, 8.5, -24.6], base: 0, out: 1.2, back: -8.4, front: 11.6, a: -4 },
-  maya: { deep: 0.633, aero: 'jake', pair: true, at: [9.9, 8.5, -24.6], base: 0, out: 1.2, back: -8.4, front: 11.6, a: -4 },
+  // One at either side of her aircraft deck on its column out over her side (build/ships/takao.py),
+  // stowed fore and aft and trained out over her side.
+  takao: {
+    deep: 0.55, aero: 'jake', pair: true, at: [9.05, 9.55, -24.9], rest: 0, a: 4.3, base: 0, out: 1.2, back: -7.0, front: 11.4,
+  },
+  maya: {
+    deep: 0.55, aero: 'jake', pair: true, at: [9.05, 9.55, -24.9], rest: 0, a: 4.3, base: 0, out: 1.2, back: -7.0, front: 11.4,
+  },
   // On her sponsons either side forward of her flight deck, a Suisei on each.
   hyuga: { deep: 1, aero: 'suisei', pair: true, at: [13.2, 11.4, -32], base: 0, out: 1.0, back: -8.8, front: 16.4, a: -1 },
   // Hers on their columns at either edge of her aircraft deck (build/ships/musashi.py),

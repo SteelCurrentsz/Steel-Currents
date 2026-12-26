@@ -1684,7 +1684,7 @@ Samidare, Shimakaze, Yugumo, Z1, Tribal, Soldati, Evarts, Condé, Agano, Aki, B-
 H-class, Andrea Doria, Tosa, Napoli, Amagi, Nagato, Musashi, Roma, Dunkerque,
 Richelieu, Lorraine, Surcouf, Revenge,
 Victory, U-class, Akagi, Hōshō, Ryūjō, Sōryū, Taihō, Shinano, Aquila,
-Béarn, Implacable, Mutsu, Takao (and the Maya, off the same model),
+Béarn, Implacable, Mutsu, Takao, Maya,
 Shōkaku, Mogami, Suzuya, Yodo, Borgia, Morosini, Agincourt, Ajax, County, Charles de Gaulle
 (Session A's list is all done). Two sessions share the rest; fetch and merge
 before picking, and take only your own side's:
@@ -1858,7 +1858,7 @@ before picking, and take only your own side's:
   reading said otherwise (the Morosini's A and B were right as they were).
   Rebuilt for it, only `GUNS` and `MOUNTS` were spliced into each ship's
   data (her hull is as checked); seats were copied into ships.js (Graf Spee
-  and Maya take the Scheer's and Takao's). Missouri and Soyuz have their own
+  takes the Scheer's). Missouri and Soyuz have their own
   `PIVOTS`; Iowa's 5-inch and the Ise/Owari's No.2 and No.4 too
   (ise-config).
   Second pass (the owner's Kirov shot: No.1 trained bared its ring): the
@@ -1897,7 +1897,7 @@ before picking, and take only your own side's:
 ## Fix pass (13 Dec 2026, the owner's list of holes, wires and removals)
 
 - `plates` (kriss-hull): flat two-sided plates closing a gap the model
-  leaves open (Takao, Ise, Owari, Shōkaku, Sōryū, Implacable), in her own
+  leaves open (Ise, Owari, Shōkaku, Sōryū, Implacable), in her own
   metres. On a carrier put them more than `carrier.tol` under her flight
   deck (else they come up with the model's deck) and, outside her island
   box, more than 0.35 m under (else carved off her runway); a plate standing
@@ -2321,9 +2321,9 @@ The recipe, per ship:
   sides are as long as barrels (the Pensacola's).
 - Torpedo tube banks: kriss-hull puts each tube's mouth at the fore end of
   the longest run along its lane; `mouth: 'fore'` on a tubes gun spec takes
-  the bank's fore end instead (the Takao's tubes are drawn in lengths and
+  the bank's fore end instead (the old Takao's tubes were drawn in lengths and
   the run ended mid-tube). A bank whose mouths differ from her battery's
-  `reach` carries its own (the Takao's after banks, inside her hull, 3.0).
+  `reach` carries its own (the old Takao's after banks, inside her hull, 3.0).
 - `heightmap(..., { minWidth: 0.25 })` in kriss-hull: kept whole, aerials
   had light guns seated on them in the sky.
 - Standards (and any ship with bulges): her deck was read off the top of her
@@ -2716,7 +2716,7 @@ through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
 survey and the gun sight see through the model's embrasures. The old
 `assets/models/kongo-*.glb` are no longer used.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk and the Kuznetsov are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk and the Kuznetsov are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
@@ -2986,9 +2986,15 @@ untouched.
 - **Second pass, "every single bit"** (26 Dec 2026, owner's asking; the builds were "too simplified, round
   and boxy"): a written specification by sub-assemblies first (`build/ships/SHINANO-SPEC.md` is the pattern),
   then the ship drawn to it with `fine.py` and `ijn_fine.py`, her counts checked (`count_shinano.py`). The Shinano
-  is first; no other ship until the owner has seen her. Mounts stay plain solid shapes inside.
+  is first. Mounts stay plain solid shapes inside.
   Keep a hull near 900,000 faces: `stud`/`strap`/`web` for boxes on walls, `budgets` in her prepare script.
 - `render/lod.js` makes copies of anything over 800 faces now (light guns were drawn in full at any range).
 - The Iowa (24 Dec 2026) is the first battleship: `usn_battleship.py` holds the 16-inch turret, main
   battery director, towers and funnel caps her sisters share. A mounting on a turret's roof has
   `turret: 'No.3'` on the datasheet (`SHEET['on']`). `hullform.fair` smooths a plan's sections.
+- **Twenty-four Japanese ships** (26 Dec 2026, owner's list in `build/ships/PROGRESS.md`): "I want their superstructure
+  and bridge especially detailed ... you simplify complicated realistic bridge shapes into boxes and circles". Every
+  bridge is its own file, its plates bent as the real ones were (`Skin` in `takao_bridge.py`), off photographs of the
+  ship and of detailed models of her. The old model files are looked at and never traced or cut into the new ones, so
+  each old model's credit goes with it. `sheet.py` first, then arcs, then shut the chinks a gun could fire through
+  between two walls of her own.

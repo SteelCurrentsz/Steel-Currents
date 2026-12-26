@@ -38,6 +38,8 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `tone_lines.py`, `tone.py` | The Tone as she was in 1944 and 1945, off the photographs of her at anchor in 1942, oiling in 1944 and sunk at Kure in 1945; her deck gear's makers are read out of `furutaka.py`. |
 | `suzuya_lines.py`, `suzuya.py` | The Suzuya as a light cruiser with four triple 15.5 cm turrets, off the photographs of her on her trials in 1935 and at anchor in 1939; what she shares with the Tone is read out of `tone.py` with her own numbers put in. |
 | `mogami_lines.py`, `mogami.py` | The Mogami as the heavy cruiser of 1939, off the photographs of her on trial in 1935 and aboard her in 1943; the rest is read out of `suzuya.py`, with its lines, with her own numbers put in. |
+| `takao_lines.py`, `takao_bridge.py`, `takao.py` | The Takao in 1944, off drawings of her of that year, photographs of her and the Atago and pictures of detailed models; her bridge, deck by deck, is a file of its own; what her hull shares with the Suzuya is read out of `suzuya.py`. |
+| `maya_bridge.py`, `maya.py` | The Maya in 1944, an anti-aircraft cruiser, off photographs of her in 1938 and May 1944 and pictures of detailed models; the tall bridge she was built with; what she shares with the Takao is read out of `takao.py` and `takao_bridge.py` with her own numbers put in. |
 | `yodo_lines.py`, `yodo.py` | The Yodo, never built: the Tone's hull drawn out to 221 m and her upperworks, with the Suzuya's turrets at either end; what she shares is read out of `tone.py` and `suzuya.py`. |
 | `oyodo_lines.py`, `oyodo.py` | The Ōyodo in 1943, off the photograph of her at Kure square off her side: her hull the Tone's lines brought to her size, her hangar and one great catapult; her masts and the head of her tower are the Tone's, read out of `tone.py`. |
 | `akagi_lines.py`, `akagi.py` | The Akagi from Pearl Harbor to Midway, off photographs of her from the air, from abeam, from ahead and from her own decks: a battlecruiser's hull carried up to one long flight deck that falls away aft, her island in its padding to port, her great funnel turned down over the water. |
@@ -477,3 +479,19 @@ deck lower; her 8-inch turrets from the Fiji's triple 6-inch, widened for a four
 3-inch gunhouse, her decks, the bays of her tubes, her after superstructure. She comes to 25,000 tons at 7.3 m.
 
 Her two 44-inch searchlights are the game's own, either side of her tower.
+
+## IJN Takao and IJN Maya
+
+Two sisters that did not look it by 1944. The Takao was rebuilt in 1938 and 1939 with a cut down bridge and her mainmast right aft; the
+Maya kept the bridge she was built with, stepped back tier over tier, her lattice foremast and her mainmast close abaft her after uptake,
+and in 1944 landed her third turret for two more 12.7 cm twins and terraces of 25 mm.
+
+*Off drawings, photographs and pictures of models*: where every deck of the two bridges stands, their plating's flats and slopes, the
+platforms, directors, trunks and lamps on them. The Maya's tiers are measured off the 1938 photograph of her from ahead, by the scuttles
+in her face that the two ships share. *Carried over*: the hull's strakes, ground tackle and tubes from the Suzuya. *Worked out*: her walls'
+fittings where no picture shows them, and where most of the single 25 mm stood.
+
+A bridge's walls are bent plates and not boxes: `Skin` in `takao_bridge.py` takes a wall as rows of points at their heights, draws it, runs
+its butts, laps and rivets, and gives the place and slope on it that anything hung there needs (`frame`).
+
+Their four 110 cm searchlights each and their catapults' girders are the game's own.

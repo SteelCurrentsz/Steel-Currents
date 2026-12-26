@@ -2,7 +2,7 @@
 // (`lanes`, `muzzle`, `lie`, `height`), her battery's reach, and the bearing a bank lies stowed on (`rest`: its seat's own plus the piece's `yaw`).
 // `rest` is only touched for a piece turned end for end (or REST=ship#id,...) (its arc stays as surveyed; it lies stowed outside it as other banks do). Finished hulls (donotredo) are left alone.
 import fs from 'node:fs'; import { SHIP_CLASSES as C } from '../shared/ships.js';
-const R = new URL('../', import.meta.url).pathname, AL = { baltimore: 'baltimore2', yukikaze: 'yukikaze2', spee: 'scheer', maya: 'takao', salem: 'desmoines' };
+const R = new URL('../', import.meta.url).pathname, AL = { baltimore: 'baltimore2', yukikaze: 'yukikaze2', spee: 'scheer', salem: 'desmoines' };
 const f = `${R}shared/ships.js`; let src = fs.readFileSync(f, 'utf8'), n = 0; const r3 = (x) => +x.toFixed(3), wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 for (const id in C) { const T = C[id].torpedoes; if (!T?.mounts || T.inHull || /^(yamato|satsuma2?)$/.test(id)) continue; const p = `${R}client/js/render/${AL[id] || id}Hull.data.js`; if (!fs.existsSync(p)) continue;
   const s = fs.readFileSync(p, 'utf8'), q = (k) => { const m = new RegExp(`export const ${k} = (.*?);\\n`, 's').exec(s); return m && JSON.parse(m[1]); }, G = q('GUNS'), M = q('MOUNTS'), k = M && Object.keys(M).find((x) => /tube/.test(x)); if (!k) continue;

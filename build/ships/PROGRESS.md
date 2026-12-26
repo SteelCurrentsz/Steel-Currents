@@ -95,6 +95,14 @@ ship is drawn to it, bridge and mounts part by part (`fine.py`). One ship first,
 
 - [x] Shinano: `SHINANO-SPEC.md`
 
+The owner's list of 26 Dec 2026, twenty-four Japanese ships, their bridges and upperworks above all:
+real plate shapes off photographs of detailed models, no boxes and cylinders standing for them.
+
+- [x] Takao (26 Dec 2026)
+- [x] Maya (26 Dec 2026), with the tall bridge she was built with (`maya_bridge.py`)
+- [ ] Agano, Aki, Amagi, B-65, Fubuki, Hyuga, Hōshō, Ise, Kitakami, Kongō, Mutsu, Owari, Samidare,
+  Shimakaze, Shōkaku, Sōryū, Taihō, Tenryū, Tosa, Yumihari, Yūbari, Yūgumo
+
 ## Who borrows from the old models
 
 An old model may only go once nothing else is drawn off it.
