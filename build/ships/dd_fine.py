@@ -54,9 +54,9 @@ def tower(out, U, z0, S):
         lb = Vector((w[1][0]+.06, 0, w[1][1]+2.6)); B.push(T(s*lb.x, FL+.55, lb.z) @ RY(s*pi/2)); B.tube([(.36*math.cos(a_), .36*math.sin(a_), .06) for a_ in [2*pi*k/28 for k in range(28)]], .085, 8, 'canvas', closed=True); [B.tube([((.36+.09*math.cos(b))*math.cos(a_), (.36+.09*math.cos(b))*math.sin(a_), .06+.09*math.sin(b)) for b in [2*pi*k/8 for k in range(8)]], .014, 4, 'dark', closed=True) for a_ in (.8, 2.35, 3.9, 5.5)]; B.pop()
         z = o[0][1]+.55; x = max(p[0] for p in o)+.02; B.cube(.03, .42, .9, s*(x+.03), FL+.42, z+.1, 'black'); B.box(.28, .035, .9, s*(x+.16), FL+.2, z+.1, .01, 'grey'); B.lathe([(.08, 0), (.1, .03), (.1, .2), (.05, .26), (0, .27)], s*(x+.16), FL+.22, z-.2, 'y', 12, 'grey'); B.lathe([(.104, .05), (.104, .17)], s*(x+.16), FL+.22, z-.2, 'y', 12, 'glass')
         a_, b_ = (w[1][0], w[1][1]+.3), (w[1][0], w[1][1]+2.0); canvas(B, *(((s*b_[0], b_[1]), (s*a_[0], a_[1])) if s > 0 else ((s*a_[0], a_[1]), (s*b_[0], b_[1]))), FL-.02, 1.1)
-        big_glasses(B, s*1.4, FL, 1.9, s*.9, .12); stand_box(B, s*1.5, FL, .9, s*.8, 1); voicepipes(B, s*.45, FL, 3.0, 0, 2, 1.0)
+        v_ = S.get('cz', 2.4)-2.4; big_glasses(B, s*1.4, FL, 1.9+v_, s*.9, .12); stand_box(B, s*1.5, FL, .9+v_, s*.8, 1); voicepipes(B, s*.45, FL, 3.0+v_, 0, 2, 1.0)
         ladderway(B, s*1.15, w[0][1]-1.15, U(1.1, z0+w[0][1]-1.2), w[0][1]+.25, FL-.02, .5) if s > 0 and S.get('stair') else None
-    lines_on(B, [(-1.0, w[0][1]+.02), (1.0, w[0][1]+.02)], FL, h=1.05, every=.8); tb.compass_stand_(B, 0, FL, 2.4)
+    lines_on(B, [(-1.0, w[0][1]+.02), (1.0, w[0][1]+.02)], FL, h=1.05, every=.8); tb.compass_stand_(B, 0, FL, S.get('cz', 2.4))
     # her roof: its rolled edge, a drip, a rail round it, the sights, the signalmen's lamps, aerials
     r = S['roof']; m = mirror(r); k_ = lambda k, y: [(x*k, y, .4+(z-.4)*k) for x, z in m]; B.loft([k_(1.0, RF-.12), k_(1.035, RF-.1), k_(1.035, RF-.03), k_(1.015, RF)], 'grey', caps=False); B.prism([(x*1.03, .4+(z-.4)*1.03) for x, z in m], RF-.115, RF-.1, 'grey', top=False); B.prism([(x*1.015, .4+(z-.4)*1.015) for x, z in m], RF-.01, RF+.002, 'deck', bottom=False); lines_on(B, [(x*.95, .4+(z-.4)*.95) for x, z in whole([p for p in r if p[1] > -1.2])], RF, h=.85, wires=2, every=.85)
     for s in (1, -1):

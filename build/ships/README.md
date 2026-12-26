@@ -55,6 +55,9 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `shimakaze.py` | The Shimakaze: `yukikaze.py` read at her own scale, her bridge with the comb of vanes under its windows, her forecastle deck carried aft over openings in her side, her long after house. |
 | `special.py`, `fubuki_lines.py`, `fubuki.py` | The Fubuki on lines of her own. `special.py` has the Special Type's fittings: the A type gunhouse, the triple bank, funnels with two caps under wire domes, the cranked ventilators, the gallows. |
 | `samidare_lines.py`, `samidare.py` | The Samidare: `yukikaze.py` read at her own scale with her break further aft, her bridge, her two after houses and the platform where her single 12.7 cm stood. |
+| `old_cruiser.py`, `kuma_lines.py`, `kitakami.py` | The Kitakami: the lines of the 5,500-ton cruisers, drawn so that they stretch to their smaller sisters; what the old light cruisers share (the 14 cm single, the tall funnels, the slatted fan trunks, the mast platforms, the davits); her sponsons, her row of houses, her boat deck. |
+| `tenryu.py` | The Tenryū: `kuma_lines.py` at her size, her round bridge, the open bank of three 53 cm tubes and the rolled mats lashed along a rail (`tubes3o` and `mats` in `old_cruiser.py`), her boat-deck house, her after house on its pillars. |
+| `yubari.py` | The Yūbari: her swept funnel in one lofted trunk, the bridge heaped on its tripod, the twin 14 cm gunhouse, the twin bank of 61 cm tubes, the stage between her banks. Her underwater gear, break and quarterdeck are the Tenryū's, taken over by `_take`. |
 | `catapult.py` | The Kure Type 2 No.5 catapult that every ship's working catapult is drawn as: girder, turntable and car, filed by `build/prepare-catapult.mjs`. |
 | `yodo_lines.py`, `yodo.py` | The Yodo, never built: the Tone's hull drawn out to 221 m and her upperworks, with the Suzuya's turrets at either end; what she shares is read out of `tone.py` and `suzuya.py`. |
 | `oyodo_lines.py`, `oyodo.py` | The Ōyodo in 1943, off the photograph of her at Kure square off her side: her hull the Tone's lines brought to her size, her hangar and one great catapult; her masts and the head of her tower are the Tone's, read out of `tone.py`. |
@@ -600,3 +603,17 @@ the stage ahead of her after funnel are twins that fire: her datasheet had liste
 
 Her three 25 mm mountings are twins (`aa25d`), as her datasheet has them; a depth charge thrower stands either side of
 her quarterdeck on the model where the game fires them from.
+
+## IJN Kitakami
+
+Each of her ten banks turns clear of its neighbours, the houses and the stays: a stay's foot or a ladder inside 4.6 m of a
+bank's middle stops it firing. Her datasheet had listed only the two 14 cm on the beam; the two on her centreline are guns too.
+
+## IJN Tenryū
+
+She has the two twin 25 mm she was given in February 1942, which the model she replaced lacked.
+
+## IJN Yūbari
+
+She is armed as in the spring of 1944: No.1 is a gun of her main battery with a shape of its own (`main1`), her after single
+has made way for a triple 25 mm.

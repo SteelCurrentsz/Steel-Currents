@@ -116,7 +116,10 @@ real plate shapes off photographs of detailed models, no boxes and cylinders sta
 - [x] Shimakaze (26 Dec 2026), the Yukikaze drawn up to her size, three banks of five tubes
 - [x] Fubuki (26 Dec 2026), the Special Type of 1928 as she was in 1942
 - [x] Samidare (26 Dec 2026), the Yukikaze drawn down to her size, as she was in 1944
-- [ ] Hōshō, Kitakami, Shōkaku, Sōryū, Taihō, Tenryū, Yūbari
+- [x] Kitakami (26 Dec 2026), the 5,500-ton cruisers’ hull (`kuma_lines.py`), ten banks of four on her sponsons (`kitakami.py`, `old_cruiser.py`)
+- [x] Tenryū (26 Dec 2026), the same hull at her size, mats round her gun tubs, open banks of three (`tenryu.py`)
+- [x] Yūbari (26 Dec 2026), the swept funnel and the tripod bridge, a twin 14 cm gunhouse of her own (`yubari.py`)
+- [ ] Hōshō, Shōkaku, Sōryū, Taihō
 
 ## Who borrows from the old models
 

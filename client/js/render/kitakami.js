@@ -1,17 +1,12 @@
-// DONOTREDO: the Kitakami is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// IJN Kitakami, drawn from the owner's model of her.
+// IJN Kitakami, the torpedo cruiser: a 5,500-ton cruiser of 1920 rebuilt in 1941 with sponsons along
+// sixty metres of either side and forty 61 cm tubes on them.
 //
-// A Kuma rebuilt in 1941 as a torpedo cruiser: forty 61 cm tubes in ten
-// quadruple banks down her waist.
-//
-// Her hull, her upperworks and her mountings are the model -- "Japanese Cruiser Kitakami" by kriss50,
-// under Creative Commons Attribution 4.0 -- cut by build/prepare-kitakami-hull.mjs
-// (see build/kriss-hull.mjs), and put together by krissShip.js with her
-// armour and her insides.
+// Her hull, her upperworks and every gun of hers were modelled in Blender (build/ships/kitakami.py,
+// old_cruiser.py, kuma_lines.py), cut for the game by build/prepare-kitakami-hull.mjs, and are put
+// together by krissShip.js with her insides.
 import * as D from './kitakamiHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -20,9 +15,9 @@ const SHIP = krissShip({
   id: 'kitakami', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
-  // Her belt over her machinery and her magazines, her armour deck over it,
-  // and her barbettes.
-  armour: { citadel: [-48, 40], deck: 4.4, foot: -2.0, inset: 0.5, barbette: 2.0 },
+  armour: { citadel: [-46, 40], deck: 2.6, foot: -2.6, inset: 0.5 },
+  // Her deadwood thins under her where her bottom rises aft: her insides are held inside her plating.
+  holdBottom: true,
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;
