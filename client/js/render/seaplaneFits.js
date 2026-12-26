@@ -17,22 +17,19 @@ const PI = Math.PI;
 
 export const SEAPLANE_FITS = {
   // ---------------------------------------------------- the Royal Navy ----
-  // The fixed cross-deck D-type abaft her after funnel, with a Walrus on it.
+  // The fixed cross-deck D-type abaft her hangars, built into her model (build/ships/repulse.py), a Walrus on it.
   repulse: {
-    aero: 'walrus', cross: true, at: [0, 7.28, -27.735], gauge: 1.275, a: 6.85, front: 10.8, draw: false,
-    cut: [[-7.5, 7.5, 8.3, 14, -37, -21]],
+    aero: 'walrus', cross: true, at: [0, 8.02, -27.0], gauge: 2.0, front: 14.5, draw: false,
   },
-  // The King George V's, on the Lion's model: the model's cross-deck girder
+  // The King George V's, built into her model (build/ships/kgv.py) from side to side of her
   // between her funnels, a Walrus out either way along it.
   kgv: {
-    aero: 'walrus', cross: true, at: [0, 6.96, -10.8], gauge: 1.455, front: 14.6, draw: false,
+    aero: 'walrus', cross: true, at: [0, 6.42, -11.3], gauge: 2.0, front: 15, draw: false,
   },
-  // Her cross-deck catapult between the hangars and her funnel, the same.
-  // One Walrus on her girder: her boat cranes' booms lie where a second one's
-  // wings would be, and the two together lapped tails.
+  // The Warspite's across the well abaft her hangar, built into her model (build/ships/warspite.py). One Walrus on it:
+  // her boat cranes' jibs stand up where a second one's wings would be.
   warspite: {
-    aero: 'walrus', cross: true, one: true, at: [0, 7.15, -20.61], gauge: 1.14, a: 3.83, front: 10.8, draw: false,
-    cut: [[-7.5, 7.5, 7.8, 13.5, -29, -14]],
+    aero: 'walrus', cross: true, one: true, at: [0, 7.81, -20.3], gauge: 2.0, front: 13.7, draw: false,
   },
   // A Leander: the girder on its turntable on her centreline between her
   // funnel and her mainmast, under the crane.
@@ -285,10 +282,9 @@ export const SEAPLANE_FITS = {
   bismarck: {
     aero: 'arado', cross: true, at: [0, 9.25, -7.4], gauge: 1.9, front: 17, a: 6.75, draw: false,
   },
-  // The Tirpitz's, her model's own girder; the model's Arado is left off her at build time
-  // (build/prepare-tirpitz-hull.mjs).
+  // Her sister's is the same, with four aboard.
   tirpitz: {
-    aero: 'arado', cross: true, at: [0, 9.57, -8.86], gauge: 1.14, high: 1.4, front: 11.3, a: 6.75, draw: false,
+    aero: 'arado', cross: true, at: [0, 9.25, -7.4], gauge: 1.9, front: 17, a: 6.75, draw: false,
   },
   // The Aki's pair on her flight deck abaft her lift, one either side of her
   // centreline: her model carries no catapult (the lattice girders along her
@@ -301,21 +297,21 @@ export const SEAPLANE_FITS = {
     rest: 0, out: 1.0, back: -3, front: 17,
   },
   // A cross-deck catapult between her funnels, bare.
-  hannover: {
-    aero: 'arado', cross: true, at: [0, 9.23, -9.14], gauge: 1.11, a: 6.35, front: 10.8, draw: false,
-    // A locker a side, under the bow of an Arado's float.
-    cut: [[9.6, 10.8, 9.25, 10.8, -9.7, -8.6], [-10.8, -9.6, 9.25, 10.8, -9.7, -8.6]],
-  },
+  // Her own girder across her waist abaft her funnel (build/ships/hannover.py), one Arado to each beam.
+  hannover: { aero: 'arado', cross: true, at: [0, 12.45, -16], gauge: 1.2, a: 6.35, front: 10.8, draw: false },
   // ---- fitted in the scan of December 2026: ships whose models drew a
   // catapult (some with a scout fixed to it) that did nothing, and those that
   // flew scouts with none to be seen. Each was measured off the model's own
   // girder and turntable (build/catapult-clear.mjs, LIST).
   // The cross-deck D-type between her funnels, as the King George V's.
-  lion: { aero: 'walrus', cross: true, at: [0, 7.43, -11.525], gauge: 1.53, front: 14.9, a: 6.9, draw: false },
-  // Hers between her funnels, abaft her bridge.
-  fiji: { aero: 'walrus', cross: true, at: [0, 8.2, -1.01], front: 12.4, a: 6.7, draw: false },
+  // The Lion's, the King George V's again, built into her model (build/ships/lion.py).
+  lion: { aero: 'walrus', cross: true, at: [0, 7.62, -14.9], gauge: 2.0, front: 15.4, draw: false },
+  // Built into her model (build/ships/fiji.py) from side to side of her between her funnels.
+  fiji: { aero: 'walrus', cross: true, at: [0, 7.65, 2.06], gauge: 1.6, front: 10.2, a: 6.7, draw: false },
   // Flush across her quarterdeck, between her after deckhouses.
-  n3: { aero: 'walrus', cross: true, at: [0, 7.93, -74.75], gauge: 1.77, front: 12.9, a: 6.9, draw: false },
+  // The N3's on the roof of X turret, as the Nelsons carried theirs, a Walrus on it: it goes round with
+  // the turret and is swung out abeam to shoot.
+  n3: { aero: 'walrus', on: 2, at: [0, 11.63, -18.6], base: PI, sgn: 1, out: 1.5, back: -7.0, front: 9.6, a: -1.8 },
   // One on her centreline on the fantail, her scout stowed facing her guns (build/ships/nevada.py).
   nevada: { deep: 0.45, aero: 'kingfisher', at: [0, 6.94, -71.933], base: 0, rest: 0, out: 1.45, back: -10.4, front: 9.0, a: -3 },
   // The Standards' one on the fantail, stowed cornerwise across her.
@@ -337,19 +333,19 @@ export const SEAPLANE_FITS = {
   owari: { deep: 1, aero: 'jake', at: [-4.33, 7.03, -86.9], base: -0.166, sgn: -1, out: 1.2, back: -7.3, front: 12.1, a: -3.5 },
   // Athwart her on the after deckhouse, thrown off to starboard.
   mutsu: { deep: 0.979, aero: 'jake', at: [1.53, 11.83, -35.48], base: -PI / 2, sgn: -1, back: -6.9, front: 12.7, a: -3 },
-  // On her centreline between her mainmast and No.3.
   // Hers to port between her after tower and No.3, on its column (build/ships/nagato.py), stowed
   // pointing ahead and trained out over her port beam.
   nagato: { deep: 0.55, aero: 'jake', at: [5.5, 9.90, -32.4], base: 0, out: 1.45, back: -5.6, front: 10.4, a: -1 },
-  // On the roof of her hangar.
-  scharnhorst: { deep: 0.86, aero: 'arado', at: [0, 14.94, -28.2], base: 0, out: 1.45, back: -5.2, front: 7.4, a: 0.5 },
+  // On the turntable on her hangar's roof (build/ships/scharnhorst.py).
+  scharnhorst: { deep: 0.55, aero: 'arado', at: [0, 15.25, -28.5], base: 0, out: 1.45, back: -7.0, front: 7.4, a: 0.5 },
   frithjof: { deep: 0.72, aero: 'arado', at: [0, 15.8, -29.3], base: 0, out: 1.45, back: -6.5, front: 7.2, a: 0.5 },
   beowulf: { deep: 0.87, aero: 'arado', at: [1.2, 13.79, -14.25], base: 0, out: 1.45, back: -7.4, front: 6.95, a: -3 },
   hipper: { deep: 0.993, aero: 'arado', at: [0, 14.5, -9], base: 0, out: 1.45, back: -6.4, front: 7.05, a: 0 },
   // Flush across her between her funnels, under the boat deck's bridge.
   hagen: { aero: 'arado', cross: true, at: [0, 6.17, -17.93], gauge: 1.29, front: 11.7, a: 6.9, high: 0.6, draw: false },
   hildebrand: { aero: 'arado', cross: true, at: [0, 4.38, -10.13], gauge: 1.2, front: 11.7, a: 6.9, high: 0.25, draw: false },
-  kurfurst: { aero: 'arado', cross: true, at: [0, 7.5, -61.5], high: 1.35, front: 16.1, a: 10.3, draw: false },
+  // On her turntable abaft Dora, where the design of 1939 has it (build/ships/kurfurst.py): athwart her, trained out to shoot.
+  kurfurst: { deep: 0.55, aero: 'arado', at: [0, 8.40, -109], base: PI / 2, out: 0.2, back: -7.0, front: 7.4, a: 0.5 },
   // On the turntable on its house between her funnels (build/ships/sevastopol.py).
   sevastopol: { deep: 0.8, aero: 'kor1', at: [0, 12.25, -10.9], base: 0, out: 1.3, back: -10, front: 10, a: -4.5 },
   // Either side of her hangar deck, each on a turntable at its after end.

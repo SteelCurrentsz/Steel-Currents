@@ -4,7 +4,7 @@ always were, opened up for thirty degrees, and eight of her 6-inch in their case
 bridge; six twin 4-inch, four eight-barrelled pom-poms on stages round her funnel, and Oerlikons.
 
 Where her turrets, her funnel, her bridge, her stages and her masts stand is off two drawings of her so rebuilt; the bridge itself, deck by
-deck, is on measurements of the game's Warspite (KojfDiscord's model, CC BY, credited; the owner's asking) and photographs of her in 1942 to
+deck, is on measurements of the game's old Warspite (KojfDiscord's model, CC BY, credited; the owner's asking) and photographs of her in 1942 to
 1944: shapes measured and drawn afresh, none of its mesh is in her. Metres: x to port, z ahead of her middle, y over her waterline. Her searchlights
 are the game's own (shared/lampSeats.js)."""
 from rnguns import *

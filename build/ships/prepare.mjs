@@ -13,7 +13,7 @@ const GUNS = {
   dp38o: { as: 'dp', guns: 1, tris: 6500, barrelTris: 1700 },
   dp30: { as: 'main', guns: 1, tris: 6500, barrelTris: 2600 },
   tt5: { as: 'tubes', tubes: 5, tris: 20000 }, tt5s: { as: 'tubes', tubes: 5, tris: 20000 },
-  tt4s: { as: 'tubes', tubes: 4, tris: 17000 },
+  tt4g: { as: 'tubes', tubes: 4, tris: 17000 }, tt4s: { as: 'tubes', tubes: 4, tris: 17000 },
   aa2: { as: 'bofors', guns: 2, tris: 3600, barrelTris: 1800 },
   t203r: { as: 'main', guns: 3, tris: 7200, barrelTris: 2300 }, s25: { as: 'sec', guns: 1, tris: 3000, barrelTris: 1300 }, s25w: { as: 'sec', guns: 1, tris: 6000, barrelTris: 1700 },
   t203b3: { as: 'main', guns: 3, tris: 9000, barrelTris: 2600 }, t152c3: { as: 'main', guns: 3, tris: 9000, barrelTris: 2300 }, s38t: { as: 'sec', guns: 2, tris: 6500, barrelTris: 1700 }, m38t: { as: 'main', guns: 2, tris: 6500, barrelTris: 1700 }, m38r: { as: 'main', guns: 2, tris: 7600, barrelTris: 1700 },
@@ -94,7 +94,7 @@ const GUNS = {
   pp8r: { as: 'pom', guns: 8, tris: 7600, barrelTris: 4200 },
   // Her last battlecruiser's (rnguns.py), hers over again as she was rebuilt.
   t343r: { as: 'main', guns: 2, tris: 16000, barrelTris: 4000 }, t343p: { as: 'main', guns: 2, tris: 18000, barrelTris: 4000 },
-  c152n: { as: 'sec', guns: 1, tris: 3400, barrelTris: 1100 }, h102n: { as: 'dp', guns: 2, tris: 10500, barrelTris: 4200 }, pp8n: { as: 'pom', guns: 8, stagger: 0.34, tris: 7600, barrelTris: 5600 },
+  c152n: { as: 'sec', guns: 1, tris: 3400, barrelTris: 1100 }, h102n: { as: 'dp', guns: 2, tris: 10500, barrelTris: 4200 }, pp8n: { as: 'pom', guns: 8, stagger: 0.3, tris: 7600, barrelTris: 5600 },
   aa1n: { as: 'oer', guns: 1, tris: 1500, barrelTris: 1800 }, aa2n: { as: 'oer2', guns: 2, tris: 2600, barrelTris: 2600 },
   mg12r: { as: 'mg', guns: 4, tris: 1900, barrelTris: 1100 },
   // The Russian navy's, on her carrier (kuzguns.py): each trained whole.
@@ -102,18 +102,44 @@ const GUNS = {
   // The German navy's (kriegsmarine.py).
   t38c34: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, t38c34a: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 },
   s15c28: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 }, dp105: { as: 'dp', guns: 2, tris: 6500, barrelTris: 2500 },
+  t508: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, t508a: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 },
+  t42c34: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 }, t42c34a: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 },
+  dp128: { as: 'dp', guns: 2, tris: 6500, barrelTris: 2500 }, aa55: { as: 'aa55', guns: 2, tris: 5000, barrelTris: 2500 },
+  // The Royal Navy's (royalnavy.py).
+  bl15: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, bl15u: { as: 'main', guns: 2, tris: 18000, barrelTris: 5000 },
+  qf4: { as: 'sec', guns: 2, tris: 6500, barrelTris: 2500 }, pom8: { as: 'pompom', guns: 8, tris: 7000, barrelTris: 6000 },
+  up20: { as: 'up', guns: 1, tris: 4000, barrelTris: 7000 },
+  bl14q: { as: 'main', guns: 4, tris: 20000, barrelTris: 8000 }, bl14: { as: 'main', guns: 2, tris: 15000, barrelTris: 5000 },
+  qf525: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 },
+  tri4: { as: 'sec', guns: 3, tris: 6500, barrelTris: 2800 }, ha4: { as: 'dp', guns: 1, tris: 4500, barrelTris: 2200 }, vick05: { as: 'mg', guns: 4, tris: 3000, barrelTris: 2600 },
+  qf45: { as: 'dp', guns: 2, tris: 7000, barrelTris: 2500 },
+  bl15m: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, bl15mu: { as: 'main', guns: 2, tris: 18000, barrelTris: 5000 },
+  bl135: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, bl6c: { as: 'sec', guns: 1, tris: 4500, barrelTris: 1600 }, ha3: { as: 'aa', guns: 1, tris: 4500, barrelTris: 1600 },
+  bl6t: { as: 'main', guns: 3, stagger: 0.8, tris: 9000, barrelTris: 3500 }, bl6x: { as: 'main', guns: 3, stagger: 0.8, tris: 10000, barrelTris: 3500 },
+  tt3b: { as: 'tubes', tubes: 3, tris: 13000 },
+  bl16l: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 }, bl16x: { as: 'main', guns: 3, tris: 20000, barrelTris: 6500 },
+  bl18: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 }, bl18x: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 },
+  bl8q: { as: 'main', guns: 4, tris: 17000, barrelTris: 5200 }, qf6dp: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 },
+  qf3e: { as: 'dp', guns: 1, tris: 4500, barrelTris: 1300 }, tt4b: { as: 'tubes', tubes: 4, tris: 17000 },
+  bl15v: { as: 'main', guns: 2, tris: 18000, barrelTris: 5000 }, bof6: { as: 'aa2', guns: 6, tris: 9000, barrelTris: 11000 },
+  staag: { as: 'aa3', guns: 2, tris: 7000, barrelTris: 5000 }, bof1: { as: 'aa1', guns: 1, tris: 4500, barrelTris: 2500 },
+  bl16: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 }, bl16t: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 },
+  bl6: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 }, ha47: { as: 'ha', guns: 1, tris: 6000, barrelTris: 3000 },
+  t28c34: { as: 'main', guns: 3, tris: 17000, barrelTris: 6500 }, t28c34a: { as: 'main', guns: 3, tris: 17000, barrelTris: 6500 }, s15m: { as: 'sec', guns: 1, tris: 7000, barrelTris: 1800 },
+  m37s: { as: 'main', guns: 1, tris: 7000, barrelTris: 2200 }, aa20z: { as: 'aa2', guns: 2, tris: 4500, barrelTris: 3000 },
+  tt3g: { as: 'tubes', tubes: 3, tris: 15000 },
   s15c28r: { as: 'sec', guns: 2, tris: 7600, barrelTris: 2500 }, dp105b: { as: 'dp', guns: 2, tris: 6500, barrelTris: 2500 },
   aa37d: { as: 'aa37', guns: 2, tris: 4500, barrelTris: 2500 }, aa20: { as: 'aa1', guns: 1, tris: 2600, barrelTris: 1800 }, aa20q: { as: 'aa20q', guns: 4, tris: 5600, barrelTris: 4400 },
 };
 export const PAINTS = { ...SATSUMA_PAINTS, deck: 0x4b4d52, glass: 0x1d262d, canvas: 0x8a8678, gun: 0x2c2f33, black: 0x121417, brass: 0x9a7a3c, wood: 0x7d6a52, white: 0xb9bcbd, red: 0x7c2f28, yellow: 0xa8842f, blue: 0x2c3d5e, lino: 0x5f4b41 };
 
-export async function cutShip({ name, id, src, loa, draught, credit, deckFallback, asMade = false, carrier = null, mats = {}, ...more }) {
+export async function cutShip({ name, id, src, loa, draught, credit, deckFallback, asMade = false, carrier = null, mats = {}, as = {}, ...more }) {
   const buf = readFileSync(fileURLToPath(new URL(`../../${src}`, import.meta.url)));
   const j = JSON.parse(buf.toString('utf8', 20, 20 + buf.readUInt32LE(12)));
   const mat = j.materials.map((m) => m.name), by = {};
   j.nodes.forEach((n, i) => {
     if (!n.extras || !n.extras.seat) return;
-    const g = GUNS[n.extras.kind], up = j.nodes.findIndex((q) => q.name === `${n.name}_Guns`);
+    const k = n.extras.kind, g = as[k] ? { ...GUNS[k], as: as[k] } : GUNS[k], up = j.nodes.findIndex((q) => q.name === `${n.name}_Guns`);
     (by[g.as] ||= { g, list: [] }).list.push({ kind: n.extras.kind, set: up < 0 ? [i] : [i, up], up, seat: n.extras.seat, trunnion: n.extras.trunnion });
   });
   const kinds = {};

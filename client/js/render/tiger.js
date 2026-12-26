@@ -6,7 +6,7 @@
 // eight-barrelled pom-poms and twenty-two Oerlikons, the Warspite's bridge and one long funnel.
 //
 // She was modelled in Blender for the game (build/ships/tiger.py) on the length, breadth and
-// draught of the ship of 1914, her bridge on measurements of the game's Warspite (KojfDiscord's).
+// draught of the ship of 1914, her bridge on measurements of the game's old Warspite (KojfDiscord's).
 // She is cut for it by build/prepare-tiger-hull.mjs and put together by krissShip.js with her
 // armour and her insides. The Oerlikons on the roofs of B and X ride round with them.
 import * as D from './tigerHull.data.js';

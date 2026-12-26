@@ -24,7 +24,7 @@
 // lifts, and her deck cycle up her ski-jump and onto her helicopter spot aft.
 import { supercarrier } from './supercarrier.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
-import { HULL_B64, SURFACE, DECK, ISLAND as HOUSE, GUNS, MOUNTS, LINES as SHAPE } from './kuznetsovHull.data.js';
+import { BRAND, HULL_B64, SURFACE, DECK, ISLAND as HOUSE, GUNS, MOUNTS, LINES as SHAPE } from './kuznetsovHull.data.js';
 import { DECK_MARKS, LIFTS as PLATES } from './kuznetsovDeck.data.js';
 
 const SHIP = supercarrier({
@@ -33,7 +33,7 @@ const SHIP = supercarrier({
   paints: { steel: SATSUMA_GEAR.steel, steelDark: SATSUMA_GEAR.steelDark }, look: 'satsuma', weathered: true, lift: false,
   // Nothing narrows her hangar inside her plating (`inner`): it is well clear of it.
   data: {
-    HULL_B64, SURFACE, ISLAND: HOUSE,
+    BRAND, HULL_B64, SURFACE, ISLAND: HOUSE,
     // Her deck's own level, not her ramp's lip, which is the highest of it.
     DECK: { ...DECK, y: DECK_MARKS.y, ...DECK.flat },
     GUNS, MOUNTS, LIFTS: PLATES, DECK_MARKS,

@@ -54,7 +54,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `sevastopol_lines.py`, `sevastopol.py`, `soviet_big.py` | the Sevastopol of Project 69, never launched: off a small published copy of the design's drawing; the 305 mm triple, the 152 mm and 100 mm twins, the 37 mm quadruple |
 | `arkhangelsk_lines.py`, `arkhangelsk.py`, `rsov.py` | the Arkhangelsk (HMS Royal Sovereign as lent in 1944), off the plan of her in Warships To-day (1936) and a wartime photograph from the air; her guns |
 | `kuznetsov_lines.py`, `kuznetsov.py`, `kuzguns.py`, `kuznetsov_deck.py` | the Admiral Kuznetsov: no plans of her are public, so her lines, deck edge and ramp were solved from five photographs of her at once (where each camera stood, then every point seen in two of them); `kuznetsov_deck.py` paints her flight deck and makes her lifts |
-| `tiger_lines.py`, `tiger.py`, `rnguns.py` | HMS Tiger as she might have been rebuilt: her length, breadth and draught are the ship's of 1914; her bridge is laid out on measurements of the game's Warspite (KojfDiscord's model, credited; the owner's asking), in flat plates and hard edges; the Royal Navy's guns |
+| `tiger_lines.py`, `tiger.py`, `rnguns.py` | HMS Tiger as she might have been rebuilt: her length, breadth and draught are the ship's of 1914; her bridge is laid out on measurements of the game's old Warspite (KojfDiscord's model, credited; the owner's asking), in flat plates and hard edges; the Royal Navy's guns |
 | `northcarolina_lines.py`, `northcarolina.py` | USS North Carolina as she was in September 1944: off the Navy's outboard profile of her class, a plan of her in 1942 and the yard's photographs; her sections are worked out from the Montana's, between her own keel, belt and deck |
 | `louisiana.py` | USS Louisiana (BB-71), the last of the Montanas: her class's drawing with her own turrets, bridge, directors, masts and light guns |
 | `puertorico_lines.py`, `puertorico.py` | USS Puerto Rico, off the General Board's preliminary design CA2-D of January 1940, finished as the Alaskas were in 1944 |
@@ -214,3 +214,266 @@ KMS Bismarck shown on Sketchfab (kms-bismarck-battleship-b6e5641126a248f39e37a0b
 was not downloaded, opened or used.
 
 946,000 faces with her mountings. Her kit is `kriegsmarine.py`, for every German ship.
+
+## KMS Tirpitz
+
+As she lay in the Altafjord in the winter of 1943-44. Her hull, houses and turrets are her sister's
+(`tirpitz.py` imports `bismarck.py`), and what differed on her is drawn anew: both after flak
+directors in their balls, the longer cranes lying fore and aft along her boat deck, the 10.5 cm pair
+beside her funnel moved out over her side, two quadruple banks of 53.3 cm tubes on her upper deck, the
+mainmast with no crow's nest and a long gaff, the radar's cabin over her foretop's rangefinder,
+ten fourfold 2 cm and twelve single.
+
+*Measured* off the American navy's recognition plate of her (profile and plan, declassified): the
+cranes', directors', tubes' and guns' places. *Off photographs* of her broadside in the Altafjord: the
+gaff and its struts, the radar cabin, the after balls. *Off the published tables of her refits*: how
+many 2 cm she had. *Worked out*: where some of the fourfold 2 cm stood (the two on her turrets' roofs are
+certain, those on her upper deck and hangar less so), the insides of the tubes' carriage. Her 10.5 cm
+are all on the LC/31 mounting like her sister's, at the owner's asking.
+
+1,053,000 faces with her mountings.
+
+## KMS Scharnhorst
+
+As she was in the autumn of 1943, with her Atlantic bow and tripod mainmast: nine 28 cm in three triples,
+twelve 15 cm in four twins and four shielded singles, fourteen 10.5 cm, sixteen 3.7 cm, seven fourfold
+2 cm and ten single, and a triple bank of 53.3 cm tubes either side.
+
+*Measured* off Alexpl's three-view drawing of her in 1943 (Wikimedia Commons, CC BY 2.5): her deck's
+outline and sheer, the places of her guns, houses, directors, masts, cranes and boats, the heights of
+her decks; checked against the American navy's recognition profile (NH 42204, with its scale). *Off
+photographs*: her turrets (NH 101571, NH 97538), the wind-bracketed bridge wings, the tower, the cap
+(NH 97504, NH 101558, NH 71392). *Off the published sizes of the guns*: the lengths of her 28 cm, 15 cm
+and 10.5 cm. *Worked out*: her body below water (34,700 cubic metres at 9.1 m), the places of her screws
+across her, the fittings of her walls, and the pair of fourfold 2 cm on her quarterdeck. Her 15 cm single
+and the triple bank of tubes are new in kriegsmarine.py, with her 28 cm triple.
+
+906,000 faces with her mountings.
+
+## S-100
+
+As the boats of her type were in 1944: the armoured Kalotte over her bridge, a 3.7 cm Flak M42 aft, a
+2 cm twin amidships, a 2 cm single in the well of her forecastle, two 53.3 cm tubes and two spare torpedoes.
+
+*Measured* off a side view and a deck plan of the S-100 type (warhistory.org), set to her builders'
+figures. *Off photographs and paintings*: the scoop her torpedoes leave through, the Kalotte's plates
+and slits, her three screws and three rudders. *Worked out*: her sections (115 cubic metres), the inside
+of her bridge, what stands on her casings. Her hull is lofted in the script itself, not by hullform.py.
+She is sealed along her bottom alone (`edgeSeal` in her prepare script): the whole of her was too fine for it.
+
+91,000 faces with her mountings.
+
+## KMS Großer Kurfürst
+
+The H-41, never laid down: twelve 42 cm in four triples, eight 15 cm in four twins, twenty 12.8 cm in ten
+twins, eight 5.5 cm twins, six 3.7 cm twins, four fourfold 2 cm and eight single.
+
+*Measured* off the general arrangement of the H class as settled in 1939 (side and plan) and the navy's own
+1:500 sheet, stretched to the H-41's 282 metres: her decks and houses, funnels, tower, directors, lamps, boats,
+cranes and hangars, and where her guns stand. *Worked out*: her triple turrets (the design has twins; three
+guns to a turret is the game's own ship), the 12.8 cm in the places of the design's 10.5 cm and foremost
+15 cm, the light guns, her sections (71,400 cubic metres at 11.1 m), the fittings of her walls. Her catapult
+stands ten metres further aft than drawn, clear of her longer guns' muzzles.
+
+1,076,000 faces with her mountings.
+
+## KMS Hannover
+
+The H class as the navy's third draft had it, "Entwurf III, 4-Turm-Schlachtschiff Typ H": eight 50.8 cm in four
+twins, thirty-two 12.8 cm in sixteen twins, twelve 3.7 cm twins.
+
+*Measured* off that draft (side and plan), carried up to 277.8 metres: her single funnel with its uptakes aft,
+her tower in tiers, the trunk aft that carries her lamps and mainmast, her directors, hangars and cranes, and
+where her guns stand. *Worked out*: her 50.8 cm turrets, the 12.8 cm in the places of the draft's 15 cm and
+10.5 cm (and one more a side abreast Bruno), her catapult, which the draft doesn't show, her sections (63,100
+cubic metres at 10.5 m), the fittings of her walls.
+
+990,000 faces with her mountings.
+
+## HMS Hood
+
+As she sailed in May 1941: eight 15-inch in four twins, seven twin 4-inch, three eight-barrelled pom-poms, five
+UP mountings, two submerged 21-inch tubes. `royalnavy.py` holds the navy's guns, hers the first.
+
+*Measured* off the yard's sheer drawing (her lines, the break of her forecastle, her sections) and her general
+arrangement as corrected to 1931 (conning tower, bridge, funnels, after control, mainmast, boats), with her fit of
+1941 off a side view and plan of that year: the 4-inch twins on her shelter deck, the UPs, the after pom-pom's
+platform, the lowered topmast, the lamps. *Worked out*: her walls' fittings, the insides of her bridge.
+
+Her sections come to 42,300 cubic metres at 9.0 m, 1.6 per cent over her sheet's weight.
+
+## HMS King George V
+
+As she was in 1943, her two hangars and her Walruses still aboard: ten 14-inch in two fours and a pair, eight 5.25-inch
+twins, four eight-barrelled pom-poms, thirty-six Oerlikons.
+
+*Measured* off the yard's body plan of 1938 (her sections, the ledge over her belt) and her profile as fitted, 1941 (every
+height, her turrets in profile, her directors, masts, funnels, cranes), with the widths of her houses, her boats and what
+stands on her decks off a coloured side and deck plan. *From photographs*: her turrets' faces and roofs, the 5.25-inch, her
+bridge's front. *Worked out*: her walls' fittings, the insides of her bridge.
+
+Her sections come to 41,400 cubic metres at 9.9 m, within half a per cent of her sheet's weight.
+
+## HMS Rodney
+
+As she was in 1942: nine 16-inch in three triples, all before her tower, twelve 6-inch in six twins, six open 4.7-inch,
+six eight-barrelled pom-poms, forty-three Oerlikons, two submerged 24.5-inch tubes in her bow.
+
+*Measured* off the yard's profile as fitted, 1928 (every height, her turrets, tower, funnel, masts, boats, screws and
+rudder), and off a coloured plate of 1942 with both her sides, her plan and her ends (her deck line, the widths of her
+houses, her directors, screens and light guns). *From photographs*: her turrets' faces and roofs, the front of her tower.
+*Worked out*: her sections (the King George V's of the same yard and years, brought to her outline), her walls' fittings.
+
+Her sections come to 37,900 tonnes at 9.45 m, within half a per cent of what she weighed.
+
+833,670 faces with her mountings.
+
+## HMS Fiji
+
+As she was in the spring of 1941: twelve 6-inch in four triples, eight 4-inch in four twins, two eight-barrelled pom-poms,
+two fourfold half-inch (drawn, not on her sheet), six 21-inch tubes in two triples, her Walruses.
+
+*Measured* off her yard's plans of her as fitted (John Brown, September 1940): the profile, the forecastle deck, the
+superstructure decks, the hangars' roof, the chart house flat, both bridges and the lamps' platform; where her machine guns
+went in July 1940 is marked on them in red. *From photographs*: her turrets, the face of her bridge. *Worked out*: her
+sections, the fittings of her walls.
+
+Her sections come to 9,240 tonnes at 5.42 m, between her standard weight (8,530 tons) and her deep load.
+
+Two things stand otherwise than on the plans, for the Walrus the game keeps on her catapult: her cranes' jibs are luffed up
+(the plans lay them forward across it), and her whalers hang 3.4 m further aft.
+
+## HMS Illustrious
+
+As she was built, 1940: sixteen 4.5-inch in eight twin between-deck mountings, six eight-barrelled pom-poms, four fourfold
+half-inch (drawn, not on her sheet), two lifts, seven wireless masts standing.
+
+*Measured* off the Admiralty's drawings of her and the Victorious of November 1936: the profile, the flight deck, the three
+bridges, the upper and lower galleries, the after end of her upper gallery deck, and twelve sections, which her hull's lines are
+drawn through. *From photographs*: her gunhouses, her directors, her crane. *Worked out*: the fittings of her walls.
+
+Her sections come to 28,400 tons at 28 ft, within one per cent of her design weight (28,619).
+
+Her flight deck's plates are a piece of their own (`Flight_Deck`), as the Enterprise's are; the strip of steel beside her
+island is `Island_Deck` and stays.
+
+## HMS Iron Duke
+
+As she was at the end of the Great War, 1918: ten 13.5-inch in five twins, twelve 6-inch singles (ten in ports under her
+forecastle deck, two on it), two 3-inch high-angle guns, four submerged 21-inch tubes.
+
+*Measured* off her own yard's plans of her as fitted (Portsmouth, a quarter of an inch to the foot), drawn in 1914 and
+corrected in red to 1921: the profile, the forecastle, shelter and upper decks, every platform of her bridges, and the twelve
+sections her hull's lines are drawn through. What was added in green in the 1920s is left out, her torpedo nets too. *From
+photographs*: her foretop, the faces of her turrets. *Worked out*: the fittings of her walls.
+
+Her sections come to 25,009 tons at 28 ft 6 in; her design weight was 25,000.
+
+Her two foremost 6-inch a side stand 0.5 and 1.2 m further inboard than on the plans, so that their houses turn clear of
+the ports. Her searchlights are the game's own, on the platforms the plans give them.
+
+## HMS Renown
+
+As she was in 1942: six 15-inch in three twins, twenty 4.5-inch in ten between-deck twins, three eight-barrelled pom-poms,
+twenty Oerlikons, eight fixed 21-inch tubes behind doors in her side.
+
+*Measured* off the Office of Naval Intelligence's side view and plan of her (ONI 201, to scale) and the official drawing of
+her rig, October 1939 (National Maritime Museum, Greenwich); her bow, the cut-up of her keel and her stern off her sister's
+profile as fitted, 1916. *From photographs and a plan and side view in colour*: her tower's galleries, how her boats are
+stowed, her deck's fittings. *Worked out*: her sections, for no body plan of her is among the sources (they come to about
+32,700 tons at 8.2 m; she was 30,750 standard and 36,080 deep), and the fittings of her walls.
+
+Her turret (`bl15m`, `bl15mu`) is the Mark I as altered to elevate to thirty degrees: round cheeks, a roof that climbs to the
+rear, a hood raised over each gun. The Hood's (`bl15`) is another mark and hers alone. Her datasheet gives her no aeroplanes,
+so her catapult lies bare. Her searchlights are the game's own, on their platforms.
+
+## HMS Repulse
+
+As she was in December 1941: six 15-inch in three twins, three triple 4-inch, six single high-angle 4-inch, three
+eight-barrelled pom-poms, four quadruple half-inch guns, eight Oerlikons, eight fixed 21-inch tubes behind doors in her side.
+
+*Measured* off her own profile as fitted (Portsmouth, July 1936; National Maritime Museum, Greenwich) and a plan and side views
+of her in colour as she was in 1941. *Looked at*: exploded views of a kit of her, for the shapes of her decks and houses, and
+photographs of her guns. *Shared* with her sister: the lines of her hull, her forecastle's gear, her barbettes, her screws and
+rudder. *Worked out*: the fittings of her walls, and the depth of her houses where no drawing gives it.
+
+Her triple 4-inch (`tri4`), her high-angle 4-inch (`ha4`) and her half-inch Vickers (`vick05`) are new, and the navy's other
+ships can carry them. Her searchlights are the game's own, on her after funnel's platform and her mainmast's.
+
+## HMS Warspite
+
+As she was in 1943, six years after she was rebuilt: eight 15-inch in four twins, eight 6-inch in the ports of her battery,
+four twin 4-inch, four eight-barrelled pom-poms, twenty-five Oerlikons.
+
+*Measured* off the Office of Naval Intelligence's side view and plan of her (ONI 201, to scale) and the side view, the plan of her
+midships and the plan of her bridge in the sheets of a 1:350 kit of her (Academy, 2011). *Looked at*: that kit's building
+stages, for how her houses stand on each other. *Worked out*: her sections, for which no drawing was found: they are the Iron
+Duke's, off that ship's own yard plans, opened out to her length, breadth and depth with her bulges laid over them (she weighs 34,000
+tons at this draught); and the fittings of her walls. Her cranes stand with their jibs raised, clear of her aeroplane.
+
+Her guns are kinds the navy's other ships here carry (`royalnavy.py`). Her two 44-inch searchlights are the game's own, on her funnel.
+
+## HMS Vanguard
+
+As she was completed in 1946: eight 15-inch in four twins, sixteen 5.25-inch in eight, ten sextuple Bofors, a self-aiming twin on
+the roof of B turret, eleven power-worked singles.
+
+*Measured* off a sheet of her in three views with her body plan (Dr Dan Saranga's, as in 1946), her deck's breadth checked against
+her sections at every ordinate, and off the plan of her decks in the sheets of a 1:450 kit (Hasegawa). *Looked at*: the building
+stages of that kit and of a 1:700 one, for her houses, her directors, her masts and her light guns. *Worked out*: the fittings of
+her walls. The kits and the drawing do not put her fore funnel in quite the same place; the drawing is followed.
+
+New here and in `royalnavy.py`: the sextuple Bofors Mark VI, the STAAG twin, the single Mark VII, the 15-inch house with the twin's
+stand on it. Her two 44-inch searchlights are the game's own, on brackets off her bridge tower.
+
+## HMS Lion
+
+As she was laid down in 1939 and never finished: nine 16-inch in three triples, sixteen 5.25-inch in eight twins, six
+eight-barrelled pom-poms, two hangars and a catapult.
+
+*Measured* off the Admiralty's sheer drawing of her class (December 1938; National Maritime Museum, Greenwich): her body plan, her
+deck's breadth, where her turrets, her 5.25-inch, her funnels and her houses stand. She comes to 41,900 tons at thirty feet. *Off a
+side view and a plan* of the 1939 design (Dr Dan Saranga's): her bridge, her masts, her pom-poms, her cranes, her boats. *Carried
+over* from the King George V, whose bridge, hangars and directors the design kept: their detail. *Worked out*: the house of her
+16-inch, from its outline on those two drawings and the King George V's own; the fittings of her walls.
+
+Her four 44-inch searchlights are the game's own, on her funnels.
+
+## HMS G3
+
+The battlecruiser ordered in October 1921 and cancelled at Washington, as she would have looked in 1944: nine 16-inch in three
+triples, sixteen 6-inch in eight twins, six 4.7-inch, nine eight-barrelled pom-poms, forty-nine Oerlikons.
+
+*Measured* off the Admiralty's sheet "1921-22 Capital Ships, Armour and Protection" (National Maritime Museum, Greenwich): her profile,
+her deck's plan, her barbettes, conning tower, 6-inch turrets, uptakes, funnels, mainmast and after superstructure. *Off a side view of
+the design* (Darth Panda's): how high her funnels and masts reach, her boats, her directors. *Carried over*: her sections from the
+Lion's (that sheet has no body plan), her guns, conning tower and tower from the Rodney, which was drawn from her the year after.
+*Worked out*: her wartime pom-poms, Oerlikons and radar, on the pattern of the Rodney's refits; the fittings of her walls. She comes to
+49,900 tons at 32 ft 6 in; the design was 49,200.
+
+Her four 44-inch searchlights are the game's own: two on her after funnel's platform, two on her mainmast.
+
+## HMS N3
+
+The 18-inch battleship the Admiralty drew beside the G3 in 1921 and never ordered, as she might have stood after a modernisation:
+nine 18-inch in three triples, sixteen 5.25-inch in eight twins, eight eight-barrelled pom-poms, thirty-eight Oerlikons, one Walrus.
+
+*Off a side view and a deck plan* of the design modernised (Tzoli's, 1938): her outline, her turrets, tower, funnel, tripods, 5.25-inch,
+pom-poms, cranes and houses. *Carried over*: her sections from the Lion and the G3, her tower and directors from the King George V, her
+funnel, tripods and conning tower from the Rodney. *Worked out*: her 18-inch turret, which is the Rodney's 16-inch brought up to size,
+for no drawing of it was to be had; her catapult, on the roof of X turret as the Nelson carried hers; the fittings of her walls. She
+comes to 51,300 tonnes at 33 ft; the design was 48,500 tons normal.
+
+Her four 44-inch searchlights are the game's own: two on her funnel's platform, two on her fore tripod.
+
+## HMS Leviathan
+
+A super heavy cruiser that never was, 210 m over all: sixteen 8-inch in four quadruple turrets, twelve 6-inch in six twins, eight 3-inch
+singles, eight 21-inch tubes in two banks.
+
+*Invented*, on her navy's practice. A sketch of the big cruisers talked of in 1940 (Tzoli's) was looked at for her layout. *Carried over*:
+her sections from the Lion's, set to a cruiser's keel, sheer and deck; her tower, directors, masts, funnels and cranes from the Vanguard, a
+deck lower; her 8-inch turrets from the Fiji's triple 6-inch, widened for a fourth gun; her 6-inch from the 5.25-inch twin. *Made up*: her
+3-inch gunhouse, her decks, the bays of her tubes, her after superstructure. She comes to 25,000 tons at 7.3 m.
+
+Her two 44-inch searchlights are the game's own, either side of her tower.

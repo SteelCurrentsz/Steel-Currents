@@ -24,31 +24,31 @@ evarts Z 20.6 W 1.9 D 4
 ford o D 6.5
 fuso o D 4
 furutaka o D 5.5
-g3 D 5.5
+g3 F 22.3 Z 23.88 o D 4.2
 grafzeppelin F 17.0 Z 58.5 X -12.7 o W 4.2 D 5
 guangzhou o D 5
 hagen o D 5
-hannover Z 42 o D 5.4
+hannover F 16.12 Z 31.4 o D 5.5
 hclass D 5
 hildebrand F 13 Z 32.8 o D 5
 hipper F 12 Z 44.6 o D 5
 hornet Z 34.4 o D 5
 hosho o W 2.5 D 4
 hyuga Z 38 D 5
-illustrious o D 5
+illustrious F 16.5 Z 30.2 o D 5
 implacable o D 5
 iowa o D 6
-ironduke o W 2.2 D 3.6
+ironduke F 20.15 Z 23.3 o D 3.5
 ise o D 5.5
-kgv D 3.2
+kgv F 22.4 Z 28.55 o D 5.2
 kirov o D 5.5
 kitakami D 4
 kongo Z 34.8 D 5
-kurfurst Z 29.9 o D 5
+kurfurst F 15.32 Z 33.9 o D 5.5
+leviathan F 20.0 Z 35.9 o D 4.4
 kuznetsov o D 6 W 9
-leviathan o D 5
 liberty W 5.4 D 4.4
-lion D 3.2
+lion F 22.4 Z 24.95 o D 5.2
 lorraine o D 5
 louisiana o D 6
 maine o D 5
@@ -72,13 +72,16 @@ oyodo o D 5.5
 pensacola D 4
 puertorico o D 6
 ranger o D 5
+renown F 20.8 Z 38.5 o D 5
+warspite F 23.0 Z 29.6 o D 3.5
+repulse F 22.3 Z 28.7 o D 5
 revenge D 5
 richelieu Z 8.8 o D 5
 roma o D 4
 ryujo o W 6 D 5
 samidare D 4
+scharnhorst F 11.5 Z 35.4 o D 5.5
 sanmartin o D 4
-scharnhorst F 11.5 Z 36.2 o D 5.5
 sevastopol o D 4
 shimakaze D 3.4
 slava o D 4.8
@@ -95,7 +98,7 @@ tirpitz F 15.7 Z 35.8 o D 5
 tone o D 5.5
 tribal o W 2.2 D 4.4
 ushakov o D 5
-vanguard Z 34.3 D 4.4
+vanguard F 22.5 Z 33.4 o D 4.4
 victory F 11.6 Z 5.7 W 2.9 D 4.4
 wasp o D 6
 wichita o D 6
@@ -106,13 +109,16 @@ yumihari D 2.4
 z1 D 5
 z57 o D 4
 frithjof F 12.4 Z 36.2 o D 5
-hood D 3.6
+hood F 18.1 Z 38.95 o D 5.5
 aki D 3
 musashi o D 4
 yamato D 3.6
 satsuma D 4
 fubuki D 3.4
+rodney F 23.6 Z -16.42 o D 4.2
+fiji F 16.77 Z 37.7 o D 6
 yodo o D 5.5
+n3 F 22.4 Z 11.75 o D 5.2
 akagi o D 5
 shinano o D 5
 trento o D 4.4
