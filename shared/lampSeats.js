@@ -138,7 +138,7 @@ export const LAMP_SEATS = {
   stalingrad: [['sl_eu75',1.32,25.88,17.05,1,'Bridge, port'],['sl_eu75',-1.38,25.88,17.05,-1,'Bridge, starboard'],['sl_eu75',7.62,14.12,-8.59,1,'Amidships, port'],['sl_eu75',-7.68,14.12,-8.59,-1,'Amidships, starboard']],
   surcouf: [['sl_modern',0.0,7.1,-2.75,0,'Conning tower']],
   suzuya: [['sl_jpn110',3.95,13.32,6.90,1,'Abreast her funnel, port'],['sl_jpn110',2.00,12.66,-6.30,1,'Abaft her funnel, port'],['sl_jpn110',-3.95,13.32,6.90,-1,'Abreast her funnel, starboard'],['sl_jpn110',-2.00,12.66,-6.30,-1,'Abaft her funnel, starboard']],
-  taiho: [['sl_jpn110',-14.97,22.58,9.92,-1,'Island, after'],['sl_jpn110',-17.52,15.32,41.12,-1,'Island, forward']],
+  taiho: [['sl_jpn110',18.10,11.02,-11.40,1,'Deck edge, port'],['sl_jpn110',-21.00,12.62,15.50,-1,'Stage, outboard of the island']],
   takao: [['sl_jpn110',7.05,10.87,2.35,1,'Between her uptakes, port'],['sl_jpn110',3.0,12.77,-8.75,1,'Abaft her uptakes, port'],['sl_jpn110',-7.05,10.87,2.35,-1,'Between her uptakes, starboard'],['sl_jpn110',-3.0,12.77,-8.75,-1,'Abaft her uptakes, starboard']],
   tennessee: [['sl_us36',1.77,18.92,18.1,1,'Bridge, port'],['sl_us36',-1.82,18.92,18.1,-1,'Bridge, starboard'],['sl_us36',2.68,18.1,-19.25,1,'After platform, port'],['sl_us36',-2.72,18.1,-19.25,-1,'After platform, starboard']],
   tenryu: [['sl_jpn60',1.45,13.62,43.45,1,'Bridge port'],['sl_jpn60',-1.45,13.62,43.45,-1,'Bridge starboard'],['sl_jpn110',0.00,15.38,40.05,1,'Foremast'],['sl_jpn110',0.00,10.68,-39.00,1,'After control']],

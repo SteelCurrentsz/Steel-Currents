@@ -90,7 +90,7 @@ soryu F 16.95 Z 37.85 o D 4.5
 sovremenny o D 5.5
 stalingrad D 5
 suzuya o D 5.5
-taiho D 4.6
+taiho F 18.85 Z 30.2 o D 5.5
 maya F 17.55 Z 30.3 o D 5.5
 takao F 17.45 Z 30.7 o D 5.5
 tennessee o W 3 D 5
