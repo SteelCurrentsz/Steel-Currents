@@ -28,4 +28,5 @@ DerivedData/
 *.aab
 client/__*.html
 server/data/
+server/tags.json
 __pycache__/
