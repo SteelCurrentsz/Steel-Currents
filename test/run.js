@@ -39919,5 +39919,19 @@ check('the event log keeps ships, aircraft and guns ashore in books of their own
   for (const w in HIT_KINDS) { now += 60; log.note({ ...pen, w }); assert.ok(!/undefined|NaN/.test(last('sea')), w); }
 });
 
+check('the server never reads every hull to start: what a data file imports is in the head of it', () => {
+  // Over two gigabytes of hulls, read before the port was opened, had Render give a deploy up.
+  const src = readFileRaw(new URL('../server/index.js', import.meta.url), 'utf8');
+  const head = 1024 * Number(/HEAD_BYTES = (\d+) \* 1024/.exec(src)[1]);
+  const dir = new URL('../client/js/render/', import.meta.url);
+  for (const f of readdirSync(dir).filter((n) => n.endsWith('.data.js'))) {
+    const data = readFileRaw(new URL(f, dir));
+    for (const word of ["from './", 'from "./', "from '../", 'from "../', "import('", 'import("']) {
+      assert.ok(data.indexOf(word, head - word.length) < 0, `${f} imports something past its first ${head / 1024} KB`);
+    }
+  }
+  assert.match(readFileRaw(new URL('../Dockerfile', import.meta.url), 'utf8'), /RUN node server\/tags\.js/);
+});
+
 console.log(failures === 0 ? '\nAll checks passed.\n' : `\n${failures} check(s) failed.\n`);
 process.exit(failures === 0 ? 0 : 1);

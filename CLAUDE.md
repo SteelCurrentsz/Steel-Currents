@@ -57,6 +57,11 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   timed out ("no open ports detected"). Now it warms only the page, its
   modules and the aircraft, and `served` is an LRU kept under `SERVED_MB`
   (96). Idle ~160 MB.
+- Starting up (26 Dec 2026): a deploy timed out, as the server read all 2.2 GB of hull data before opening its port and
+  again for the first `/sw.js`. It reads only the first 64 KB of a `.data.js` now (`sourceOf`: a data file that
+  imports must do it there, a test) and takes every file's tag from `server/tags.json`, made by `server/tags.js`
+  in the `Dockerfile`. **Never read every hull at the start or on a request.** Copied at a tenth of a processor and
+  512 MB (cgroups): up in 12 s, 64 s before.
 - Pages must be switched on once by the owner: Settings > Pages > Source:
   GitHub Actions (the API for it is blocked from here). Until then the
   manifest is missing and Render serves everything itself.

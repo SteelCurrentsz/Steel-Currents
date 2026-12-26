@@ -9,6 +9,8 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
 COPY . .
+# Every file's tag, worked out here and not as the server starts (server/tags.js says why).
+RUN node server/tags.js
 
 ENV NODE_ENV=production
 ENV PORT=8080
