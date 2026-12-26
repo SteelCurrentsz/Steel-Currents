@@ -5,7 +5,7 @@ algerie o D 6
 amagi F 19.25 Z 44.6 o D 8
 aoba o D 5.5
 aquila o D 4
-b65 D 3.6
+b65 F 16.17 Z 30.1 o D 6
 bearn D 3.6
 beowulf D 5
 bismarck F 16.0 Z 36.6 o D 5
@@ -42,7 +42,7 @@ ironduke F 20.15 Z 23.3 o D 3.5
 ise F 18.47 Z 35.6 o D 6
 kgv F 22.4 Z 28.55 o D 5.2
 kirov o D 5.5
-kitakami D 4
+kitakami F 12.20 Z 49.05 o D 3.4
 kongo F 18.5 Z 38.6 o D 5.6
 kurfurst F 15.32 Z 33.9 o D 5.5
 leviathan F 20.0 Z 35.9 o D 4.4
@@ -79,11 +79,11 @@ revenge D 5
 richelieu Z 8.8 o D 5
 roma o D 4
 ryujo o W 6 D 5
-samidare D 4
+samidare F 8.45 Z 28.35 o D 3.4
 scharnhorst F 11.5 Z 35.4 o D 5.5
 sanmartin o D 4
 sevastopol o D 4
-shimakaze D 3.4
+shimakaze F 9.75 Z 30.55 o D 3.4
 slava o D 4.8
 soldati D 4
 soryu D 4.5
@@ -103,8 +103,8 @@ vanguard F 22.5 Z 33.4 o D 4.4
 victory F 11.6 Z 5.7 W 2.9 D 4.4
 wasp o D 6
 wichita o D 6
-yubari o D 5.4
-yugumo D 2.8
+yubari F 11.35 Z 23 o D 3.4
+yugumo F 9.20 Z 29.85 o D 3.4
 yukikaze o D 3.4
 yumihari F 19.25 Z 41.3 o D 8
 z1 D 5
@@ -115,7 +115,7 @@ aki F 21.87 Z 8.0 o D 6
 musashi o D 4
 yamato D 3.6
 satsuma D 4
-fubuki D 3.4
+fubuki F 9.50 Z 32.15 o D 3.4
 rodney F 23.6 Z -16.42 o D 4.2
 fiji F 16.77 Z 37.7 o D 6
 yodo o D 5.5
@@ -127,3 +127,5 @@ chapayev o D 4
 arkhangelsk o D 4
 tiger D 5.4
 tosa F 17.25 Z 33.0 o D 8
+agano F 13.65 Z 26.55 o D 3.4
+tenryu F 11.00 Z 46.55 o D 3.4

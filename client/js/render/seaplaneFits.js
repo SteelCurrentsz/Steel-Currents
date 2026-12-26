@@ -151,12 +151,8 @@ export const SEAPLANE_FITS = {
     deep: 0.624, aero: 'kingfisher', at: [-7.13, 10.87, -17.5], base: 0, sgn: -1, back: -10.7, front: 10.6, a: -1, out: 1.2,
   },
 
-  // ---------------------------------------------- the Imperial Navy ----
-  // Her girder on her centreline abaft her funnel, the two Jakes on it.
-  agano: {
-    deep: 0.65, aero: 'jake', at: [0, 10.0, -30], base: 0, back: -10, front: 11, out: 1.3,
-    cut: [[-7.5, 7.5, 10.4, 15.5, -41, -12.5], [-1.6, 1.6, 8.9, 10.4, -41, -18]],
-  },
+  // Hers on its column abaft her aircraft deck (build/ships/agano.py), stowed pointing ahead over the deck's end.
+  agano: { deep: 0.65, aero: 'jake', at: [0, 10.33, -31.9], base: 0, back: -8.4, front: 11, out: 1.3 },
   aoba: {
     // On her centreline on its column between her aircraft deck and No.3 (build/ships/aoba.py),
     // stowed pointing ahead and trained out to starboard.
@@ -167,10 +163,8 @@ export const SEAPLANE_FITS = {
   furutaka: {
     deep: 0.55, aero: 'jake', at: [0, 9.45, -27.5], base: 0, back: -8.6, front: 10.6, out: 1.2,
   },
-  b65: {
-    deep: 0.85, aero: 'jake', at: [0, 9.62, -20], base: PI, back: -9, front: 7.8, out: -1.2,
-    cut: [[-1.6, 2.6, 8.6, 10.4, -29, -10], [-7, 7, 9.6, 14.5, -9.5, 1.5]],
-  },
+  // Hers on its column amidships on her long house (build/ships/b65.py), stowed pointing aft.
+  b65: { deep: 0.55, aero: 'jake', at: [0, 12.85, -19.6], base: PI, back: -7.6, front: 8.0, a: -1, out: -1.2 },
   // Hers on her starboard quarter on its column (build/ships/fuso.py), stowed along her deck
   // edge pointing ahead and trained out over her starboard side.
   fuso: {

@@ -1,17 +1,12 @@
-// DONOTREDO: the B-65 is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// IJN B-65, drawn from the owner's model of her.
+// IJN B-65, the super cruiser the Imperial Navy designed in 1941 and never laid down: nine 31 cm in
+// three triples, twelve 10 cm/65 in six twins and seventeen triple 25 mm.
 //
-// The super cruiser the Imperial Navy designed in 1941 and never laid
-// down: nine 31 cm in three triples and twelve 10 cm/65.
-//
-// Her hull, her upperworks and her mountings are the model -- "IJN Super heavy Cruiser KUMOTORI（くもとり/雲取）" by 全斗焕,
-// under Creative Commons Attribution 4.0 -- cut by build/prepare-b65-hull.mjs
-// (see build/kriss-hull.mjs), and put together by krissShip.js with her
-// armour and her insides.
+// Her hull, her upperworks and every gun of hers were modelled in Blender (build/ships/b65.py,
+// b65_bridge.py), cut for the game by build/prepare-b65-hull.mjs, and are put together by
+// krissShip.js with her armour and her insides.
 import * as D from './b65Hull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -20,9 +15,7 @@ const SHIP = krissShip({
   id: 'b65', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
-  // Her belt over her machinery and her magazines, her armour deck over it,
-  // and her barbettes.
-  armour: { citadel: [-62, 72], deck: 4.4, foot: -3.4, inset: 0.5, barbette: 5.0 },
+  armour: { citadel: [-64, 70], deck: 2.8, foot: -3.2, inset: 0.6, barbette: 4.6 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;
