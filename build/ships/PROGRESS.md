@@ -44,7 +44,7 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Ōyodo (25 Dec 2026)
 - [x] Akagi (25 Dec 2026)
 - [x] Ryujo (25 Dec 2026)
-- [x] Shinano (25 Dec 2026)
+- [x] Shinano (25 Dec 2026; drawn again in full detail 26 Dec)
 - [x] Roma (25 Dec 2026)
 - [x] Trento (25 Dec 2026)
 - [x] Andrea Doria (25 Dec 2026)
@@ -87,6 +87,14 @@ with it the same day, and the Nevada is the first drawn with it from the start.
 
 ## To do: World of Warships (0 left of 23)
 
+
+## Second pass: every bit of them (26 Dec 2026, owner's asking)
+
+"Too simplified, round and boxy": a specification by sub-assemblies is written first, then the
+ship is drawn to it, bridge and mounts part by part (`fine.py`). One ship first, shown to the owner;
+**no other ship before the owner has seen her and said go on.**
+
+- [x] Shinano: `SHINANO-SPEC.md`
 
 ## Who borrows from the old models
 
