@@ -60,7 +60,7 @@ export const LAMP_SEATS = {
   hipper: [['sl_ger60',1.72,15.18,37.42,1,'Bridge, port'],['sl_ger60',-1.73,15.18,37.42,-1,'Bridge, starboard'],['sl_ger150',4.12,13.0,3.52,1,'Amidships, port'],['sl_ger150',-4.12,13.0,3.52,-1,'Amidships, starboard']],
   hood: [['sl_gb44',7.25,13.37,-3.3,1,'Amidships, port'],['sl_gb44',-7.25,13.37,-3.3,-1,'Amidships, starboard'],['sl_gb44',3.35,18.42,-37.2,1,'After control, port'],['sl_gb44',-3.35,18.42,-37.2,-1,'After control, starboard'],['sl_gb44',5.6,15.37,-35.4,1,'After platform, port'],['sl_gb44',-5.6,15.37,-35.4,-1,'After platform, starboard']],
   hornet: [['sl_us36',-8.28,24.37,27.73,-1,'Island, after'],['sl_us36',-14.43,18.42,36.73,-1,'Island, forward']],
-  hosho: [['sl_jpn110',9.68,9.77,48.5,1,'Gallery, port'],['sl_jpn60',-9.53,9.77,51.65,-1,'Gallery, starboard']],
+  hosho: [['sl_jpn60',8.05,10.10,45.40,1,'Gallery port'],['sl_jpn60',-8.05,10.10,45.40,-1,'Gallery starboard']],
   hyuga: [['sl_jpn110',2.35,21.01,8.00,1,'Funnel forward, port'],['sl_jpn110',-2.35,21.01,8.00,-1,'Funnel forward, starboard'],['sl_jpn110',2.35,21.01,-2.20,1,'Funnel aft, port'],['sl_jpn110',-2.35,21.01,-2.20,-1,'Funnel aft, starboard'],['sl_jpn60',3.50,24.66,28.30,1,'Bridge, port'],['sl_jpn60',-3.50,24.66,28.30,-1,'Bridge, starboard']],
   illustrious: [['sl_gb44',14.87,9.58,43.8,1,'Forward, port'],['sl_gb44',-14.87,9.58,44.62,-1,'Forward, starboard'],['sl_gb44',15.03,9.58,-51.36,1,'After, port'],['sl_gb44',-15.03,9.58,-51.36,-1,'After, starboard']],
   implacable: [['sl_gb44',-11.38,12.28,38.73,-1,'Island, forward'],['sl_gb44',-14.22,23.94,23.43,-1,'Island, after']],

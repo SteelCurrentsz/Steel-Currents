@@ -119,7 +119,8 @@ real plate shapes off photographs of detailed models, no boxes and cylinders sta
 - [x] Kitakami (26 Dec 2026), the 5,500-ton cruisers’ hull (`kuma_lines.py`), ten banks of four on her sponsons (`kitakami.py`, `old_cruiser.py`)
 - [x] Tenryū (26 Dec 2026), the same hull at her size, mats round her gun tubs, open banks of three (`tenryu.py`)
 - [x] Yūbari (26 Dec 2026), the swept funnel and the tripod bridge, a twin 14 cm gunhouse of her own (`yubari.py`)
-- [ ] Hōshō, Shōkaku, Sōryū, Taihō
+- [x] Hōshō (26 Dec 2026), a carrier’s deck on posts and lattices over the 5,500-ton cruisers’ form, her bridge a band of windows under it (`hosho.py`)
+- [ ] Shōkaku, Sōryū, Taihō
 
 ## Who borrows from the old models
 

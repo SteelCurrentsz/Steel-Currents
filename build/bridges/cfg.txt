@@ -33,7 +33,7 @@ hclass D 5
 hildebrand F 13 Z 32.8 o D 5
 hipper F 12 Z 44.6 o D 5
 hornet Z 34.4 o D 5
-hosho o W 2.5 D 4
+hosho F 9.50 Z 58.9 o D 3.4
 hyuga F 18.47 Z 35.6 o D 6
 illustrious F 16.5 Z 30.2 o D 5
 implacable o D 5

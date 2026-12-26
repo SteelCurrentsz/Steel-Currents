@@ -58,6 +58,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `old_cruiser.py`, `kuma_lines.py`, `kitakami.py` | The Kitakami: the lines of the 5,500-ton cruisers, drawn so that they stretch to their smaller sisters; what the old light cruisers share (the 14 cm single, the tall funnels, the slatted fan trunks, the mast platforms, the davits); her sponsons, her row of houses, her boat deck. |
 | `tenryu.py` | The Tenryū: `kuma_lines.py` at her size, her round bridge, the open bank of three 53 cm tubes and the rolled mats lashed along a rail (`tubes3o` and `mats` in `old_cruiser.py`), her boat-deck house, her after house on its pillars. |
 | `yubari.py` | The Yūbari: her swept funnel in one lofted trunk, the bridge heaped on its tripod, the twin 14 cm gunhouse, the twin bank of 61 cm tubes, the stage between her banks. Her underwater gear, break and quarterdeck are the Tenryū's, taken over by `_take`. |
+| `hosho.py` | The Hōshō: her flight deck on its posts and lattices, the bridge under its fore end with a wing either side, three funnels let down along her starboard side, her boats between hangar and deck's edge. Her deck's plate, girders, edges and nets are the Ryūjō's makers (`_r`). |
 | `catapult.py` | The Kure Type 2 No.5 catapult that every ship's working catapult is drawn as: girder, turntable and car, filed by `build/prepare-catapult.mjs`. |
 | `yodo_lines.py`, `yodo.py` | The Yodo, never built: the Tone's hull drawn out to 221 m and her upperworks, with the Suzuya's turrets at either end; what she shares is read out of `tone.py` and `suzuya.py`. |
 | `oyodo_lines.py`, `oyodo.py` | The Ōyodo in 1943, off the photograph of her at Kure square off her side: her hull the Tone's lines brought to her size, her hangar and one great catapult; her masts and the head of her tower are the Tone's, read out of `tone.py`. |
@@ -617,3 +618,8 @@ She has the two twin 25 mm she was given in February 1942, which the model she r
 
 She is armed as in the spring of 1944: No.1 is a gun of her main battery with a shape of its own (`main1`), her after single
 has made way for a triple 25 mm.
+
+## IJN Hōshō
+
+She is as at the end of 1944, her flight deck carried out to 180.8 m. `kuma_lines.py` takes another ship's half breadths and
+rise of keel at her own frames (`rows`), which is how her hull is drawn.
