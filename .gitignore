@@ -30,3 +30,4 @@ client/__*.html
 server/data/
 server/tags.json
 __pycache__/
+client/js/render/*.data.js.gz

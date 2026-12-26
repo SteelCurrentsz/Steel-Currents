@@ -191,7 +191,10 @@ html = html.replace('</head>', () => `<style>\n${css}\n</style>\n</head>`);
 html = html.replace('<body>', () => `<body>\n${boot}`);
 html = html.replace('</body>', () => `${shell}<script${SPLIT ? ' type="module"' : ''}>\n${js}\n</script>\n</body>`);
 
+const ART = path.join(ROOT, 'client/img/loading.jpg');
 if (!SPLIT) {
+  // One file carries the loading screen's painting in itself.
+  html = html.replace('src="img/loading.jpg"', () => `src="data:image/jpeg;base64,${fs.readFileSync(ART).toString('base64')}"`);
   fs.writeFileSync(out('steel-currents.html'), html);
   console.log(`build/steel-currents.html — ${Math.round(html.length / 1024)} KB`);
 } else {
@@ -202,6 +205,8 @@ if (!SPLIT) {
   fs.rmSync(out('split'), { recursive: true, force: true });
   fs.mkdirSync(out('split'));
   fs.writeFileSync(out('split', 'index.html'), html);
+  fs.mkdirSync(out('split', 'img'));
+  fs.copyFileSync(ART, out('split', 'img/loading.jpg'));
   console.log(`build/split/index.html — ${Math.round(html.length / 1024)} KB`);
   fs.writeFileSync(out('split', 'simworker.js'), simWorker);
   console.log(`build/split/simworker.js — ${Math.round(simWorker.length / 1024)} KB`);
@@ -234,7 +239,7 @@ if (!SPLIT) {
   // written in, as the server writes it into its own: the page, its chunks and
   // the aircraft to take over with, then the hulls behind them.
   // A page put up anywhere as these files plays with no signal once opened.
-  const files = ['./', './unpack.js', './simworker.js', ...chunks.map((f) => `./${f}`),
+  const files = ['./', './img/loading.jpg', './unpack.js', './simworker.js', ...chunks.map((f) => `./${f}`),
     ...named.flatMap((f) => (bins.has(f) ? [`./${f}`, `./${bins.get(f)}`] : [`./${f}`])),
     ...[...packedBins.keys()].map((b) => `./${bins.get(b)}`)];
   const shell = files.filter((f) => !/\.data\.(js|wasm)(\?|$)/.test(f) || /Model\.data\.(js|wasm)(\?|$)/.test(f));
@@ -245,8 +250,12 @@ if (!SPLIT) {
     .update([...named, ...new Set(bins.values())].map((f) => fs.readFileSync(out('split', f.split('?')[0]))).reduce((h, b) => h.update(b), crypto.createHash('sha1')).digest())
     .digest('hex').slice(0, 12);
   const worker = fs.readFileSync(path.join(ROOT, 'client/sw.js'), 'utf8');
+  // What each weighs and the tag of what is in it (client/sw.js).
+  const held = files.map((f) => fs.readFileSync(out('split', f === './' ? 'index.html' : f.split('?')[0])));
+  const sizes = held.map((b) => b.length);
+  const tags = held.map((b) => crypto.createHash('sha1').update(b).digest('hex').slice(0, 16));
   fs.writeFileSync(out('split', 'sw.js'),
-    `const OFFLINE = ${JSON.stringify({ version, shell, files })};\n${worker}`);
+    `const OFFLINE = ${JSON.stringify({ version, shell, files, sizes, tags })};\n${worker}`);
   console.log(`build/split/sw.js — ${files.length} files kept, ${shell.length} before it takes over`);
 
   // And the same files as the phone apps' web assets (capacitor.config.json's

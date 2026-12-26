@@ -6,8 +6,8 @@ import { GPU, setGpuLevel } from './render/gpusafe.js';
 import * as THREE from '../../vendor/three.module.js';
 import { TitleScene, titleSceneId } from './menu.js';
 import { ShipyardScene, hullSheet, armsSheet } from './shipyard.js';
+import { loadEverything, mbText } from './loadgate.js';
 import { loadShips, shipReady, fleetReady, preloadShips, quietDuringBattle } from './render/ships.js';
-import { paintGateHulls } from './gatehulls.js';
 import { batteryReady, loadBatteries } from './render/batteryModel.js';
 import { loadLand } from './render/land.js';
 import { loadTown } from './render/townskin.js';
@@ -69,12 +69,20 @@ const boot = {
   el: document.getElementById('boot'),
   fill: document.getElementById('boot-fill'),
   line: document.getElementById('boot-say'),
+  mem: document.getElementById('boot-mem'),
   say(text, at) {
     if (this.line) this.line.textContent = text;
     if (this.fill && at != null) this.fill.style.width = `${Math.round(at * 100)}%`;
   },
+  /** The bytes in and the bytes there are, over the bar and as the bar. */
+  bytes(have, total) {
+    if (!(total > 0)) return;
+    if (this.mem) this.mem.textContent = mbText(have, total);
+    if (this.fill) this.fill.style.width = `${(100 * Math.min(1, have / total)).toFixed(2)}%`;
+  },
   show(text) {
     if (!this.el) return;
+    if (this.mem) this.mem.textContent = '';
     this.el.classList.remove('gone', 'done', 'stuck');
     this.say(text, 0.06);
   },
@@ -626,7 +634,7 @@ function rebuild() {
 
 // --------------------------------------------------------------- screens --
 
-const screens = ['gate', 'account', 'title', 'tutorial', 'premium', 'premium-ships', 'premium-special', 'premium-aircraft', 'modding', 'pvp', 'mp', 'mplobby', 'custom', 'options', 'credits', 'fleet',
+const screens = ['account', 'title', 'tutorial', 'premium', 'premium-ships', 'premium-special', 'premium-aircraft', 'modding', 'pvp', 'mp', 'mplobby', 'custom', 'options', 'credits', 'fleet',
   'yard', 'guns', 'bombers', 'map', 'lay', 'battle', 'result'];
 
 /**
@@ -672,12 +680,10 @@ function show(name) {
   // Panel screens put their own buttons in the corners; the fullscreen toggle
   // stands down rather than sitting on top of them.
   document.body.classList.toggle('on-panel',
-    name !== 'title' && name !== 'battle' && name !== 'gate');
+    name !== 'title' && name !== 'battle');
   if (name === 'battle') touchControls?.show();
   else touchControls?.hide();
   if (name !== 'battle') input.enabled = false;
-  // The gate's three ships, drawn as their own models once they are in.
-  if (name === 'gate') paintGateHulls();
   // Each department says whether it is open, and for how long.
   if (name === 'premium') renderGateStates();
   // The design dock draws only while it can be seen.
@@ -753,50 +759,8 @@ function pvpScreen() {}
 
 // ---------------------------------------------------------- the account --
 //
-// The game asks once, on the first run, and never again: whoever is at the
-// wheel is written to this device and read back at every later start.
-
-/** The three hulls on the gate, and the way in each of them is. */
-for (const btn of document.querySelectorAll('.gate-ship')) {
-  btn.addEventListener('click', async () => {
-    audio.resume();
-    audio.click();
-    const which = btn.dataset.provider;
-    // Every hull is held while one of them is being pressed: a second tap on
-    // another of them mid-sign-in would make two accounts and keep the last.
-    for (const b of document.querySelectorAll('.gate-ship')) b.disabled = true;
-    const note = document.getElementById('gate-note');
-    if (note) note.textContent = 'Signing in…';
-    try {
-      await account.signIn(which);
-    } finally {
-      for (const b of document.querySelectorAll('.gate-ship')) b.disabled = false;
-    }
-    gateNote();
-    show('title');
-  });
-}
-
-/**
- * What the gate says under the ships.
- *
- * It says what is actually true of this device rather than what a sign-in
- * screen usually claims. A browser that will not keep anything -- a private
- * window, site data refused -- cannot remember an account at all, and a player
- * is better told that before he signs in than after he loses his fleet.
- */
-function gateNote() {
-  const note = document.getElementById('gate-note');
-  if (!note) return;
-  note.textContent = account.persists()
-    ? 'Apple and Google Play sign-in need a developer account and a server to '
-      + 'verify the token they hand back; until those are wired in, all three '
-      + 'buttons make an account on this device. It is kept, and you will not '
-      + 'be asked again.'
-    : 'This browser is refusing to keep site data, so an account cannot be '
-      + 'remembered here, you will be asked again next time. A normal window, '
-      + 'or allowing site data for this page, fixes it.';
-}
+// Nobody is asked: a new captain is a guest from his first start, written to
+// this device and read back at every later one.
 
 /** The account screen, off the title menu. */
 function openAccount() {
@@ -817,12 +781,6 @@ function openAccount() {
   const note = document.getElementById('acc-note');
   note.textContent = !acc ? 'Nobody is signed in on this device.'
     : acc.local ? 'Your progress is saved on this device.' : `Signed in with ${provider}.`;
-  document.getElementById('acc-signout').onclick = () => {
-    audio.click();
-    account.signOut();
-    gateNote();
-    show('gate');
-  };
   show('account');
 }
 
@@ -2987,12 +2945,12 @@ window.addEventListener('pointerdown', () => audio.resume(), { once: true });
 
 applyQuality();
 
-// Who is at the wheel. An account already on this device goes straight to the
-// menu; nobody signed in gets the gate, once, over the strike on the Yamatos.
+// Who is at the wheel. Everybody goes straight to the menu: a device with no
+// account on it is given a guest's, without being asked.
 const signedIn = account.current();
 if (signedIn?.name) setSettings({ name: signedIn.name });
-gateNote();
-show(signedIn ? 'title' : 'gate');
+else if (!signedIn) account.signIn('guest').catch(() => {});
+show('title');
 
 net.connect();
 
@@ -3049,6 +3007,10 @@ async function offlineState() {
 }
 if (window.Capacitor || location.protocol === 'file:') sayOffline('Offline ready', true);
 
+// Resolves to the worker's registration, or null where there is none; and what
+// it keeps for later is asked for once the loading screen is done with it.
+let kept = null;
+let keepRest = () => {};
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.Capacitor) {
   // Once it has taken over, it is asked to keep the rest -- every hull --
   // behind the game, and asked again whenever the line comes back.
@@ -3062,19 +3024,28 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !wind
   // clears it (Safari after a week unused) and the ships are gone.
   try { navigator.storage?.persist?.().catch(() => {}); } catch { /* not offered */ }
   const keep = () => navigator.serviceWorker.register('./sw.js')
-    .then(() => { fill(); offlineState(); },
-      () => sayOffline('Offline saving is not available here', false));
+    .then((reg) => { keepRest = () => { fill(); offlineState(); }; return reg; },
+      () => { sayOffline('Offline saving is not available here', false); return null; });
   window.addEventListener('online', fill);
-  if (document.readyState === 'complete') keep();
-  else window.addEventListener('load', keep, { once: true });
+  kept = document.readyState === 'complete' ? keep()
+    : new Promise((go) => { window.addEventListener('load', () => go(keep()), { once: true }); });
 }
 requestAnimationFrame(frame);
 
-// The title's battle, built behind the loading screen. Two frames of waiting first,
+// Every ship is brought in first (loadgate.js), the bar and the figures over it
+// counting the bytes as they land. Then the title's battle, built behind the
+// loading screen. Two frames of waiting before it,
 // so the screen the player is looking at is one the browser has actually
 // painted rather than one it has merely been told about.
-boot.say('Putting to sea', 0.35);
-requestAnimationFrame(() => requestAnimationFrame(() => {
+boot.say('Loading ships');
+loadEverything({ kept, onBytes: (have, total) => boot.bytes(have, total) }).then((how) => {
+  window.__loaded = how;   // how the wait ended, for the console
+  keepRest();
+  // Let in without all of them, the bar stays at what is truly in.
+  boot.say('Putting to sea', how === 'done' || !boot.mem?.textContent ? 1 : null);
+  putToSea();
+});
+const putToSea = () => requestAnimationFrame(() => requestAnimationFrame(() => {
   try {
     title = new TitleScene(renderer);
     titleBuilt = true;
@@ -3084,7 +3055,7 @@ requestAnimationFrame(() => requestAnimationFrame(() => {
     // console is what found the sky.
     window.__title = title;
     resize();
-    boot.say('Flying off the strike', 0.8);
+    boot.say('Flying off the strike');
     // One more frame so the sea is drawn under the screen before it lifts,
     // rather than the player watching it appear.
     requestAnimationFrame(() => requestAnimationFrame(() => {
