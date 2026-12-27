@@ -96,11 +96,11 @@ export const SEAPLANE_FITS = {
   tennessee: { deep: 0.55, aero: 'kingfisher', at: [0, 7.1, -79.8], base: 2.434, sgn: -1, out: 0.6, back: -8.6, front: 8.6, a: -1 },
   brooklyn: {
     deep: 0.55, aero: 'kingfisher', pair: true, astern: true, at: [5.974, 8.04, -72.663], base: PI,
-    rest: 0.02, out: 1.16, back: -10.58, front: 10.58, a: -1,
+    rest: 0.02, out: 1.0, back: -10.58, front: 10.58, a: -1,
   },
   // Hers on her quarterdeck either side of her crane, each turntable at its girder's after end, the girder stowed running
   // forward and a little outboard, and trained out over her quarter (build/ships/massachusetts.py).
-  massachusetts: { deep: 0.64, aero: 'kingfisher', pair: true, at: [6.97, 7.92, -93.0], base: 0.207, rest: 0, out: 1.1, back: -2.8, front: 19.1, a: 1.5 },
+  massachusetts: { deep: 0.64, aero: 'kingfisher', pair: true, at: [6.97, 8.5, -93.0], base: 0.207, rest: 0, out: 1.1, back: -2.8, front: 19.1, a: 1.5 },
   // The Baltimore's pair on her quarterdeck, either side of her hangar's hatch, each on
   // its turntable halfway along its girder (build/ships/baltimore.py): stowed pointing
   // ahead and trained out over her quarters.
@@ -108,10 +108,10 @@ export const SEAPLANE_FITS = {
     deep: 0.55, aero: 'kingfisher', pair: true, at: [6.52, 8.2, -77.72], base: 0,
     rest: 0, out: 1.0, back: -10.58, front: 10.58, a: -1,
   },
-  tillman: { deep: 0.64, aero: 'kingfisher', pair: true, at: [9.2, 6.95, -127.1], base: 0, rest: 0, out: 1.1, back: -11.5, front: 11.5, a: -3 },
+  tillman: { deep: 0.64, aero: 'kingfisher', pair: true, at: [9.2, 7.95, -127.1], base: 0, rest: 0, out: 1.1, back: -11.5, front: 11.5, a: -3 },
   // The Alaska's pair amidships, each on its tower abreast the space between her hangars and her funnel
   // (build/ships/alaska.py): stowed pointing ahead and trained out over her side.
-  alaska: { deep: 0.61, aero: 'kingfisher', pair: true, at: [11.55, 10.52, -2.3], a: -4, base: 0, back: -10.2, front: 10.4, out: 0.9 },
+  alaska: { deep: 0.61, aero: 'kingfisher', pair: true, at: [11.55, 10.95, -2.3], a: -4, base: 0, back: -9.6, front: 11.0, out: 0.9 },
   indianapolis: {
     // Her one left, on its tower in her well to port.
     deep: 0.55, aero: 'kingfisher', at: [7.7, 12.33, 3.14], base: 0, back: -10.5, front: 10.5, a: -1, out: 1.2,
