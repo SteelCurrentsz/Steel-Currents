@@ -19,7 +19,7 @@ FLAP = [(.9, .02), (3.86, .06)]; AIL = [(3.9, .03), (6.0, -.30)]
 HOOD = [(1.30, 1.97, 1.58, .335), (1.0, 2.018, 1.575, .355), (.7, 2.01, 1.575, .355), (.4, 1.955, 1.58, .34), (0, 1.86, 1.585, .30), (-.35, 1.745, 1.59, .215), (-.68, 1.63, 1.60, .10)]
 INFO = dict(hoodc=1.57); OWN = dict(fus=(2, -2.9, 4.0), wingU=(0, 3.4, 5.4), wingL=(0, 3.4, 5.4), fin=(1, 1.9, 2.5))
 def build(p, u4=False):
-    p.fuselage(BODY, tail=-1.75, cuts=[(.18, 1.36, .30, 'top')], nq=44, gap=.22); p.pit(BODY, .18, 1.36, .30, .82, seat=(.56, 1.15)); p.man((0, 1.80, .70), seg='body')
+    p.fuselage(BODY, tail=-1.75, cuts=[(.18, 1.36, .30, 'top')], nq=44, gap=.22); p.pit(BODY, .18, 1.36, .30, .82, seat=(.56, 1.15)); p.pilot((0, 1.825, .70))
     p.canopy(HOOD, 1.30, -.68, frames=[(1.285, .05), (.43, .055), (.36, .03), (-.14, .03)], rails=[(.05, .014), (.985, .012, -.14, .36)], screen=((.15, 1.70, 1.73), (.125, 1.92, 1.38), .70), aft=None, n=2.3)
     p.wing(W, body=BODY, fillet=dict(aft=-.30, fore=.10, up=.14, dn=.10, bulge=.30)); p.stab(S); p.fin(F); p.lights(W, 6.12); p.hinges(W, (4.4, 5.5), AIL, lambda x: 'wingOutR', 'lower', r=.02, long=.16)
     def draw():
@@ -30,7 +30,6 @@ def build(p, u4=False):
     if p.hi:
         p.w(tube([(0, 1.53, -1.66), (0, 1.80, -1.67)], .012, 6), 'metal'); p.w(tube([(.075*math.sin(t), 1.72+.075*math.cos(t), -1.67) for t in np.linspace(0, 2*PI, 17)], .008, 5, False), 'metal')
         p.wire((0, 1.90, .22), (0, 2.90, -4.42)); p.w(tube([(0, .53, -1.5), (0, .33, -1.52)], [.012, .006], 6), 'metal'); p.pitot(W, 5.9, out=.45)
-        p.h(box((float(BODY.side(2.95, 1.2))-.01, 1.20, 2.95), (.03, .06, .18), .3), 'upper')
     if u4: p.w(tube([(0, 1.0, 4.95), (0, 1.0, 5.4), (0, 1.0, 5.42), (0, 1.0, 6.02), (0, 1.0, 6.03), (0, 1.0, 6.22)], [.095, .085, .052, .042, .066, .066], 18, True), 'metal', 'body', 40, 7); p.w(facing(lathe([(.045, 0), (0, 0)], (0, 1.0, 6.224), 'z', 14), (0, 0, 1)), None, tag=22); p.w(lathe([(.16, -.16), (.15, .0), (.115, .10), (.085, .13)], (0, 1.0, 5.02), 'z', 24), 'upper', 'body', 60)
     p.meta.update(place=(.12, .05), span=12.65, length=12.6 if u4 else 10.6, mid=0, tip=(6.25, 1.03, .0), cuts=dict(root=ROOT, clip=CLIP, tail=-1.75, y=.72, z=.7, ty=1.2), nose=(0, 1.0, 6.22 if u4 else 5.24), exhaust=[], eye=(0, 1.8, .7))
 NUM = sk.text_mask('8', squeeze=.9); YEL = hx(0xcfa22c)

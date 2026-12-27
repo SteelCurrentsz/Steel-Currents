@@ -7,7 +7,30 @@ from skin import hx
 class HeavyJet(Heavy, jets.Jet): pass
 PLANE = HeavyJet
 R_ = lambda z, t, b, h, m=-.1, nu=3., nl=3.: (z, t, b, h, m, nu, nl)
-BODY = Body([R_(24.36, -.26, -.36, .03, -.31, 2, 2), R_(24.28, -.02, -.55, .24, -.31, 2, 2), R_(24.1, .15, -.70, .42, -.30, 2, 2), R_(23.8, .32, -.86, .585, -.28, 2, 2), R_(23.4, .50, -1.03, .755, -.25, 2.05, 2.05), R_(23.0, .66, -1.19, .92, -.22, 2.1, 2.1), R_(22.85, .76, -1.25, .975, -.2, 2.1, 2.15), R_(22.4, 1.14, -1.42, 1.13, -.15, 2.2, 2.2), R_(21.95, 1.47, -1.57, 1.30, -.12, 2.35, 2.3), R_(21.5, 1.61, -1.70, 1.42, -.1, 2.5, 2.4), R_(20.9, 1.72, -1.83, 1.49, -.1, 2.6, 2.6), R_(20.2, 1.79, -1.94, 1.52, -.1, 2.8, 2.8), R_(19.2, 1.83, -2.01, 1.525), R_(16, 1.835, -2.05, 1.525), R_(9, 1.79, -2.12, 1.525), R_(4, 1.73, -2.165, 1.525), R_(-1, 1.69, -2.22, 1.49), R_(-5.5, 1.64, -2.265, 1.40, -.1, 2.9, 2.9), R_(-7.5, 1.62, -2.19, 1.345, -.08, 2.85, 2.8), R_(-9.5, 1.61, -1.98, 1.27, 0, 2.8, 2.7), R_(-12.5, 1.61, -1.62, 1.13, .1, 2.7, 2.6), R_(-16, 1.61, -1.17, .93, .25, 2.6, 2.5), R_(-19, 1.61, -.85, .72, .4, 2.5, 2.4), R_(-21.5, 1.60, -.66, .55, .5, 2.4, 2.4), R_(-22.7, 1.58, -.55, .46, .55, 2.4, 2.4), R_(-23.0, 1.50, -.45, .40, .55, 2.4, 2.4)])
+class Nose(Body):
+    """Her body, with the flat panes of her windscreen planed off it: one before her crew, one across each cheek."""
+    P0, P1, SILL = (0., 1., .87, .76+22.85*.87), (.408, .504, .490, 11.648), .79
+    def at(s, z, q):
+        G = Body.at(s, z, q); Z = G[..., 2]; near = (Z > 21.2) & (Z < 23.0) & (np.broadcast_to(q, Z.shape) < 1)
+        if not near.any(): return G
+        g = G[near]; m = s.f(g[:, 2])[:, 3]; dx, dy = g[:, 0], g[:, 1]-m; zz = g[:, 2]
+        def hit(n, off=0.): e = n[0]*dx+(n[1]+off)*dy; return np.where(e > 1e-6, (n[3]+off*s.SILL-n[2]*zz-(n[1]+off)*m)/np.maximum(e, 1e-6), 9.)
+        a = hit(s.P0); b = np.maximum(hit(s.P1), hit(s.P1, 1.1)); k = 55.; t = -np.log(np.exp(-k)+np.exp(-k*np.clip(a, .2, 3))+np.exp(-k*np.clip(b, .2, 3)))/k; t = np.minimum(t+.012, 1); G = G.copy(); g = g.copy(); g[:, 0] = dx*t; g[:, 1] = m+dy*t; G[near] = g; return G
+    def ring(s, z):
+        s.memo = getattr(s, 'memo', {}); k = round(float(z), 3)
+        if k not in s.memo: s.memo[k] = s.at(np.full(241, k), np.linspace(0, 1, 241))
+        return s.memo[k]
+    def _off(s, z, v, ax, base):
+        z, v = np.broadcast_arrays(np.asarray(z, float), np.asarray(v, float)); out = np.array(base, float).reshape(z.shape).copy()
+        for i in np.ndindex(z.shape):
+            if 21.2 < z[i] < 23.0:
+                R = s.ring(z[i]); o = np.argsort(R[:, ax])
+                if R[:, ax].min() <= abs(v[i]) <= R[:, ax].max(): out[i] = np.interp(abs(v[i]), R[o, ax], R[o, 1-ax])
+        return out if out.shape else out[()]
+    def side(s, z, y): return s._off(z, y, 1, Body.side(s, z, y))
+    def top(s, z, x=0.): return s._off(z, x, 0, np.broadcast_arrays(Body.top(s, z, x), np.asarray(z, float)+np.asarray(x, float))[0])
+    def qs(s, m): k = m//2; return np.concatenate([np.linspace(0, 1, int(k*1.35)+1), np.linspace(1, 2, int(k*.8)+1)[1:]])
+BODY = Nose([R_(24.365, -.305, -.315, .006, -.31, 2, 2), R_(24.35, -.25, -.37, .05, -.31, 2, 2), R_(24.28, -.02, -.55, .24, -.31, 2, 2), R_(24.1, .15, -.70, .42, -.30, 2, 2), R_(23.8, .32, -.86, .585, -.28, 2, 2), R_(23.4, .50, -1.03, .755, -.25, 2.05, 2.05), R_(23.0, .66, -1.19, .92, -.22, 2.1, 2.1), R_(22.85, .79, -1.25, .985, -.2, 2.15, 2.15), R_(22.4, 1.20, -1.42, 1.15, -.15, 2.35, 2.2), R_(21.95, 1.475, -1.57, 1.30, -.12, 2.45, 2.3), R_(21.5, 1.61, -1.70, 1.42, -.1, 2.5, 2.4), R_(20.9, 1.72, -1.83, 1.49, -.1, 2.6, 2.6), R_(20.2, 1.79, -1.94, 1.52, -.1, 2.8, 2.8), R_(19.2, 1.83, -2.01, 1.525), R_(16, 1.835, -2.05, 1.525), R_(9, 1.79, -2.12, 1.525), R_(4, 1.73, -2.165, 1.525), R_(-1, 1.69, -2.22, 1.49), R_(-5.5, 1.64, -2.265, 1.40, -.1, 2.9, 2.9), R_(-7.5, 1.62, -2.19, 1.345, -.08, 2.85, 2.8), R_(-9.5, 1.61, -1.98, 1.27, 0, 2.8, 2.7), R_(-12.5, 1.61, -1.62, 1.13, .1, 2.7, 2.6), R_(-16, 1.61, -1.17, .93, .25, 2.6, 2.5), R_(-19, 1.61, -.85, .72, .4, 2.5, 2.4), R_(-21.5, 1.60, -.66, .55, .5, 2.4, 2.4), R_(-22.7, 1.58, -.55, .46, .55, 2.4, 2.4), R_(-23.0, 1.50, -.45, .40, .55, 2.4, 2.4)])
 c_ = lambda z: 24.35-(24.35-z)*.965
 ROOT, CLIP = 1.46, 14.2
 W = Surf([(1.4, 13.36), (1.75, 13.10), (8, 8.44), (16.5, 2.09), (22, -2.02), (28.3, -6.75)], [(1.4, 3.55), (1.75, 3.37), (8, .11), (16.6, -4.36), (17.0, -4.62), (18.2, -4.84), (22, -6.93), (28.3, -10.30)], [(1.4, 1.02), (8, 1.06), (14, 1.25), (20, 1.60), (28.3, 2.40)], [(1.4, .143), (6, .115), (14, .09), (28.3, .08)], ROOT, 28.195, CLIP, (27.3, -8.6, 2.6, 2.6), 4.0, .10, extra=(6, 17., 18.2, 22.))
@@ -17,14 +40,32 @@ AIL = [(17, -4.0), (27, -8.9)]; FLAP = [(2.0, 5.35), (15.8, -2.55)]
 IX, OX, DX = 10.33, 18.10, .685; IN, OU = (11.45, -.60), (5.62, .02)
 def cowl(z, y): return Body([(z, y+.565, y-.565, .565, y, 2, 2), (z-.04, y+.63, y-.63, .63, y, 2, 2), (z-.16, y+.675, y-.675, .672, y, 2, 2), (z-.5, y+.70, y-.715, .69, y, 2, 2), (z-1.0, y+.71, y-.73, .69, y, 2, 2), (z-1.8, y+.69, y-.71, .68, y, 2, 2)])
 def core(z, y): return Body([(z-1.72, y+.60, y-.63, .60, y, 2, 2), (z-2.6, y+.60, y-.66, .60, y-.02, 2, 2), (z-3.8, y+.50, y-.62, .53, y-.05, 2, 2), (z-4.9, y+.30, y-.50, .40, y-.08, 2, 2), (z-5.6, y+.17, y-.40, .285, y-.115, 2, 2)])
-INFO = dict(); OWN = dict(fin=(1, 3.6, 6.4), fus=(2, 13.4, 17.6), wingU=(0, 20.2, 24.6), wingL=(0, 20.2, 24.6)); FINE = dict(nac=.55, nacO=.55, cowl=.55, cowlO=.55)
-def windows(p):
-    lim = (2, 21.85, 23.2); p.window([(0, .90), (.31, .90), (.31, 1.34), (0, 1.36)], 'front', .040, lim=lim); p.window([(.38, .90), (.80, .885), (.74, 1.22), (.38, 1.33)], 'front', .040, lim=lim)
-    for q in ([(22.36, .80), (21.86, .80), (21.86, 1.30), (22.06, 1.16)], [(21.76, .80), (21.20, .80), (21.20, 1.40), (21.76, 1.32)], [(21.10, .80), (20.62, .80), (20.45, .92), (20.45, 1.22), (20.62, 1.38), (21.10, 1.41)]): p.window([(a, b) for a, b in q], 'side', .040)
-    p.window([(.42, 21.62), (.92, 21.62), (.95, 21.10), (.42, 21.10)], 'top', .036, lim=(1, 1., 2))
+INFO = dict(); OWN = dict(fin=(1, 3.6, 6.4), fus=(2, 13.4, 17.44), nose=(2, 17.46, 22.35), wingU=(0, 20.2, 24.6), wingL=(0, 20.2, 24.6)); FINE = dict(nose=1.9, nac=.55, nacO=.55, cowl=.55, cowlO=.55)
+NOSE = [19.6, 19.87, 20.14, 20.41, 20.68, 20.95]+list(np.arange(21.2, 22.99, .075))+[23.1, 23.25, 23.4, 23.55, 23.7, 23.85, 24.0, 24.1, 24.18, 24.24, 24.29, 24.33, 24.35, 24.365]
+def windows(p, ON=('nose',)):
+    lim = (2, 21.6, 22.95); p.window([(0, .845), (.265, .845), (.265, 1.405), (0, 1.415)], 'front', .036, lim=lim, only=ON); p.window([(.355, .85), (.955, .875), (.70, 1.285), (.355, 1.385)], 'front', .036, lim=lim, only=ON)
+    for q in ([(21.93, .83), (21.36, .83), (21.50, 1.29), (21.64, 1.29)], [(21.25, .81), (20.92, .79), (21.08, 1.27), (21.36, 1.29)], [(20.81, .79), (20.50, .79), (20.36, .86), (20.31, .97), (20.37, 1.08), (20.50, 1.17), (20.70, 1.23), (20.96, 1.26)]): p.window(q, 'side', .034, only=ON)
+    p.window([(.17, 21.88), (.58, 21.70), (.40, 21.64), (.20, 21.62)], 'top', .030, lim=(1, 1., 2), only=ON); p.window([(.24, 21.30), (.82, 21.26), (.82, 21.04), (.24, 21.06)], 'top', .034, lim=(1, 1., 2), only=ON)
+def flightdeck(p):
+    """What is seen of her two pilots through the panes from outside; it goes when one is aboard her, as her inside is there then."""
+    g = 'plug'; q = np.linspace(0, 2, 33); z = A([22.75, 22.4, 22.0, 21.6, 21.1, 20.6, 20.15]); Z, Q = np.meshgrid(z, q, indexing='ij'); G = BODY.at(Z, Q); c = np.stack([0*Z, 0*Z+.2, Z], -1); G = c+(G-c)*[.94, .94, 1]; G[..., 1] = np.maximum(G[..., 1], .05); p.w(box((0, .12, 21.35), (2.1, .05, 2.3)), 'gunmetal', g)
+    p.h(facing(fan(A([0, .5, 20.15]), G[-1]), (0, 0, 1)), 'lining', g, tag=20)
+    p.w(box((0, .62, 22.28), (1.36, .50, .08), -.2), 'gunmetal', g); p.w(box((0, .84, 22.22), (1.16, .05, .26)), 'gunmetal', g); [p.w(box((x, .66, 22.225), (.20, .17, .01), -.2), 'screen', g, tag=21) for x in (-.52, -.28, 0, .28, .52)]; p.w(box((0, .42, 21.8), (.34, .5, .9)), 'gunmetal', g)
+    for x in (-.60, .60): p.pilot((x, 1.02, 21.42), 'jet', g, 'drab'); p.w(box((x, .62, 21.20), (.46, .95, .12), .12), 'gunmetal', g); p.w(box((x, 1.16, 21.17), (.28, .22, .10), .1), 'gunmetal', g)
+def chin(p):
+    """The two sights that let her fly low in the dark: each a drum that turns, under a hump, before a long fairing."""
+    n = 24 if p.hi else 9; X = .53
+    p.loft([(22.28, X-.02, -1.40, .03, .03, 2), (22.265, X-.02, -1.40, .10, .09, 2), (22.20, X-.02, -1.41, .18, .15, 2), (22.05, X-.01, -1.42, .25, .205, 2.1), (21.8, X, -1.43, .30, .245, 2.2), (21.4, X, -1.45, .355, .275, 2.3), (20.93, X, -1.47, .375, .29, 2.4)], 'upper', n=n)
+    p.loft([(20.95, X, -1.70, .380, .505, 2.5), (20.3, X, -1.71, .37, .485, 2.5), (19.6, X-.03, -1.78, .325, .385, 2.4), (18.95, X-.07, -1.90, .235, .235, 2.2), (18.35, X-.10, -2.01, .09, .06, 2)], 'upper', n=n)
+    c = (X, 0, 21.24); p.h(lathe([(0, -2.215), (.13, -2.205), (.22, -2.17), (.275, -2.10), (.300, -2.0), (.300, -1.60)], c, 'y', 30 if p.hi else 10), 'upper', a=60); p.h(facing(sheet([[(X+sx*w, y, z) for sx, z in ((-1, 21.24), (-1, 20.93), (1, 20.93), (1, 21.24))] for y, w in ((-1.6, .30), (-2.0, .30), (-2.10, .275), (-2.17, .22), (-2.205, .12))]), lambda m: (m-A([X, -1.8, 21.1]))*[1, 1, 0]), 'upper', a=60)
+    if not p.hi: return
+    p.h(box((X, -1.93, 21.455), (.36, .35, .17)), 'upper'); p.h(box((X, -1.93, 21.54), (.32, .31, .02)), 'gunmetal')
+    p.oneside(lambda: (p.h(lathe([(.155, -.02), (.155, .02), (.130, .02), (.125, -.01)], (X, -1.93, 21.555), 'z', 24), 'gunmetal'), p.h(facing(fan(A([X, -1.93, 21.552]), [(X+.13*math.cos(t), -1.93+.13*math.sin(t), 21.552) for t in np.linspace(0, 2*PI, 25)]), (0, 0, 1)), 'lens', tag=2)), False)
+    p.oneside(lambda: (p.h(box((X, -1.93, 21.554), (.28, .27, .012)), 'lensr', tag=2), [p.h(box((X+x, -1.93, 21.56), (.014, .27, .02)), 'gunmetal') for x in (-.145, .0, .145)]), True)
+    for y in (-1.62,): p.h(tube([(X+.302*math.sin(t), y, 21.24+.302*math.cos(t)) for t in np.linspace(-PI/2, PI/2, 17)], .010, 5), 'gunmetal')
 def build(p):
     B0, B1, BX = -3.2, 5.6, .98
-    p.fuselage(BODY, tail=-10.6, doors=[(B0, B1, BX, 'bayR')], nq=52, gap=.55, cap=True); p.well_(BODY, B0, B1, BX, -.30, step=.8); p.bombdoors(BODY, B0, B1, BX, 1.5); windows(p)
+    NZ = 17.45; p.fuselage(BODY, chart='nose', nq=52, zs=[NZ, 18.0, 18.6, 19.2]+NOSE); p.fuselage(BODY, tail=-10.6, doors=[(B0, B1, BX, 'bayR')], nq=52, gap=.55, cap=False, zs=sorted(set(list(np.arange(-23, 17.4, .55))+[-10.6, B0, B1, NZ]))); p.well_(BODY, B0, B1, BX, -.30, step=.8); p.bombdoors(BODY, B0, B1, BX, 1.5); windows(p); chin(p); flightdeck(p) if p.hi else 0
     p.wing(W, body=BODY, fillet=dict(aft=-.9, fore=.35, up=.22, dn=.24, bulge=.30)); p.stab(S); p.fin(F); p.lights(W, 27.4)
     for X, (z, y), ch, seg in ((IX, IN, 'nac', 'wingInR'), (OX, OU, 'nacO', 'wingOutR')):
         C, N = cowl(z, y), core(z, y)
@@ -39,28 +80,38 @@ def build(p):
         p.loft([(q, X, y+dy, w, h, 2.6) for q, dy, w, h in ((z-1.0, 0, .10, .20), (z-1.6, 0, .30, .40), (z-2.6, -.02, .34, .46), (z-3.8, -.04, .36, .42), (z-4.8, -.06, .34, .30), (z-5.5, -.08, .26, .14))], 'upper', seg)
     # the two sights in their turned blisters beneath her chin, and the listening gear let into her cheeks and top
     side = lambda y, d=.03: (lambda z: float(BODY.side(z, y))-d)
-    p.pod(19.9, 22.35, .50, lambda z: np.interp(z, [19.9, 21.0, 21.8, 22.35], [-1.84, -1.84, -1.66, -1.40]), .37, .37, fore=.40); p.pod(20.6, 22.8, side(-.28), -.28, .13, .17); p.pod(18.6, 20., side(.10), .10, .12, .15); p.pod(-20., -18.5, side(.9), .9, .15, .20, seg='tail')
+    p.pod(20.86, 22.56, side(-.29, .02), -.29, .27, .165, fore=.42, pw=2.1); p.pod(18.7, 19.9, side(.10), .10, .10, .13); p.pod(-20., -18.5, side(.9), .9, .15, .20, seg='tail')
     p.pod(16.75, 18.15, 0, 1.83, .36, .10, half=False, pw=3, blunt=4); p.pod(16.95, 17.6, 0, 1.92, .13, .21, half=False); p.pod(14.6, 15.7, 0, 1.80, .24, .16, half=False, fore=.3); p.pod(-20.7, -10.3, 0, 1.60, .26, .085, seg='tail', half=False)
     for y, r in ((1.12, .20), (.62, .20)): p.h(lathe([(r, .5), (r, .12), (r*.92, -.10), (r*.6, -.26), (0, -.31)], (.17, y, -22.95), 'z', 20 if p.hi else 8), 'radome', 'tail', 60)
     p.w(lathe([(.30, .4), (.29, .06), (.24, 0), (0, 0)], (0, -.02, -23.0), 'z', 24 if p.hi else 8), 'upper', 'tail', 40)
     if p.hi:
         for z, h in ((15.45, -.20), (15.05, -.20), (14.55, -.22), (14.1, -.32), (-10.4, -.36), (-7.9, -.25)): p.blade_aerial((0, float(BODY.low(z, 0))+.02, z), h, .34)
         for z, h in ((-8.9, .38), (12.2, .28), (5.6, .24)): p.blade_aerial((0, float(BODY.top(z, 0))-.02, z), h, .36)
-        for y in (-.05, -.55): p.h(tube([(float(BODY.side(23.1, y))-.02, y, 23.1), (float(BODY.side(23.1, y))+.16, y, 23.2), (float(BODY.side(23.1, y))+.16, y, 23.5)], .016, 8), 'metal', tag=7)
-        p.pod(22.75, 23.6, 0, lambda z: float(BODY.top(z))+.01, .13, .075, 'gunmetal', half=False)
+        for z, y in ((19.75, -.98), (18.35, -.34)): x = float(BODY.side(z, y)); p.h(tube([(x-.02, y, z), (x+.11, y, z+.02), (x+.14, y, z+.06), (x+.14, y, z+.30)], [.016, .014, .013, .009], 8), 'brass', tag=7)
+        p.h(tube([(.62, .885, 22.47), (.70, .93, 22.36), (.66, 1.16, 22.16)], .012, 6), 'gunmetal'); p.h(beam((.80, .95, 22.27), (.56, 1.27, 22.15), (.45, .5, .5), .02, .02), 'gunmetal')
+        p.loft([(23.50, 0, .50, .09, .05, 3), (23.47, 0, .565, .135, .115, 3), (23.42, 0, .60, .15, .125, 3), (23.2, 0, .67, .155, .125, 3), (22.98, 0, .74, .155, .10, 3), (22.90, 0, .74, .15, .06, 3)], 'upper', half=False); p.loft([(23.62, 0, .40, .03, .02), (23.5, 0, .465, .15, .03), (23.2, 0, .60, .235, .04), (22.89, 0, .735, .26, .045)], 'upper', half=False)
         for x in (4.0, 7.2, 12.0, 15.5): ze = float(W.te(x)); p.loft([(ze+q, x, float(W.at(x, ze+max(q, .02), -1))-.05, w, h) for q, w, h in ((1.9, .02, .02), (1.4, .07, .09), (.5, .07, .11), (.03, .05, .07), (-.35, .015, .02))], 'lower', 'wingInR' if x < CLIP else 'wingOutR')
     r = [(sx*.56, y, z) for y in (-.72, -1.22, -1.72) for z in (4.15, 1.2, -1.75) for sx in (1, -1, 0)]
     p.meta.update(place=(0, 0), span=56.39, length=48.5, mid=0, tip=(27.8, 2.4, -7.5), cuts=dict(root=ROOT, clip=CLIP, tail=-10.6, y=0, z=5, ty=.4), nose=(0, -.31, 24.36), exhaust=[], eye=(.62, 1.05, 21.3), gloss=.25, rack=r, bomb=dict(id='m117', len=2.13, r=.205))
-G1 = hx(0x5b6268); DK = hx(0x26292c)
-CODE = [sk.text_mask(t, squeeze=.9) for t in ('MT', '60001', 'U.S. AIR FORCE', 'AF')]
+G1 = hx(0x636a70); DK = hx(0x26292c)
+CODE = [sk.text_mask(t, squeeze=.9) for t in ('MT', '60001', 'U.S. AIR FORCE', 'AF', '0001', 'U.S. AIR FORCE B-52H', 'A.F. SERIAL NO. 60-0001')]
 class Paint(sk.Paint):
-    UP = G1; LOW = G1*1.03; SW = dict(upper=G1, lower=G1*1.03, radome=G1*.80, exhaust=hx(0x4d4640), frame=G1*.92, gunmetal=hx(0x2c3035), bay=hx(0xb9b7a4), pane=hx(0x232c33), engine=hx(0x6a6e72), duct=hx(0x8d9296)); wear = .55
-    frames = (23.3, 22.9, 20.1, 18.6, 17.2, 15.4, 13.0, 11.2, 9.0, 7.2, 5.6, 4.0, 2.3, .6, -1.3, -3.2, -4.8, -6.4, -7.9, -9.3, -10.6, -12.2, -13.9, -15.7, -17.5, -19.4, -21, -22.1); stringers = ((-1.7, -19, 21), (-1.0, -21, 22), (-.3, -21, 22), (.45, -21, 21), (1.25, -20, 21), (2.0, -18, 21)); belts = tuple(np.arange(-22, 22, .8)); boxes = ((16.4, 17.2, -1.2, -.6), (10.2, 10.8, -.9, -.4), (-9.0, -8.2, -.6, .1), (-14.6, -13.4, -.5, .2), (19.0, 19.7, .1, .7))
+    UP = G1; LOW = G1*1.03; SW = dict(upper=G1, lower=G1*1.03, radome=G1*.80, lining=hx(0x474d4b), drab=hx(0x4c5341), screen=hx(0x24433a), brass=hx(0x7d6d4c), lensr=hx(0x3a1c1c), exhaust=hx(0x4d4640), frame=G1*.92, gunmetal=hx(0x2c3035), bay=hx(0xb9b7a4), pane=hx(0x232c33), engine=hx(0x6a6e72), duct=hx(0x8d9296)); wear = .55
+    frames = (20.1, 18.6, 17.2, 15.4, 13.0, 11.2, 9.0, 7.2, 5.6, 4.0, 2.3, .6, -1.3, -3.2, -4.8, -6.4, -7.9, -9.3, -10.6, -12.2, -13.9, -15.7, -17.5, -19.4, -21, -22.1); stringers = ((-1.7, -19, 21), (-1.0, -21, 22), (-.3, -21, 22), (.45, -21, 21), (1.25, -20, 21), (2.0, -18, 21)); belts = tuple(np.arange(-22, 22, .8)); boxes = ((16.4, 17.2, -1.2, -.6), (10.2, 10.8, -.9, -.4), (-9.0, -8.2, -.6, .1), (-14.6, -13.4, -.5, .2), (19.0, 19.7, .1, .7))
     def on_fus(s, k):
-        s.fuselage(k); g = 1 if not k.right else -1; k.mix(G1*.80, k.edge(23.25-k.z, .02)*(k.y < .62)); k.mix(DK, sk.stamp(CODE[2], k.t+15.5*g, k.y, .34, 0, .55)); d = np.maximum(np.abs(k.z-1.2)-4.4, np.abs(k.x)-.98); lo = k.n[:, 1] < -.25; low_star(k, k.t-8.9*g, k.y-.35, .62); k.line(d, lo); k.line(k.x, lo & (np.abs(k.z-1.2) < 4.4))
+        s.fuselage(k); g = 1 if not k.right else -1; s.radome(k); k.mix(DK, sk.stamp(CODE[2], k.t+15.5*g, k.y, .34, 0, .55)); k.mix(sk.SOOT, sk.stamp(CODE[4], k.t+18.0*g, k.y, .30, 0, -.02)); k.mix(DK, sk.stamp(CODE[5], k.t+21.75*g, k.y, .05, 0, .42)); k.mix(DK, sk.stamp(CODE[6], k.t+21.75*g, k.y, .05, 0, .34)); d = np.maximum(np.abs(k.z-1.2)-4.4, np.abs(k.x)-.98); lo = k.n[:, 1] < -.25; low_star(k, k.t-8.9*g, k.y-.35, .62); k.line(d, lo); k.line(k.x, lo & (np.abs(k.z-1.2) < 4.4))
         for z in (9.6, -6.3): k.line(np.maximum(np.abs(k.z-z)-1.9, np.abs(k.x)-.95), lo); k.line(k.x-.03, lo & (np.abs(k.z-z) < 1.9))
         k.seam(k.z-1.2, k.x); s.soot(k, -6.3, -2.1, .5, 6, 0, .06, amount=.5); k.streak += .22*sk.fbm(k.p*[1, .25, .8], 1.2, 5)
         for z in (20.75, 19.2): k.line(np.maximum(np.abs(k.z-z)-.42, np.abs(k.x-.62)-.40), k.y > 1.3)
+    def on_nose(s, k): s.on_fus(k)
+    def radome(s, k):
+        """The joint of her radome, that runs back under her to the sights; its lightning strips; the cooling door; numbers and warnings."""
+        zj = np.where(k.y > -.52, 22.88, 21.42); k.mix(G1*1.05, k.edge(zj-k.z, .006)); d = np.where(k.y > -.52, np.minimum(np.abs(k.z-22.88), np.where((k.z < 22.88) & (k.z > 21.42), np.abs(k.y+.52), 9)), np.minimum(np.abs(k.z-21.42), np.where((k.z < 22.88) & (k.z > 21.42), np.abs(k.y+.52), 9))); k.line(d*1.0, k.z > 21.2, w=.010); tan = hx(0x9b917a)
+        for a, b, y0, y1 in ((22.93, 24.12, .02, -.06), (22.95, 24.1, -.60, -.42), (21.9, 23.9, -.98, -.60)): k.mix(tan, k.edge(np.maximum(np.abs(k.y-(y0+(y1-y0)*(k.z-a)/(b-a)))-.009, np.abs(k.z-(a+b)/2)-(b-a)/2), .003)*(np.abs(k.n[:, 0]) > .2)*.8)
+        k.mix(tan, k.edge(np.maximum(np.abs(k.x-.37)-.007, np.abs(k.z-23.5)-.56), .003)*(k.n[:, 1] > .3)*.8)
+        k.mix(hx(0x55463a), k.edge(np.maximum(np.abs(k.z-22.70)-.165, np.abs(k.y+.21)-.29), .004)); k.line(np.maximum(np.abs(k.z-22.70)-.165, np.abs(k.y+.21)-.29), k.x > .3); u = 22.80-k.z; k.mix(sk.SOOT, k.edge(np.maximum(np.abs(k.y+.34)-.075*np.clip(u/.4, 0, 1), np.maximum(-u, u-.42)), .004)*(k.x > .3))
+        red = hx(0xa8432f); [k.mix(red, k.edge(np.maximum(np.abs(k.z-z)-.09, np.maximum(y-k.y, (k.y-y)-(.13-.72*(z+.09-k.z)))), .004)*.9) for z, y in ((20.62, 1.33), (17.3, 1.34))]
+        for z, y, w, h in ((22.35, .33, .13, .035), (18.8, .75, .07, .10)): k.mix(sk.SOOT, k.edge(np.hypot((k.z-z)/w, (k.y-y)/h)-1, .02)*.8)
     def nacs(s, k, z, y): [k.seam(k.z-q, k.v) for q in (z-2.5, z-3.4, z-4.5)]; [k.line(k.v-v) for v in (-.6, .1, .8)]; k.mix(hx(0x3a3836), np.clip((z-4.3-k.z)/1.3, 0, 1)*.6)
     def cowls(s, k, z, y):
         [k.seam(k.z-q, k.v) for q in (z-.18, z-.62, z-1.12)]; q = k.v/.30; d = np.maximum(np.abs(k.z-(z-.88))-.14, np.abs((q-np.round(q))*.30)-.10); k.mix(DK*.7, k.edge(d, .012)); k.line(d); [k.line(k.v-v) for v in (-1.0, 0, 1.0)]

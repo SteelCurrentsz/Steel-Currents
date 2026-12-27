@@ -126,6 +126,26 @@ class Heavy(Plane):
         H, W = s.H, s.W; s.H, s.W = Soup(), Soup(); draw(); a, b = s.H, s.W; s.H, s.W = H, W; o = A([x, 0, 0]); f = A([-1, 1, 1])
         if a.P: a.done(); W.add(a.P+o, a.N, a.G, a.S, a.M, a.U); W.add(a.P[:, ::-1]*f+o, a.N[:, ::-1]*f, a.G, a.S, a.M, a.U[:, ::-1])
         if b.P: b.done(); W.add(b.P+o, b.N, b.G, b.S, b.M, b.U)
+    def pilot(s, at, kind='leather', seg='body', suit='suit', scale=1.):
+        """The man at her stick, to the waist, as he is seen through the hood. kind: 'leather' (helmet, goggles, mask, a yellow
+        waistcoat), 'jet' (hard helmet, dark visor), 'headset' (bareheaded, a headset on). `at` the middle of his head."""
+        if s.lod: return
+        o = A(at, float); J = lambda T: T*scale+o; pt = lambda *P: [A(q, float) for q in P]; w = lambda T, sw, a=60, tag=24: s.w(J(T), sw, seg, a, tag)
+        oval = lambda c, r, k=(1, 1, 1), n=14: turned(lathe([(r*math.sin(t), -r*math.cos(t)) if 0 < t < PI else (0, -r*math.cos(t)) for t in np.linspace(0, PI, 9)], (0, 0, 0), 'y', n))*k+A(c)
+        w(oval((0, -.018, .012), .088, (.84, 1.22, 1.0)), 'skin'); w(tube(pt((0, -.07, -.01), (0, -.17, -.02)), .052, 10), 'skin'); w(oval((0, -.022, .102), .015, (.8, 1.5, 1), 8), 'skin')
+        if kind == 'jet':
+            w(oval((0, .022, -.008), .128, (.92, 1., 1.06), 20), 'white'); T = oval((0, .012, .010), .126, (.90, .74, 1.04), 20); c = T.mean(1); w(T[(c[:, 2] > .055) & (c[:, 1] > -.045)], 'lens', 60, 21)
+            w(oval((0, -.075, .092), .042, (.95, 1.15, .95), 10), 'black'); w(tube(pt((0, -.10, .12), (.05, -.20, .13), (.12, -.30, .08)), .016, 8), 'black')
+        elif kind == 'leather':
+            T = oval((0, .004, -.012), .102, (.90, 1.14, 1.02), 18); c = T.mean(1); w(T[~((c[:, 2] > .028) & (c[:, 1] < .048))], 'leather')
+            for x in (-1, 1): w(oval((x*.092, -.02, -.005), .032, (.55, 1.15, 1), 10), 'leather'); w(facing(lathe([(0, .010), (.026, .008), (.031, -.014)], (0, 0, 0), 'z', 12), lambda m: m+[0, 0, .02])+[x*.036, .066, .076], 'dial', 60, 21)
+            w(tube(pt((-.094, .05, 0), (-.06, .067, .070), (0, .067, .084), (.06, .067, .070), (.094, .05, 0)), .012, 6), 'black'); w(oval((0, -.068, .086), .040, (.95, 1.05, .8), 10), 'black'); w(tube(pt((0, -.095, .11), (.04, -.19, .12), (.11, -.29, .07)), .013, 8), 'black')
+        else:
+            T = oval((0, .014, -.012), .096, (.90, 1.10, 1.02), 16); c = T.mean(1); w(T[~((c[:, 2] > .02) & (c[:, 1] < .056))], 'leather'); w(tube(pt((-.094, -.01, 0), (-.07, .09, 0), (0, .118, 0), (.07, .09, 0), (.094, -.01, 0)), .009, 6), 'black'); [w(oval((x*.09, -.02, 0), .036, (.5, 1.1, 1), 10), 'black') for x in (-1, 1)]; w(tube(pt((.09, -.03, .01), (.06, -.07, .09), (.015, -.07, .108)), .005, 5), 'black')
+        w(np.concatenate([tube(pt((0, -.13, -.02), (0, -.175, -.02), (0, -.215, -.02), (0, -.30, -.01), (0, -.44, 0), (0, -.60, .02)), [.055, .085, .130, .140, .128, .124], 16, True, 1.42)]), suit)
+        for x in (-1, 1): w(tube(pt((x*.165, -.205, -.02), (x*.215, -.27, 0), (x*.235, -.42, .06), (x*.18, -.50, .20), (x*.08, -.50, .30)), [.050, .060, .052, .044, .034], 10), suit); w(oval((x*.06, -.495, .325), .040, (.9, .8, 1.1), 8), 'leather')
+        if kind != 'headset': [w(beam((x*.085, -.18, .062), (x*.055, -.50, .150), (0, .1, 1), .040, .008), 'metal') for x in (-1, 1)]
+        if kind == 'leather': [w(tube(pt((x*.055, -.165, .055), (x*.075, -.26, .125), (x*.070, -.40, .135)), [.030, .042, .034], 8), 'vest') for x in (-1, 1)]
     # ---- engines ----
     def nacelle(s, x, draw, seg='wingInR'): s.beside(x, draw)
     def merlin(s, B, seg, y, z, side=.0, n=6, step=.20, flame=False):

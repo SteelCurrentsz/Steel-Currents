@@ -12,7 +12,13 @@ const SOURCES = {
   lancaster: [() => import('./lancasterKit.data.js'), () => import('./lancasterInsideKit.data.js')],
   heinkel: [() => import('./heinkelKit.data.js'), () => import('./heinkelInsideKit.data.js')],
   junkers: [() => import('./junkersKit.data.js'), () => import('./junkersInsideKit.data.js')],
+  stratofortress: [() => import('./stratofortressKit.data.js'), () => import('./stratofortressInsideKit.data.js')],
   silverplate: [() => import('./silverplateKit.data.js'), () => import('./silverplateInsideKit.data.js')],
+  p51: [() => import('./p51Kit.data.js')],
+  me262: [() => import('./me262Kit.data.js')],
+  me262u4: [() => import('./me262u4Kit.data.js')],
+  a10: [() => import('./a10Kit.data.js')],
+  ac130: [() => import('./ac130Kit.data.js')],
   fortress: [() => import('./fortressKit.data.js'), () => import('./fortressInsideKit.data.js')],
 };
 const DATA = {}, INNER = {};
