@@ -202,12 +202,27 @@ vec3 burstLift(vec2 p) {
 export const WAKE_GLSL = /* glsl */`
 uniform sampler2D uWakeNear;
 uniform sampler2D uWakeFar;
+uniform sampler2D uWakeFine;  // the ship being watched, and the water round her
 uniform vec4 uWakeNearAt;    // xy centre, z half-extent
 uniform vec4 uWakeFarAt;
+uniform vec4 uWakeFineAt;    // the same, w metres to a texel; nothing in it while z is nought
 uniform float uWakeScale;    // metres of lift one channel stands for
 uniform float uWakeStep;     // one near texel, in metres
 
-vec4 wakeAt(vec2 p) {
+// How much of the fine patch there is here: all of it inside, none by its edge.
+float fineK(vec2 p) {
+  if (uWakeFineAt.z <= 0.0) return 0.0;
+  vec2 d = abs(p - uWakeFineAt.xy) / uWakeFineAt.z;
+  return 1.0 - smoothstep(0.82, 0.97, max(d.x, d.y));
+}
+// And what it says, to a pixel \`px\` metres across.
+vec4 wakeFine(vec2 p, float px) {
+  vec2 u = vec2(p.x - uWakeFineAt.x, uWakeFineAt.y - p.y) / uWakeFineAt.z * 0.5 + 0.5;
+  return textureLod(uWakeFine, u, log2(max(px / uWakeFineAt.w, 1.0)));
+}
+vec4 wakeAt(vec2 p, float px) {
+  float fk = fineK(p);
+  if (fk >= 1.0) return wakeFine(p, px);
   // The map is drawn by a camera looking straight down, and a camera looking
   // down has its own up: the patch's V axis runs the opposite way to world Z.
   // Sampled without that flip the whole wake comes back mirrored about the
@@ -224,7 +239,8 @@ vec4 wakeAt(vec2 p) {
   vec4 far = texture2D(uWakeFar, uf) * (1.0 - smoothstep(0.90, 0.99, ef));
   // The near patch wins where it has anything to say, because it has twelve
   // times the detail; the far one carries the rest of the horizon.
-  return mix(far, near, 1.0 - smoothstep(0.80, 0.96, en));
+  vec4 w = mix(far, near, 1.0 - smoothstep(0.80, 0.96, en));
+  return fk > 0.0 ? mix(w, wakeFine(p, px), fk) : w;
 }
 
 /**
@@ -237,13 +253,16 @@ vec4 wakeAt(vec2 p) {
  * patch the wake is carried by its foam, which is all there is to see of one
  * at a kilometre anyway.
  */
-vec4 wakeNear(vec2 p) {
+vec4 wakeNear(vec2 p, float px) {
+  float fk = fineK(p);
+  if (fk >= 1.0) return wakeFine(p, px);
   vec2 un = vec2(p.x - uWakeNearAt.x, uWakeNearAt.y - p.y) / uWakeNearAt.z * 0.5 + 0.5;
   float en = max(abs(un.x - 0.5), abs(un.y - 0.5)) * 2.0;
-  return texture2D(uWakeNear, un) * (1.0 - smoothstep(0.86, 0.99, en));
+  vec4 w = texture2D(uWakeNear, un) * (1.0 - smoothstep(0.86, 0.99, en));
+  return fk > 0.0 ? mix(w, wakeFine(p, px), fk) : w;
 }
-float wakeLift(vec2 p) {
-  vec4 w = wakeNear(p);
+float wakeLift(vec2 p, float px) {
+  vec4 w = wakeNear(p, px);
   return (w.r - w.g) * uWakeScale;
 }
 
@@ -464,7 +483,7 @@ void main() {
   // wave is a lump in the sea, and this is where it is put there. Only as far
   // out as the mesh can carry it; past that it is the shading alone.
   float wkeep = 1.0 - smoothstep(5.0, 14.0, gap);
-  if (wkeep > 0.0) wp.y += wakeLift(wp.xz) * wkeep;
+  if (wkeep > 0.0) wp.y += wakeLift(wp.xz, gap) * wkeep;
   // And last, the hulls: everything above has decided where this water wants
   // to be, and a ship's side is where it cannot go.
   vec3 hp = wp.xyz;
@@ -834,7 +853,7 @@ void main() {
   // from underneath, and smoothed, because the turbulence has knocked the
   // ripple off it. That band of paler, glassier water is what a wake mostly
   // is from the air, and it outlasts the foam on it by minutes.
-  vec4 wk = wakeAt(q);
+  vec4 wk = wakeAt(q, gFoam);
   float wk0 = wk.r + wk.g + wk.b + wk.a;
   vec3 hidW = uHullCount > 0.0 ? hullWake(vWorld) : vec3(0.0, 0.0, 1.0);
   wk *= (1.0 - hidW.y) * hidW.z;
@@ -879,23 +898,19 @@ void main() {
   // so the water is shaded as the surface it actually is at every pixel, out
   // beyond where the mesh is fine enough to be displaced at all. Four looks at
   // the near patch, taken only where they can say anything.
-  float ws = max(uWakeStep, dcam * 0.003);
-  vec2 wFlow = vec2(0.0);
+  float fineHere = wk0 > 0.0 ? fineK(q) : 0.0;
+  float ws = max(mix(uWakeStep, uWakeFineAt.w * 1.2, step(0.5, fineHere)), min(gPx * 1.2, dcam * 0.003));
+  vec2 wHeap = vec2(0.0);
   vec2 inNear = abs(q - vec2(uWakeNearAt.x, uWakeNearAt.y));
   // (And only where a ship has been: most of the sea has nothing on it.)
   if (wk0 > 0.0 && max(inNear.x, inNear.y) < uWakeNearAt.z + ws && dcam < 9000.0) {
-    vec4 wxp = wakeNear(q + vec2(ws, 0.0)), wxm = wakeNear(q - vec2(ws, 0.0));
-    vec4 wzp = wakeNear(q + vec2(0.0, ws)), wzm = wakeNear(q - vec2(0.0, ws));
+    vec4 wxp = wakeNear(q + vec2(ws, 0.0), gFoam), wxm = wakeNear(q - vec2(ws, 0.0), gFoam);
+    vec4 wzp = wakeNear(q + vec2(0.0, ws), gFoam), wzm = wakeNear(q - vec2(0.0, ws), gFoam);
     float hx = ((wxp.r - wxp.g) - (wxm.r - wxm.g)) * uWakeScale;
     float hz = ((wzp.r - wzp.g) - (wzm.r - wzm.g)) * uWakeScale;
     S += vec2(hx, hz) / (2.0 * ws) * clamp(1.0 - dcam / 9000.0, 0.0, 1.0) * 1.35;
-    // Which way the wake's water is spreading here. The aeration is thickest
-    // down her track and thins out either side of it, so straight down its
-    // gradient is away from her -- the way the wash she has thrown aside is
-    // drifting. The same four looks, so it costs nothing.
-    vec2 aGrad = vec2(wxp.a - wxm.a, wzp.a - wzm.a) + vec2(wxp.b - wxm.b, wzp.b - wzm.b) * 0.5;
-    float aGl = length(aGrad);
-    wFlow = -aGrad / max(aGl, 1e-4) * smoothstep(0.01, 0.22, aGl);
+    // And which way the foam on it slopes: it is heaped where it is thick.
+    wHeap = vec2(wxp.b - wxm.b, wzp.b - wzm.b) / (2.0 * ws) * min(ws, 1.5);
   }
 
   // ---- foam, as shape ----------------------------------------------------------
@@ -954,47 +969,46 @@ void main() {
     capF = max(capF, froth(clamp(sd, 0.0, 0.6), lane, clamp(gFoam * 0.5, 0.0, 1.0)) * mix(0.55, 0.25 + 0.5 * l1.z, nearK) * clean);
   }
 
-  // A ship's. The map says how much of the water is white; the net says where.
-  // It is stirred by a coarser noise first, so it curls and marbles the way
-  // churned water does, and it is carried outward, away from her track, the
-  // way the wash off a ship eases out across the water long after she has
-  // gone: two copies of it slid along the flow on staggered clocks and faded
-  // one into the other, so it moves without ever stretching.
-  float wkF = 0.0, wkH = 0.5, wkL = 0.0;
+  // A ship's. The map says how much of the water is white, down to its torn
+  // edges and the threads of it; the net here is only what is finer than the
+  // map can hold, the lace and the bubbles the froth is made of. It comes in
+  // two depths, as froth does: a thin skin of bubbles the green water shows
+  // through, broad and soft, and on it the thick of it, heaped, bright and
+  // hard-edged.
+  float wkF = 0.0, wkH = 0.5, wkL = 0.0, wkSkin = 0.0;
   // Where a wave stands against her deck edge and is held off it the water is
   // white in a gale, where it is a sea breaking on her. In anything less it is
   // left as it is: it was a pale ring that came and went round every ship,
   // lying still too. (The owner's asking, 23 Dec 2026.)
   float dash = vHeld * smoothstep(0.35, 0.9, uBreak);
   if (wkB > 0.004 || dash > 0.004) {
-    vec2 st = vec2(ns(q * 0.045 + 3.1 + uTime * 0.01, 0.045), ns(q * 0.045 - 7.7 - uTime * 0.012, 0.045)) - 0.47;
-    vec2 qw = q + st * 11.0;
-    float ph0 = fract(uTime / 9.0), ph1 = fract(uTime / 9.0 + 0.5);
-    float mixK = abs(ph0 * 2.0 - 1.0);
-    vec2 qa = qw - wFlow * (ph0 * 9.9);
-    vec2 qb = qw - wFlow * (ph1 * 9.9) + vec2(17.3, -9.1);
-    vec4 n0 = mix(tile(qa, 27.0), tile(qb, 27.0), mixK);
-    vec4 n1 = mix(tile(TURN * qa, 8.3), tile(TURN * qb, 8.3), mixK);
-    // Averaging two of them takes the contrast out of the middle of the fade;
-    // it is put back.
-    float back = 1.0 + 0.32 * (1.0 - abs(mixK * 2.0 - 1.0));
-    float net = 0.5 + ((n0.y * 0.62 + n1.y * 0.38) - 0.5) * back;
-    float far = 1.0 - clamp(1.35 - gFoam * 0.8, 0.0, 1.0);
-    wkF = froth(clamp(wkB * 1.04, 0.0, 1.0), net, far) * clamp(1.0 - dcam / 9000.0, 0.0, 1.0);
+    vec2 st = vec2(ns(q * 0.11 + 3.1 + uTime * 0.012, 0.11), ns(q * 0.11 - 7.7 - uTime * 0.014, 0.11)) - 0.47;
+    vec2 qw = q + st * 3.6;
+    vec4 n0 = tile(qw, 11.0), n1 = tile(TURN * qw + 5.0, 3.7);
+    float net = 0.5 + (n0.y - 0.47) * 0.92 + (n1.y - 0.47) * 0.55;
+    float far = 1.0 - clamp(1.25 - gFoam * 1.6, 0.0, 1.0);
+    float d = clamp(wkB, 0.0, 1.0);
+    float keep = clamp(1.0 - dcam / 9000.0, 0.0, 1.0);
+    // The thick of it, flooded into the net, and the skin round it.
+    wkF = mix(smoothstep(0.98 - d, 1.24 - d * 0.62, net) * smoothstep(0.0, 0.16, d), d * d * (1.62 - 0.62 * d), far) * keep;
+    wkSkin = mix(smoothstep(0.88 - d * 1.35, 1.35 - d * 1.1, net), 1.0, far) * smoothstep(0.0, 0.55, d) * keep;
     // Bubbles, close to: froth with the water showing through it.
-    wkF *= mix(1.0, 0.55 + 0.62 * n1.z, nearK * (1.0 - wkB * 0.5));
-    wkH = net;
+    wkF *= mix(1.0, 0.62 + 0.62 * n1.z, nearK * (1.0 - d * 0.6));
+    wkSkin *= mix(1.0, 0.45 + 0.95 * n1.z, nearK);
+    wkH = mix(net, 0.35 + 0.6 * d, 0.45 + 0.4 * far);
     // Churned water stands up in heaps: the same net looked at again a pace
     // nearer the light, and whichever is the higher is lit or is in its shade.
+    vec2 toSun = l.xz / max(length(l.xz), 0.2);
     if (far < 1.0) {
-      vec2 sl = l.xz / max(length(l.xz), 0.2) * (0.55 + gPx);
-      wkL = clamp((net - 0.5 - (mix(tile(qa + sl, 27.0).y, tile(qb + sl, 27.0).y, mixK) * 0.62 + n1.y * 0.38 - 0.5) * back) * 3.2, -1.0, 1.0)
-          * (1.0 - far);
+      vec2 sl = toSun * (0.28 + gPx);
+      wkL = (net - 0.5 - (tile(qw + sl, 11.0).y - 0.47) * 0.92 - (n1.y - 0.47) * 0.55) * 2.6 * (1.0 - far);
     }
+    wkL = clamp(wkL - dot(wHeap, toSun) * 2.4, -1.0, 1.0);
     // And the water a hull is holding off, which has just struck her side and
     // come apart against it.
     if (dash > 0.004) wkF = max(wkF, froth(dash * 0.62, net, far) * 0.8);
     wkF *= clean;
+    wkSkin *= clean;
   }
   float white01 = max(capF, wkF);
   float heap = wkF > capF ? wkH : capT.y;
@@ -1066,7 +1080,11 @@ void main() {
   // Its heaps leaning to the light and away from it, and grey in the hollows.
   vec3 nf = normalize(vec3(-S.x * 1.6, 1.0, -S.y * 1.6));
   float lit = 0.62 + 0.46 * clamp(dot(nf, l), 0.0, 1.0);
-  white *= 1.0 + 0.30 * wkL * step(capF, wkF);
+  if (wkF > capF) {
+    // The side of a heap turned from the sun is lit by the sky and the green
+    // water under it, and is blue-grey; the side to it is the white of the sun.
+    white *= mix(vec3(0.60, 0.70, 0.78), vec3(1.20, 1.17, 1.11), 0.5 + 0.5 * wkL);
+  }
   white *= lit * mix(0.94, 0.62 + 0.46 * clamp(heap, 0.0, 1.0), clamp(1.5 - gPx * 0.6, 0.0, 1.0));
 #ifdef ULTRA
   // Foam in the sun is the brightest thing on the sea: a heap of bubbles
@@ -1080,7 +1098,8 @@ void main() {
   vec3 aqua = mix(uShallow * 1.7, white * vec3(0.44, 0.60, 0.61), 0.42);
   float cloud = aer > 0.003 ? smoothstep(0.22, 0.72, ns(q * 0.085 + vec2(uTime * 0.012, 0.0), 0.085) * 0.6
                                        + ns(q * 0.31 - uTime * 0.02, 0.31) * 0.4) : 0.0;
-  float bubbles = clamp(aer * mix(0.20, 0.66, cloud), 0.0, 0.62);
+  float bubbles = clamp(aer * mix(0.34, 0.74, cloud), 0.0, 0.66);
+  bubbles = max(bubbles, wkSkin * 0.62);
   // And a breath of the same round every breaking crest.
   bubbles = max(bubbles, capD * 0.30 * nearK);
   body = mix(body, aqua, bubbles * clean);
@@ -1113,7 +1132,7 @@ void main() {
 #ifndef ULTRA
   // And the cloud that is up there, as sharp as this piece of water is smooth.
   if (uCloudK.x > 0.0) {
-    vec4 cl = cloudAt(normalize(vec3(r.x, max(el, 0.02), r.z)), clamp(log2(sig * 520.0 + 1.0), 1.0, 8.0));
+    vec4 cl = cloudAt(normalize(vec3(r.x, max(el, 0.02), r.z)), clamp(log2(sig * 700.0 + 7.0), 3.0, 8.0));
     sky = mix(sky, sky * (1.0 - cl.a) + cl.rgb, smoothstep(0.02, 0.12, el));
   }
 #endif
@@ -1162,8 +1181,9 @@ void main() {
   // ---- the foam on it --------------------------------------------------------
   // Thin foam is bubbles just under and on the surface, and reads as a pale
   // turquoise; only where it is thick and heaped up is it white.
-  vec3 fcol = mix(mix(aqua * 1.2, white, 0.62), white, smoothstep(0.15, 0.6, max(wkF * wkB * 1.4, capF * 0.9)));
-  col = mix(col, fcol, white01 * 0.93);
+  vec3 fcol = mix(mix(aqua * 1.2, white, 0.62), white, smoothstep(0.15, 0.6, max(wkF * (0.35 + wkB), capF * 0.9)));
+  col = mix(col, mix(aqua * 1.15, white, 0.40), wkSkin * 0.42 * (1.0 - white01));
+  col = mix(col, fcol, white01 * 0.95);
   col = mix(col, white, bm.x * 0.62 * clean);
   col *= 1.0 - bm.y;
 
@@ -1548,6 +1568,8 @@ export class Ocean {
         // harmless empty: a blank map is water nobody has been through.
         uWakeNear: { value: BLANK },
         uWakeFar: { value: BLANK },
+        uWakeFine: { value: BLANK },
+        uWakeFineAt: { value: new THREE.Vector4(0, 0, 0, 1) },
         // The oil map. Empty, and switched off by the w of uOilAt, until an
         // OilField binds itself to these -- see oil.js.
         uOilMap: { value: BLANK },
