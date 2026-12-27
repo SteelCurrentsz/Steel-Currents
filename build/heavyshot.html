@@ -8,11 +8,11 @@ window.__err = null;
 try {
   const q = new URL(location).searchParams;
   await (await import('/client/js/render/ships.js')).loadShips([]);
-  const hm = await import('/client/js/render/heavyModels.js');
-  await hm.loadHeavies();
-  try { const b = await import('/client/js/render/b29Model.js'); await b.loadB29?.(); } catch {}
+  const hm = await import('/client/js/render/kitHeavy.js');
   const kit = await import('/client/js/render/planekit.js');
   const kind = q.get('kind') || 'lancaster';
+  await hm.loadHeavies([kind]);
+  if (!q.get('out') && hm.hasInside(kind)) await hm.loadInside(kind);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(q.get('bg') ? parseInt(q.get('bg'), 16) : 0x9fb3c4);
   scene.add(new THREE.HemisphereLight(0xdfeaf2, 0x585f66, 1.0));
@@ -34,7 +34,10 @@ try {
   // high as her deckhead lets him stand.
   const eyeAt = (z) => { const f = walk.floorAt(z); return f + Math.max(0.45, Math.min(1.62, walk.ceil(z) - f - 0.1)); };
   const at = (z, yaw, pitch = -0.1, x = 0) => [x, eyeAt(z), z, yaw, pitch];
-  const views = (JSON.parse(q.get('eyes') || 'null') || (walk ? (JSON.parse(q.get('walkz') || 'null')
+  const spots = JSON.parse(q.get('at') || 'null');      // [x,y,z, tx,ty,tz, fov]: looked from and at
+  if (q.get('lay')) { const [a, e] = JSON.parse(q.get('lay')); for (const t of g.userData.turrets) kit.layTurret(t, t.home + a, e); }
+  if (q.get('crew') === '0') g.traverse((o) => { if (o.userData.airman) o.visible = false; });
+  const views = spots || (JSON.parse(q.get('eyes') || 'null') || (walk ? (JSON.parse(q.get('walkz') || 'null')
     || [[walk.start[2], 0], [walk.start[2], Math.PI], [(walk.z0 + walk.z1) / 2 - 2, 0], [walk.z0 + 2, 0]])
     .map((v) => at(...v)) : null) || [[1, 0.3, 0.6], [0, -1, 0.001], [-1, 0.2, 0]]);
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -42,7 +45,7 @@ try {
   // from the side -- her inside in profile.
   if (q.get('section') !== null) { renderer.localClippingEnabled = true; renderer.clippingPlanes = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), +q.get('section'))]; }
   if (q.get('hide')) for (const n of q.get('hide').split(',')) g.traverse((o) => { if (o.isMesh && n === 'skin' && !o.userData.interior && !o.parent?.userData?.interior && o.material?.vertexColors) o.visible = false; });
-  const cols = Math.min(views.length, 2), rows = Math.ceil(views.length / cols);
+  const cols = Math.min(views.length, +(q.get('cols') || 2)), rows = Math.ceil(views.length / cols);
   renderer.setSize(W * cols, H * rows, false);
   document.body.appendChild(renderer.domElement);
   renderer.setScissorTest(true);
@@ -52,7 +55,10 @@ try {
   // Twice: a bomb's picture is fetched when it is first drawn.
   const draw = () => views.forEach((v, i) => {
     const cam = new THREE.PerspectiveCamera(+(q.get('fov') || 70), W / H, 0.03, 6000);
-    if (walk || q.get('eyes')) {
+    if (spots) {
+      cam.fov = v[6] || 40; cam.updateProjectionMatrix(); cam.position.set(v[0], v[1], v[2]); cam.lookAt(v[3], v[4], v[5]);
+      if (window.__lamp) window.__lamp.position.set(v[0], v[1] + 0.2, v[2]);
+    } else if (walk || q.get('eyes')) {
       cam.rotation.order = 'YXZ';
       cam.position.set(v[0], v[1], v[2]);
       cam.rotation.set(v[4], v[3] + Math.PI, 0);

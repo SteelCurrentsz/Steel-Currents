@@ -33,16 +33,8 @@ import { DECK_RUN, lightMounts } from '../../../shared/sim.js';
 import { box, cyl, strip, sheet } from './shipkit.js';
 import { decodeSlices, heldWhileBuilding, decodePiece, surfaceOf } from './sculpt.js';
 import { hellcat, sbd, tbd, tbf, wildcat, seafire, firefly, a5m, b4y, zero, b5n, val, suisei, tenzan, corsair, d373, ln401, pl7, re2001, re2001g, bf109, ju87c, ju87d } from './planekit.js';
-import { BF109 } from './bf109Model.js';
-import { JU87 } from './ju87Model.js';
-import { ZERO } from './zeroModel.js';
 import { KIT, kitLoadFor } from './kitPlane.js';
 import { SUISEI } from './suiseiModel.js';
-import { HELLCAT } from './hellcatModel.js';
-import { CORSAIR } from './corsairModel.js';
-import { VAL } from './valModel.js';
-import { DAUNTLESS } from './dauntlessModel.js';
-import { DEVASTATOR } from './devastatorModel.js';
 import { engineStart } from './deckengine.js';
 import { propBlur, propRate, deckClock, deckProfiles, rowSpeed, recoveryAt } from './deckplane.js';
 
@@ -59,8 +51,8 @@ function kit(build, kind, spread, folded, loads = null) {
 
 /** How long each type is, tail to nose, as [z of her tail, z of her nose] with her wings folded: a test measures them. */
 const ENDS = {
-  hellcat: [-5.59, 4.42], dauntless: [-5.75, 4.17], devastator: [-5.81, 4.77], corsair: [-5.31, 4.63],
-  zero: [-4.71, 4.30], val: [-5.37, 4.64], suisei: [-6.04, 4.02], bf109: [-4.75, 3.65], ju87: [-6.32, 5.18],
+  hellcat: [-5.47, 4.31], dauntless: [-5.83, 4.25], devastator: [-5.89, 4.85], corsair: [-5.34, 4.66],
+  zero: [-4.65, 4.23], val: [-5.38, 4.66], suisei: [-6.04, 4.02], bf109: [-4.91, 3.81], ju87: [-6.13, 4.99],
   avenger: [-6.10, 6.16], wildcat: [-4.31, 4.57], seafire: [-4.54, 4.54], firefly: [-5.73, 5.73],
   b5n: [-5.11, 5.05], tenzan: [-5.34, 5.34], a5m: [-3.82, 3.82], b4y: [-5.11, 5.09], d373: [-3.68, 3.68],
   ln401: [-4.82, 4.82], pl7: [-7.15, 5.80], re2001: [-4.21, 4.21],
@@ -72,21 +64,21 @@ const ENDS = {
  * aircraft are loaded).
  */
 const TYPES = {
-  hellcat: { spread: 6.53, folded: 2.95, build: (g, x, y, z, ry, f, o) => hellcat(g, x, y, z, ry, f, o), exhaust: () => HELLCAT && HELLCAT.exhaust },
-  dauntless: { spread: 6.33, folded: 6.33, build: (g, x, y, z, ry, f, o) => sbd(g, x, y, z, ry, false, o), exhaust: () => DAUNTLESS && DAUNTLESS.exhaust },
-  devastator: { spread: 7.62, folded: 4.1, build: (g, x, y, z, ry, f, o) => tbd(g, x, y, z, ry, f, false, o), exhaust: () => DEVASTATOR && DEVASTATOR.exhaust },
-  // The Illustrious's Corsair, off the owner's model: her outer panels fold
+  hellcat: kit(hellcat, 'hellcat', 6.53, 2.9),
+  dauntless: kit((g, x, y, z, ry, f, o) => sbd(g, x, y, z, ry, false, o), 'dauntless', 6.33, 6.33),
+  devastator: { ...kit(tbd, 'devastator', 7.62, 4.0), build: (g, x, y, z, ry, f, o) => tbd(g, x, y, z, ry, f, false, o) },
+  // The Illustrious's Corsair: her outer panels fold
   // up over her. Her exhausts are the stubs down either side under her cowling.
-  corsair: { spread: 6.25, folded: 3.23, build: (g, x, y, z, ry, f, o) => corsair(g, x, y, z, ry, f, o), exhaust: () => CORSAIR && CORSAIR.exhaust },
+  corsair: kit(corsair, 'corsair', 6.25, 2.8),
   // The Zero and the Val, whose wingtips fold, and the Suisei, which does not
   // fold at all. The Val's exhausts are the stubs either side of her cowling.
-  zero: { spread: 6.0, folded: 5.5, build: (g, x, y, z, ry, f, o) => zero(g, x, y, z, ry, f, o), exhaust: () => ZERO && ZERO.exhaust },
-  val: { spread: 7.18, folded: 5.45, build: (g, x, y, z, ry, f, o) => val(g, x, y, z, ry, f, o), exhaust: () => VAL && VAL.exhaust },
+  zero: kit(zero, 'zero', 6.0, 5.5),
+  val: kit(val, 'val', 7.18, 5.45),
   suisei: { spread: 5.75, folded: 5.75, build: (g, x, y, z, ry, f, o) => suisei(g, x, y, z, ry, false, o), exhaust: () => SUISEI && SUISEI.exhaust },
   // The Graf Zeppelin's: the Bf 109T, and the Stuka in both her forms.
-  bf109: { spread: 5.54, folded: 2.47, build: (g, x, y, z, ry, f, o) => bf109(g, x, y, z, ry, f, o), exhaust: () => BF109 && BF109.exhaust },
-  ju87c: { spread: 6.9, folded: 2.52, ends: 'ju87', build: (g, x, y, z, ry, f, o) => ju87c(g, x, y, z, ry, f, o), exhaust: () => JU87 && JU87.exhaust },
-  ju87d: { spread: 6.9, folded: 2.52, ends: 'ju87', build: (g, x, y, z, ry, f, o) => ju87d(g, x, y, z, ry, f, o), exhaust: () => JU87 && JU87.exhaust },
+  bf109: kit(bf109, 'bf109', 5.54, 2.55),
+  ju87c: { ...kit(ju87c, 'ju87', 6.9, 2.5), ends: 'ju87' },
+  ju87d: { ...kit(ju87d, 'ju87', 6.9, 2.5), ends: 'ju87' },
   // And the machines made with the kit in Blender (kitPlane.js). One with a
   // choice of loads is ranged with the one her flight went out with.
   avenger: { ...kit(tbf, 'avenger', 8.25, 3.2), build: (g, x, y, z, ry, f, o) => tbf(g, x, y, z, ry, f, false, o) },

@@ -101,6 +101,12 @@ export const POSES = {
     shoulderL: [-1.3, 0, 0.18], elbowL: [-0.35, 0, 0], shoulderR: [-1.3, 0, -0.18], elbowR: [-0.35, 0, 0],
     hipL: [-1.45, 0, 0.12], kneeL: [1.4, 0, 0], hipR: [-1.45, 0, -0.12], kneeR: [1.4, 0, 0],
   },
+  // Standing to a gun at her waist: feet apart, both hands on the grips before his belt.
+  waist: {
+    spine: [0.24, 0, 0], neck: [-0.10, 0, 0],
+    shoulderL: [-0.70, 0, 0.16], elbowL: [-0.85, 0, 0], shoulderR: [-0.70, 0, -0.16], elbowR: [-0.85, 0, 0],
+    hipL: [-0.42, 0, 0.14], kneeL: [0.62, 0, 0], hipR: [-0.12, 0, -0.14], kneeR: [0.40, 0, 0],
+  },
   // Kneeling at his guns, where there is no room to sit: the Fortress's
   // tail gunner, on his knees on a bicycle seat.
   kneeling: {

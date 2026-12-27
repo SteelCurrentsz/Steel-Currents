@@ -450,16 +450,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   down (`bm` on a shell is the plane's id); jets and planes with no bombs
   don't get the key. AI carrier bombers' bombs are events, not shells, so a
   watched (not flown) dive bomber has nothing to ride.
-- Models: Helijah's Me 262 (Secret Weapons Arma 3 mod) and KojfDiscord's U4,
-  both CC BY, in `build/heavy-source.mjs`. The Helijah model's open hood is
-  swung shut by `shutHood` (`hood` in its KINDS entry) and its gear dropped;
-  its proportions are rescaled to the real span and length. The hood is
-  sealed (21 Dec 2026, owner's asking): hinge on the port sill rail, angle
-  fitted so both rails lie on the sills and its arches meet the windscreen's
-  and the rear glazing's, let down 1.2 cm (`dy`); then (owner's asking) its crown drawn down straight from the windscreen's top to the rear glazing's (`flat`), drawn in 1.5% (`inset`) and carried 1.5 cm past each end under the fixed frames (`reach`), so it reads as slid shut; her cockpit (material 3:
-  tub, seat, panel) is kept, else she was hollow under the glass.
-  `build/heavyshot.html` takes `bg=rrggbb` and `noglass=1` to find gaps. `jetBomber` in
-  planekit.js draws them (no airscrews, bay, turrets or cutaway).
+- Models: both made for the game (`build/airkit/kinds/me262.py`; see The heavies made in
+  Blender). `jetBomber` in planekit.js draws them (no airscrews, bay, turrets or cutaway).
 
 ## A-10 and AC-130 (premium aircraft)
 
@@ -485,12 +477,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   Events `gsFire` (105s: `b`, `up`) and `airGuns` with `gs`; drawn from her
   drawn pose (`gunshipMuzzle` in game.js). Flown by hand her crew keep
   fighting the guns; no release key, no walk aboard.
-- Models: Immersive3D's "[PBR] A-10 Thunderbolt" (CC BY, credited) and the
-  owner's AC-130, both through `build/heavy-source.mjs` (`KINDS.a10`,
-  `KINDS.ac130`): the AC-130 came rolled 27.18 deg and is levelled; her 105
-  is `clone`d into the Bofors' port, the GAU-12 dropped (`dropNodes`) and a
-  GAU-23 built (`extras`). Options added there: `clone`, `dropNodes`,
-  `lift`, `extras`, `linear` (texture to linear), `soften`, `pylons`.
+- Models: both made for the game (`a10.py`, `ac130.py`; see The heavies made in Blender). The
+  A-10's pylons are `meta.pylons`, the gunship's muzzles her guns' places in shared/bombers.js (a test).
 
 - AC-130 gun sight (`openGunSight` in game.js, B / DROP / the GUN SIGHT key):
   the camera at the drawn muzzle of the station's gun, held level (no roll)
@@ -657,9 +645,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 
 - The aircraft icon's dialog is "Commission Land-Based Aircraft", lists WWII,
   Escorts, Modern, Premium (`BOMBER_ERAS`, `data-bera` in index.html).
-- `p51` (era `escort`, `escort: true`, shared/bombers.js): Tommy's "P-51
-  Mustang" (CC BY, credited), `KINDS.p51` in build/heavy-source.mjs (one
-  airscrew on the centreline; `muzzles` in meta, `MUZZLES.p51` in planes.js).
+- `p51` (era `escort`, `escort: true`, shared/bombers.js): made for the game
+  (`p51.py`; `MUZZLES.p51` in planes.js).
   Flown as a heavy-squadron jet (`stepJet`, six .50s as `cannon`, `dp`):
   `escortFoe` finds the nearest own heavy squadron (her charge) and the enemy
   aircraft nearest it within `ESCORT_SWEEP`; with none she keeps station on
@@ -670,9 +657,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   of 1 or 2). Server: `airKept`/`flightOf` in server/setup.js.
 - B-52H (`stratofortress`): no more cruise missiles. A cell of three with
   27 x 750 lb M117 each (`payload`, `bayAt`), laid as a stick like every
-  heavy's. build/b52-source.mjs cuts her bay out of her belly (`BAY`: doors
-  `doorL`/`doorR` about their hinges, the bay box); b52Model.js hangs the
-  doors, planekit `b52Bomber` hangs the 27 bombs (three rows, three abreast,
+  heavy's. Her bay's doors are parts of her model; planekit `b52Bomber`
+  hangs the 27 bombs (three rows, three abreast,
   three tiers, bottom tier first to go), `liftTrims`, `rackKind: 'stick'`.
   The ALCM code in sim.js stays, unused (`B.alcm`).
 - `build/heavyshot.html` takes `out=1` (outside, not walked aboard) with
@@ -759,36 +745,10 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `contrails.update` and `planeFires.end` run after the heavies and wrecks
   are placed, so nothing is laid a frame behind its aeroplane.
 
-## Carrier and fighter remodels (`build/plane-remodel.mjs`, Dec 2026)
+## Checking an aeroplane for holes
 
-- The owner's new aeroplane models (Zero, SBD-5, Bf 109, Ju 87 C/D, F6F-5N,
-  F4U-1C, TBD, D3A1 Val) are cut by `node build/plane-remodel.mjs <kind>` off
-  `KINDS` in `build/plane-remodel-kinds.mjs` into
-  `render/<out>Model.data.js` (pieces, meta, and the atlas of the model's own
-  pictures unless `texture: false`); each has a `render/<out>Model.js` and a
-  `<out>FlightModel` in planes.js. `pitch` levels a model drawn on its wheels;
-  `api.toLevel` turns the model's metres to her level frame.
-- A kind's sorter reads `ctx.c` (level), `ctx.m` (the model's own metres,
-  right for faces a cut made too), `ctx.ext`, `ctx.ni` (node), and
-  `ctx.comp` (the face's connected run: `lo/hi` level, `mlo/mhi` model).
-- Thinning: keep each piece's first pass under 65,536 points, or a much
-  harsher pass runs and opens holes (the Corsair's body with her formers in
-  it: budget 40,000 at `err` 0.0025). `errs` sets a piece's own error.
-- War Thunder models (Ju 87, Hellcat, Corsair): none of their pictures, their
-  decals, flags, damage skeleton or aerial wires (dropped by node or by
-  line); painted in the module's shader. The Corsair's node 11 is kept
-  outboard of |x| 2.3 (her gun-bay panels).
-- Inside-out decals (the Val's hinomaru, tail band): `decals: { skin, on }`
-  turns any `on` face lying flat on her skin (within 1.5 cm, parallel) to
-  look the way the skin does, normals too; `face(ctx)` names a way by hand.
-  Keep `skin` to big painted runs (her tail wheel's fork plates turned the
-  tyre) and `on` off rods (her hook's bar).
-- The Val's legs are fixed (in her inner panels); her dive brakes are parts
-  as the Ju 87's; her 60 kg bombs are her 250 kg one (the game's bomb)
-  drawn smaller under the model's racks.
-- Check holes: `if (!gl_FrontFacing) diffuseColor.rgb = vec3(1,0,0)` for
-  a moment in sculptKit's material (paintedMaterial or texturedMaterial),
-  then `build/sculptshot.html?kit=<planekit builder>&args=[false,{}]`.
+- `if (!gl_FrontFacing) diffuseColor.rgb = vec3(1,0,0)` for a moment in sculptKit's
+  `texturedMaterial`, then `build/planeshot.html`.
 
 ## D4Y Suisei made in Blender (23 Dec 2026, owner's asking)
 
@@ -824,6 +784,11 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - A leg's `braces` are parts of their own (`gearSL/R`, `gearUL/R`, `stay: true`),
   each folding about its head in the wing: fixed to the leg, they came up
   through the top of the wing as it folded. A test runs every type's gear up.
+- **Eight more** (27 Dec 2026, owner's asking: "model the remaining aircraft that aren't modeled by you"):
+  Zero (A6M2), Hellcat, Corsair, Dauntless, Devastator, Val, Bf 109T and Ju 87 (one airframe; `SAME` in kitPlane.js
+  makes the C with her bombs and the D with her torpedo). Off published sizes, three-views and photographs; the models they
+  replaced are gone with their credits (`docs/OLD-MODELS.md`). `p.trapeze` is a dive bomber's yoke: it swings her
+  bomb clear of the airscrew (`open` on a store). The Zero's and the Val's tips fold in kitPlane.js (`TIPS`).
 - **The nine catapult seaplanes** (23 Dec 2026, owner's asking: Ar 196, OS2U,
   MB.411, Loire 130, Walrus, KOR-1, Ro.43, C.XI-W, E13A) are of the kit too; their
   sculpts and Meshy models are gone. Only the Jake has a bomb bay (as in life:
@@ -855,6 +820,23 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `kitLoadFor(kind, role, load)` says which load is drawn; a store hung on a
   wing folds with it.
 
+## The heavies made in Blender (27 Dec 2026, owner's asking)
+
+- Lancaster, B-17G, B-29, He 111, Ju 88, B-52H, P-51D, both Me 262s, A-10 and AC-130 are of the aircraft
+  kit: `build/airkit/kinds/`, with `heavy.py` (shells, windows, turrets) and `cabin.py` (insides). Off
+  published sizes, three-views and photographs; the models they replaced, their scripts and credits are gone
+  (`docs/OLD-MODELS.md`).
+- The six that can be walked have an inside of their own, packed apart:
+  `make.py <kind> <dir> --inside`, `airkit-pack.mjs <kind>Inside <dir>`. Crew, seats and floors are in
+  its meta. `things`, `half` and `ceil` there are what a man walks round, between and under: a test walks each from end to end
+  (27 Dec 2026: a turret man or a pilot's seat had shut the Lancaster's, the B-17's and the B-29's gangways). **After moving a man or a turret** run the checks "every airman aboard every bomber..." and
+  "every bomber has an inside...": he must be inside her skin with his turret trained both ways.
+- `render/kitHeavy.js` is where they all come from: outsides fetched before a battle (`loadHeavies`), an inside
+  when it is wanted, one far off drawn coarse (`heavyAfar`). Planekit's lofts stand in until she is in.
+- `OWN` in a script is the strip each side has a picture of its own for (letters read right both ways). Its
+  shading is copied from the port side, so what is on one side only (the AC-130's guns) must be wiped off the other's.
+- `OVER_HER` (game.js) is how high the lookout's view stands over each, clear of wings and airscrews.
+
 ## Heavy bombers: bays, sticks, insides (Dec 2026)
 
 - Bay doors open on every machine of a formation and the bombs fall out of
@@ -877,16 +859,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   camera, gun tracer and shell-camera wait follow a living machine.
   `takeHeavy` starts the pilot there and `leadFromLiving` (sim.js, called in
   `flyBomber`) hands that machine slot 0, moving the formation onto her.
-- Insides (`bomberInterior.js`): `clearInside` cuts the model's own faces
-  out of the cabin (the wing's skins and spars that ran through it),
-  subdividing faces that cross it; the cut copy keeps `userData.fullGeometry`
-  for `hullOf` (crew fits). Floor pits are closed (3 m window), the flight
-  deck is raised floor with steps, a catwalk bay's well loses its end walls
-  (`openWellEnds`, `bayWell` on the bay mesh), the B-29 crawls over hers
-  (`tunnel`). Materials carry a little emissive so the deckhead isn't black.
-  `build/heavyshot.html?kind=` (static server on :8765) photographs it;
-  re-run `node build/fit-crew.mjs` after moving stations (it skips kinds
-  with no inside; the Betty's fits are kept by hand).
+- Insides are models of their own (`Inside` in each kind's script), fetched when a man goes aboard
+  or her cutaway is asked for (`loadInside`). `walkStep` (bomberInterior.js) walks him;
+  `build/heavyshot.html?kind=` (static server on :8765) photographs one.
 
 ## Aircraft damage, pieces, armour and crashes (Dec 2026)
 
@@ -1749,6 +1724,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - 27 Dec 2026, after the debris, magazines, towns and windows: the checks these touch were run in pieces, not the full suite;
   nothing fails that is not listed above. "every blow in a battle..." had failed by its dice: a second shell in the tick a gun ashore was
   silenced was written down in full (`bat.left` in `silenceGun`). A test process needs the whole 6144 MB: at 5000 it dies as it loads.
+- 27 Dec 2026, after the last aircraft were modelled and the live branch merged: some 500 checks run (all to do with aircraft,
+  carriers, battles, yards and files), not the ships' own. Two fail that are not listed above, both the same without that work: "the
+  arsenal lists every weapon aboard..." (the Fubuki's 13 mm) and "the bridge a shell opens is her own..." (the Takao's wheel).
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
@@ -2689,10 +2667,9 @@ The recipe, per ship:
 ## Models
 
 Most ship and aircraft models are the owner's Creative Commons (attribution)
-models, credited on the Credits screen. Add a credit there for any new one. All
-seven heavy bombers are drawn from the owner's models (`assets/models/*.glb`,
-turned into game data by `build/heavy-source.mjs`, `b29`/`b52` sources); the
-procedural lofts in `client/js/render/planekit.js` stand in until a model has
+models, credited on the Credits screen. Add a credit there for any new one. Every
+aeroplane is the game's own (`build/airkit/`, `build/suisei/`); the
+procedural lofts in `client/js/render/planekit.js` stand in until a heavy has
 loaded. Airmen come from the owner's Russian pilot model (`render/airman.js`).
 The G4M Betty (made with Meshy) is out of the game for now, in `ToBeAdded/`.
 Where a model's

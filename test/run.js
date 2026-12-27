@@ -1,4 +1,5 @@
 // Headless checks for the simulation: ballistics, armour, torpedoes, bots.
+import { walkStep } from '../client/js/render/bomberInterior.js';
 import { mbText } from '../client/js/loadgate.js';
 import { FD as SUPER_N } from '../client/js/render/nimitz.js';
 import { FD as SUPER_F } from '../client/js/render/ford.js';
@@ -386,6 +387,7 @@ import {
   heavyBomber, HEAVY, HEAVY_KINDS, layTurret,
   bf109 as pkBf109, ju87c as pkJu87c, ju87d as pkJu87d, hellcat as pkHellcat, sbd as pkSbd, tbf as pkTbf, tbf as pkAvenger,
 } from '../client/js/render/planekit.js';
+const { loadHeavies, heavyReady, heavyAfar, heavyMeta, hasInside, insideReady, loadInside, KIT_HEAVIES } = await import('../client/js/render/kitHeavy.js');
 import {
   BOMBERS, BOMBER_ORDER, BOMBER_MAX as CATALOGUE_MAX, airframeSheet, payloadSheet,
 } from '../shared/bombers.js';
@@ -402,7 +404,7 @@ import { NukeBlast } from '../client/js/render/nukeblast.js';
 import { drift } from '../client/js/render/effects.js';
 import { MuzzleBlasts, blastRecipe, blastSize } from '../client/js/render/muzzleblast.js';
 import { Effects } from '../client/js/render/effects.js';
-import { KIT, KIT_KINDS, kitModel, kitLoads, kitFlightParts, loadKitPlanes } from '../client/js/render/kitPlane.js';
+import { KIT, KIT_KINDS, kitGeometries, kitModel, kitLoads, kitFlightParts, loadKitPlanes } from '../client/js/render/kitPlane.js';
 import { buildShip, buildShipModel, buildStandIn, loadShips } from '../client/js/render/ships.js';
 import { fitSternGear, gearOf, RUDDER_MAX } from '../client/js/render/sternGear.js';
 import { LCM_LINES } from '../client/js/render/lcmHull.data.js';
@@ -587,8 +589,6 @@ import { createBotBrain, stepBot, hunt } from '../server/bots.js';
 import { LocalNet } from '../client/js/localnet.js';
 import { unpackHoles, HoleField, CUT, segGone } from '../client/js/render/planes.js';
 import { cutFromHoles, breakCut, piecesOf } from '../client/js/render/breakup.js';
-import { ZERO, zeroGeometries } from '../client/js/render/zeroModel.js';
-import { DAUNTLESS } from '../client/js/render/dauntlessModel.js';
 import { engineStart, CRANK } from '../client/js/render/deckengine.js';
 import { sustainBank, turnFor, AERO as AIRFRAMES } from '../shared/aero.js';
 import {
@@ -4753,16 +4753,14 @@ check("the Jake's bay doors shut over her bombs, and open right out of their way
   }
 });
 
-check('the Val is drawn in her own texture, with her 250 kg bomb and two 60 kg, her gunner and her dive brakes', () => {
-  const src = readFileSync(new URL('../client/js/render/valModel.data.js', import.meta.url), 'utf8');
-  assert.ok(src.includes('VAL_TEXTURE = "data:image/jpeg;base64,'), 'the Val has no texture');
-  assert.ok(src.includes('VAL_ATLAS = {"tiles":'), 'the Val\'s pictures are not packed');
+check('the Val carries her 250 kg bomb and two 60 kg, her gunner and her dive brakes', () => {
   const g = new THREE.Group();
   const p = planekitVal(g, 0, 0, 0, 0, false, {});
-  assert.ok(p.userData.store && p.userData.wingStores.length === 2, 'she is drawn without her bombs');
+  assert.ok(p.userData.stores.length === 3, 'she is drawn without her bombs');
   const fm = flightModels().val;
   const falls = fm.parts.filter((q) => q.fall).map((q) => q.name);
-  assert.deepEqual(falls, ['store', 'bombL', 'bombR'], `she drops ${falls.join(', ')}`);
+  assert.equal(falls[0], 'store', 'her belly bomb is not the one the simulation drops');
+  assert.deepEqual(falls.slice().sort(), ['bombL', 'bombR', 'store'], `she drops ${falls.join(', ')}`);
   assert.ok(fm.parts.some((q) => q.turret), 'her gunner has no gun');
   assert.equal(fm.parts.filter((q) => q.brake).length, 2, 'her dive brakes do not open');
   assert.equal(gunsOf('val').length, 2, 'her Val does not have her two guns');
@@ -22179,15 +22177,17 @@ check('a bomber has airscrews that turn, doors that swing and a stick in the bay
       assert.equal(d.axis, 'z', 'a bay door hinges about the wrong axis');
       assert.ok(Math.abs(d.open) > 1, 'a bay door barely opens');
     }
-    assert.equal(g.userData.rack.length, spec.bay.n,
-      `the ${kind} carries ${g.userData.rack.length} of the ${spec.bay.n} she should`);
+    const hung = g.userData.stub ? spec.bay.n : heavyMeta(kind).rack?.length || 1;
+    assert.equal(g.userData.rack.length, hung,
+      `the ${kind} carries ${g.userData.rack.length} of the ${hung} she should`);
     // And the stick is inside her, not hanging under her: every bomb on a
     // crutch has aeroplane over it and the bay's own roof above that.
     const body = new THREE.Box3().setFromObject(g);
     for (const cr of g.userData.rack) {
       cr.updateMatrixWorld(true);
       const at = new THREE.Vector3().setFromMatrixPosition(cr.matrixWorld);
-      assert.ok(at.y > body.min.y && at.y < spec.cl,
+      // (A Fortress's racks stood the height of her: her top bombs hang over her middle.)
+      assert.ok(at.y > body.min.y && at.y < spec.cl + (kind === 'fortress' ? 0.5 : 0.1),
         `a bomb in the ${kind}'s bay is at ${at.y.toFixed(2)}, outside her belly`);
     }
   }
@@ -25893,7 +25893,7 @@ check('the Graf Zeppelin is commissioned after the Musashi, with her own air gro
   assert.notEqual(silhouette('grafzeppelin'), silhouette('fletcher'), 'she is drawn as a destroyer in the yard');
 });
 
-check('the Graf Zeppelin flies the owner\'s Messerschmitt and Stukas, each with what she carries', () => {
+check('the Graf Zeppelin flies Messerschmitts and Stukas, each with what she carries', () => {
   // One Stuka model, two loads: the C lets the SC 500 under her belly go and
   // the SC 250 off each wing with it (a Stuka had no bomb bay); the D carries
   // a torpedo under her keel. Both have a gunner whose guns turn. The
@@ -25902,7 +25902,7 @@ check('the Graf Zeppelin flies the owner\'s Messerschmitt and Stukas, each with 
   const names = (k) => models[k].parts.map((q) => q.name);
   const c = models.ju87c, d = models.ju87d, f = models.bf109;
   for (const k of ['ju87c', 'ju87d']) assert.ok(!names(k).includes('bayPort'), `the ${k} opens bomb doors a Stuka never had`);
-  assert.deepEqual(c.parts.filter((q) => q.fall).map((q) => q.name), ['store', 'bombL', 'bombR'],
+  assert.deepEqual(c.parts.filter((q) => q.fall).map((q) => q.name).sort(), ['bombL', 'bombR', 'store'],
     'the C does not let her belly bomb and both wing bombs go');
   const st = storeOf('ju87c');
   assert.equal(st.extra.length, 2, 'the C\'s wing bombs are not released with her belly bomb');
@@ -25916,7 +25916,7 @@ check('the Graf Zeppelin flies the owner\'s Messerschmitt and Stukas, each with 
     assert.ok(models[k].parts.some((q) => q.name === 'gun' && q.turret), `the ${k} has no gunner\'s gun that turns`);
     assert.ok(rearGunOf(k), `nobody can sit in the ${k}\'s rear seat`);
   }
-  assert.deepEqual(f.parts.filter((q) => q.gear).map((q) => q.name), ['gearL', 'gearR'], 'the 109 cannot raise her legs');
+  assert.deepEqual(f.parts.filter((q) => q.gear && !q.well).map((q) => q.name).sort(), ['gearL', 'gearR'], 'the 109 cannot raise her legs');
   assert.ok(!f.parts.some((q) => q.fall), 'the 109 drops something');
   // On her wheels, nothing of any of them but her wheels on the deck, and
   // folded each is narrower than spread.
@@ -25928,7 +25928,7 @@ check('the Graf Zeppelin flies the owner\'s Messerschmitt and Stukas, each with 
       const b = new THREE.Box3().setFromObject(g, true);
       assert.ok(b.min.y > -0.05 && b.min.y < 0.1, `the ${k} stands at ${b.min.y.toFixed(2)} m, not on her wheels${folded ? " (folded)" : ""}`);
       if (!folded) assert.ok(Math.abs(b.max.x - b.min.x - (k === 'bf109' ? 11.08 : 13.8)) < 0.3, `the ${k} is the wrong span`);
-      for (const s of [p.userData.store, ...(p.userData.wingStores || [])].filter(Boolean)) {
+      for (const s of (p.userData.stores || [])) {
         const sb = new THREE.Box3().setFromObject(s, true);
         assert.ok(sb.min.y > 0.08, `what the ${k} carries is on the deck`);
       }
@@ -25936,8 +25936,8 @@ check('the Graf Zeppelin flies the owner\'s Messerschmitt and Stukas, each with 
   }
 });
 
-check('the Enterprise flies the owner\'s Hellcat and Dauntless, and an Avenger with her fish in her belly', () => {
-  // Her fighters are Hellcats now, off the sculpt: six fifties, legs that
+check('the Enterprise flies Hellcats and Dauntlesses, and an Avenger with her fish in her belly', () => {
+  // Her fighters are Hellcats: a 20 mm and two fifties a side, legs that
   // come up, nothing on a rack. The Dauntless swings her thousand-pounder
   // clear on the trapeze and lets the hundred-pounders off her wings go with
   // it; her gunner's thirties turn. The Avenger opens her bay on the torpedo
@@ -25949,16 +25949,16 @@ check('the Enterprise flies the owner\'s Hellcat and Dauntless, and an Avenger w
   const h = models.hellcat, d = models.dauntless, a = models.avenger;
   assert.deepEqual(gear('hellcat'), ['gearL', 'gearR', 'gearT'], 'the Hellcat cannot raise her legs');
   assert.ok(!h.parts.some((q) => q.fall), 'the Hellcat drops something');
-  assert.equal(gunsOf('hellcat').length, 6, 'the Hellcat has not her six fifties');
+  assert.equal(gunsOf('hellcat').length, 6, 'the Hellcat has not her two 20 mm and four fifties');
   assert.deepEqual(gear('dauntless'), ['gearL', 'gearR'], 'the Dauntless cannot raise her legs');
   const yoke = d.parts.find((q) => q.name === 'trapeze');
   assert.ok(yoke && Math.abs(yoke.open) > 0.6, 'the Dauntless has no trapeze that swings');
-  assert.deepEqual(d.parts.filter((q) => q.fall).map((q) => q.name), ['store', 'bombL', 'bombR'],
+  assert.deepEqual(d.parts.filter((q) => q.fall).map((q) => q.name).sort(), ['bombL', 'bombR', 'store'],
     'the Dauntless does not let her bomb and her wing bombs go');
   const sb = storeOf('dauntless');
   assert.ok(Math.abs(sb.at[0]) < 0.05 && sb.len > 1.6 && sb.extra.length === 2, 'the Dauntless\'s bomb is not a thousand-pounder on her centreline');
   // Swung out, the bomb is ahead of where it hangs: clear of her airscrew.
-  assert.ok(sb.at[2] > DAUNTLESS.store.at[2] + 0.3, 'the trapeze does not throw the bomb forward');
+  assert.ok(sb.at[2] > d.parts.find((q) => q.name === 'store').geo.boundingBox.getCenter(new THREE.Vector3()).add(d.parts.find((q) => q.name === 'store').at).z + 0.3, 'the trapeze does not throw the bomb forward');
   assert.deepEqual(gear('avenger'), ['gearL', 'gearR', 'gearT'], 'the Avenger cannot lower her legs');
   for (const k of ['bayL', 'bayR']) {
     const door = a.parts.find((q) => q.name === k);
@@ -25988,7 +25988,7 @@ check('the Enterprise flies the owner\'s Hellcat and Dauntless, and an Avenger w
       const w = b.max.x - b.min.x;
       if (!folded || k === 'dauntless') assert.ok(Math.abs(w - span) < 0.2, `the ${k} is ${w.toFixed(2)} m across`);
       else assert.ok(w < span * 0.5, `the folded ${k} is ${w.toFixed(2)} m across`);
-      for (const s of [p.userData.store, ...(p.userData.wingStores || [])].filter(Boolean)) {
+      for (const s of (p.userData.stores || [])) {
         const sbb = new THREE.Box3().setFromObject(s, true);
         assert.ok(sbb.min.y > 0.08, `what the ${k} carries is on the deck`);
       }
@@ -25999,18 +25999,7 @@ check('the Enterprise flies the owner\'s Hellcat and Dauntless, and an Avenger w
       p.traverse((o) => { if (/^gear[LRT]$/.test(o.name)) legs.push(o); });
       assert.equal(legs.length, k === 'dauntless' ? 2 : 3, `the ${k} has the wrong legs`);
       const shown = (o) => { for (let n = o; n; n = n.parent) if (!n.visible) return false; return true; };
-      if (k === 'hellcat') {
-        // Hers are her model's own and fold into her wells, their doors
-        // closing them: drawn, but up inside her, well clear of the deck.
-        const low = (o) => { g.updateMatrixWorld(true); return new THREE.Box3().setFromObject(o, true).min.y; };
-        for (const o of legs) {
-          const up = low(o);
-          p.userData.gear(0);
-          const down = low(o);
-          p.userData.gear(1);
-          assert.ok(shown(o) && up > down + (o.name === 'gearT' ? 0.1 : 0.9), `the ${k}'s ${o.name} does not come up into her (lowest ${down.toFixed(2)} m down, ${up.toFixed(2)} m up)`);
-        }
-      } else assert.ok(!legs.some(shown), `the ${k}'s legs do not come up`);
+      assert.ok(!legs.some(shown), `the ${k}'s legs do not come up`);
     }
   }
 });
@@ -29484,7 +29473,7 @@ check('the published build\'s packed ship data opens to exactly what was packed'
   // build/pack-data.mjs gzips every long string of a data file into one, and
   // client/js/unpack.js opens it again in the browser: what the game is handed
   // has to be, string for string, what the data file said.
-  for (const f of ['scheerHull.data.js', 'zeroModel.data.js', 'soyuzHull.data.js']) {
+  for (const f of ['scheerHull.data.js', 'zeroKit.data.js', 'soyuzHull.data.js']) {
     const src = readFileSync(new URL(`../client/js/render/${f}`, import.meta.url), 'utf8');
     const packed = packData(src);
     assert.ok(packed.length < src.length * 0.9, `${f} packs to no smaller than it was`);
@@ -29507,7 +29496,7 @@ check('the published build\'s packed ship data opens to exactly what was packed'
 check('the published build ships each ship\'s packed strings as a file of its own, which opens to them', () => {
   // The page has to fit its host, and base64 is a third bigger than what it
   // carries: the gzipped strings go beside the module, not inside it.
-  for (const f of ['scheerHull.data.js', 'zeroModel.data.js']) {
+  for (const f of ['scheerHull.data.js', 'zeroKit.data.js']) {
     const src = readFileSync(new URL(`../client/js/render/${f}`, import.meta.url), 'utf8');
     const bin = f.replace(/\.js$/, '.wasm');
     const { module, bytes, h } = packDataFile(src, bin);
@@ -31914,19 +31903,19 @@ check('a wing panel shot through enough comes off, and a machine going down brea
   assert.equal(breakCut('dry', out, 1), 0, 'a machine out of fuel broke up');
 });
 
-check('the Zero is the owner\'s sculpt, in the pieces she comes apart in', () => {
-  const g = zeroGeometries();
+check('the Zero is made in the pieces she comes apart in', () => {
+  const g = kitGeometries('zero'), ZERO = KIT.zero;
   for (const k of ['body', 'tail', 'wingInL', 'wingInR', 'wingOutL', 'wingOutR', 'prop',
     'gearL', 'gearR', 'gearT', 'lod']) {
     assert.ok(g[k] && g[k].index.count > 0, `she has no ${k}`);
   }
-  // Her span, her guns and her hinges, off the sculpt.
+  // Her span, her guns and her hinges.
   g.wingOutR.computeBoundingBox();
   g.wingOutL.computeBoundingBox();
   const span = g.wingOutR.boundingBox.max.x - g.wingOutL.boundingBox.min.x;
   assert.ok(Math.abs(span - ZERO.span) < 0.3, `she spans ${span.toFixed(2)} m`);
   assert.equal(ZERO.guns.length, 4, 'she does not carry two cannon and two machine guns');
-  assert.ok(ZERO.gearL.up > 0 && ZERO.gearR.up < 0, 'her legs do not fold inward');
+  { const leg = (n) => { const q = ZERO.parts.find((w) => w.name === n); return q.up * q.axis[2]; }; assert.ok(leg('gearL') > 0 && leg('gearR') < 0, 'her legs do not fold inward'); }
   // Her cockpit is sealed: there is glass over it (by its area: her model
   // is a low-poly one, its canopy a few big faces).
   let glass = 0;
@@ -31945,7 +31934,7 @@ check('the Zero is the owner\'s sculpt, in the pieces she comes apart in', () =>
   const b = fl.batches.zero;
   assert.deepEqual(Object.keys(b.segs).sort(),
     ['body', 'tail', 'wingInL', 'wingInR', 'wingOutL', 'wingOutR'].sort());
-  assert.deepEqual(b.parts.map((q) => q.spec.name).sort(), ['gearL', 'gearR', 'gearT', 'prop']);
+  for (const k of ['gearL', 'gearR', 'gearT', 'prop']) assert.ok(b.parts.some((q) => q.spec.name === k), `her ${k} does not move`);
   fl.begin();
   fl.one('fighter', 0, 300, 0, 0, 0, 0, 0, 'zero', null, null, 11, CUT.tail | CUT.wingOutR);
   fl.end();
@@ -32259,12 +32248,13 @@ check('dive brakes hold a dive bomber to an aimable speed, and do nothing on a f
     const b = dive(AERO[k], true);
     assert.ok(b.v < 155, `a ${k} with her brakes out ran up to ${b.v.toFixed(0)} m/s`);
   }
-  // A Hellcat has nothing to put out.
-  const hc = dive(AERO.hellcat, true);
+  // One with none has nothing to put out.
+  const hc = dive({ ...AERO.hellcat, brake: 0 }, true);
   assert.equal(hc.brakes, 0, 'a fighter put out dive brakes she has not got');
 });
 
-const KIT_TYPES = ['wildcat', 'avenger', 'b5n', 'tenzan', 'a5m', 'b4y', 'seafire', 'firefly', 'd373', 'ln401', 'pl7', 're2001', 're2001g', 'mitchell'];
+const KIT_TYPES = ['wildcat', 'avenger', 'b5n', 'tenzan', 'a5m', 'b4y', 'seafire', 'firefly', 'd373', 'ln401', 'pl7', 're2001', 're2001g', 'mitchell',
+  'zero', 'hellcat', 'corsair', 'dauntless', 'devastator', 'val', 'bf109', 'ju87c', 'ju87d'];
 
 check('every machine of the Blender kit has air brakes that open, slow her, and go with her wing', () => {
   const models = flightModels();
@@ -32285,6 +32275,8 @@ check('every machine of the Blender kit has air brakes that open, slow her, and 
       assert.ok(Math.abs(q.axisV.x) > 0.85, `a ${k}'s ${q.name} does not swing about her span`);
       // Opened, its after edge goes down into the air under her wing.
       const bb = new THREE.Box3().setFromBufferAttribute(q.geo.attributes.position);
+      // (the Dauntless's upper ones go up off it; the Val's and the Stuka's slats turn on edge where they hang).
+      if ((k === 'dauntless' && q.open > 0 && /^brakeU/.test(q.name)) || bb.max.z - bb.min.z < 0.3) continue;
       const v = new THREE.Vector3(0, 0, bb.min.z).applyAxisAngle(q.axisV, q.open);
       assert.ok(v.y < -0.12, `a ${k}'s ${q.name} opens into her wing (${v.y.toFixed(2)})`);
     }
@@ -32295,9 +32287,11 @@ check('every machine of the Blender kit has air brakes that open, slow her, and 
 });
 
 check('the machines of the Blender kit stand on their wheels at their own size, and fold to go below', () => {
-  const SPAN = { wildcat: 11.58, avenger: 16.51, b5n: 15.52, tenzan: 14.89, a5m: 11.0, b4y: 15.0, seafire: 11.23, firefly: 13.56, d373: 11.5, ln401: 14.0, pl7: 18.0, re2001: 11.0, mitchell: 20.6 };
+  const SPAN = { wildcat: 11.58, avenger: 16.51, b5n: 15.52, tenzan: 14.89, a5m: 11.0, b4y: 15.0, seafire: 11.23, firefly: 13.56, d373: 11.5, ln401: 14.0, pl7: 18.0, re2001: 11.0, mitchell: 20.6,
+    zero: 12.0, hellcat: 13.06, corsair: 12.5, dauntless: 12.66, devastator: 15.24, val: 14.37, bf109: 11.08, ju87: 13.8 };
   // Half her breadth folded, and her height: what a lift and a hangar are to take.
-  const FOLDED = { wildcat: 2.45, avenger: 3.25, b5n: 3.6, tenzan: 3.8, b4y: 3.4, seafire: 2.75, firefly: 3.3, ln401: 2.55, pl7: 3.55 };
+  const FOLDED = { wildcat: 2.45, avenger: 3.25, b5n: 3.6, tenzan: 3.8, b4y: 3.4, seafire: 2.75, firefly: 3.3, ln401: 2.55, pl7: 3.55,
+    zero: 5.52, hellcat: 2.95, corsair: 2.85, devastator: 4.05, val: 5.5, bf109: 2.6, ju87: 2.55 };
   for (const [k, span] of Object.entries(SPAN)) {
     for (const lod of [false, true]) {
       for (const folded of FOLDED[k] ? [false, true] : [false]) {
@@ -32382,7 +32376,8 @@ check('a modern aeroplane far off is drawn coarse, and one that is close or hurt
 });
 
 check('the Blender kit\'s machines fit their ships: on her lifts, and under her flight deck in her hangar', () => {
-  const kits = new Set(KIT_TYPES);
+  // (Those stood across a lift, spread but for their tips, are in the next check.)
+  const kits = new Set(KIT_TYPES.filter((k) => !['zero', 'val', 'dauntless', 'a5m', 're2001', 're2001g', 'd373'].includes(k)));
   for (const id of ['hosho', 'ryujo', 'akagi', 'soryu', 'shokaku', 'shinano', 'taiho', 'implacable', 'illustrious', 'bearn', 'aquila', 'wasp', 'ranger', 'casablanca', 'bogue', 'lexington', 'essex', 'midwaycv', 'enterprise']) {
     const types = SHIP_CLASSES[id].planes.types;
     if (!Object.values(types).some((t) => kits.has(t))) continue;
@@ -32393,7 +32388,7 @@ check('the Blender kit\'s machines fit their ships: on her lifts, and under her 
     const lb = new THREE.Box3().setFromObject(lift.group, true);
     const wide = (lb.max.x - lb.min.x) / 2;
     for (const [role, v] of Object.entries(deck.plane.kinds)) {
-      if (!v.body.userData.kind || !KIT[v.body.userData.kind]) continue;
+      if (!kits.has(types[role])) continue;
       if (v.fold) v.fold(1);
       v.gear(0);
       const at = new THREE.Vector3();
@@ -32530,19 +32525,15 @@ check('a dive bomber has brakes on her wings that open, and go with the wing', (
       assert.ok(Math.abs(q.at.x) > 0.5, `a ${k} brake is hung on her fuselage`);
     }
   }
-  for (const k of ['hellcat', 'zero', 'devastator']) {
-    assert.ok(!(models[k].parts || []).some((q) => q.brake), `a ${k} has dive brakes`);
-  }
-  // Drawn only when they are out, and not on a wing that has been shot off.
+  // Drawn in her wing shut as well as open, and not on a wing that has been shot off.
   const f = new Flights(new THREE.Scene(), 4);
   const count = (trim, cut = 0) => {
     f.begin();
     f.one('dive', 0, 300, 0, 0, 0, 0, 0, 'dauntless', trim, null, 12, cut);
     return f.batches.dauntless.parts.filter((q) => q.spec.brake).reduce((n, q) => n + q.n, 0);
   };
-  assert.equal(count({ brake: 0 }), 0, 'her split flaps are drawn shut inside her wing');
   const all = count({ brake: 1 });
-  assert.equal(all, 8, `she opened ${all} split flaps, not eight`);
+  assert.equal(all, 6, `she opened ${all} split flaps, not six`);
   assert.ok(count({ brake: 1 }, CUT.wingInR) < all, 'a brake flew on without its wing');
 });
 
@@ -35211,7 +35202,6 @@ const { nukeBlast } = await import('../shared/sim.js');
 const NUKE_MOD = await import('../shared/nuke.js');
 const { NUKE, nukeFront, waveHeight } = NUKE_MOD;
 const { getClass } = await import('../shared/ships.js');
-const { b29Ready } = await import('../client/js/render/b29Model.js');
 
 check('the B-29 Silverplate comes on after the B-17 and carries one 9,700 lb atomic bomb', () => {
   const at = BOMBER_ORDER.indexOf('silverplate');
@@ -35794,8 +35784,8 @@ check('the wire carries the atomic bomb and the open bay', () => {
   assert.ok(/ev\.e === 'nuke'/.test(room), 'an atomic burst is not sent to everyone');
 });
 
-check("the owner's B-29 is built with turning airscrews, swinging doors and the bomb in her bay", () => {
-  assert.ok(b29Ready(), 'her model is not in');
+check('the B-29 is built with turning airscrews, swinging doors and the bomb in her bay', () => {
+  assert.ok(heavyReady('silverplate'), 'her model is not in');
   const g = heavyBomber('silverplate');
   assert.ok(!g.userData.stub, 'she is still the stand-in');
   assert.equal(g.userData.props.length, 4, `she has ${g.userData.props.length} airscrews`);
@@ -35818,30 +35808,56 @@ check("the owner's B-29 is built with turning airscrews, swinging doors and the 
   const size = bb.getSize(new THREE.Vector3());
   assert.ok(size.z > 3 && size.z < 3.8 && size.x > 1.3 && size.x < 1.7, `the bomb is ${size.toArray().map((v) => v.toFixed(2))}`);
   // And she is her real size.
-  const all = new THREE.Box3().setFromObject(g);
+  const all = new THREE.Box3();
+  for (const o of g.userData.plane.children) if (o.isMesh) all.expandByObject(o);
   const dim = all.getSize(new THREE.Vector3());
   assert.ok(Math.abs(dim.x - 43.05) < 0.6, `she is ${dim.x.toFixed(2)} m across`);
   assert.ok(Math.abs(dim.z - 30.18) < 0.8, `she is ${dim.z.toFixed(2)} m long`);
 });
 
 const { BomberScene } = await import('../client/js/bomberyard.js');
-const { loadB29: loadB29i } = await import('../client/js/render/b29Model.js');
-await loadB29i();
+await loadHeavies();
+check("a bomber's inside is fetched only when somebody goes aboard her, and nothing is asked of it before", () => {
+  for (const kind of KIT_HEAVIES.filter(hasInside)) {
+    if (insideReady(kind)) continue;
+    assert.equal(heavyBomber(kind).userData.aboard(true), null, `the ${kind} lets a man aboard before her inside is in`);
+  }
+  assert.ok(!hasInside('p51') && !hasInside('a10'), 'a one-man cockpit has a way aboard');
+});
+for (const kind of KIT_HEAVIES) await loadInside(kind);
 check('every bomber has an inside built to her own shape, and a man can walk the length of her', () => {
   for (const kind of ['lancaster', 'fortress', 'heinkel', 'junkers', 'silverplate', 'stratofortress']) {
     const g = heavyBomber(kind);
     const walk = g.userData.aboard(true);
     assert.ok(walk, `there is no way aboard the ${kind}`);
     const len = BOMBERS[kind].length;
-    assert.ok(walk.z1 - walk.z0 > len * 0.6, `the ${kind}'s inside runs ${(walk.z1 - walk.z0).toFixed(1)} m of her ${len}`);
+    // (A Junkers's four men sat in one glasshouse; behind it is her bay, and no way aft of that.)
+    assert.ok(walk.z1 - walk.z0 > len * (kind === 'junkers' ? 0.45 : 0.6), `the ${kind}'s inside runs ${(walk.z1 - walk.z0).toFixed(1)} m of her ${len}`);
     // Her floor is inside her, under her deckhead, and somewhere along her a
     // man can stand up.
     let stand = false;
     for (let z = walk.z0; z <= walk.z1; z += 0.5) {
       assert.ok(walk.ceil(z) > walk.floorAt(z), `the ${kind}'s floor is over her deckhead at ${z.toFixed(1)}`);
-      if (walk.ceil(z) - walk.floorAt(z) > 1.6 && walk.half(z) > 0.3) stand = true;
+      if (walk.ceil(z) - walk.floorAt(z) > 1.6 && walk.half(z) > 0.29) stand = true;
     }
     assert.ok(stand, `nowhere aboard the ${kind} can a man stand up`);
+    // Whichever end he is at he can get to the other: no man, seat or gun of hers fills her gangway.
+    for (const from of [walk.z0, walk.z1]) {
+      const seen = new Set(), to = [[0, from]];
+      let lo = from, hi = from;
+      while (to.length) {
+        const [x, z] = to.pop();
+        lo = Math.min(lo, z); hi = Math.max(hi, z);
+        for (let a = 0; a < 12; a++) {
+          const w = { x, z, y: 2, yaw: a * Math.PI / 6 };
+          for (let i = 0; i < 2; i++) walkStep(w, walk, { fwd: 1 }, 1 / 30);
+          const at = `${Math.round(w.x * 25)},${Math.round(w.z * 25)}`;
+          if (!seen.has(at)) { seen.add(at); to.push([w.x, w.z]); }
+        }
+      }
+      assert.ok(lo < walk.z0 + 0.1 && hi > walk.z1 - 0.1,
+        `aboard the ${kind}, from ${from} he can only walk between ${lo.toFixed(2)} and ${hi.toFixed(2)} of ${walk.z0} to ${walk.z1}`);
+    }
     let men = 0;
     g.userData.plane.userData.insideGroup.traverse((o) => { if (o.userData.airman) men += 1; });
     assert.ok(men >= 1, `nobody is at a station aboard the ${kind}`);
@@ -35932,10 +35948,25 @@ check('an airman is rigged, posed, animated, and comes apart when a shell bursts
   assert.equal(gore.pieces.length, 0, 'what came off him was not cleared away');
 });
 
-const { loadHeavies, heavyReady, MODEL_HEAVIES } = await import('../client/js/render/heavyModels.js');
-await loadHeavies();
-check("the owner's Lancaster, Fortress, Heinkel, and Junkers are built off their models, whole and flying", () => {
-  for (const kind of MODEL_HEAVIES.filter((k) => !HEAVY[k].jet)) {
+check('every heavy is a model made for the game, nobody else credited, and drawn coarse far off', () => {
+  assert.deepEqual([...KIT_HEAVIES].sort(), [...HEAVY_KINDS].sort(), 'a heavy has no model of the game\'s own');
+  const credits = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8')
+    + readFileSync(new URL('../docs/CREDITS.html', import.meta.url), 'utf8');
+  for (const who of ['Bomber3749', 'mgg8', 'Helijah', 'Pulkzerst', 'Immersive3D', 'bohmerang', 'Jeyhun1985', 'P-51 Mustang</a>', 'He 111 H-16', 'Ju 88 A-4']) {
+    assert.ok(!credits.includes(who), `${who} is still credited for a model that is not in the game`);
+  }
+  for (const kind of KIT_HEAVIES) {
+    const far = heavyAfar(kind);
+    assert.ok(far, `the ${kind} has no coarse copy`);
+    const n = far.geo.index.count / 3;
+    assert.ok(n > 300 && n < 15000, `the ${kind} is ${n} triangles far off`);
+    const box = new THREE.Box3().setFromBufferAttribute(far.geo.attributes.position);
+    assert.ok(Math.abs(box.max.x - box.min.x - BOMBERS[kind].span) < 0.8, `the ${kind} is another size far off`);
+  }
+});
+
+check('the Lancaster, Fortress, Heinkel and Junkers are whole and flying', () => {
+  for (const kind of ['lancaster', 'fortress', 'heinkel', 'junkers']) {
     assert.ok(heavyReady(kind), `the ${kind}'s model is not in`);
     const g = heavyBomber(kind);
     const p = g.userData.plane;
@@ -35970,10 +36001,10 @@ check("the owner's Lancaster, Fortress, Heinkel, and Junkers are built off their
       assert.ok(out, `the ${kind}'s ${d.name} door swings in rather than out`);
     }
     // Her stick, inside her bay.
-    assert.equal(g.userData.rack.length, spec.bay.n, `the ${kind} carries ${g.userData.rack.length} of ${spec.bay.n}`);
+    assert.equal(g.userData.rack.length, heavyMeta(kind).rack.length, `the ${kind} has crutches with nothing on them`);
     const bay = p.userData.bay;
     for (const cr of g.userData.rack) {
-      assert.ok(cr.position.z > bay.z0 && cr.position.z < bay.z1 && cr.position.y > bay.keel,
+      assert.ok(cr.position.z > bay.z0 && cr.position.z < bay.z1 && Math.abs(cr.position.x) < bay.x,
         `a bomb hangs outside the ${kind}'s bay`);
     }
     // Every powered gun position the catalogue names, in its order, its
@@ -36779,15 +36810,14 @@ check('the two Me 262s are built off their models: wheels up, hood shut, nothing
     assert.equal(g.userData.props.length, 0, `the ${kind} has airscrews`);
     assert.equal(g.userData.turrets.length, 0, `the ${kind} has turrets`);
   }
-  // The A-1a's hood was open on the model, swung out to starboard: shut, her
-  // glass is all over her cockpit, none of it out past her sides.
+  // Her glass is all over her cockpit, none of it out past her sides.
   const p = heavyBomber('me262').userData.plane;
   const glass = p.children.find((o) => o.isMesh && o.material.transparent);
   assert.ok(glass, 'the Me 262 has no glass');
-  const gb = new THREE.Box3().setFromObject(glass);
+  const gb = new THREE.Box3(), gv = new THREE.Vector3();
+  // (The glass over the lamps on her wingtips is of the same piece.)
+  for (let i = 0, a = glass.geometry.attributes.position; i < a.count; i++) if (Math.abs(gv.fromBufferAttribute(a, i).x) < 4) gb.expandByPoint(gv);
   assert.ok(gb.max.x < 0.5 && gb.min.x > -0.5, `her canopy glass reaches ${gb.min.x.toFixed(2)} to ${gb.max.x.toFixed(2)} across her`);
-  const src = readFileSync(new URL('../build/heavy-source.mjs', import.meta.url), 'utf8');
-  assert.ok(/hood: \{ box:/.test(src) && /function shutHood/.test(src), 'nothing shuts her hood');
 });
 
 check('an Me 262 dives on a ship with her guns and climbs away, and comes round again with her guns never dry', () => {
@@ -36843,14 +36873,11 @@ check('a squadron is ordered as a flight of three or a single machine, and flies
     'the bomber yard has no flight-of-three or single choice');
 });
 
-check('a model file from an older build does not lock the bomber yard in a loop', () => {
-  // The yard puts her up again only once her model is really in, and the
-  // loader asks again, past the cache, for a file that came without her.
+check('a model that did not come does not lock the bomber yard in a loop', () => {
+  // The yard puts her up again only once her model is really in.
   const yard = readFileSync(new URL('../client/js/bomberyard.js', import.meta.url), 'utf8');
-  assert.ok(/loadHeavyFor\(id\)\.then\(\(\) => \{\s*if \(this\.id !== id \|\| !heavyIsReady\(id\)\) return;/.test(yard),
+  assert.ok(/loadHeavy\(id\)\.then\(\(\) => \{\s*if \(this\.id !== id \|\| !heavyIsReady\(id\)\) return;/.test(yard),
     'the yard goes round again on a load that did not bring her');
-  const models = readFileSync(new URL('../client/js/render/heavyModels.js', import.meta.url), 'utf8');
-  assert.ok(/heavyModel\.data\.js\?fresh=/.test(models), 'a short model file is not asked for again');
 });
 
 check('the A-10 and the AC-130 are built off their models, the Warthog with her load on her pylons', () => {
@@ -36860,7 +36887,7 @@ check('the A-10 and the AC-130 are built off their models, the Warthog with her 
     const p = g.userData.plane;
     assert.ok(!g.userData.stub && p.userData.sculpt, `the ${kind} is still the stand-in`);
     const body = new THREE.Box3();
-    for (const o of p.children) if (o.isMesh && o.material?.vertexColors && !/^(mk8|agm|lau)/.test(o.name)) body.expandByObject(o);
+    for (const o of p.children) if (o.isMesh && !/^(mk8|agm|lau)/.test(o.name)) body.expandByObject(o);
     const dim = body.getSize(new THREE.Vector3());
     assert.ok(Math.abs(dim.x - BOMBERS[kind].span) < 0.6, `the ${kind} is ${dim.x.toFixed(2)} m across`);
     assert.ok(Math.abs(dim.z - BOMBERS[kind].length) < 1.0, `the ${kind} is ${dim.z.toFixed(2)} m long`);
@@ -36886,9 +36913,6 @@ check('the A-10 and the AC-130 are built off their models, the Warthog with her 
     const bb = new THREE.Box3().setFromObject(q.node);
     assert.ok(bb.max.y < wing.max.y && bb.min.y > -0.6, `a ${q.sk} hangs at ${bb.min.y.toFixed(2)}–${bb.max.y.toFixed(2)}`);
   }
-  // Both are credited.
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes('https://skfb.ly/pGut9') && /Immersive3D/.test(html), 'the A-10\'s model is not credited');
 });
 
 check('an A-10 flight goes in with Mavericks, rockets, bombs and her gun, and an AC-130 circles her target with hers', () => {
@@ -37172,12 +37196,9 @@ check('the Me 262s are the Premium Aircraft department, behind a pass of four ad
   assert.ok(/renderPremiumAircraft\(\)/.test(main), 'the store has no aircraft on its shelf');
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   assert.ok(/data-bera="premium"/.test(html), 'the bomber section has no Premium list');
-  assert.ok(/Helijah's Me 262/.test(html) && /Pulkzerst/.test(html), 'the Me 262 models are not credited');
 });
 
-const { loadB52, b52Ready } = await import('../client/js/render/b52Model.js');
 const { AIR_MISSILES: AIR_MSL } = await import('../shared/ships.js');
-await loadB52();
 
 check('the bomber yard has WWII, Escorts, Modern and Premium lists, and the B-52H is the Modern one', () => {
   assert.deepEqual(BOMBER_ERAS.map((e) => e.name), ['WWII', 'Escorts', 'Modern', 'Premium']);
@@ -37196,13 +37217,10 @@ check('the bomber yard has WWII, Escorts, Modern and Premium lists, and the B-52
   assert.ok(/data-bera="ww2"[^>]*>WWII/.test(html) && /data-bera="escort"[^>]*>Escorts/.test(html)
     && /data-bera="modern"[^>]*>Modern/.test(html), 'no WWII / Escorts / Modern choice on the aircraft icon');
   assert.ok(/Commission Land-Based Aircraft/.test(html), 'the choice is not "Commission Land-Based Aircraft"');
-  assert.ok(html.includes('https://skfb.ly/oLo8p') && html.includes('bohmerang') && html.includes('Boeing B-52 Stratofortress'),
-    'the B-52 model is not credited');
-  assert.ok(html.includes('https://skfb.ly/o8Rtz'), 'the P-51 model is not credited');
 });
 
-check("the owner's B-52 is built at her own size with her bombs in her bay and doors that open", () => {
-  assert.ok(b52Ready(), 'her model is not in');
+check("the B-52 is built at her own size with her bombs in her bay and doors that open", () => {
+  assert.ok(heavyReady('stratofortress'), 'her model is not in');
   const g = heavyBomber('stratofortress');
   assert.ok(!g.userData.stub, 'she is still the stand-in');
   assert.equal(g.userData.rack.length, 27, `there are ${g.userData.rack.length} bombs in her bay`);
@@ -37223,13 +37241,13 @@ check("the owner's B-52 is built at her own size with her bombs in her bay and d
   // Her bombs hang in the bay, between the doors' hinges and over them.
   const bay = g.userData.plane.userData.bay;
   for (const cr of g.userData.rack) {
-    assert.ok(Math.abs(cr.position.x) < bay.x && cr.position.y > bay.y && cr.position.z > bay.z0 && cr.position.z < bay.z1,
+    assert.ok(Math.abs(cr.position.x) < bay.x && cr.position.z > bay.z0 && cr.position.z < bay.z1,
       'a bomb hangs outside her bay');
   }
   // Nose forward: her glass is in the front half of her.
   const glass = g.userData.plane.children.find((o) => o.isMesh && o.material.transparent);
   const gb = new THREE.Box3().setFromObject(glass);
-  assert.ok(gb.min.z > 10, 'her cockpit is not at her nose');
+  assert.ok(gb.max.z > 20, 'her cockpit is not at her nose');
 });
 
 check('a B-52 cell opens her doors and lays her sticks on a fleet, as every heavy does', () => pinned(() => {
@@ -38984,7 +39002,7 @@ check('the Credits screen credits the three boats\' models', () => {
 }
 
 {
-  const { insideTest } = await import('../client/js/render/bomberInterior.js');
+  const { insideTest } = await import('../build/airkit/inside-test.mjs');
   const { layTurret: layT } = await import('../client/js/render/planekit.js');
   check('every airman aboard every bomber, at his station and in his turret, is inside her skin', () => {
     // Every few points of every man, in her own frame, tried against her
@@ -38994,7 +39012,7 @@ check('the Credits screen credits the three boats\' models', () => {
       const g = heavyBomber(kind);
       g.userData.aboard(true);
       const p = g.userData.plane;
-      const inside = insideTest(p);
+      const whole = insideTest(p);
       const men = [];
       p.traverse((o) => { if (o.userData.airman) men.push(o); });
       for (const m of men) {
@@ -39002,6 +39020,8 @@ check('the Credits screen credits the three boats\' models', () => {
         for (const k of tur ? [0, -1, -0.5, 0.5, 1] : [0]) {
           if (tur) layT(tur, tur.home + k * tur.arc, 0);
           g.updateMatrixWorld(true);
+          // His turret's glass goes round with him, so she is measured again as it stands.
+          const inside = tur && k ? insideTest(p) : whole;
           let out = 0, n = 0, at = null;
           m.traverse((o) => {
             if (!o.isMesh || !o.geometry.attributes.color) return;

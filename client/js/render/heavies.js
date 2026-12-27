@@ -16,6 +16,7 @@ import * as THREE from '../../../vendor/three.module.js';
 import { cutBySight } from './ordnanceKit.js';
 import { sendUsed } from './sent.js';
 import { heavyBomber, heavyIsReady } from './planekit.js';
+import { heavyAfar } from './kitHeavy.js';
 import {
   weld, HoleField, holeRows, segment, refineSegs, segGone, centroidOf,
 } from './planes.js';
@@ -59,6 +60,9 @@ function heavySegOf(geo) {
     return 'body';
   };
 }
+
+// Under this many pixels a metre she is drawn coarse: the same as the carrier aircraft (planes.js).
+const FAR_PX = 4.5;
 
 export class Heavies {
   constructor(scene, max = 27) {
@@ -177,13 +181,25 @@ export class Heavies {
     });
     // How many bombs hang in a machine's bay, for showing them go one by one.
     const sticks = trims.filter((q) => q.kind === 'stick').length;
-    b = { mesh, segs, probe: geo, props, trims, sticks, n: 0, stub: !!g.userData.stub };
+    // Whole and coarse, for one far off with nothing wrong with her.
+    const af = g.userData.stub ? null : heavyAfar(kind);
+    let far = null;
+    if (af) {
+      const m = new THREE.InstancedMesh(af.geo, af.mat, this.max);
+      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      m.frustumCulled = false;
+      m.count = 0;
+      this.scene.add(m);
+      far = { mesh: m, n: 0 };
+    }
+    b = { far, mesh, segs, probe: geo, props, trims, sticks, n: 0, stub: !!g.userData.stub };
     this.batches.set(kind, b);
     return b;
   }
 
   /** A batch done with: out of the scene and its geometry let go. */
   drop(b) {
+    if (b.far) this.scene.remove(b.far.mesh);
     for (const m of [...Object.values(b.segs).map((q) => q.mesh), ...b.props.map((q) => q.mesh), ...b.trims.map((q) => q.mesh)]) {
       this.scene.remove(m);
       m.geometry.dispose();
@@ -199,12 +215,18 @@ export class Heavies {
     return at ? out.copy(at.p) : null;
   }
 
-  /** A new frame: nothing is in the air until it has been added. */
-  begin(dt = 0) {
+  /**
+   * A new frame: nothing is in the air until it has been added. `camera` is who is looking and `px`
+   * how tall his picture is: far ones are drawn coarse for him.
+   */
+  begin(dt = 0, camera = null, px = 1080) {
+    this.eye = camera ? (this.eye || new THREE.Vector3()).setFromMatrixPosition(camera.matrixWorld) : null;
+    if (camera) this.farAt = px / (2 * Math.tan((camera.getEffectiveFOV() * Math.PI) / 360)) / FAR_PX;
     // The airscrews, wound on at the rate a cruising heavy turns hers.
     this.spin = (this.spin + dt * 22) % (Math.PI * 2);
     for (const b of this.batches.values()) {
       b.n = 0;
+      if (b.far) b.far.n = 0;
       for (const q of Object.values(b.segs)) q.n = 0;
       for (const q of b.props) q.n = 0;
       for (const q of b.trims) q.n = 0;
@@ -270,7 +292,10 @@ export class Heavies {
       // a sortie looking most like a colander.
       const cut = cuts ? (cuts[i] || 0) : 0;
       const row = this.holes.on(d.matrix, holes, span, i, b.probe, kind);
-      for (const [name, sg] of Object.entries(b.segs)) {
+      const afar = b.far && this.eye && !cut && row < 0 && !(trim && trim.bay > 0.02)
+        && Math.hypot(d.position.x - this.eye.x, d.position.y - this.eye.y, d.position.z - this.eye.z) > this.farAt;
+      if (afar) b.far.mesh.setMatrixAt(b.far.n++, d.matrix);
+      else for (const [name, sg] of Object.entries(b.segs)) {
         if (sg.n >= this.max || segGone(name, cut)) continue;
         sg.mesh.userData.holeRow.array[sg.n] = row;
         sg.mesh.setMatrixAt(sg.n++, d.matrix);
@@ -303,6 +328,8 @@ export class Heavies {
       const hung = b.sticks - Math.ceil(b.sticks * (1 - left) - 1e-6);
       for (const q of b.trims) {
         if (q.n >= this.max || segGone(q.seg, cut)) continue;
+        // Shut up and far off, nothing in her bay shows and her doors are part of her.
+        if (afar && q.kind !== 'store') continue;
         const mine = i === carrier && trim;
         if (q.kind === 'stick' && q.idx >= hung) continue;
         if (q.kind === 'bomb' && !(mine && trim.bomb)) continue;
@@ -346,6 +373,11 @@ export class Heavies {
   /** The frame is finished: whatever was not added is not in the sky. */
   end() {
     for (const b of this.batches.values()) {
+      if (b.far) {
+        b.far.mesh.count = b.far.n;
+        b.far.mesh.visible = b.far.n > 0;
+        if (b.far.n) sendUsed(b.far.mesh.instanceMatrix, b.far.n);
+      }
       for (const sg of Object.values(b.segs)) {
         sg.mesh.count = sg.n;
         sg.mesh.visible = sg.n > 0;
