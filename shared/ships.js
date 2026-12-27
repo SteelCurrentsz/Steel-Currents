@@ -11937,13 +11937,12 @@ export const SHIP_CLASSES = {
     // and four deck-edge lifts. She went into commission in 1975 and served
     // fifty years.
     //
-    // She is drawn from the owner's model of her (see nimitz.js and
-    // build/prepare-nimitz-hull.mjs) -- "USS NIMITZ CVN-68 AIRCRAFT CARRIER"
-    // by Muhamad Mirza Arrafi, under Creative Commons Attribution 4.0 -- at
-    // her own length, floated at her own draught. She carries what the model
-    // stands on her sponsons: two Phalanx, four Mk 29 Sea Sparrow launchers
-    // and two Mk 49 RAM launchers. She has no other gun; her Phalanx are her
-    // only battery, against a boat close aboard as much as against a missile.
+    // She is the game's own model (build/ships/nimitz.py), at her own length and
+    // draught, her levels off detailed models of her and what stands on them
+    // off the Navy's photographs: two Phalanx, four Mk 29 Sea Sparrow launchers
+    // and two Mk 49 RAM launchers on her sponsons. She has no other gun; her
+    // Phalanx are her only battery, against a boat close aboard as much as
+    // against a missile.
     //
     // Her air wing is ninety aircraft: sixty-six F/A-18 Super Hornets, five
     // E-2D Hawkeyes and nineteen Seahawks, each type loaded as her captain
@@ -11975,12 +11974,10 @@ export const SHIP_CLASSES = {
     // round them: she was built to take a hit and keep flying.
     armor: { belt: 64, deck: 76, citadel: 102, bow: 25, superstructure: 19 },
     // Her two Phalanx, as her battery: on her starboard bow sponson and on
-    // her port quarter, where the model has them (NIMITZ_MOUNTS.ciws).
+    // her port quarter.
     turrets: [
-      { id: 0, name: 'CIWS 1', x: -24.671, z: 99.828, angle: -Math.PI / 2, arc: 3.05, rest: -Math.PI / 2, guns: 6, my: 17.46, reach: 2.16,
-          mask: [[2.29,2.47,0.437], [2.46,2.7,0.35], [2.69,2.82,0.262], [2.81,3.02,0.21], [0.39,0.47,0.262], [0.46,1.27,0.35], [1.26,2.14,0.437]] },
-      { id: 1, name: 'CIWS 2', x: 16.723, z: -159.037, angle: 2.1, arc: 2.1, rest: Math.PI / 2, guns: 6, my: 14.03, reach: 2.16,
-          mask: [[-0.01,0.14,0.35]] },
+      { id: 0, name: 'CIWS 1', x: -24.7, z: 99.8, angle: -Math.PI / 2, arc: 2.62, rest: -Math.PI / 2, guns: 6, my: 17.1, reach: 2.16 },
+      { id: 1, name: 'CIWS 2', x: 19.4, z: -159.0, angle: 2.1, arc: 2.1, rest: Math.PI / 2, guns: 6, my: 14.06, reach: 2.16 },
     ],
     gun: {
       name: '20 mm Phalanx Mk 15', role: 'dp',
@@ -12000,12 +11997,10 @@ export const SHIP_CLASSES = {
         { name: 'Phalanx CIWS', caliber: 20, role: 'aa', reload: 0.02, range: 1800, piece: 'ciws', ciws: true,
           elev: { min: -0.44, max: 1.4 },
           mounts: [
-            { x: -24.671, z: 99.828, angle: -Math.PI / 2, arc: 1.93, rest: -Math.PI / 2, guns: 6, my: 17.46,
-          lift: [[-2.78,-2.66,0.35], [-2.66,-2.59,0.06], [-0.71,-0.64,0.06], [-0.64,-0.53,0.35], [-0.53,0.81,0.52]],
-          mask: [[0.76,1.14,0.35], [2.77,-2.78,0.11], [-2.78,-2.63,0.35], [-0.69,-0.62,0.06], [-0.62,-0.51,0.35], [-0.51,0.76,0.52]] },
-            { x: 16.723, z: -159.037, angle: 1.91, arc: 2.29, rest: Math.PI / 2, guns: 6, my: 14.03,
-          lift: [[0.48,0.55,0.06], [2.43,2.5,0.06], [2.5,2.61,0.35], [2.61,-2.33,0.52], [-0.41,0.48,0.52]],
-          mask: [[0.48,0.53,0.06], [2.45,2.52,0.06], [2.52,2.63,0.35], [2.63,-2.33,0.52], [-0.41,-0.17,1.05], [-0.17,-0.06,0.79], [-0.06,0.48,0.52]] },
+            { x: -24.7, z: 99.8, angle: -Math.PI / 2, arc: 1.93, rest: -Math.PI / 2, guns: 6, my: 17.1,
+              mask: [[2.99, 3.11, 0.12], [2.91, 3.03, 0.12], [2.82, 2.94, 0.12], [2.73, 2.85, 0.12], [0.29, 0.41, 0.12], [0.2, 0.32, 0.12], [-2.94, -2.82, 0.12], [-3.03, -2.91, 0.12], [-3.11, -2.99, 0.12], [3.08, -3.08, 0.12]] },
+            { x: 19.4, z: -159.0, angle: 1.91, arc: 2.29, rest: Math.PI / 2, guns: 6, my: 14.06,
+              mask: [[0.29, 0.41, 0.12], [0.2, 0.32, 0.12], [0.11, 0.23, 0.12], [0.03, 0.15, 0.12], [-0.06, 0.06, 0.12], [-0.15, -0.03, 0.12], [-0.23, -0.11, 0.12], [-0.32, -0.2, 0.12], [-0.41, -0.29, 0.12], [-2.15, -2.03, 0.12], [-2.24, -2.12, 0.12], [-2.33, -2.21, 0.12], [-2.42, -2.3, 0.12], [-2.5, -2.38, 0.12]] },
           ] },
       ],
     },
@@ -12029,17 +12024,16 @@ export const SHIP_CLASSES = {
           length: 2.79, kill: 8, pk: 0.85, air: true,
         },
       },
-      // Her launchers, [across, up, along, stowed bearing, kind]
-      // (NIMITZ_MOUNTS.sparrow and .ram): each stowed pointing out over her
-      // side, `up` the middle of its cells' face laid up to fire. Her Mk 29
-      // are the Ford model's, stood where her model's columns stand.
+      // Her launchers, [across, up, along, stowed bearing, kind]: each stowed
+      // pointing out over her side, `up` the middle of its cells' face laid up
+      // to fire.
       rails: [
-        [21.972, 18.9, 103.692, Math.PI / 2, 'essm'],
-        [-20.719, 18.9, 104.496, -Math.PI / 2, 'essm'],
-        [19.674, 18.9, -144.226, Math.PI / 2, 'essm'],
-        [-24.406, 20.6, -150.751, -Math.PI / 2, 'essm'],
-        [24.038, 19.2, 99.026, Math.PI / 2, 'ram'],
-        [-28.45, 19.5, -158.768, -Math.PI / 2, 'ram'],
+        [22, 18.9, 104.6, Math.PI / 2, 'essm'],
+        [-20.9, 18.9, 105.4, -Math.PI / 2, 'essm'],
+        [21.6, 18.9, -143.6, Math.PI / 2, 'essm'],
+        [-25.2, 18.9, -150.4, -Math.PI / 2, 'essm'],
+        [25.4, 18.5, 99, Math.PI / 2, 'ram'],
+        [-27.4, 18.5, -157.2, -Math.PI / 2, 'ram'],
       ],
       fcs: 'SAM',
     },

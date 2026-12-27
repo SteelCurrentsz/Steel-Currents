@@ -20,6 +20,7 @@ const GUNS = {
   m127o: { as: 'main', guns: 1, tris: 7000, barrelTris: 2200 },
   t610q: { as: 'main', guns: 4, tris: 24000, barrelTris: 6400 }, t610qf: { as: 'main', guns: 4, tris: 30000, barrelTris: 6400 }, t457t: { as: 'main', guns: 2, tris: 24000, barrelTris: 5000 }, s54f: { as: 'sec', guns: 2, tris: 12000, barrelTris: 2400 },
   cwp: { as: 'ciws', guns: 1, tris: 14000, barrelTris: 9000 }, abl: { as: 'abl', whole: true, tris: 9000, error: 0.003 }, t406c3m: { as: 'main', guns: 3, tris: 16000, barrelTris: 6000 },
+  nssm: { as: 'sparrow', guns: 1, tris: 7000, barrelTris: 6000 }, ramm: { as: 'ram', guns: 1, tris: 6000, barrelTris: 7000 },
   mk45: { as: 'main', guns: 1, tris: 9000, barrelTris: 2400 }, mk38: { as: 'sec', guns: 1, tris: 4000, barrelTris: 2200 }, tt3: { as: 'tubes', tubes: 3, tris: 7000 },
   g203: { as: 'main', guns: 1, tris: 12000, barrelTris: 2600 }, o76: { as: 'sec', guns: 1, tris: 6000, barrelTris: 2200 },
   dp38o: { as: 'dp', guns: 1, tris: 6500, barrelTris: 1700 },
