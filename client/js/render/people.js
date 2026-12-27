@@ -14,6 +14,8 @@ import * as THREE from '../../../vendor/three.module.js';
 import { MeshoptDecoder } from '../../../vendor/meshopt_decoder.module.js';
 import { currentQuality } from '../settings.js';
 import { GPU } from './gpusafe.js';
+import { sendUsed } from './sent.js';
+import { DENT, NOISE, SOAK, WET, WOUNDS } from './gore.js';
 
 const FETCH = {
   soldier: () => import('./peopleSoldier.data.js'),
@@ -158,7 +160,8 @@ export function personPaint(id, { metal = false, fine = true, lift = LIFT } = {}
 
 export const JOINTS = ['pelvis', 'torso', 'head', 'uarmL', 'uarmR', 'farmL', 'farmR', 'handL', 'handR', 'thighL', 'thighR', 'shinL', 'shinR', 'footL', 'footR'];
 const NB = JOINTS.length;
-const WIDE = NB * 3;
+// Three to a bone, and after them where he is hit.
+const BASE = NB * 3, WIDE = BASE + WOUNDS;
 
 const HEAD = `
 uniform highp sampler2D uBones;
@@ -180,23 +183,51 @@ vGone = skinWeight.x * step(dot(bA[0].xyz, bA[0].xyz), 1e-6) + skinWeight.y * st
 const START = '#include <begin_vertex>';
 function skinShader(s, bones, colours) {
   s.uniforms.uBones = bones;
-  s.vertexShader = `${HEAD}${colours ? 'attribute vec3 aCoat; varying vec3 vDye;\n' : ''}${s.vertexShader}`
+  s.vertexShader = `${HEAD}${colours ? 'attribute vec3 aCoat; varying vec3 vDye; varying vec3 vBody; flat varying int vRow;\n#define WOUND(i) texelFetch(uBones, ivec2(' + BASE + ' + i, gl_InstanceID), 0)\n' : ''}${s.vertexShader}`
     .replace(colours ? '#include <beginnormal_vertex>' : '#include <no_normals>', `${BONES}
   vec3 objectNormal = mat3(skinned) * normal;`)
     .replace(START, `${colours ? '' : BONES}
-  vec3 transformed = (skinned * vec4(position, 1.0)).xyz;
-  ${colours ? 'vDye = zone < 0.5 ? vec3(1.0) : aCoat;' : ''}`);
+  vec3 laid = position;
+  ${colours ? DENT : ''}
+  vec3 transformed = (skinned * vec4(laid, 1.0)).xyz;
+  ${colours ? 'vDye = zone < 0.5 ? vec3(1.0) : aCoat; vBody = position; vRow = gl_InstanceID;' : ''}`);
   if (colours) {
-    s.fragmentShader = `varying vec3 vDye; varying float vGone;\n${s.fragmentShader}`
+    s.fragmentShader = `varying vec3 vDye; varying float vGone; varying vec3 vBody; flat varying int vRow; uniform highp sampler2D uBones; float soaked = 0.0;\n#define WOUND(i) texelFetch(uBones, ivec2(${BASE} + i, vRow), 0)\n${NOISE}\n${s.fragmentShader}`
       .replace('#include <map_fragment>', `#include <map_fragment>
   diffuseColor.rgb *= vDye;
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10, 0.006, 0.004), smoothstep(0.15, 0.45, vGone));`);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.10, 0.006, 0.004), smoothstep(0.15, 0.45, vGone));
+${SOAK}`)
+      .replace('#include <normal_fragment_begin>', WET);
   }
 }
 
 // How far off each cut begins to be drawn, in metres, and how many of each there may be.
 const OUT = [13, 42, 150, Infinity];
 const _s = new THREE.Vector3();
+
+const SKINS = {};
+/** His skin as points, and which bone each is on, for where he is hit: `{ p, on }`. */
+export function pointsOf(name) {
+  return (SKINS[name] ||= (() => {
+    const g = personData(name).cuts[1], ix = g.attributes.skinIndex, w = g.attributes.skinWeight, on = new Uint8Array(ix.count), at = g.attributes.position, p = new Float32Array(ix.count * 3);
+    for (let i = 0; i < ix.count; i++) {
+      let k = 0;
+      for (let c = 1; c < 4; c++) if (w.getComponent(i, c) > w.getComponent(i, k)) k = c;
+      on[i] = ix.getComponent(i, k); p[i * 3] = at.getX(i); p[i * 3 + 1] = at.getY(i); p[i * 3 + 2] = at.getZ(i);
+    }
+    return { p, on };
+  })());
+}
+/** The place on his skin nearest a point near bone `i`, both as he was modelled. */
+export function skinNear({ p, on }, i, at, out) {
+  let best = Infinity;
+  for (let k = 0; k < on.length; k++) {
+    if (on[k] !== i) continue;
+    const x = p[k * 3] - at.x, y = p[k * 3 + 1] - at.y, z = p[k * 3 + 2] - at.z, d = x * x + y * y + z * z;
+    if (d < best) { best = d; out.set(p[k * 3], p[k * 3 + 1], p[k * 3 + 2]); }
+  }
+  return best < Infinity ? out : out.copy(at);
+}
 
 export class Crowd {
   /** `who` a person; `room` how many of him at once; `shadow` whether the near ones throw one. */
@@ -268,9 +299,10 @@ export class Crowd {
 
   /**
    * One man: `m` his fifteen matrices (THREE.Matrix4, null for one that is gone, its
-   * flesh drawn in to `at[i]`), and what his cloth is dyed.
+   * flesh drawn in to `at[i]`), what his cloth is dyed, and his `wounds`
+   * (Vector4s: gore.js, `woundOf`).
    */
-  put(set, m, coat) {
+  put(set, m, coat, wounds = null) {
     if (set.n >= set.rows) this.grow(set, Math.min(set.most, set.rows * 2));
     const n = set.n++;
     let o = n * WIDE * 4;
@@ -282,6 +314,11 @@ export class Crowd {
       d[o + 8] = e[2]; d[o + 9] = e[6]; d[o + 10] = e[10]; d[o + 11] = e[14];
       o += 12;
     }
+    for (let i = 0; i < WOUNDS; i++, o += 4) {
+      const w = wounds && wounds[i];
+      d[o + 3] = w ? w.w : 0;
+      if (w) { d[o] = w.x; d[o + 1] = w.y; d[o + 2] = w.z; }
+    }
     set.aCoat.setXYZ(n, coat.r, coat.g, coat.b);
     return n;
   }
@@ -292,9 +329,7 @@ export class Crowd {
       s.geo.instanceCount = s.n;
       if (!s.n) continue;
       s.bones.value.needsUpdate = true;
-      s.aCoat.clearUpdateRanges();
-      s.aCoat.addUpdateRange(0, s.n * 3);
-      s.aCoat.needsUpdate = true;
+      sendUsed(s.aCoat, s.n);
     }
   }
 

@@ -572,6 +572,19 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `render/people.js`: a man is one skin on fifteen bones. `Crowd` draws every man of a kind in one call a cut (four cuts, bones in
   a float texture), so **never give a soldier a scene graph or a mesh of his own**. `infantry.js` poses them (`pose`; the hands go where
   `GRIP` says on the rifle). `airman.js` is a `SkinnedMesh` each: his joints `J` are the model's (a test).
+- **Blood and what is inside a man** (27 Dec 2026, owner's asking: "realistic blood and guts") is `render/gore.js`, for soldiers
+  and bomber crews alike. What lies on the ground is a picture of how **deep** the blood is (`atlas`), flooded to a level: pools creep out, are nearly
+  black where deep, and dry brown. Lumps are wet shapes (`SHAPES`); gut is chains that hang and drag (`Ropes`), one bent tube in the
+  shader. Never go back to balls, capsules or plain discs. Everything is instanced and capped.
+- **The dead are never posed or tipped over** (owner's asking: "isn't stiff"): `render/ragdoll.js` (`Doll`, no scene in it) lets go of a man as
+  he stood, soldier or airman. `cut(part)` parts him at any of fourteen joints, and each piece goes on bending. He sleeps when still and costs nothing.
+  An airman in a seat hangs in his straps (`pins`) and sways as she banks. A living man hit is jolted (`jolt`) and limps.
+- **Wounds are where he was struck**: `struck` finds the bone and the skin in front of the round and behind it, `mark` keeps up to four a man
+  (`WOUNDS`, on him as he was modelled), and `SOAK`/`DENT` draw the hole and the soaking cloth: rows of the bone texture in the `Crowd`, `uWound` on an airman.
+- **Blood on walls** is `Thrown`: a cone the surface's own shader works out for itself, running down what is upright. `paint(material)` once
+  for whatever it may land on: a bomber's inside (`aboardThrown`, airman.js) and the town (`townThrown`, townskin.js). No decals to fit.
+- `build/goreshot.html` lays it all in a row; `peopleshot.html?row=dead,apart&close=0` (`fell=n` times it), `who=airman&hit=4&at=x,y,z`,
+  `heavyshot.html?kind=lancaster&hurt=0,2,4`.
 - `fps.js`: hands and rifle in the first person are the same Garand and `peopleArms`, her op rod, clip and trigger finger moving.
 - `build/peopleshot.html?row=stand,aim,walk,run,kneel,reload,dead,apart&dist=&az=&el=&ty=` (`who=airman|arms`, `n=` times many)
   photographs them. Look at one close and from all sides after any bake.

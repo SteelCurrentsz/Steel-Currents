@@ -584,6 +584,7 @@ export class BomberScene {
     // decide: they do not all point the same way.
     this.lays = this.turrets.map((t, i) => ({ t, az: 0, el: 0, phase: i * 1.7, gunner: null }));
     this.gore.clear();
+    this.gore.aboard(null);
     this.mustered();
     this.hurtThisRun = 0;
     this.nextNear = 6 + Math.random() * 6;
@@ -1052,6 +1053,7 @@ export class BomberScene {
       const walk = this.plane?.userData.aboard?.(true);
       if (!walk) return false;
       this.walk = walk;
+      this.gore.aboard(walk, this.plane);
       this.walking = true;
       this.walker = { x: walk.start[0], z: walk.start[2], y: walk.start[1] + 1.6, yaw: 0, pitch: -0.05, stick: [0, 0], bob: 0 };
       this.keys = {};
@@ -1097,6 +1099,8 @@ export class BomberScene {
   setCutaway(on) {
     this.cut = !!on;
     this.plane?.userData.cutaway?.(this.cut);
+    const walk = this.plane?.userData.walk?.();
+    if (walk) this.gore.aboard(walk, this.plane);
     // A modelled bomber's crew below decks come aboard with her structure,
     // the first time it is shown.
     this.mustered();

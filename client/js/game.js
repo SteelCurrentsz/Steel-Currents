@@ -6116,6 +6116,7 @@ export class Battle {
           audio.explosion(1.3, { x: ev.x, y: ev.y + 3, z: ev.z });
           break;
         case 'airHit':
+          if (!ev.ar && this.cabin && this.cabin.id === ev.i) this.cabinRound(ev);
           // Where a burst from an aeroplane's guns actually arrived. Small, and
           // there are a lot of them, so it is sparks and nothing else -- or,
           // into the sea, a little white spout where each one went in.
@@ -8947,7 +8948,7 @@ export class Battle {
     const crew = [];
     g.traverse((o) => { if (o.userData.airman) crew.push(o); });
     this.cabin = {
-      id, kind, g, walk, lamp, crew, gore: new Gore(sc), seen: true, missed: 0,
+      id, kind, g, walk, lamp, crew, gore: new Gore(g, walk), seen: true, missed: 0,
       w: { x: walk.start[0], z: walk.start[2], y: walk.start[1] + 1.6, yaw: 0, pitch: -0.05, bob: 0 },
     };
     this.hud.setHumanSight({ where: `Aboard the ${BOMBERS[kind]?.name || 'bomber'}` });
@@ -8960,9 +8961,8 @@ export class Battle {
     const c = this.cabin;
     if (!c) return;
     this.cabin = null;
-    c.gore.clear();
+    c.gore.dispose();
     c.g.parent?.remove(c.g);
-    c.gore.drops.parent?.remove(c.gore.drops);
     this.hud.setHumanSight(null);
     this.input.orbiting = false;
     const cam = this.scene.camera;
@@ -9038,9 +9038,25 @@ export class Battle {
     if (!man || !man.userData.alive) return;
     man.updateMatrixWorld(true);
     const at = new THREE.Vector3().setFromMatrixPosition(man.matrixWorld);
-    at.y += 0.5;
-    const r = Math.random();
-    man.userData.hit(at.add(new THREE.Vector3(0.2, 0, 0.2)), r < 0.25 ? 0.7 : r < 0.8 ? 1.8 : 4, c.gore);
+    // Somewhere about him, and from any side.
+    const r = Math.random(), a = Math.random() * 6.283;
+    man.userData.hit(at.add(new THREE.Vector3(Math.sin(a) * 0.4, 0.05 + Math.random() * 0.75, Math.cos(a) * 0.4)), r < 0.25 ? 0.7 : r < 0.8 ? 1.8 : 4, c.gore);
+  }
+
+  /**
+   * A round into the machine he is aboard, by one of her crew below decks: it wounds him, on
+   * the side it came in. Her pilots' and her gunners' fates are the battle's to say.
+   */
+  cabinRound(ev) {
+    const c = this.cabin, at = new THREE.Vector3(ev.x, ev.y, ev.z), p = new THREE.Vector3();
+    let man = null, best = 1.3;
+    for (const m of c.crew) {
+      if (m.userData.pose === 'pilot' || (c.g.userData.turrets || []).some((t) => { let in_ = false; t.ring.traverse((o) => { in_ ||= o === m; }); return in_; })) continue;
+      const d = m.getWorldPosition(p).distanceTo(at);
+      if (d < best) { best = d; man = m; }
+    }
+    if (!man || Math.random() > 0.5) return;
+    man.userData.hit(at, 0.35 + Math.random() * 0.3, c.gore);
   }
 
   leaveFlight(lost = false, crashed = false) {

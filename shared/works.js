@@ -3031,12 +3031,13 @@ export function siteOnWorks(world, x, z, span) {
   return { x, z, wall: false };
 }
 
-/** The extra a man stands on over the ground at a point in a town -- a kerb, a lawn, a heap of rubble -- and whether a wall is in his way. */
+/** The extra a man stands on over the ground at a point in a town -- a kerb, a lawn, a heap of rubble -- whether a wall is in his way, and whether the town has laid ground of its own there. */
 export function worksFloor(world, x, z) {
   const plan = planAt(world, x, z, 2);
-  if (!plan) return { rise: 0, blocked: false };
+  if (!plan) return { rise: 0, blocked: false, laid: false };
   const { u, v } = worldToCity(plan.city, x, z);
-  let rise = SURF_RISE[plan.surfAt(u, v)] || 0;
+  const surf = plan.surfAt(u, v), laid = surf !== SURF.none;
+  let rise = SURF_RISE[surf] || 0;
   for (const id of buildingsNear(plan, x, z)) {
     const b = plan.byId.get(id);
     if (!inFootprint(b, x, z, 0.15)) continue;
@@ -3055,7 +3056,7 @@ export function worksFloor(world, x, z) {
       rise = Math.max(rise, standingHeight(b, r) * Math.min(1, e * 1.6));
       continue;
     }
-    return { rise, blocked: true };
+    return { rise, blocked: true, laid };
   }
   // And the larger furniture: nobody walks through a fountain's basin or a
   // telephone kiosk.
@@ -3065,9 +3066,9 @@ export function worksFloor(world, x, z) {
   for (const p of solid) {
     const r = SOLID[p.t];
     if (Math.abs(p.u - u) > r || Math.abs(p.v - v) > r) continue;
-    if (Math.hypot(p.u - u, p.v - v) < r) return { rise, blocked: true };
+    if (Math.hypot(p.u - u, p.v - v) < r) return { rise, blocked: true, laid };
   }
-  return { rise, blocked: false };
+  return { rise, blocked: false, laid };
 }
 
 /** How far round each solid piece of street furniture a man is kept off it. */
