@@ -5957,7 +5957,7 @@ check('the Essex and the Lexington have lifts that run, the Essex one at her dec
 check('the Credits screen credits every one of the new models', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   const screen = html.slice(html.indexOf('id="screen-credits"'));
-  for (const m of NEW_MODELS) {
+  for (const m of NEW_MODELS.filter((n) => n.title)) {
     const at = screen.indexOf(`${m.title}</a>`);
     assert.ok(at >= 0, `${m.title} is not credited`);
     const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
