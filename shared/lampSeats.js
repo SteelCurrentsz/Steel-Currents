@@ -39,7 +39,7 @@ export const LAMP_SEATS = {
   dunkerque: [['sl_eu120',9.89,10.29,3.32,1,'Bridge, port'],['sl_eu120',-9.91,10.29,3.32,-1,'Bridge, starboard'],['sl_eu120',4.18,14.46,-4.78,1,'Amidships, port'],['sl_eu120',-4.21,14.46,-4.78,-1,'Amidships, starboard']],
   enterprise: [['sl_us36',-7.99,26.78,6.14,1,'Her uptakes, port'],['sl_us36',-14.11,28.12,1.27,-1,'Her uptakes, starboard']],
   essex: [['sl_us36',-9.75,27.62,7.90,1,'Stack, port'],['sl_us36',-17.25,27.62,7.90,-1,'Stack, starboard']],
-  evarts: [['sl_us24',3.12,12.34,19.09,1,'Bridge, port'],['sl_us24',-3.17,12.35,19.09,-1,'Bridge, starboard'],['sl_us12',0.72,10.24,10.09,0,'Amidships']],
+  evarts: [['sl_us24',3.02,10.30,14.30,1,'Bridge port'],['sl_us24',-3.02,10.30,14.30,-1,'Bridge starboard']],
   fargo: [['sl_us36',3.24,16.69,0.85,1,'Funnel, port'],['sl_us36',-3.24,16.69,0.85,-1,'Funnel, starboard']],
   fiji: [['sl_gb44',2.2,11.53,-11.75,1,'After funnel, port'],['sl_gb44',-2.2,11.53,-11.75,-1,'After funnel, starboard'],['sl_gb44',2.14,12.3,-30.9,1,'Mainmast, port'],['sl_gb44',-2.14,12.3,-30.9,-1,'Mainmast, starboard']],
   fletcher: [['sl_us36',2.3,9.72,11.7,1,'Searchlight platform, port'],['sl_us36',-2.3,9.72,11.7,-1,'Searchlight platform, starboard'],['sl_us12',3.55,8.7,19.4,1,'Bridge wing, port'],['sl_us12',-3.55,8.7,19.4,-1,'Bridge wing, starboard']],

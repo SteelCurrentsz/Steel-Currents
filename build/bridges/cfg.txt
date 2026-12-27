@@ -20,7 +20,7 @@ doria o D 4
 dunkerque o D 4.5
 enterprise o D 6
 essex o D 6
-evarts Z 20.6 W 1.9 D 4
+evarts F 10.02 Z 19.95 o D 6
 ford o D 6.5
 fuso o D 4
 furutaka o D 5.5

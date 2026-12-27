@@ -13,6 +13,7 @@ const GUNS = {
   m38f: { as: 'dp', guns: 2, tris: 12000, barrelTris: 2400 },
   m25o: { as: 'dp', guns: 1, tris: 3000, barrelTris: 1300 },
   s54m: { as: 'dp', guns: 1, tris: 7000, barrelTris: 1300 },
+  m76s: { as: 'main', guns: 1, tris: 4000, barrelTris: 1500 }, hhog: { as: 'hedgehog', whole: true, tris: 9000, error: 0.003, rest: 0 },
   dp38o: { as: 'dp', guns: 1, tris: 6500, barrelTris: 1700 },
   dp30: { as: 'main', guns: 1, tris: 6500, barrelTris: 2600 },
   tt5: { as: 'tubes', tubes: 5, tris: 20000 }, tt5s: { as: 'tubes', tubes: 5, tris: 20000 },
@@ -181,7 +182,7 @@ export async function cutShip({ name, id, src, loa, draught, credit, deckFallbac
     const one = first.every((i) => !i) ? { shared: true } : { guns: list.map((m) => GUNS[m.kind].guns), drawAs: Object.fromEntries(first.map((j, i) => [i, j]).filter(([i, j]) => i !== j)) };
     kinds[as] = {
       auto: { sets: list.map((m) => m.set), ordered: true, regions: [{}], size: [0, 40], minFaces: 20, gap: 3 },
-      gun: { ...gun, ...at, ...(gun.tubes ? {} : { ...one, lifts: { nodes: list.map((m) => m.up), trunnion: list.map((m) => m.trunnion), pitch: 0 } }) },
+      gun: { ...gun, ...at, ...(gun.tubes || gun.whole ? {} : { ...one, lifts: { nodes: list.map((m) => m.up), trunnion: list.map((m) => m.trunnion), pitch: 0 } }) },
     };
   }
   const PAINT = { dark: 'dark', deck: 'deck', wood: 'wood', canvas: 'canvas', glass: 'glass', gun: 'gun', black: 'black', brass: 'brass', white: 'white', red: 'red', yellow: 'yellow', blue: 'blue', lino: 'lino', ...mats };      // `mats`: a material of hers in a paint of its own
