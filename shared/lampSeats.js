@@ -24,7 +24,7 @@ export const LAMP_SEATS = {
   bismarck: [['sl_ger150',0,25.32,23.6,0,'Foretop'],['sl_ger150',4.5,19.62,-3.8,1,'Funnel, port'],['sl_ger150',-4.5,19.62,-3.8,-1,'Funnel, starboard'],['sl_ger150',2.75,18.62,-17.3,1,'Mainmast, port'],['sl_ger150',-2.75,18.62,-17.3,-1,'Mainmast, starboard']],
   bogue: [['sl_us36',-14.97,28.4,22.32,-1,'Island, after'],['sl_us36',-15.42,21.06,23.67,-1,'Island, forward']],
   borgia: [['sl_eu120',3.30,14.47,13.60,1,'Before her fore funnel, port'],['sl_eu120',-3.30,14.47,13.60,-1,'Before her fore funnel, starboard'],['sl_eu120',1.90,14.37,-31.70,1,'After block, port'],['sl_eu120',-1.90,14.37,-31.70,-1,'After block, starboard']],
-  brooklyn: [['sl_us36',1.62,16.11,23.91,1,'Bridge, port'],['sl_us36',-1.68,16.11,23.91,-1,'Bridge, starboard'],['sl_us24',2.67,13.53,11.91,1,'Amidships, port'],['sl_us24',-2.73,13.53,11.91,-1,'Amidships, starboard']],
+  brooklyn: [['sl_us24',2.75,15.62,-1.09,1,'Between her funnels, forward port'],['sl_us24',-2.75,15.62,-1.09,-1,'Between her funnels, forward starboard'],['sl_us36',2.75,16.52,-4.11,1,'Between her funnels, after port'],['sl_us36',-2.75,16.52,-4.11,-1,'Between her funnels, after starboard']],
   burke: [['sl_us12',7.57,17.12,16.78,1,'Bridge, port'],['sl_us12',-7.57,17.12,16.78,-1,'Bridge, starboard'],['sl_us12',1.58,18.05,-19.67,0,'After platform']],
   casablanca: [['sl_us36',-13.2,17.8,31.7,-1,'Island, forward'],['sl_us36',-14.6,15.33,23.95,-1,'Island, after']],
   cdg: [['sl_modern',-15.12,40.82,45.83,-1,'Island, forward'],['sl_modern',-19.62,38.08,41.48,-1,'Island, after']],

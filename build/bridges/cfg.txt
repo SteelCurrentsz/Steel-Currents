@@ -10,7 +10,7 @@ bearn D 3.6
 beowulf D 5
 bismarck F 16.0 Z 36.6 o D 5
 borgia o D 4
-brooklyn F 15.92 o D 3.8
+brooklyn F 13.32 Z 24.45 o D 6
 cleveland F 12.92 Z 28.15 o D 6
 conde Z 18 D 4
 county o W 3.2 D 3.6

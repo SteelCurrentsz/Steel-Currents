@@ -98,13 +98,9 @@ export const SEAPLANE_FITS = {
     deep: 0.39, aero: 'kingfisher', at: [0, 8.05, -84], a: -7.4, base: PI, back: -9, front: 11, out: 1.2,
     cut: [[-1.6, 1.6, 5.8, 9.5, -96, -72], [-4.5, 4.5, 6.6, 9.5, -88, -79]],
   },
-  // The Brooklyn's pair on her fantail, either side of her crane, each on a
-  // turntable halfway along its girder: stowed pointing astern and trained
-  // out over her quarters. The model's girders are left off her at build
-  // time (build/prepare-brooklyn-hull.mjs).
   brooklyn: {
-    deep: 1, aero: 'kingfisher', pair: true, astern: true, at: [6.17, 8.12, -72.59], base: PI,
-    rest: 0.02, out: 1.16, back: -10.57, front: 10.57, a: -1,
+    deep: 0.55, aero: 'kingfisher', pair: true, at: [5.974, 8.04, -72.663], base: 0,
+    rest: 0, out: 1.0, back: -10.58, front: 10.58, a: -1,
   },
   // Hers on her quarterdeck either side of her crane, each turntable at its girder's after end, the girder stowed running
   // forward and a little outboard, and trained out over her quarter (build/ships/massachusetts.py).
