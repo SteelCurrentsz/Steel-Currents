@@ -20,6 +20,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   Both services' slim branches (`render-live`, `christmas-live`) still timed out at 760 MB (28 Dec 2026), so they leave the
   ships' data off and are 3 MB: `*.data.js` goes on `<branch>-data`, listed with its git names in `server/data-files.txt`
   (made by the script), and `server/fetch-data.js` brings each file in, checked and asked for again, as the image is built.
+  The Christmas service is plain Node (no Dockerfile): there `postinstall` in package.json runs `fetch-data.js` and `tags.js`
+  (28 Dec 2026: without it, `Cannot find module hitboxes.data.js`). It does nothing where there is no list.
 - **Push every change to the Render branch, every time** (the owner's standing
   instruction). The owner's other accounts push there too, so first bring
   their work in, then push to both branches:
