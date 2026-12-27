@@ -21508,7 +21508,11 @@ check('a big explosion throws the ship into the air', () => {
   }
   assert.ok(highest > 30, `the wreckage never got above ${highest.toFixed(0)} m`);
   assert.ok(splashes > 0, 'none of it went into the water');
-  assert.equal(debris.items.length, 0, 'the wreckage is still in the air');
+  // What is left by then is what floats, and in the end that goes down too.
+  assert.ok(debris.items.every((d) => d.fl && d.y < 2), 'the wreckage is still in the air');
+  for (let i = 0; i < 30 * 240 && debris.items.length; i++) debris.update(1 / 30);
+  debris.update(1 / 30);
+  assert.equal(debris.items.length, 0, 'what floated never sank');
   assert.equal(debris.mesh.count, 0, 'and it is still being drawn');
 
   // A shell bursting inside her throws a great deal less than a magazine does.
@@ -21526,7 +21530,7 @@ check('what an explosion throws flies like the steel it is: thin plate is stoppe
     let sum = 0, n = 0;
     for (let k = 0; k < 40; k++) {
       const d = new Debris({ add() {} }, sea, 400);
-      d.burst(0, 0, 0, 6, 1);
+      d.burst(0, 0, 0, 6, 1, 1, { wood: 0 });
       d.items = d.items.filter((p) => (p.shape < 3) === flat);
       for (const p of d.items) p.was = Math.hypot(p.vx, p.vz);
       for (let i = 0; i < 90; i++) d.update(1 / 60);

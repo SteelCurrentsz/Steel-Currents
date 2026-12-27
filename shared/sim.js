@@ -8431,6 +8431,8 @@ function gunCookOff(state, bat, s, i, own) {
 function silenceGun(state, bat) {
   if (!bat.alive) return;
   bat.alive = false;
+  // What she had left goes down to the blow that did it, once (see hurtBattery).
+  bat.left = Math.max(0, bat.hp);
   bat.hp = 0;
   bat.goneT = state.t;
   noteLoss(state, 'l', bat, 'silenced');
@@ -16616,8 +16618,10 @@ function turnOnAir(state, p) {
 function hurtBattery(state, bat, damage) {
   // Written down whatever comes of it: a gun this same blow has just silenced
   // through her works took it all the same.
-  if (bat.alive || bat.goneT === state.t) {
-    const cost = Math.min(damage, bat.alive ? bat.hp : damage, bat.maxHp || damage);
+  // But only what she had: a second shell in the same tick took nothing more.
+  if (bat.alive || (bat.goneT === state.t && bat.left > 0)) {
+    const cost = bat.alive ? Math.min(damage, bat.hp) : bat.left;
+    bat.left = 0;
     noteBlow(state, 'l', bat, blameNow(state, bat, 'shell'), { part: cost / (bat.maxHp || 1), hp: cost });
   }
   if (!bat.alive) return;

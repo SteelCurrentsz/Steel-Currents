@@ -1726,6 +1726,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   "a gun shoots between its own stops...", "a heavy's turrets fire at the fighters...", "a fighter cannot reach a formation...",
   "every aeroplane goes up and down her own ship's lift..." (the Enterprise's Dauntless, 1.85 m over the edge of her lift), and
   "a squadron always comes back..." (by which checks ran before it).
+- 27 Dec 2026, after the debris, magazines, towns and windows: the checks these touch were run in pieces, not the full suite;
+  nothing fails that is not listed above. "every blow in a battle..." had failed by its dice: a second shell in the tick a gun ashore was
+  silenced was written down in full (`bat.left` in `silenceGun`). A test process needs the whole 6144 MB: at 5000 it dies as it loads.
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
