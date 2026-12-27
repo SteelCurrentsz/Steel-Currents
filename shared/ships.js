@@ -22244,18 +22244,16 @@ export const SHIP_CLASSES = {
   lcm: {
     // The Landing Craft Mechanized: the bigger sister of the Higgins boat,
     // built to put a tank ashore rather than a platoon. A steel box with a
-    // ramp for a bow, an open well down the length of her and her coxswain's
-    // deckhouse along one side aft. She is run up the beach, her ramp goes
+    // ramp for a bow, an open well for two thirds of her length and her
+    // pilothouse on the deck aft of it. She is run up the beach, her ramp goes
     // down the moment her bow takes the ground, and whatever is in her well
     // -- two tanks nose to tail, and as many soldiers as can stand round
     // them -- goes out over it onto the sand. She carries no guns at all, and once she has put her
     // load ashore she stays where she is.
     //
-    // She is drawn from the owner's model of her (see vehicles.js) -- "US
-    // Marine Landing Craft Utility" by LM3D, under Creative Commons
-    // Attribution 4.0, credited on the Credits screen -- at twenty-two
-    // metres overall and, the model being far too broad for that, 6.4 across: an
-    // LCM(8)'s size (build/prepare-vehicles.mjs).
+    // She is the game's own model of an LCM(8) (build/ships/lcm.py), off the
+    // Army's manual of her, cut by build/prepare-landing-craft.mjs, at
+    // twenty-two metres overall and 6.4 across.
     id: 'lcm',
     name: 'Landing Craft Mechanized',
     fullName: 'Landing Craft Mechanized (LCM)',
@@ -22264,7 +22262,7 @@ export const SHIP_CLASSES = {
     typeName: 'Landing Craft',
     nation: 'usa',
     blurb: 'Two tanks nose to tail, and as many men as her well will hold round them. Run her up the beach, the ramp drops, and her load goes ashore. No guns, and no going back.',
-    hull: { funnels: [[2.457, -7.0, 6.0]], length: 22, beam: 6.4, draft: 1.6, superstructure: 0.5, heavePeriod: 2.6 },
+    hull: { funnels: [[3.2, -6.7, 1.75]], length: 22, beam: 6.4, draft: 1.6, superstructure: 0.5, heavePeriod: 2.6 },
     hp: 2600,
     maxSpeed: 9 * KNOTS,
     reverseSpeed: 4 * KNOTS,
@@ -22283,7 +22281,7 @@ export const SHIP_CLASSES = {
     armor: { belt: 8, deck: 6, citadel: 8, bow: 10, superstructure: 6 },
     // Built to take the ground on a beach; see the Higgins boat.
     beaches: true,
-    ramp: { hinge: 7.45 },
+    ramp: { hinge: 8.35 },
     // No guns of her own: what keeps heads down while she goes in is somebody
     // else's.
     // (The figures below describe nothing she carries: with no mounting to
@@ -22303,8 +22301,8 @@ export const SHIP_CLASSES = {
     // What she is for: tanks in her well, loaded on the order-of-battle
     // chart (see tankRoom in batteries.js), standing at [across, along] in
     // metres of her frame on her well deck `deck` metres up it. Her well is
-    // eighteen metres from her stern plate to her ramp and three and
-    // three-quarters across between her side and her deckhouse, which is room for two
+    // thirteen metres from its after bulkhead to her ramp and four and a
+    // half across, which is room for two
     // Shermans nose to tail with a little to spare -- the front one first
     // off. And as many soldiers as her captain embarks in the yard, standing
     // in what is left of it (`well`: the open floor of it as rectangles
@@ -22313,8 +22311,8 @@ export const SHIP_CLASSES = {
       troops: 150,
       adjustable: true,
       ready: false,
-      vehicles: { tons: 60, deck: 1.0, slots: [[0.15, 3.6], [-0.445, -3.4]] },
-      well: { deck: 1.04, areas: [[-2.094, 1.375, -10.2, 3.4], [-1.635, 1.585, 3.4, 7.1]] },
+      vehicles: { tons: 60, deck: 1.06, slots: [[0, 5.15], [0, -1.35]] },
+      well: { deck: 1.06, areas: [[-2.05, 2.05, -4.3, 7.9]] },
     },
     planes: null,
     datasheet: {

@@ -26,6 +26,8 @@ const CRAFT = {
   higgins: { src: 'LCVP-blender', name: 'Higgins boat', loa: 10.97, hinge: [0.15, 4.853], reach: 2.25, lean: 1.2185, droop: 0.12, head: [5.591, 2.156],
     seats: [[0.98, 1.42, -3.35, 0.52], [-0.98, 1.42, -3.35, -1.05]], trunnion: 0.19, muzzle: [0, 0.02, 0.7],
     hm: { x0: -1.8, z0: -5.6, step: 0.1, nx: 37, nz: 113 }, lines: { z0: -5.5, dz: 0.25, nz: 45, y0: 0, dy: 0.1, ny: 36 } },
+  lcm: { src: 'LCM-8-blender', name: 'Landing Craft Mechanized', loa: 22, hinge: [-0.02, 8.35], reach: 3.62, lean: 0.8025, droop: 0.1, head: [10.05, 2.8], seats: [],
+    hm: { x0: -3.4, z0: -11.2, step: 0.1, nx: 69, nz: 225 }, lines: { z0: -11, dz: 0.5, nz: 45, y0: -0.8, dy: 0.1, ny: 48 } },
 };
 const id = process.argv[2], C_ = CRAFT[id];
 if (!C_) throw new Error(`no such craft: ${id}`);
@@ -138,6 +140,8 @@ function painted(tris) {
 const loose = /^(Ramp|Gun\d)/;
 const hull = painted([...pieces].filter(([n]) => !loose.test(n)).flatMap(([, t]) => t).map(({ mat, q }) => ({ mat, q: under(LIFT)(q) })));
 console.log('hull:', hull.T.length / 3, 'triangles,', hull.P.length / 3, 'points');
+// What her lines are read off: her plating, without her masts and rails.
+const shell = painted([...pieces].filter(([n]) => /^(Hull|Under|Plates)$/.test(n)).flatMap(([, t]) => t).map(({ mat, q }) => ({ mat, q: under(LIFT)(q) })));
 const packed = pack(hull, Uint8Array.from(hull.C), new Float32Array(hull.P.length / 3 * 2), { buckets: 12, length: C_.loa, compact: true });
 const HM = C_.hm, hm = heightmap(hull, HM);
 
@@ -149,7 +153,7 @@ const LINES = (() => {
   const half = new Float32Array(L.nz * L.ny);
   const keel = new Float32Array(L.nz).fill(99);
   const deck = new Float32Array(L.nz).fill(-99);
-  const { P, T } = hull;
+  const { P, T } = shell;
   for (let k = 0; k < L.nz; k++) {
     const z = Math.min(end, Math.max(-end, L.z0 + k * L.dz));
     // Where her plating crosses this station: a segment off every face it cuts.
@@ -178,6 +182,8 @@ const LINES = (() => {
       half[k * L.ny + r] = w;
     }
   }
+  for (let k = L.nz - 2; k >= 0; k--) if (keel[k] > 90) { keel[k] = keel[k + 1]; deck[k] = deck[k + 1]; }
+  for (let k = 1; k < L.nz; k++) if (keel[k] > 90) { keel[k] = keel[k - 1]; deck[k] = deck[k - 1]; }
   return { ...L, half: Array.from(half, (v) => +v.toFixed(3)), keel: Array.from(keel, (v) => +v.toFixed(3)), deck: Array.from(deck, (v) => +v.toFixed(3)) };
 })();
 console.log('lines: keel', Math.min(...LINES.keel).toFixed(2), 'gunwale', Math.min(...LINES.deck).toFixed(2), '..', Math.max(...LINES.deck).toFixed(2));
