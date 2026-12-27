@@ -59,7 +59,9 @@ import { SECTIONS, sectionAt, layFloor, freeboardOf } from '../../../shared/sim.
 import { QUALITY } from '../settings.js';
 import { renderCulled } from './pixelcull.js';
 import { UltraFX } from './ultrafx.js';
-import { ultraSky, Bolts } from './ultrasky.js';
+import { Bolts } from './ultrasky.js';
+import { Halos } from './halos.js';
+import { dressSky, skyGrade } from './cloudsky.js';
 const BOLT_LOOK = new THREE.Vector3();
 import { buildLodsNow, resetLods } from './lod.js';
 import { bindWarm, unbindWarm, showWhenReady, cancelWarm } from './warmgate.js';
@@ -74,11 +76,11 @@ import { clamp } from '../../../shared/math.js';
 
 const SKY = {
   night: { top: 0x050d1c, bottom: 0x1d3550, haze: 0x0b1a2b },
-  dawn: { top: 0x1a2738, bottom: 0x8d7262, haze: 0x5b544f },
-  dusk: { top: 0x1c2232, bottom: 0x6e5a54, haze: 0x4a4346 },
+  dawn: { top: 0x20344e, bottom: 0x8f786c, haze: 0x5f5a58 },
+  dusk: { top: 0x1d2b45, bottom: 0x735f5e, haze: 0x4d484e },
   // A wartime sky, not a holiday one: high haze and a lid of grey over the
   // blue, so the noon sea is heavy and cold rather than bright.
-  day: { top: 0x3f5466, bottom: 0x96a2aa, haze: 0x848f96 },
+  day: { top: 0x3b566d, bottom: 0x98a6af, haze: 0x86939b },
 };
 
 /**
@@ -139,19 +141,6 @@ export function skyDome(time, radius = 20000, overcast = 0) {
   mesh.scale.setScalar(radius);
   mesh.frustumCulled = false;
   return mesh;
-}
-
-function starField(count = 700) {
-  const pos = [];
-  for (let i = 0; i < count; i++) {
-    const th = Math.random() * Math.PI * 2;
-    const ph = Math.acos(Math.random() * 0.9 + 0.05);
-    const r = 24000;
-    pos.push(Math.sin(ph) * Math.cos(th) * r, Math.cos(ph) * r, Math.sin(ph) * Math.sin(th) * r);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  return new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xcddcf2, size: 42, sizeAttenuation: true, transparent: true, opacity: 0.75 }));
 }
 
 /**
@@ -3247,15 +3236,6 @@ export class BattleScene {
       this.sky.material.uniforms.bottom.value.multiplyScalar(dark);
     }
     this.scene.add(this.sky);
-    // Ultra: a sky with the sun in it, and cloud.
-    this.ultraSky = ultra ? ultraSky(this.sky, {
-      preset, lightDir: OCEAN_PRESETS[preset].lightDir, lightCol: OCEAN_PRESETS[preset].light,
-      overcast, dark, fog: !!world.fog,
-    }) : null;
-    // No stars through cloud.
-    this.stars = (preset === 'night' && overcast < 0.3) ? starField(600) : null;
-    if (this.stars) this.scene.add(this.stars);
-
     this.ocean = new Ocean(preset, q.oceanSize, q.oceanSegments, { lite: !!q.oceanLite });
     this.ocean.reach = q.drawDistance * 0.79;
     // Ultra: the sun's glitter and glow in the water (see ULTRA in ocean.js).
@@ -3328,11 +3308,16 @@ export class BattleScene {
     }
     // What haze there is on the horizon is the haze the sea goes into.
     this.sky.material.uniforms.haze.value.copy(this.ocean.material.uniforms.uFogColor.value);
-    if (this.sky.material.uniforms.sunGlow && !world.fog && preset !== 'night') {
-      const su = this.sky.material.uniforms;
-      su.sunDir.value.copy(p.lightDir);
-      su.sunGlow.value.set(preset === 'day' ? 0xe9e7e1 : 0xe08a4c)
-        .multiplyScalar((preset === 'day' ? 0.35 : 0.8) * Math.max(0, 1 - overcast) ** 2 * dark);
+    // The sky itself: the sun or the moon and the stars, and real cloud, worked
+    // out once and hung there (see cloudsky.js). The sea reads it too.
+    {
+      const { mat, clouds } = dressSky(this.sky, {
+        preset, weather: world.weather, lightDir: p.lightDir, overcast, dark, fog: !!world.fog, grade: skyGrade(q),
+      });
+      this.skyMat = mat;
+      this.clouds = clouds;
+      Object.assign(this.ocean.material.uniforms, clouds.uniforms);
+      this.ocean.material.needsUpdate = true;
     }
     // Kept, so the view can be put back the way it was when the camera comes up.
     this.airFog = { color: fogCol.clone(), density: this.scene.fog.density,
@@ -3342,19 +3327,23 @@ export class BattleScene {
 
     // Warships are grey on a dark sea: without a strong sky term they read as
     // black silhouettes, so the ambient does most of the work at night.
-    const sunI = preset === 'day' ? 1.9 : preset === 'dusk' ? 1.15 : 0.85;
-    const sun = new THREE.DirectionalLight(p.light, sunI * wx.light * dark);
+    // A key light warmer than the sky that fills the shade: at dawn and dusk the
+    // side turned to the sun is lit gold and the other goes blue, not black.
+    const sunI = preset === 'day' ? 2.5 : preset === 'dusk' ? 2.3 : preset === 'dawn' ? 2.2 : 0.95;
+    const key = new THREE.Color(preset === 'day' ? 0xfff0da : preset === 'dusk' ? 0xffb27c : preset === 'dawn' ? 0xffc394 : p.light)
+      .lerp(new THREE.Color(0xcdd5dc), Math.min(1, overcast * 1.2));
+    const sun = new THREE.DirectionalLight(key, sunI * wx.light * dark);
     sun.position.copy(p.lightDir).multiplyScalar(3000);
     this.scene.add(sun);
     this.sun = sun;
     // The sky term is held up more than the sun is: under cloud the light is
     // all sky and no sun, which is why an overcast day is flat rather than dark.
     const hemi = new THREE.HemisphereLight(
-      preset === 'day' ? 0x9eacb7 : preset === 'dusk' ? 0x737d90 : 0x44597a,
-      preset === 'day' ? 0x25343f : 0x111a26,
+      preset === 'day' ? 0x9db0c0 : preset === 'dusk' ? 0x76829c : preset === 'dawn' ? 0x7c8aa2 : 0x44597a,
+      preset === 'day' ? 0x2b3c48 : preset === 'night' ? 0x111a26 : 0x2a2a33,
       // Held up more than the sun, or a ship in a typhoon is a black shape
       // on a black sea; but it goes down with it.
-      (preset === 'day' ? 1.0 : preset === 'dusk' ? 0.7 : 0.55) * (0.45 + 0.55 * wx.light)
+      (preset === 'day' ? 1.25 : preset === 'dusk' ? 1.25 : preset === 'dawn' ? 1.2 : 0.62) * (0.45 + 0.55 * wx.light)
         * (0.35 + 0.65 * dark),
     );
     this.scene.add(hemi);
@@ -3485,7 +3474,10 @@ export class BattleScene {
     // Ultra Graphics: sun shadows and a finishing chain (see ultrafx.js).
     // Not on a graphics card that has already let go of the page once.
     this.ultra = null;
-    this.bolts = null;
+    this.halos = new Halos(this.scene, (preset === 'day' ? 0.75 : preset === 'night' ? 1.5 : 1.2) * (wx.fall || world.fog ? 1.35 : 1));
+    // Lightning you can see, where there is lightning.
+    this.bolts = wx.lightning > 0 ? new Bolts(this.scene) : null;
+    this.ocean.material.uniforms.uRain.value = wx.fall === 'rain' ? Math.min(1, 0.45 + 0.35 * (wx.drop || 1)) : 0;
     if (ultra) {
       try {
         this.ultra = new UltraFX(renderer, this.scene, this.camera, sun, { night: preset === 'night', lite });
@@ -3497,24 +3489,9 @@ export class BattleScene {
         this.effects.blasts.mat.defines.HDR = '2.6';
         this.effects.blasts.mat.needsUpdate = true;
         this.effects.flashGain = 1.8;
-        // Lightning you can see, where there is lightning.
-        if (wx.lightning > 0) this.bolts = new Bolts(this.scene);
         // The sun on the smoke of fires, blasts and burning wreckage.
         this.ultra.litSmoke(this.effects.trails.mat);
         this.ultra.litSmoke(this.effects.air.mat);
-        // The sea reflects this sky, clouds and all: the dome drawn into a
-        // small cube now and then (it changes slowly), which the water reads.
-        if (this.ultraSky) {
-          this.skyCube = new THREE.WebGLCubeRenderTarget(lite ? 128 : 256, { type: THREE.HalfFloatType });
-          this.skyCubeCam = new THREE.CubeCamera(1, 1e6, this.skyCube);
-          this.skyCubeScene = new THREE.Scene();
-          const dome = new THREE.Mesh(this.sky.geometry, this.sky.material);
-          dome.scale.copy(this.sky.scale);
-          dome.frustumCulled = false;
-          this.skyCubeScene.add(dome);
-          this.skyCubeClock = 0;
-          this.ocean.material.uniforms.uSkyCube.value = this.skyCube.texture;
-        }
       } catch (e) {
         console.warn('Steel Currents: Ultra Graphics unavailable', e);
         this.ultra = null;
@@ -3653,7 +3630,6 @@ export class BattleScene {
     // Nor any rain falling through it.
     if (this.weather?.mesh) this.weather.mesh.visible = !on;
     if (this.sky) this.sky.visible = !on;
-    if (this.stars) this.stars.visible = !on;
     if (!this.airFog) return;
     if (on) {
       this.scene.fog = this.water.fog;
@@ -4121,7 +4097,6 @@ export class BattleScene {
     // Height is left alone: a dome that rose and fell with the bridge would
     // slide the horizon up and down the sky as the camera climbed.
     if (this.sky) this.sky.position.set(eye.x, 0, eye.z);
-    if (this.stars) this.stars.position.set(eye.x, 0, eye.z);
     this.ocean.update(dt);
     // After the sea has moved and before anything is drawn on it: where every
     // ship is now is where the sea has to keep out of her this frame.
@@ -4161,11 +4136,9 @@ export class BattleScene {
     this.charges.update(dt, this.chargesNow || []);
     this.airMines.update(dt, this.airMinesNow || []);
     this.weather.update(dt, eye);
-    if (this.ultraSky) {
-      const su = this.ultraSky.uniforms;
-      su.uTime.value += dt;
-      su.uFlash.value = this.weather.flash ? Math.min(3, this.weather.flash.intensity) : 0;
-    }
+    this.clouds.update(dt);
+    this.skyMat.uniforms.uFlash.value = this.weather.flash ? Math.min(3, this.weather.flash.intensity) : 0;
+    this.ocean.material.uniforms.uFlash.value = this.skyMat.uniforms.uFlash.value;
     if (this.bolts) this.bolts.update(this.weather.bolt || 0, eye, this.camera.getWorldDirection(BOLT_LOOK));
     this.oil.update(dt);
     // The lamps that are lit, for the few real lights and the sea's pools.
@@ -4281,6 +4254,13 @@ export class BattleScene {
     this.wakes.render(this.renderer, this.camera);
     this.wakes.bind(this.ocean.material.uniforms);
     this.ocean.prepare(this.renderer);
+    this.ocean.lightBy(this.effects.lights, this.camera);
+    // The glow round them in the air, which Ultra gets from its bloom.
+    this.halos.update(this.effects.lights, this.camera, !!this.ultra || !!this.under);
+    // The sky's cloud, some more of it, until all of it is up: most of it behind
+    // the loading screen, and after that a little at a time.
+    this.skyFrames = (this.skyFrames || 0) + 1;
+    this.clouds.prepare(this.renderer, this.skyFrames < 24 ? 8 : 2);
     if (this.shore) {
       const t = this.ocean.material.uniforms.uTime.value;
       this.shore.update(this.renderer, this.camera, this.ocean.material.uniforms);
@@ -4314,11 +4294,6 @@ export class BattleScene {
     this.effects.underwater.prepare(this.renderer, this.camera, this.water);
     if (this.ultra) this.ultra.under = !!this.under;
     if (this.ultra) {
-      // The sky the sea reflects, brought up to date twice a second.
-      if (this.skyCubeCam && (this.skyCubeClock -= this.ultraDt || 0) <= 0) {
-        this.skyCubeClock = this.ultraLite ? 1 : 0.5;
-        try { this.skyCubeCam.update(this.renderer, this.skyCubeScene); } catch { /* the last one stands */ }
-      }
       this.ultra.update(this.ultraDt || 0, this.ultraRoots());
       renderCulled(this.renderer, this.scene, this.camera, () => this.ultra.render());
     } else {
@@ -4468,10 +4443,8 @@ export class BattleScene {
     const om = this.ocean.material;
     if ('ULTRA' in om.defines) {
       delete om.defines.ULTRA;
-      om.uniforms.uSkyCube.value = null;
       om.needsUpdate = true;
     }
-    if (this.skyCube) { this.skyCube.dispose(); this.skyCube = null; this.skyCubeCam = null; }
   }
 
   /** What Ultra Graphics' sun throws shadows from: the ships and the guns ashore. */
@@ -4488,9 +4461,10 @@ export class BattleScene {
     releaseBatteries();
     if (this.ultra) { this.ultra.dispose(); this.ultra = null; }
     if (this.bolts) { this.bolts.dispose(); this.bolts = null; }
+    this.halos?.dispose();
     this.effects?.underwater?.dispose();
     if (this.water) { this.water.dispose(); this.water.on = false; }
-    if (this.skyCube) { this.skyCube.dispose(); this.skyCube = null; this.skyCubeCam = null; }
+    this.clouds?.dispose();
     unbindWarm(this.scene);
     const keep = new Set([this.renderer, this.camera, this.scene, this.world]);
     const free = (v) => {

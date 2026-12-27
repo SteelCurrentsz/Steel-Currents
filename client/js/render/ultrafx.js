@@ -73,9 +73,8 @@ const GRADE = {
 
 // Light through the air from the sun: shafts streaming out past whatever
 // stands in front of it (a ship's upperworks, a column of smoke, the gaps in
-// the cloud), a horizontal streak and a few faint ghosts of the lens -- all
-// of it only as strong as the sun is actually showing, so a ship's funnel
-// across the sun puts the flare out.
+// the cloud). No streak and no ghosts of a lens: the sun itself is never seen
+// (the owner's asking), only its rays.
 const RAYS = {
   name: 'UltraRays',
   uniforms: {
@@ -124,28 +123,7 @@ const RAYS = {
         decay *= 0.955;
       }
       acc *= uStrength / float(N);
-      // How much of the sun is showing, from a few taps round it.
-      vec2 px = vec2(0.004 / uAspect, 0.004);
-      float shown = 0.0;
-      shown += dot(bright(uSun), vec3(0.33));
-      shown += dot(bright(uSun + vec2(px.x, 0.0)), vec3(0.33));
-      shown += dot(bright(uSun - vec2(px.x, 0.0)), vec3(0.33));
-      shown += dot(bright(uSun + vec2(0.0, px.y)), vec3(0.33));
-      shown += dot(bright(uSun - vec2(0.0, px.y)), vec3(0.33));
-      shown = clamp(shown / 40.0, 0.0, 1.0);
-      // The streak, and the ghosts strung along the line through the middle.
-      vec2 dv = (vUv - uSun) * vec2(uAspect, 1.0);
-      vec3 flare = uTint * exp(-abs(dv.y) * 260.0) * exp(-abs(dv.x) * 3.0) * 0.5;
-      vec2 axis = vec2(0.5) - uSun;
-      for (int k = 0; k < 4; k++) {
-        float f = k == 0 ? 0.55 : k == 1 ? 1.25 : k == 2 ? 1.65 : 2.1;
-        float r = k == 0 ? 0.05 : k == 1 ? 0.025 : k == 2 ? 0.09 : 0.04;
-        vec3 tint = k == 0 ? vec3(0.4, 0.6, 1.0) : k == 1 ? vec3(1.0, 0.7, 0.4) : k == 2 ? vec3(0.5, 1.0, 0.7) : vec3(0.9, 0.5, 1.0);
-        vec2 gc = uSun + axis * f;
-        float gd = length((vUv - gc) * vec2(uAspect, 1.0));
-        flare += tint * smoothstep(r, r * 0.6, gd) * 0.035;
-      }
-      gl_FragColor = vec4(base.rgb + (acc * uTint + flare * shown) * uVis, base.a);
+      gl_FragColor = vec4(base.rgb + acc * uTint * uVis, base.a);
     }`,
 };
 

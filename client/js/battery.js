@@ -10,6 +10,8 @@
 import * as THREE from '../../vendor/three.module.js';
 import { Ocean } from './render/ocean.js';
 import { skyDome } from './render/scene.js';
+import { dressSky, skyGrade } from './render/cloudsky.js';
+import { currentQuality } from './settings.js';
 import { buildBattery } from './render/battery.js';
 import { batteryReady, loadBatteries, releaseBatteries } from './render/batteryModel.js';
 import { GunFire } from './render/gunfire.js';
@@ -344,6 +346,7 @@ export class BatteryScene {
 
     this.sky = skyDome('day');
     this.scene.add(this.sky);
+    this.clouds = null;
 
     this.ocean = new Ocean('day', 14000, 190);
     this.ocean.reach = 19700;
@@ -354,6 +357,14 @@ export class BatteryScene {
     ou.uLightDir.value.set(-0.70, 0.71, -0.10).normalize();
     this.ocean.setSeaState(2);
     this.scene.add(this.ocean.mesh);
+    // Real cloud overhead, and in the water (see cloudsky.js).
+    {
+      this.clouds = dressSky(this.sky, {
+        preset: 'day', weather: 'sunny', lightDir: ou.uLightDir.value, overcast: 0.05, grade: skyGrade(currentQuality()),
+      }).clouds;
+      Object.assign(ou, this.clouds.uniforms);
+      this.ocean.material.needsUpdate = true;
+    }
 
     this.scene.add(buildLand());
     this.scene.add(buildStacks());
@@ -556,6 +567,7 @@ export class BatteryScene {
 
   render() {
     this.ocean.prepare(this.renderer);
+    this.clouds.prepare(this.renderer, 3);
     this.renderer.render(this.scene, this.camera);
   }
 }

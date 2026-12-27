@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf8"><title>title battle</title>
+<!-- The title screen's battle with nothing over it: ?scene=tengo|denmark|midway&q=high (static server on
+     :8765), then await __title(seconds) draws it as it is that long after it began. -->
+<body style="margin:0;background:#000"><canvas id="c"></canvas>
+<script type="module">
+import * as THREE from '../vendor/three.module.js';
+const q = new URLSearchParams(location.search);
+try {
+  localStorage.setItem('steel-currents:settings', JSON.stringify({ ...(JSON.parse(localStorage.getItem('steel-currents:settings') || '{}')), quality: q.get('q') || 'high', titleScene: q.get('scene') || 'tengo' }));
+  const { TitleScene } = await import('../client/js/menu.js');
+  const { loadOrdnance } = await import('../client/js/render/ordnanceKit.js');
+  await loadOrdnance?.(['ww2']);
+  const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c'), antialias: true, preserveDrawingBuffer: true });
+  r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.04;
+  r.setSize(innerWidth, innerHeight);
+  const t = new TitleScene(r);
+  t.resize(innerWidth, innerHeight);
+  t.setScenario(q.get('scene') || 'tengo');
+  await t.ready;
+  window.__t = t;
+  let at = 0;
+  window.__title = (s) => {
+    for (let i = 0; i < 40; i++) t.clouds.prepare(r, 12);
+    t.clouds.uniforms.uCloudK.value.x = 1;
+    for (; at < s; at += 1 / 20) t.update(1 / 20);
+    for (let i = 0; i < 2; i++) { t.update(1 / 60); t.render(); }
+    return true;
+  };
+} catch (e) { window.__err = String(e && e.stack || e); }
+window.__ready = true;
+</script></body>
