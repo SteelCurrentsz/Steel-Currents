@@ -8547,6 +8547,8 @@ export class Battle {
     if (!bm) return;
     const kind = bm.b || 'lancaster';
     const aero = HEAVY_AERO[kind] || HEAVY_AERO.lancaster;
+    // What is inside her starts on its way now, so it is there when he goes to walk her.
+    loadInside(kind).catch(() => {});
     const spec = BOMBERS[kind] || BOMBERS.lancaster;
     // He takes the leading machine of those still flying: if her leader has
     // gone down he is put in the next of them, where she is, and not in the

@@ -140,7 +140,7 @@ class Inside:
     """Her inside, off photographs: the pilots over the navigators' black hole, eight of every engine gauge between them, the
     electronic warfare officer facing aft; then her equipment racks, down between her stowed wheels under the wing, up
     on to the catwalk over her bomb bay, and aft among her tanks."""
-    PLANE = Cabin; SIZE = 2048; INFO = {}; FINE = {**cb.FINE, 'lin': .62, 'bulk': .8}; OWN = {}
+    PLANE = Cabin; SIZE = 2048; INFO = {}; FINE = {**cb.FINE, 'lin': .62}; OWN = {}
     class Paint(CabinPaint):
         LIN = hx(0x8b9184); FLOOR = hx(0x55595a); WALL = hx(0x868c80); deck = 'dots'; quilt = .40; quiltz = (18.4, 24.); frames = tuple(np.arange(-9, 18, .6)); stringers = (-1.4, -.9, -.4, .1, .6, 1.1); wear = .8; SW = dict(rib=hx(0x99a08a), seat=hx(0x4b5148), panel=hx(0x26292b), black=hx(0x1d1f21), rack=hx(0xa39a5c), cushion=hx(0x4a4d3e), canvas=hx(0x6b6d5a), armour=hx(0x747a70))
         def zone(s, k): k.mix(hx(0x5f6763), k.edge(18.36-k.z, .02)*(k.chart != 'floor'))

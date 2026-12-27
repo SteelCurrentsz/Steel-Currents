@@ -96,8 +96,9 @@ class Cabin(Heavy):
             D = A(D); an = np.arctan2(O[:, 0], O[:, 1]-c[1]); I = np.stack([np.interp(an, th, D[:, 0]), np.interp(an, th, D[:, 1]), np.full(n, float(z))], -1); I[0, 0] = I[-1, 0] = 0
             G = A([I, (I+O)/2, O])
         else: c0 = A([0, float(B.f(z)[3]), z]); G = A([np.tile(c0, (n, 1)), (c0+O)/2, O])
+        s.nbulk = getattr(s, 'nbulk', 0)+1       # every face of every one has a picture to itself, or each wore the others' shadows
         for d in (1, -1):
-            T = sheet(G+[0, 0, d*thick/2]); T = facing(T, (0, 0, d)); s.H.add(T, soup_normals(T, 30), 0, 'in', chart, np.stack([T[..., 0], -T[..., 1]], -1))
+            T = sheet(G+[0, 0, d*thick/2]); T = facing(T, (0, 0, d)); s.H.add(T, soup_normals(T, 30), 0, 'in', f'{chart}{s.nbulk}{"a" if d > 0 else "b"}', np.stack([T[..., 0], -T[..., 1]], -1))
         if door:
             e = unit((I-G[1])*[1, 1, 0]); L = [I+[0, 0, -lip], I+[0, 0, lip]]; s.h(facing(sheet(A(L)), lambda m: A([0, c[1], z])-m), sw, 'in', 60)
             for sg in (1, -1): Q = I+[0, 0, sg*lip]; s.h(facing(sheet(A([Q, Q-e*.028])), (0, 0, sg)), sw, 'in', 60); s.h(facing(sheet(A([Q-e*.028, Q*[1, 1, 0]+[0, 0, z+sg*thick/2]-e*.028])), lambda m: m-A([0, c[1], z])), sw, 'in', 60)
@@ -236,7 +237,7 @@ class CabinPaint(sk.Paint):
         if c == 'floor': k.c[:] = s.FLOOR
         elif c.startswith('bulk'): k.c[:] = s.LIN if s.WALL is None else s.WALL
         else: k.c[:] = s.LIN
-        if s.zone and c in ('lin', 'bulkF', 'floor'): s.zone(k)
+        if s.zone and (c in ('lin', 'floor') or c.startswith('bulkF')): s.zone(k)
     def on_lin(s, k):
         for z in s.frames: k.rivets(k.z-z, k.v, off=.02)
         for v in s.stringers: k.rivets(k.v-v, k.z, off=0)
@@ -248,7 +249,9 @@ class CabinPaint(sk.Paint):
         for y in np.arange(-3, 5, .42): k.rivets(k.y-y, k.x, off=0, pitch=.05)
         k.chips = k.chips+.14; k.streak += .3*fbm_(k.p, 4., 11)
     def on_tun(s, k): s.on_lin(k)
-    def on_bulkF(s, k): s.on_bulk(k)
+    def __getattr__(s, n):
+        if n.startswith('on_bulk'): return s.on_bulk
+        raise AttributeError(n)
     def on_floor(s, k):
         if s.deck == 'ply':
             g = fbm_(k.p*[14, 1, 1.1], 3., 5); k.c = k.c*(.78+.40*g)[:, None]; [k.line(k.z-z, w=.006) for z in np.arange(-20, 14, 1.22)]; [k.rivets(k.z-z, k.x, off=.03, pitch=.16) for z in np.arange(-20, 14, 1.22)]

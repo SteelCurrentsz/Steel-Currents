@@ -199,7 +199,7 @@ class Atlas:
             if at: break
             S *= .985
         s.S0, s.at = S, at
-    def scale(s, k, S): return S*s.fine.get(k, 1.)
+    def scale(s, k, S): return S*s.fine.get(k, .62 if k.startswith('bulk') else 1.)
     def pack(s, S):
         free = [(0, 0, s.size, s.size-s.sw)]; at = {}; wh = {k: (hi-lo)*s.scale(k, S) for k, (lo, hi) in s.box.items()}
         for k in sorted(wh, key=lambda k: (-max(wh[k]), k)):

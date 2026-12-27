@@ -826,7 +826,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   (`docs/OLD-MODELS.md`).
 - The six that can be walked have an inside of their own, packed apart:
   `make.py <kind> <dir> --inside`, `airkit-pack.mjs <kind>Inside <dir>`. Crew, seats and floors are in
-  its meta. **After moving a man or a turret** run the checks "every airman aboard every bomber..." and
+  its meta. `things`, `half` and `ceil` there are what a man walks round, between and under: a test walks each from end to end
+  (27 Dec 2026: a turret man or a pilot's seat had shut the Lancaster's, the B-17's and the B-29's gangways). **After moving a man or a turret** run the checks "every airman aboard every bomber..." and
   "every bomber has an inside...": he must be inside her skin with his turret trained both ways.
 - `render/kitHeavy.js` is where they all come from: outsides fetched before a battle (`loadHeavies`), an inside
   when it is wanted, one far off drawn coarse (`heavyAfar`). Planekit's lofts stand in until she is in.

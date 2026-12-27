@@ -41,6 +41,7 @@ def corner_ao(sets):
     return out
 def bake_ao(s, size0, prim, rest, size=1024):
     if DRAFT: return np.ones((size0, size0), 'f4')
+    if '--inside' in sys.argv: size = size0       # an inside is looked at from a foot away
     img = bpy.data.images.new('ao', size, size, float_buffer=True); img.generated_color = (1, 1, 1, 1); mat = bpy.data.materials.new('ao'); mat.use_nodes = True; t = mat.node_tree.nodes.new('ShaderNodeTexImage'); t.image = img; mat.node_tree.nodes.active = t; w = bpy.data.worlds.new('w'); s.world = w; w.light_settings.distance = 1.1; s.cycles.samples = 40; s.render.bake.margin = 3; s.render.bake.use_clear = False; obs = []; gs = lambda S: np.array([group(x) for x in S.S])
     for S, UV, C in prim:
         for g in np.unique(gs(S)):
@@ -53,7 +54,11 @@ def bake_ao(s, size0, prim, rest, size=1024):
         for h, o, b in obs: o.hide_render = bool(h != g); o.select_set(bool(h == g and b))
         a = [o for h, o, b in obs if h == g and b]
         if a: bpy.context.view_layer.objects.active = a[0]; bpy.ops.object.bake(type='AO')
-    a = np.array(img.pixels[:], 'f4').reshape(size, size, 4)[::-1, :, 0]; k = np.arange(size0)/size0*size-.25; i = np.clip(np.floor(k).astype(int), 0, size-2); f = np.clip(k-i, 0, 1); X = a[:, i]*(1-f)+a[:, i+1]*f; return X[i]*(1-f)[:, None]+X[i+1]*f[:, None]
+    a = np.array(img.pixels[:], 'f4').reshape(size, size, 4)[::-1, :, 0]
+    if size == size0:       # no coarser than the paint: only its grain smoothed
+        for x in (0, 1): a = a*.5+(np.roll(a, 1, x)+np.roll(a, -1, x))*.25
+        return a
+    k = np.arange(size0)/size0*size-.25; i = np.clip(np.floor(k).astype(int), 0, size-2); f = np.clip(k-i, 0, 1); X = a[:, i]*(1-f)+a[:, i+1]*f; return X[i]*(1-f)[:, None]+X[i+1]*f[:, None]
 
 def build(lod):
     p = (getattr(K, 'PLANE', None) or getattr(K, 'Heavy', None) or parts.Plane)(lod); K.build(p); H, W = p.done()

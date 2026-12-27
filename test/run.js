@@ -1,4 +1,5 @@
 // Headless checks for the simulation: ballistics, armour, torpedoes, bots.
+import { walkStep } from '../client/js/render/bomberInterior.js';
 import { mbText } from '../client/js/loadgate.js';
 import { FD as SUPER_N } from '../client/js/render/nimitz.js';
 import { FD as SUPER_F } from '../client/js/render/ford.js';
@@ -35840,6 +35841,23 @@ check('every bomber has an inside built to her own shape, and a man can walk the
       if (walk.ceil(z) - walk.floorAt(z) > 1.6 && walk.half(z) > 0.29) stand = true;
     }
     assert.ok(stand, `nowhere aboard the ${kind} can a man stand up`);
+    // Whichever end he is at he can get to the other: no man, seat or gun of hers fills her gangway.
+    for (const from of [walk.z0, walk.z1]) {
+      const seen = new Set(), to = [[0, from]];
+      let lo = from, hi = from;
+      while (to.length) {
+        const [x, z] = to.pop();
+        lo = Math.min(lo, z); hi = Math.max(hi, z);
+        for (let a = 0; a < 12; a++) {
+          const w = { x, z, y: 2, yaw: a * Math.PI / 6 };
+          for (let i = 0; i < 2; i++) walkStep(w, walk, { fwd: 1 }, 1 / 30);
+          const at = `${Math.round(w.x * 25)},${Math.round(w.z * 25)}`;
+          if (!seen.has(at)) { seen.add(at); to.push([w.x, w.z]); }
+        }
+      }
+      assert.ok(lo < walk.z0 + 0.1 && hi > walk.z1 - 0.1,
+        `aboard the ${kind}, from ${from} he can only walk between ${lo.toFixed(2)} and ${hi.toFixed(2)} of ${walk.z0} to ${walk.z1}`);
+    }
     let men = 0;
     g.userData.plane.userData.insideGroup.traverse((o) => { if (o.userData.airman) men += 1; });
     assert.ok(men >= 1, `nobody is at a station aboard the ${kind}`);
