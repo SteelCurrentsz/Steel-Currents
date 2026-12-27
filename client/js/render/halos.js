@@ -73,7 +73,7 @@ export class Halos {
   update(lights, camera, off = false) {
     let n = 0;
     if (!off) for (const { light: l } of lights) {
-      if (n >= MOST || !(l.intensity > 20)) continue;
+      if (n >= MOST || !(l.intensity > 20) || l.userData.bare) continue;
       const p = l.position, d = Math.hypot(p.x - camera.position.x, p.y - camera.position.y, p.z - camera.position.z);
       const size = Math.min(150, 1.9 * Math.pow(l.intensity, 0.42)) * (0.8 + 0.2 * this.air);
       if (d > 9000) continue;

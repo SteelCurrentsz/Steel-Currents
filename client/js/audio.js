@@ -723,6 +723,12 @@ export class Audio {
     } catch { /* not heard */ }
   }
 
+  /** A street's windows coming down: the crack of them going, and a second of it falling on the stones. */
+  glass(at = null, k = 1) {
+    this.burst({ f: 5200, q: 0.8, type: 'highpass', dur: 0.22, gain: 0.5 * k, at, ref: 70 });
+    for (let i = 0; i < 7; i++) this.burst({ f: 3400 + Math.random() * 5200, q: 9, dur: 0.05 + Math.random() * 0.09, gain: (0.42 - i * 0.03) * k, at, ref: 60, after: 0.08 + i * 0.11 + Math.random() * 0.12, rate: 1.3 });
+  }
+
   /** A low thump at the ear or at `at`: the body of a footfall, a hatch, a gun. */
   thump(f0, f1, dur, gain, at = null, ref = 20, after = 0) {
     const ctx = this.ensure(); if (!ctx) return;

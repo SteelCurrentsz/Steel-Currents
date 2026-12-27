@@ -17,6 +17,7 @@
 // the aeroplane flies out of.
 import * as THREE from '../../../vendor/three.module.js';
 import { sendUsed } from './sent.js';
+import { film, filmUniforms, litBy, FIRE_LIGHT } from './explosion.js';
 
 // ---- the trails ------------------------------------------------------------
 
@@ -414,149 +415,203 @@ export class Contrails {
 
 // ---- fire on an aeroplane ----------------------------------------------------
 
-/*
- * A burning aeroplane's fire is on her: a tongue of flame out of the place she
- * was hit -- her holed wing tank, her engine -- streaming back along the way
- * she is flying, flickering and never the same shape twice. It is drawn in the
- * world where she is this frame, so it goes with her; the smoke it makes is
- * the sky's, and is left behind her as a trail (Effects.smokeRun).
+/**
+ * The fire on an aeroplane: petrol burning in the slipstream.
+ *
+ * Film, as the ships' fires and every explosion are (explosion.js), and not
+ * noise. Two things make it up. Close against the hole stand a few tongues of
+ * the pool-fire film, laid over along the stream. And out of the hole come
+ * gouts of the petrol film, one behind another, each playing on from fire into
+ * black soot as it is carried astern -- so from the side it is a long torn
+ * flame that goes over to smoke, and from dead astern, where a chasing pilot
+ * sees it, a boiling of fire with the smoke rolling out round it.
+ *
+ * Every gout is worked out in the vertex shader from one row a fire. They are
+ * drawn in their order along the stream, furthest from the eye first (`flip`),
+ * so the smoke of one lies properly over the fire of the next.
  */
-/*
- * Drawn the way films and games draw it: not a shape but a stream of soft,
- * ragged flame sprites pouring out of the hole and rushing back along her
- * path, each one swelling, cooling from white-yellow to orange to a dull red
- * and going out, the next already behind it. Every sprite faces the eye and
- * is drawn out along the stream as it crosses the screen, so from the side
- * it is a long torn tongue and from behind a boiling ball -- never the edge
- * of a card. A few fixed sprites at the root keep it fast to the hole.
- */
-const FLAME_SPRITES = 16;   // streaming sprites a fire
-const FLAME_ROOT = 3;       // fixed ones at the hole
+const GOUTS = 13;     // gouts of burning petrol a fire
+const TONGUES = 3;    // tongues at the hole
 const FLAME_VERT = /* glsl */`
 uniform float uTime;
+uniform float uMeta;       // the frames there are
+uniform vec3 uSunDir;
 attribute vec2 corner;
-attribute vec3 spr;        // phase (negative: fixed at -phase), random, root
-attribute vec3 iRoot;
-attribute vec4 iDir;       // stream direction, length
-attribute vec4 iData;      // width, seed, heat, speed
-varying vec2 vUv;
-varying float vT;
-varying float vHeat;
-varying float vRnd;
-varying float vRoot;
+attribute vec2 spr;        // which gout, or which tongue; 1 for a tongue
+attribute vec4 iRoot;      // where the hole is, and the fire's seed
+attribute vec4 iDir;       // the way the stream goes, and how long it is
+attribute vec4 iData;      // width, heat, how fast it runs, 1 when its tail is nearer the eye than its root
+varying vec2 vQ;
+flat varying vec4 vA;      // frame, tongue, how much of it there is, near
+flat varying vec4 vB;      // fire, soot, seed, age
+flat varying vec3 vSun;
+#include <common>
+#include <fog_pars_vertex>
+#include <logdepthbuf_pars_vertex>
+float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 void main() {
-  float wide = iData.x, seed = iData.y, heat = iData.z;
-  float len = iDir.w;
+  float wide = iData.x, heat = iData.y, seed = iRoot.w, len = iDir.w;
   vec3 dir = iDir.xyz;
-  // Along the stream: the sprites pour back from the hole and go out at its
-  // end, faster the faster she flies; each speeds up as the slipstream takes it.
-  float t = spr.x < 0.0 ? -spr.x
-    : fract(spr.x + uTime * 2.4 + seed * 0.37);
-  float tt = t * (0.55 + 0.45 * t);
   vec3 s1 = normalize(cross(dir, abs(dir.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
   vec3 s2 = cross(dir, s1);
-  float ph = spr.y * 40.0 + seed;
-  // Torn about: the further back, the more it is thrown from side to side.
-  vec3 c = iRoot + dir * (len * tt)
-    + (s1 * sin(uTime * 8.0 + ph) + s2 * cos(uTime * 6.3 + ph * 1.7)) * (wide * 0.22 * tt);
-  // Small and dense at the hole, swelling, then shrinking as it burns out.
-  float sz = wide * mix(0.42, 1.0, smoothstep(0.0, 0.4, tt)) * (1.0 - 0.5 * smoothstep(0.55, 1.0, tt))
-    * (0.75 + 0.5 * spr.y) * (spr.z > 0.5 ? 0.8 : 1.0);
-  vec4 mv = modelViewMatrix * vec4(c, 1.0);
-  vec3 vd = (modelViewMatrix * vec4(dir, 0.0)).xyz;
+  vec3 vd = mat3(viewMatrix) * dir;
   float al = length(vd.xy);
-  vec2 ax = al > 1e-4 ? vd.xy / al : vec2(0.0, 1.0);
-  vec2 px = vec2(-ax.y, ax.x);
-  // Drawn out along the stream as it crosses the eye, round seen end on.
-  float hl = sz * 0.5 + al * len * (spr.z > 0.5 ? 0.04 : 0.11);
-  mv.xy += px * corner.x * sz * 0.5 + ax * corner.y * hl;
-  // Brought a little toward the eye so the plating it pours over doesn't
+  vec2 ax = al > 1e-3 ? vd.xy / al : vec2(0.0, 1.0);
+  vec2 q = corner, r;
+  vec3 c;
+  float hw, hl, turn = 0.0, side = 1.0;
+  if (spr.y > 0.5) {
+    // A tongue: its foot at the hole, its head down the stream. Seen end on
+    // there is nothing of it but the gouts behind.
+    float k = spr.x, rd = h1(k * 7.3 + seed);
+    side = rd < 0.5 ? -1.0 : 1.0;
+    hw = wide * (0.62 + 0.22 * rd);
+    hl = max(hw, len * (0.36 + 0.16 * k) * al);
+    c = iRoot.xyz + dir * len * 0.03 + (s1 * (rd - 0.5) + s2 * (h1(rd * 91.0) - 0.5)) * wide * 0.3;
+    float play = uTime * (0.42 + 0.1 * rd) * iData.z + rd;
+    vA = vec4(fract(play) * uMeta, 1.0, smoothstep(0.12, 0.5, al) * heat, 1.0);
+    vB = vec4(1.0, 0.75, rd, uTime * 1.6 + rd * 20.0);
+    r = vec2(q.x * hw, (q.y * 0.5 + 0.44) * 2.0 * hl);
+  } else {
+    float phase = uTime * 2.6 * iData.z + seed * 7.0;
+    float slot = iData.w > 0.5 ? spr.x : float(${GOUTS - 1}) - spr.x;
+    float t = (slot + fract(phase)) / float(${GOUTS});
+    float id = floor(phase) - slot;
+    float r1 = h1(id * 1.7 + seed), r2 = h1(id * 3.1 + seed * 2.0), r3 = h1(id * 5.9 + seed * 3.0);
+    // Let go slowly at the hole and taken up by the slipstream.
+    float go = t * (0.62 + 0.38 * t);
+    c = iRoot.xyz + dir * len * go + (s1 * (r1 - 0.5) + s2 * (r2 - 0.5)) * wide * (0.15 + 0.7 * go) + vec3(0.0, wide * 0.22 * go * go, 0.0);
+    float sz = wide * (0.34 + 0.86 * pow(go, 0.65)) * (0.8 + 0.4 * r3);
+    hw = sz; hl = sz * (1.0 + 0.55 * al * (1.0 - 0.5 * go));
+    turn = (r1 - 0.5) * 6.283 + (r2 - 0.5) * 1.2 * t;
+    side = r3 < 0.5 ? -1.0 : 1.0;
+    // From its first fire on to black soot.
+    vA = vec4(mix(4.0, 33.0, pow(t, 0.8)), 0.0, smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(0.72, 1.0, t)), 1.0);
+    vB = vec4(1.75 * (0.55 + 0.45 * heat) * (1.0 - 0.45 * t), mix(0.45, 1.15, t), r2, t * 3.0 + r1 * 9.0);
+    r = vec2(q.x * hw, q.y * hl);
+  }
+  vec4 centre = viewMatrix * vec4(c, 1.0);
+  vec3 p = centre.xyz;
+  vec2 px = vec2(ax.y, -ax.x);
+  p.xy += px * r.x + ax * r.y;
+  // Brought a little toward the eye, so the plating it pours over does not
   // cut it in half.
-  mv.xyz += normalize(-mv.xyz) * sz * 0.35;
-  gl_Position = projectionMatrix * mv;
-  vUv = corner;
-  vT = tt;
-  vHeat = heat;
-  vRnd = spr.y;
-  vRoot = spr.z;
+  float cd = length(centre.xyz);
+  p *= 1.0 - min(hw * 0.5, cd * 0.4) / max(cd, 1e-3);
+  vA.w = smoothstep(0.15, 1.1, cd / max(hw, 0.5));
+  // The picture is turned on its card; the card lies along the stream.
+  float cs = cos(turn), sn = sin(turn);
+  vQ = vec2(cs * q.x + sn * q.y, -sn * q.x + cs * q.y) * vec2(side, 1.0);
+  vec3 S = mat3(viewMatrix) * uSunDir;
+  vec2 l = vec2(dot(S.xy, px), dot(S.xy, ax));
+  vSun = normalize(vec3((cs * l.x + sn * l.y) * side, -sn * l.x + cs * l.y, S.z));
+  vec4 mvPosition = vec4(p, 1.0);
+  gl_Position = projectionMatrix * mvPosition;
+  #include <logdepthbuf_vertex>
+  #include <fog_vertex>
 }
 `;
 const FLAME_FRAG = /* glsl */`
-uniform float uTime;
-varying vec2 vUv;
-varying float vT;
-varying float vHeat;
-varying float vRnd;
-varying float vRoot;
-float flHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float flNoise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(flHash(i), flHash(i + vec2(1.0, 0.0)), f.x),
-    mix(flHash(i + vec2(0.0, 1.0)), flHash(i + vec2(1.0, 1.0)), f.x), f.y);
-}
-float flFbm(vec2 p) {
-  float s = 0.0, a = 0.5;
-  for (int i = 0; i < 4; i++) { s += a * flNoise(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; }
-  return s / 0.9375;
+uniform sampler2D uCurl;
+uniform sampler2D fireA; uniform sampler2D fireB; uniform sampler2D fireM;
+uniform sampler2D fuelA; uniform sampler2D fuelB; uniform sampler2D fuelM;
+uniform vec3 uSun;
+uniform vec3 uSky;
+uniform vec3 uGround;
+uniform vec4 uFilm;     // frames across a sheet, frames, em, ep
+uniform float uMove;
+varying vec2 vQ;
+flat varying vec4 vA;
+flat varying vec4 vB;
+flat varying vec3 vSun;
+#include <common>
+#include <fog_pars_fragment>
+#include <logdepthbuf_pars_fragment>
+${FIRE_LIGHT}
+vec2 cell(float f, vec2 uv) {
+  float g = uFilm.x, row = floor(f / g + 0.001);
+  uv = clamp(uv, 0.004, 0.996);
+  return vec2((f - row * g + uv.x) / g, 1.0 - (row + 1.0 - uv.y) / g);
 }
 void main() {
-  float r = length(vUv);
-  if (r > 1.0) discard;
-  // Each sprite a ragged lump of flame, boiling: its edge eaten by noise
-  // that runs back along the stream.
-  float a = vRnd * 6.283;
-  vec2 q = mat2(cos(a), -sin(a), sin(a), cos(a)) * vUv;
-  float n = flFbm(q * 1.7 + vec2(vRnd * 13.0, -uTime * 3.5 + vRnd * 5.0));
-  float m = flFbm(q * 3.9 + vec2(-uTime * 2.1, vRnd * 7.0 - uTime * 5.0));
-  float edge = 1.0 - smoothstep(0.25 + 0.45 * n, 0.55 + 0.45 * n, r + (m - 0.5) * 0.35);
-  // In at the hole, out at the end of the stream.
-  float life = smoothstep(0.0, 0.06, vT) * (1.0 - smoothstep(0.6, 1.0, vT));
-  if (vRoot > 0.5) life = 1.0;
-  float k = edge * life;
-  if (k < 0.004) discard;
-  // White-yellow at the hole and in the middle of each lick, orange through
-  // most of it, a deep smoky red as it goes out.
-  float hot = clamp(1.15 - vT * 1.5 - r * 0.6 + (m - 0.5) * 0.7 + vRoot * 0.25, 0.0, 1.0);
-  vec3 c = mix(vec3(0.5, 0.1, 0.01), vec3(1.0, 0.32, 0.03), smoothstep(0.0, 0.35, hot));
-  c = mix(c, vec3(1.0, 0.62, 0.16), smoothstep(0.35, 0.7, hot));
-  c = mix(c, vec3(1.0, 0.9, 0.62), smoothstep(0.78, 1.0, hot));
-  float al = k * (0.32 + 0.25 * vHeat) * (0.25 + 0.9 * hot);
-  gl_FragColor = vec4(c * (0.9 + 0.4 * vHeat), al);
+  #include <logdepthbuf_fragment>
+  bool tongue = vA.y > 0.5;
+  // The corners of a turned picture are outside it.
+  if (max(abs(vQ.x), abs(vQ.y)) > 1.0) discard;
+  vec2 uv = vQ * 0.5 + 0.5;
+  vec2 cuv = vQ * 0.7 + vB.z * 7.0;
+  vec3 n1 = texture2D(uCurl, cuv - vec2(0.0, vB.w * 0.22)).rgb;
+  vec3 n2 = texture2D(uCurl, cuv * 3.1 + n1.xy * 0.12 - vec2(0.0, vB.w * 0.55)).rgb;
+  uv += ((n1.xy - 0.5) * 0.05 + (n2.xy - 0.5) * 0.02) * (tongue ? smoothstep(0.0, 0.2, uv.y) : 1.0);
+  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;
+  float f0 = floor(vA.x), k = vA.x - f0, f1 = mod(f0 + 1.0, uFilm.y);
+  vec2 dx = dFdx(uv) / uFilm.x, dy = dFdy(uv) / uFilm.x;
+  vec3 A, B;
+  if (tongue) {
+    vec2 mv = (textureGrad(fireM, cell(f0, uv), dx, dy).xy - 0.50196) * 2.0 * uMove;
+    vec2 c0 = cell(f0, uv - mv * k), c1 = cell(f1, uv + mv * (1.0 - k));
+    A = mix(textureGrad(fireA, c0, dx, dy).rgb, textureGrad(fireA, c1, dx, dy).rgb, k);
+    B = textureGrad(fireB, c0, dx, dy).rgb;
+  } else {
+    vec2 mv = (textureGrad(fuelM, cell(f0, uv), dx, dy).xy - 0.50196) * 2.0 * uMove;
+    vec2 c0 = cell(f0, uv - mv * k), c1 = cell(f1, uv + mv * (1.0 - k));
+    A = mix(textureGrad(fuelA, c0, dx, dy).rgb, textureGrad(fuelA, c1, dx, dy).rgb, k);
+    B = textureGrad(fuelB, c0, dx, dy).rgb;
+  }
+  if (A.r < 0.012 && A.g < 0.02) discard;
+  B *= B;
+  float top = A.b * A.b, n = n1.r * 0.55 + n2.g * 0.45;
+  float edge = 4.0 * A.r * (1.0 - A.r);
+  float a = clamp(A.r + (n - 0.5) * 0.9 * edge, 0.0, 1.0);
+  a = (1.0 - exp(log(1.0 - min(a, 0.992)) * vB.y * vA.z)) * vA.w;
+  if (tongue) a *= smoothstep(0.0, 0.08, uv.y) * (1.0 - smoothstep(0.6, 0.95, uv.y));
+  if (a < 0.004) discard;
+  vec3 w = vSun * vSun;
+  float lit = w.x * (vSun.x > 0.0 ? B.r : B.g) + w.y * (vSun.y > 0.0 ? top : 0.12 * B.b)
+            + w.z * (vSun.z > 0.0 ? B.b : 0.10 + 0.9 * pow(1.0 - A.r, 1.5));
+  float relief = 0.72 + 0.56 * (n1.b * 0.5 + n2.b * 0.5);
+  vec3 lamp = uSun * lit * relief * relief * 1.5 + uSky * (0.20 + 0.52 * top + 0.28 * B.b) * relief + uGround * (0.25 + 0.3 * B.b) * (1.0 - top);
+  vec3 col = vec3(0.034, 0.030, 0.028) * lamp;
+  float e = pow(A.g, uFilm.w) * uFilm.z * vB.x;
+  e *= 0.35 + 1.2 * smoothstep(0.18, 0.80, n1.b * 0.45 + n2.r * 0.55);
+  col += fireLight(e) * 1.7 / max(A.r, 0.25);
+  gl_FragColor = vec4(col, 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+  gl_FragColor = vec4(gl_FragColor.rgb * a, a);
 }
 `;
 
-/** One fire's sprites: a quad each, its corner and its place in the stream. */
+/** One fire's cards: a quad each, its corner and its place in the stream. */
 function flameGeometry() {
   const corner = [], spr = [], idx = [];
-  const all = FLAME_SPRITES + FLAME_ROOT;
-  for (let k = 0; k < all; k++) {
-    const root = k >= FLAME_SPRITES;
-    const phase = root ? -(0.015 + 0.05 * (k - FLAME_SPRITES)) : (k + 0.5) / FLAME_SPRITES;
-    const rnd = (Math.sin(k * 12.9898 + 4.1) * 43758.5453) % 1;
-    const v = corner.length / 2;
+  for (let k = 0; k < GOUTS + TONGUES; k++) {
+    const v = corner.length / 2, tongue = k >= GOUTS;
     for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
       corner.push(x, y);
-      spr.push(phase, Math.abs(rnd), root ? 1 : 0);
+      spr.push(tongue ? k - GOUTS : GOUTS - 1 - k, tongue ? 1 : 0);
     }
     idx.push(v, v + 1, v + 2, v, v + 2, v + 3);
   }
   const g = new THREE.InstancedBufferGeometry();
   // three.js wants a position attribute to count the vertices by.
-  g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(all * 4 * 3), 3));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(corner.length / 2 * 3), 3));
   g.setAttribute('corner', new THREE.Float32BufferAttribute(corner, 2));
-  g.setAttribute('spr', new THREE.Float32BufferAttribute(spr, 3));
+  g.setAttribute('spr', new THREE.Float32BufferAttribute(spr, 2));
   g.setIndex(idx);
   return g;
 }
 
 export class PlaneFires {
   constructor(scene, max = 96) {
+    this.scene = scene;
     this.max = max;
+    this.rows = [];
     this.n = 0;
     const geo = flameGeometry();
     const dyn = (k) => new THREE.InstancedBufferAttribute(new Float32Array(max * k), k).setUsage(THREE.DynamicDrawUsage);
-    this.iRoot = dyn(3);
+    this.iRoot = dyn(4);
     this.iDir = dyn(4);
     this.iData = dyn(4);
     geo.setAttribute('iRoot', this.iRoot);
@@ -564,15 +619,32 @@ export class PlaneFires {
     geo.setAttribute('iData', this.iData);
     geo.instanceCount = 0;
     this.geo = geo;
-    this.uniforms = { uTime: { value: 0 } };
-    this.mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+    this.uniforms = {
+      ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+      uTime: { value: 0 }, uMeta: { value: 64 },
+      uSunDir: { value: new THREE.Vector3(0.4, 0.7, 0.5).normalize() },
+      uSun: { value: new THREE.Color(0.7, 0.65, 0.58) },
+      uSky: { value: new THREE.Color(0.35, 0.39, 0.43) },
+      uGround: { value: new THREE.Color(0.08, 0.10, 0.11) },
+      uFilm: { value: new THREE.Vector4(8, 64, 6, 2.6) },
+      uMove: { value: 0.12 },
+    };
+    if (typeof document !== 'undefined') {
+      const u = filmUniforms();
+      for (const n of ['uCurl', 'fireA', 'fireB', 'fireM', 'fuelA', 'fuelB', 'fuelM']) this.uniforms[n] = u[n];
+    }
+    this.mat = new THREE.ShaderMaterial({
       uniforms: this.uniforms, vertexShader: FLAME_VERT, fragmentShader: FLAME_FRAG,
-      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-    }));
+      fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+      blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+    });
+    this.mesh = new THREE.Mesh(geo, this.mat);
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
-    this.mesh.renderOrder = 3;
+    // Over the smoke she trails (trails.js), which starts where this ends.
+    this.mesh.renderOrder = 9;
     scene.add(this.mesh);
     // The glow of it on her wing and fuselage: one light, on the nearest.
     this.light = new THREE.PointLight(0xff8a3a, 0, 45, 2);
@@ -582,7 +654,7 @@ export class PlaneFires {
     this.d = new THREE.Vector3();
   }
 
-  begin() { this.n = 0; this.near = Infinity; }
+  begin(eye = null) { this.n = 0; this.near = Infinity; this.eye = eye; }
 
   /**
    * One fire, this frame: at `p` in the world, on an aeroplane going at `vel`
@@ -601,23 +673,20 @@ export class PlaneFires {
     let sd = this.seeds.get(key);
     if (sd === undefined) { sd = Math.random() * 40; this.seeds.set(key, sd); }
     const len = size * (6.5 + 4.5 * heat) * stretch;
-    const wide = size * (2.0 + 1.2 * heat) / Math.sqrt(stretch);
+    const wide = size * (1.2 + 0.6 * heat) / Math.sqrt(stretch);
     if (this.n < this.max) {
-      const i = this.n;
+      const o = this.rows[this.n] || (this.rows[this.n] = {});
+      this.n++;
       // Its root a little in front of the hole, so it comes out of her
       // rather than starting in the air behind it.
-      this.iRoot.array[i * 3] = p.x - d.x * 0.3 * size;
-      this.iRoot.array[i * 3 + 1] = p.y - d.y * 0.3 * size;
-      this.iRoot.array[i * 3 + 2] = p.z - d.z * 0.3 * size;
-      this.iDir.array[i * 4] = d.x;
-      this.iDir.array[i * 4 + 1] = d.y;
-      this.iDir.array[i * 4 + 2] = d.z;
-      this.iDir.array[i * 4 + 3] = len;
-      this.iData.array[i * 4] = wide;
-      this.iData.array[i * 4 + 1] = sd;
-      this.iData.array[i * 4 + 2] = heat;
-      this.iData.array[i * 4 + 3] = stretch;
-      this.n++;
+      o.x = p.x - d.x * 0.3 * size; o.y = p.y - d.y * 0.3 * size; o.z = p.z - d.z * 0.3 * size;
+      o.dx = d.x; o.dy = d.y; o.dz = d.z; o.len = len; o.wide = wide; o.sd = sd; o.heat = heat; o.run = Math.sqrt(stretch) / Math.sqrt(Math.max(0.5, size));
+      o.far = 0; o.flip = 0;
+      if (eye) {
+        const ex = eye.x - o.x, ey = eye.y - o.y, ez = eye.z - o.z;
+        o.far = ex * ex + ey * ey + ez * ez;
+        o.flip = ex * d.x + ey * d.y + ez * d.z > 0 ? 1 : 0;
+      }
     }
     if (eye) {
       const e = Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z);
@@ -628,17 +697,31 @@ export class PlaneFires {
         this.light.distance = 25 * size + 15;
       }
     }
-    return out ? out.copy(p).addScaledVector(d, len * 0.55) : null;
+    return out ? out.copy(p).addScaledVector(d, len * 0.62) : null;
   }
 
   end(dt) {
-    this.uniforms.uTime.value = (this.uniforms.uTime.value + dt) % 1000;
-    this.geo.instanceCount = this.n;
-    this.mesh.visible = this.n > 0;
-    if (this.n) {
-      this.iRoot.needsUpdate = true;
-      this.iDir.needsUpdate = true;
-      this.iData.needsUpdate = true;
+    const u = this.uniforms;
+    u.uTime.value = (u.uTime.value + dt) % 1000;
+    const n = this.n;
+    this.geo.instanceCount = n;
+    this.mesh.visible = n > 0 && film.ready;
+    if (n) {
+      litBy(this);
+      if (film.meta) {
+        u.uFilm.value.set(film.meta.grid, film.meta.frames, film.meta.em, film.meta.ep);
+        u.uMove.value = film.meta.mv;
+        u.uMeta.value = film.meta.frames;
+      }
+      // Furthest first, so one machine's smoke lies over the fire behind it.
+      const rows = n > 1 ? this.rows.slice(0, n).sort((a, b) => b.far - a.far) : this.rows;
+      for (let i = 0; i < n; i++) {
+        const o = rows[i];
+        this.iRoot.setXYZW(i, o.x, o.y, o.z, o.sd);
+        this.iDir.setXYZW(i, o.dx, o.dy, o.dz, o.len);
+        this.iData.setXYZW(i, o.wide, o.heat, o.run, o.flip);
+      }
+      for (const a of [this.iRoot, this.iDir, this.iData]) sendUsed(a, n);
     }
     if (this.near === Infinity) this.light.intensity = 0;
     if (this.seeds.size > 400) this.seeds.clear();
