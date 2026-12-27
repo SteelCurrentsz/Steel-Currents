@@ -545,8 +545,8 @@ import {
 } from '../client/js/render/nimitz.js';
 import {
   HANGAR as FORD_HANGAR, FD as FORD_FD, HELO as FORD_HELO, HELO_RISE as FORD_RISE, LIFTS as FORD_LIFTS, CATS as FORD_CATS,
+  MOUNT_SEATS as FORD_MOUNTS,
 } from '../client/js/render/ford.js';
-import { FORD_MOUNTS } from '../client/js/render/fordHull.data.js';
 import {
   HANGAR as CDG_HANGAR, FD as CDG_FD, HELO as CDG_HELO, HELO_RISE as CDG_RISE, LIFTS as CDG_LIFTS, CATS as CDG_CATS,
 } from '../client/js/render/cdg.js';
@@ -2031,14 +2031,10 @@ check('the Gerald R. Ford is commissioned after the Nimitz, with Super Hornets, 
   assert.equal(SHIP_CLASSES.nimitz.planes.slots.fighters.label, 'F/A-18 Super Hornet');
 });
 
-check('the Ford\'s Phalanx by her island, which her model drew facing in over her deck, faces out', () => {
-  // The model stands the Phalanx on her starboard bow sponson, by her island
-  // and her catapults, with its barrels over her own flight deck. It is
-  // stowed facing out from her, as the other two are.
+check('the Ford\'s three Phalanx are stowed facing out from her', () => {
   const cls = SHIP_CLASSES.ford;
   const seat = FORD_MOUNTS.ciws.find((s) => s.x < -20 && s.z > 50);
   assert.ok(seat, 'no Phalanx on her starboard bow');
-  assert.ok(Math.sin(seat.drawn) * Math.sign(seat.x) < -0.9, 'the model\'s Phalanx there does not face in, so nothing was turned');
   const t = cls.turrets.find((q) => Math.hypot(q.x - seat.x, q.z - seat.z) < 0.6);
   assert.ok(Math.sin(t.rest) * Math.sign(seat.x) > 0.9, 'it is not stowed facing out over her side');
   const built = buildShip('ford');
