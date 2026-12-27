@@ -317,7 +317,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Every blast (ship hits, bombs, magazines, aircraft, flak, kamikazes, the
   title's battles) is played from film: `build/explosion-sim.c` simulates
   burning gas, soot and thrown fragments in 3D, `build/prepare-explosions.mjs`
-  runs it for three kinds and packs `render/explosionFilm.data.js` (64 frames
+  runs it for three kinds (a gun's smoke and a fire are two more, packed apart) and packs `render/explosionFilm.data.js` (64 frames
   each, 8 x 8 on a sheet: `a` cover/fire/lit from above, `b` lit from right,
   left, front, `m` how it moves by the next frame; `FILM` has each frame's
   width and middle). Full bake N=192: about 15 min on 4 cores;
@@ -341,6 +341,41 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `build/blastshot.html?what=ship|hit|magazine|air|flak|impact|armed|deck&t=`
   (static server on :8765; `ship=`, `scale`, `dist`, `el`, `az`, `night`) lays
   the moments of one side by side.
+
+## Debris, guns' magazines, towns and windows (27 Dec 2026, owner's asking: "realistic", "not just disappearing")
+
+- **Planes' fires are the film too** (`PlaneFires` in airfx.js, `build/planefireshot.html`): the old shader skin is gone.
+- **What is thrown floats or sinks** by what it is made of: `render/afloat.js` (`afloat`, `swim`). Planking, boards, crates,
+  drums and rafts (the last five shapes in debris.js) ride the sea, fill and go down in a minute or two; steel goes at once. A
+  foundering ship lets `flotsam` go. Capped (`most`); the one longest afloat fills first.
+- **A gun never just disappears.** Its deck shot away, it drops into the hole canted and burnt out and stays (`dropMount`, `settle`).
+  Only its own magazine takes it off (`toss` with `how: 'mag'`): the gunhouse goes up whole and burning on `effects.gunMagazine`, and
+  the empty barbette burns (`openBarbette`). In a ship's magazine the three biggest guns over it go up whole (rupture.js).
+- **Towns** (`collapse.js`, `works.js`): every kind of damage throws pieces, by `bw` (how hard), `by` (how high) and `bs`
+  (a shove, not a burst) on the `ruin` event; a building hurt but standing sheds bays and roof (`shed`), a sea wall its blocks (`breach`),
+  bullets chip (`chip`). `at.soft` is a bullet: it never flattens a heap. An atomic shock's buildings wait their turn (`stepWaiting`, 4 ms a frame).
+- **Windows** (`render/shatter.js`): looks only. A bomb of 200 mm or more, a shell of 280 mm or more and an atomic front break the glass
+  out to `glassReach`; a map of what is broken (256 square, kept a world) is read by townskin.js, splinters are `shards.js` with `heft` -1.
+- **An atomic front** (`render/nukeblast.js`, `scene.nukeBlast`): a low wall of dust or spray at the foot of the shock (its cards' width
+  grows with the ring: fixed, they came apart as cotton balls), a gust on `effects.wind` out and then back in, trees laid flat (`Flora.gale`), street
+  things and floating debris driven on. Its lamp has no halo (`userData.bare`): it stood before the cloud like a sun.
+- Any pool that adds to `updateRanges` must send all of itself when frames went undrawn (shards.js): else what was thrown meanwhile is never seen.
+- Shots: `build/blastshot.html?what=turret|drop|apart|flotsam`, `build/landshot.html?town=1` then `__ruin({ how, nk, cal, bomb, glass, before })`
+  and `__run(s)`, `build/nukeshot.html` then `__blow({ t, land, dist })`.
+
+## Gunfire, and rockets' and missiles' flames (27 Dec 2026, owner's asking)
+
+- **A gun's smoke is film**: kind 4 (`gun`) in `build/explosion-sim.c`, a gun's charge let go at the muzzle, packed by itself
+  (`ONLY=gun node build/prepare-explosions.mjs`, over an hour at N=192) into `render/gunFilm.data.js`, loaded with the blasts'. Pale, soft
+  heads, out of its fire in a third of a second. Never go back to noise balls, nor to the `fuel` or `ground` film for it: that read as coral.
+- `render/muzzleblast.js`: `fire()` lays cards of it down the bore in the scene's own `ExplosionSystem` (`blasts.bursts`; the gun
+  park has its own pool), a barrel beside one that has just fired adding only a few. Its own mesh is the flame alone: the glare
+  and the jet. `kick`/`kickT` on a card are how its film is hurried through the fireball; `pale` is smoke that whitens as it thins.
+  Light guns' smoke is thin on purpose. No ring on the water, only a torn mist.
+- `render/rocketfire.js` draws every rocket's flame **and every guided missile's** (no more cones in missiles.js): a white needle beaded
+  with shock diamonds in a torn orange sheath. Keep the glow small, or it hides both.
+- `build/gunshot.html?cal=&n=&turrets=&t=&night=1&dusk=1` (static server on :8765) photographs a salvo, `film=1` a card of each film;
+  `rocketshot.html` takes `follow=1`.
 
 ## Splashes (24 Dec 2026, owner's asking: real life, WW2)
 
@@ -1164,15 +1199,19 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 
 ## Missile launches (22 Dec 2026, owner's asking)
 
-- `shared/launch.js` (`LAUNCH`) says how each kind leaves a ship. Everything
-  out of a cell, box, canister or tube goes **cold**, the American ones too
-  (the owner's decision; the real Mk 41 lights its motor in the cell): lid
-  open, thrown out by gas with nothing burning (`eject` m/s), motor lit
-  `light` s after the mouth. Only `uragan` and `osa`, off an arm, light on the
-  rail. Never go back to a motor lit in its tube; a test holds it.
-- Timed off real film (Admiral Golovko, 24 Sep 2024; Stoikiy, 20 Sep 2023,
-  archive.org): out at ~50 m/s, dark brown gas, lit ~0.9 s later, already
-  leaning over. Heavy rounds are thrown slower.
+- `shared/launch.js` (`LAUNCH`) says how each kind leaves a ship, **as the real one does** (27 Dec 2026, owner's decision; it
+  replaced his all-cold one of the 22nd). Hot, motor lit in the tube: everything American, the Aster 15, the Moskit, the Vulkan, and
+  the Granit (`wet`: her tube is flooded first, so steam). Cold, thrown out by gas and lit in the air: the S-300F, the Kinzhal, and the
+  Mistral (its first motor burns out in the tube: 40 m/s, lit 15 m off). Uragan and Osa light on their arm. A test holds the list.
+- Hot: `Missiles.launch` starts a `vent`, burning while the missile climbs its tube: a sheet of flame and white smoke up the uptake
+  between a Mk 41's rows of cells, or out of the back of a canister; then it smothers the deck (`wash`). No smoke is laid in the tube.
+- Cold is timed off real film (Admiral Golovko, 24 Sep 2024; Stoikiy, 20 Sep 2023, archive.org): out at ~50 m/s, dark brown gas, lit
+  ~0.9 s later, already leaning over. Heavy rounds are thrown slower.
+- **A launcher is seen to do its work** (27 Dec 2026, owner's asking: "I don't see anything rotating"): the order holds the round (`hold`)
+  till the lid is open or the launcher is round on the bearing and tilted up (`trainTime`; `S.laid`), and it leaves by its own cell
+  (`TRAINED`, `cellOf` in launch.js: Mk 29, Mk 49, Sadral; `c` on `mslOrder`). A new launcher needs its row; a test measures it off the
+  model. Smoke leaves a tube no broader than the tube, or it hides the lid.
+- `SmokeTrails`' `lean` draws a puff at its near side, so a deck does not cut it off in a straight line (missiles' smoke only).
 - sim.js `launchLine`/`stepAway` fly it; `mslOrder` opens the lid, `mslLaunch`
   is it moving. Wire: `a` waiting for its lid, `u` still in its tube, `ag` age,
   `ar` off an aeroplane.
@@ -1679,6 +1718,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   "a gun shoots between its own stops...", "a heavy's turrets fire at the fighters...", "a fighter cannot reach a formation...",
   "every aeroplane goes up and down her own ship's lift..." (the Enterprise's Dauntless, 1.85 m over the edge of her lift), and
   "a squadron always comes back..." (by which checks ran before it).
+- 27 Dec 2026, after the debris, magazines, towns and windows: the checks these touch were run in pieces, not the full suite;
+  nothing fails that is not listed above. "every blow in a battle..." had failed by its dice: a second shell in the tick a gun ashore was
+  silenced was written down in full (`bat.left` in `silenceGun`). A test process needs the whole 6144 MB: at 5000 it dies as it loads.
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
@@ -1764,10 +1806,7 @@ before picking, and take only your own side's:
   rip, is dropped; a gun `test` in her script lets the Mk 71's sleeve elevate
   with its barrel), Tillman (her four hull sections' stepped bottoms are
   lofted again as one skin under water, `build/loft-bottom.mjs` run as her
-  `reshape`; her Kingfishers' catapults are seaplaneFits.js's), Arleigh
-  Burke (steel decks; her rails are see-through sheets in the model, taken off
-  by kriss-hull's `clearSheets`; her Phalanx are the owner's, as the
-  Ticonderoga's; floated 9.4 m deep on the model's own waterline), Admiral Scheer and Graf Spee (one model, two krissShips in
+  `reshape`; her Kingfishers' catapults are seaplaneFits.js's), Admiral Scheer and Graf Spee (one model, two krissShips in
   `render/scheer.js`; her stepped bottom lofted by `loft-bottom.mjs`; roof
   3.7 cm twins ride their turret, `ride` in krissShip's lightGun; her
   catapult is seaplaneFits.js's), Hagen (a World of Warships export: her
@@ -1822,17 +1861,9 @@ before picking, and take only your own side's:
   her insides inside her narrowest side over two metres up and down (her
   frames stood out through her plating at the waterline, where she is narrow
   under a hard flare).
-  The Nimitz's and Ford's close-in defences (11 Dec 2026, at the owner's
-  asking): their Phalanx are the owner's own (`phalanx.data.js`, as the
-  Ticonderoga's) on a round pedestal (`pedestal` on a `cfg.guns` piece in
-  supercarrier.js) that keeps the muzzle where the model's stood; both
-  carry the Ford model's Mk 29 Sea Sparrow and Mk 49 RAM
-  (`carrierLaunchers.data.js`, written by prepare-ford-hull.mjs), the
-  Nimitz model's being crude (her Mk 29's covers crumpled, her RAM's cells
-  ragged holes). `build/carrier-launcher.mjs` cuts each launcher into what
-  trains and its guide boxes, which elevate on their trunnions: stowed as
-  the model raises them (15 deg), laid up to `LAY` when `trainLauncher`
-  fires them, down again after.
+  The Nimitz and the Ford are drawn for the game (`build/ships/supercv.py`); their
+  Mk 29 and Mk 49 launchers are `usn_modern.py`'s and elevate on their trunnions, laid
+  up to `LAY` when `trainLauncher` fires them, down again after.
   A test
   ("every ship marked remade in the Dec 2026 pass") checks every marked
   render file wears the look and is marked in her script and class.
@@ -1860,13 +1891,6 @@ before picking, and take only your own side's:
   `side`, then `deck.endMatrix`): runOut/runBearing/runHeading/runHeight.
   The Bismarck's two cars stand 5.75 m out (`a`) so their Arados don't
   overlap.
-  Massachusetts: kriss50's "USS Alabama" (`prepare-massachusetts2-hull.mjs`,
-  `massachusetts2Hull.data.js`; not War Thunder, no flag): three 16-inch
-  triples, ten 5"/38 twins (`sec`, `rests` PI for the after four), twelve
-  quad Bofors (`quad`, claimed before `main` so its shields go with it; the
-  two on No.2's and No.3's roofs ride them, `turret`) and fifty-two
-  Oerlikons (`oer`, one drawing). Pivots off the ring survey. The model's
-  catapult girders are `removeFaces`; seaplaneFits.js's stand in.
   King George V: her own model now (below).
   Graf Zeppelin: Mixmamo.studio's model (`prepare-grafzeppelin2-hull.mjs`,
   `grafzeppelin2Hull.data.js`, `render/grafzeppelin2.js`, a carrier.js
@@ -1876,10 +1900,6 @@ before picking, and take only your own side's:
   10.5 cm twins (`dp`), eleven 3.7 cm twins (`aa37`) and seven 2 cm
   Vierlinge (`aa20`), all the model's own. Her old sculpt module and data
   are gone.
-- PT boat (12 Dec 2026): ThomasBeerens' Elco in the look, her deck planked.
-  `cutAll` (her flared sides stand inside her deck edge, so her side faces
-  weren't cut along the paint lines and her boot topping came out as a black
-  sawtooth) and a boot topping a foot deep (`PT_BOOT`, 0.33 m).
 - Guns turn on their rings (12 Dec 2026, the owner's G3 shot): kriss-hull
   seats a mounting at the middle of its foot, and a gunhouse that overhangs
   aft has that well abaft its barbette, so trained it swung off its ring
@@ -2650,7 +2670,7 @@ Where a model's
 hull sections butt without meeting, `render/seams.js` closes the slit with a
 bulkhead at the station.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Amagi, the Yumihari, the Tosa, the Ise, the Hyuga, the Owari, the Aki, the B-65, the Agano, the Yūgumo, the Shimakaze, the Fubuki, the Samidare, the Kitakami, the Tenryū, the Yūbari, the Hōshō, the Sōryū, the Shōkaku, the Taihō, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk and the Kuznetsov are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Amagi, the Yumihari, the Tosa, the Ise, the Hyuga, the Owari, the Aki, the B-65, the Agano, the Yūgumo, the Shimakaze, the Fubuki, the Samidare, the Kitakami, the Tenryū, the Yūbari, the Hōshō, the Sōryū, the Shōkaku, the Taihō, the Massachusetts, the Alaska, the Cleveland, the Brooklyn, the Des Moines, the Indianapolis, the Maryland, the California, the Pennsylvania, the New Mexico, the Texas, the Maine, the Gato, the Hornet, the Essex, the Lexington, the Midway, the Evarts, the Higgins, the LCM, the PT boat, the Liberty Ship, the Victory Ship, the Tillman, the Oregon, the Missouri, the Ticonderoga, the Arleigh Burke, the Nimitz, the Gerald R. Ford, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk and the Kuznetsov are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her

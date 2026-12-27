@@ -15,7 +15,7 @@ import { BOMBERS, STORE_BOMBS } from './bombers.js';
 import { flightShape, heavyShape, roundIntoMachine, levelAt } from './airhit.js';
 import { shapeOf, lineIntoShape, lineIntoGrid, solidAt as steelAt, intoShip, outOfShip, topAt } from './hitbox.js';
 import { stationFor } from './airstores.js';
-import { launchOfKind, dropOfKind, slideOut, letGo, boost, along, nose, skew } from './launch.js';
+import { launchOfKind, dropOfKind, slideOut, letGo, boost, along, nose, skew, TRAINED, trainTime, cellOf } from './launch.js';
 import { compartmentsOf, cellAt } from './bulkheads.js';
 import { STAND_OFF, harbourTurn, tracks, withRun, trackAt } from './docking.js';
 import { HIT_KINDS, COUNTED, LOG_CAP } from './hitlog.js';
@@ -4777,7 +4777,7 @@ function stepBullets(state, dt) {
     if (w.works?.cities?.length && Math.min(py, b.y) <= worksCeiling(w)) {
       const hit = worksImpact(w, px, py, pz, b.x, b.y, b.z);
       if (hit) {
-        hurtBuilding(w, hit.b, b.hurt * BULLET_WORKS, state.events, worksDice(state));
+        hurtBuilding(w, hit.b, b.hurt * BULLET_WORKS, state.events, worksDice(state), { x: hit.x, y: hit.y, z: hit.z, soft: 1 });
         state.events.push({ e: 'airHit', x: r(hit.x), y: r(hit.y), z: r(hit.z), air: 0, land: 1 });
         continue;
       }
@@ -5041,7 +5041,7 @@ function bombWorks(state, p, w, P) {
       const x = w.x + gauss(state.rng) * 25;
       const z = w.z + gauss(state.rng) * 25;
       const b = buildingAt(world, x, z);
-      if (b) hurtBuilding(world, b, (P.strafeDamage ?? 260) * BULLET_WORKS * 0.25, state.events, worksDice(state));
+      if (b) hurtBuilding(world, b, (P.strafeDamage ?? 260) * BULLET_WORKS * 0.25, state.events, worksDice(state), { x, z, soft: 1 });
       state.events.push({ e: 'airHit', x: r(x), y: r(groundHeight(world, x, z) + 0.5), z: r(z), air: 0, land: 1 });
     }
     return;
@@ -5434,7 +5434,7 @@ function stepLightOnWorks(state, ship, dt) {
   if (ship.lightWorks < 0.4) return;
   const dmg = ship.lightWorks;
   ship.lightWorks = 0;
-  if (b) hurtBuilding(w, b, dmg, state.events, worksDice(state), { x, z, he: (m.caliber || 20) >= 37 });
+  if (b) hurtBuilding(w, b, dmg, state.events, worksDice(state), { x, z, ...((m.caliber || 20) >= 37 ? { he: true } : { soft: 1 }) });
   else {
     hurtWall(w, on.run, on.sec, dmg / wallHp(w.works.walls[on.run]), state.events, { x, y: g, z },
       (m.caliber || 20) >= 37 ? 0.8 : 0);
@@ -8431,6 +8431,8 @@ function gunCookOff(state, bat, s, i, own) {
 function silenceGun(state, bat) {
   if (!bat.alive) return;
   bat.alive = false;
+  // What she had left goes down to the blow that did it, once (see hurtBattery).
+  bat.left = Math.max(0, bat.hp);
   bat.hp = 0;
   bat.goneT = state.t;
   noteLoss(state, 'l', bat, 'silenced');
@@ -9636,7 +9638,7 @@ function stepNukes(state, dt) {
       }
       // The shock is a blow, not a wave: it jolts her and that is all. The
       // water comes later (see the wave, below).
-      nukeShove(s, cls, n, 0.45 * lee * Math.max(0, 1 - d / (NUKE.reach * k * (n.land ? NUKE.landReach : 1))));
+      nukeShove(s, cls, n, 0.6 * lee * Math.max(0, 1 - d / (NUKE.reach * k * (n.land ? NUKE.landReach : 1))));
       // Close in, she is not left a burnt-out hull: the shock takes her apart
       // where she lies, and what comes down into the sea is pieces of her.
       const shatter = bite >= NUKE_SHATTER && !(cls.dive && (s.depth || 0) > 8);
@@ -10074,14 +10076,17 @@ export function magazineFire(state, ship, where, owner, bore = 0) {
   if (!ship.alive) return;
   openHull(state, ship, where, (4 + state.rng() * 6) * k, state.rng() < 0.5 ? 1 : -1, -cls.hull.draft * 0.2);
   // Every mounting it fed is out while the handling rooms under it burn.
-  // And the one standing right over it can be lifted off her by it.
+  // And a gun standing over it is blown off her by it: one of them always, for
+  // it is the magazine under one of them that went, and others by how big it was.
   const lift = clamp(0.22 * k, 0.15, 0.55);
+  const over = ship.turrets.filter((t) => magazineOf(cls, cls.turrets[t.id] || {}) === where && !mountTossed(ship, 'main', t.id));
+  const sure = over.length ? over[Math.floor(state.rng() * over.length)] : null;
   for (const t of ship.turrets) {
     if (magazineOf(cls, cls.turrets[t.id] || {}) !== where) continue;
     t.disabled = Math.max(t.disabled || 0, 40 * k);
     hurtMount(state, t, 1.6 * k);
-    if (state.rng() < lift) {
-      tossMount(state, ship, cls, { k: 'main', i: t.id, s: cls.turrets[t.id], m: t, bore: (cls.gun?.caliber || 150) / 1000 }, 'mag', null, 0.2 + 0.35 * k * state.rng());
+    if (state.rng() < lift || t === sure) {
+      tossMount(state, ship, cls, { k: 'main', i: t.id, s: cls.turrets[t.id], m: t, bore: (cls.gun?.caliber || 150) / 1000 }, 'mag', null, 0.45 + 0.3 * k * state.rng());
     }
   }
   if (cls.secondary) {
@@ -10090,7 +10095,7 @@ export function magazineFire(state, ship, where, owner, bore = 0) {
       m.disabled = Math.max(m.disabled || 0, 40 * k);
       hurtMount(state, m, 1.6 * k);
       if (state.rng() < lift * 0.8) {
-        tossMount(state, ship, cls, { k: 'sec', i: m.id, s: cls.secondary.mounts[m.id], m, bore: (cls.secondary.caliber || 100) / 1000 }, 'mag', null, 0.25 + 0.4 * k * state.rng());
+        tossMount(state, ship, cls, { k: 'sec', i: m.id, s: cls.secondary.mounts[m.id], m, bore: (cls.secondary.caliber || 100) / 1000 }, 'mag', null, 0.5 + 0.3 * k * state.rng());
       }
     }
   }
@@ -10457,7 +10462,9 @@ const BOMB_BLOWN = 2;
  * shells are reckoned from -- and `r` how far across the middle it is, the
  * same hole the picture cuts in her plating. A mounting with that much of
  * the deck under it gone has nothing holding it up, and it goes down through
- * the hole: out of action for good, and drawn falling (see ShipView.dropMount).
+ * the hole: out of action for good, and drawn sunk into it and canted over,
+ * wrecked, still aboard (see ShipView.dropMount). Only its magazine going up
+ * takes a gun off her (tossMount).
  *
  * And a hole under a gun is a hole in its ready-use racks: the charges and the
  * fused rounds stowed round the mounting for the first minutes of an action.
@@ -10564,11 +10571,12 @@ function readyUse(state, ship, cls, g, owner, depth) {
   };
   hurt(ship.turrets, cls.turrets);
   hurt(ship.secMounts, cls.secondary ? cls.secondary.mounts : null);
-  // And the mounting itself, sat on top of what went: sometimes the charges
-  // in its gunhouse and its hoist take it clean off her and into the sea.
-  // A light mounting goes most easily; a heavy turret only now and then.
+  // And the mounting itself, sat on top of what went: sometimes the fire goes
+  // down its hoist and its own magazine goes up under it, and takes it clean
+  // off her and into the sea. A light mounting goes most easily; a heavy
+  // turret only now and then.
   const lifts = g.k === 'aa' ? 0.5 : g.k === 'sec' ? 0.4 : 0.3;
-  if (state.rng() < lifts) tossMount(state, ship, cls, g, 'mag', null, 0.15 + 0.6 * state.rng());
+  const mag = state.rng() < lifts && tossMount(state, ship, cls, g, 'mag', null, 0.45 + 0.5 * state.rng());
   const hole = 1 + g.bore * 4;
   if ((g.s.my ?? deckY) <= deckY + 3) holeDeck(state, ship, where, Math.PI * hole * hole * 0.25, at);
   const w = localToWorld(at.x, at.z, ship.heading);
@@ -10576,6 +10584,8 @@ function readyUse(state, ship, cls, g, owner, depth) {
     e: 'blast', ship: ship.id, k: g.k, i: g.i,
     x: r(ship.x + w.x), y: r(at.y), z: r(ship.z + w.z), rad: r(hole), cal: Math.round(g.bore * 1000),
     lx: r(at.x), lz: r(at.z),
+    // Its magazine, and not only the racks round it: 'toss' draws that one.
+    ...(mag ? { mag: 1 } : {}),
   });
   // And the hole it made, under whatever was next to it. Two steps of that
   // and no more: a battleship's light battery going up rack by rack down the
@@ -11995,7 +12005,7 @@ function airThreats(state, ship, K) {
 // ---- where a missile leaves her ------------------------------------------
 
 /** Where on her hull a launcher lets its missile go, and along what line. */
-function launchLine(cls, ship, kind, at, bearing = 0) {
+function launchLine(cls, ship, kind, at, bearing = 0, cell = 0) {
   const M = cls.missiles;
   const how = launchOf(M.kinds[kind], kind);
   if (how === 'vls') {
@@ -12018,6 +12028,9 @@ function launchLine(cls, ship, kind, at, bearing = 0) {
     // Off the end of the arm, which has trained round onto her bearing and
     // comes up to throw it: it climbs out steeply and turns once it is clear.
     const [x, y, z] = M.rails[at];
+    // Out of a box of cells, along the cell it is in.
+    const C = cellOf(kind, M.rails[at], bearing, cell);
+    if (C) return { lx: C.at.x, lz: C.at.z, y: C.at.y, bearing, elev: C.elev };
     return { lx: x, lz: z, y: y + 0.4, bearing, elev: 0.62 };
   }
   // A canister: out over her side unless it says which way it points -- a
@@ -12137,6 +12150,13 @@ export function fireMissile(state, ship, kind, targetId = 0, air = null) {
       if (off < best) { best = off; at = i; }
     });
     if (at < 0) return null;
+    // Nothing goes till the launcher is round on the bearing and tilted up.
+    // One still laid from the last round has only the difference to go.
+    const laid = S.laid || (S.laid = []);
+    const b = wrapAngle(bearing - ship.heading), was = laid[at];
+    const up = was && state.t < was.till;
+    hold = Math.max(up ? 0 : P.open, trainTime(up ? was.b : M.rails[at][3] || 0, b, up ? 0 : TRAINED[kind]?.lay ?? 0.62));
+    laid[at] = { b, till: state.t + hold + 3 };
   } else {
     // The canister pointing the way she is to go -- for canisters trained
     // out over her side, the side; for ones that point forward, the side the
@@ -12160,7 +12180,11 @@ export function fireMissile(state, ship, kind, targetId = 0, air = null) {
   S.left[kind]--;
   // And with her picture in hand the next is ready sooner.
   S.cool[kind] = K.interval * (aew ? AEW_FASTER : 1);
-  const L = launchLine(cls, ship, kind, at, wrapAngle(bearing - ship.heading));
+  // No launcher is swung off onto the next before this one has gone.
+  if (how === 'rail') S.cool[kind] = Math.max(S.cool[kind], hold + 0.1);
+  // Which cell of a trained launcher: the rounds go in turn.
+  const cell = how === 'rail' && TRAINED[kind] ? S.left[kind] : 0;
+  const L = launchLine(cls, ship, kind, at, wrapAngle(bearing - ship.heading), cell);
   const w = localToWorld(L.lx, L.lz, ship.heading);
   // How far down its tube its middle starts, and so how far it runs before it
   // is out; off an arm, it starts at the arm and runs along it.
@@ -12179,7 +12203,7 @@ export function fireMissile(state, ship, kind, targetId = 0, air = null) {
     ...(reachOf !== K.range ? { reach: reachOf } : {}),
   };
   state.missiles.push(m);
-  state.events.push({ e: 'mslOrder', ship: ship.id, k: kind, at, tg: tid, hold: r(hold), b: r(wrapAngle(bearing - ship.heading)) });
+  state.events.push({ e: 'mslOrder', ship: ship.id, k: kind, at, tg: tid, hold: r(hold), b: r(wrapAngle(bearing - ship.heading)), c: cell || undefined });
   return m;
 }
 
@@ -16608,8 +16632,10 @@ function turnOnAir(state, p) {
 function hurtBattery(state, bat, damage) {
   // Written down whatever comes of it: a gun this same blow has just silenced
   // through her works took it all the same.
-  if (bat.alive || bat.goneT === state.t) {
-    const cost = Math.min(damage, bat.alive ? bat.hp : damage, bat.maxHp || damage);
+  // But only what she had: a second shell in the same tick took nothing more.
+  if (bat.alive || (bat.goneT === state.t && bat.left > 0)) {
+    const cost = bat.alive ? Math.min(damage, bat.hp) : bat.left;
+    bat.left = 0;
     noteBlow(state, 'l', bat, blameNow(state, bat, 'shell'), { part: cost / (bat.maxHp || 1), hp: cost });
   }
   if (!bat.alive) return;

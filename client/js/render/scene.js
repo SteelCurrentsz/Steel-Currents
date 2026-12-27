@@ -29,6 +29,7 @@ import { Moorings } from './moorings.js';
 import { SmokeScreens } from './smokescreen.js';
 import { Heavies } from './heavies.js';
 import { Nukes } from './nuke.js';
+import { NukeBlast } from './nukeblast.js';
 import { linkPending } from './linkwarm.js';
 import { Wake, WakeField } from './wakefield.js';
 import { OilField } from './oil.js';
@@ -1155,33 +1156,48 @@ export class ShipView {
   }
 
   /**
-   * A mounting with the deck under it shot away, going down through the hole.
+   * A mounting with the deck under it shot away: it drops into the hole.
    *
-   * Not thrown -- nothing under it went off -- it drops, under its own weight,
-   * trained the way it was trained, and goes on down through her and out of
-   * sight. The battle has already decided it is gone (see undercut in
-   * sim.js); `kind` and `i` are how the wire names it.
+   * Nothing under it went off, so it is not thrown and it does not go: many
+   * tons of it settle through what is left of the deck and stop there, canted
+   * over, burnt out, its guns on the stops, for as long as she floats. Only
+   * its magazine takes a gun off a ship (tossMount). The battle has already
+   * decided it is finished (see undercut in sim.js); `kind` and `i` are how
+   * the wire names it.
    */
   dropMount(kind, i) {
     if (this.rupture) return false;
-    const list = kind === 'main' ? this.turrets : kind === 'sec' ? this.secMounts
-      : kind === 'aa' ? this.aaMounts : null;
+    const list = this.mountList(kind);
     const m = list && list[i];
-    if (!m || m.userData.gone) return false;
-    const cut = this.wreck ? mountToWreck(m, this.group) : null;
-    if (cut) {
-      cut.drop = true;
-      cut.force = 0;
-      this.wreck.add(cut, this.group,
-        (this.speedNow || 0) * Math.sin(this.group.rotation.y),
-        (this.speedNow || 0) * Math.cos(this.group.rotation.y));
-    }
-    // It is gone from where it stood whether or not there was room in the air
-    // for it: there is a hole there now, and nothing on it.
-    m.visible = false;
-    m.userData.gone = true;
-    m.userData.laid = false;
+    if (!m || m.userData.gone || m.userData.fell) return false;
+    m.userData.fell = true;
+    this.lookMount(m, 'fell', LOOK.WRECKED);
+    const foot = m.userData.footR || 2, side = m.position.x >= 0 ? 1 : -1;
+    (this.settling || (this.settling = [])).push({
+      m, t: 0, y: m.position.y, x: m.rotation.x, z: m.rotation.z,
+      dy: Math.min(1.3, 0.12 + foot * 0.16), rz: -side * 0.09, rx: (i % 2 ? 1 : -1) * 0.05,
+    });
     return true;
+  }
+
+  /** Guns going down into the holes under them: dropped, and brought up hard. */
+  settle(dt) {
+    this.settling = this.settling.filter((q) => {
+      q.t += dt;
+      // Falls, fetches up, and rocks once on what stopped it.
+      const f = Math.min(1, (q.t / 0.45) ** 2), rock = q.t > 0.45 ? Math.exp(-(q.t - 0.45) * 4) * Math.sin((q.t - 0.45) * 14) * 0.12 : 0;
+      if (q.m.userData.gone) return false;
+      q.m.position.y = q.y - q.dy * f;
+      q.m.rotation.x = q.x + q.rx * (f + rock);
+      q.m.rotation.z = q.z + q.rz * (f + rock);
+      return q.t < 2.2;
+    });
+  }
+
+  /** The empty barbette of a gun its magazine has blown off her: it burns (see game.js). */
+  openBarbette(at, kind) {
+    const s = kind === 'main' ? 1 : kind === 'sec' ? 0.55 : 0.3;
+    (this.barbettes || (this.barbettes = [])).push({ x: at.x, y: at.y, z: at.z, s, t: 0, life: 22 + 40 * s });
   }
 
   /**
@@ -1255,14 +1271,11 @@ export class ShipView {
       tossed.addHand(m, world, mouth, { side, sink: big ? 3.5 : 2.5 });
       return true;
     }
-    // Low and slow: not thrown, but shifted off its ring and sliding across
-    // her deck and over the side -- what a heavy mounting does when charges
-    // burn under it, or claws drag it, or she is lying over far enough for it
-    // to go on its own once it is loose. Only a magazine with real force
-    // behind it lifts one clear of her.
+    // Its magazine lifts it clear of her. Only lying far over does a gun with
+    // little under it slide off across her deck instead.
     const heel = Math.abs(this.group.rotation.z);
     // (Her claws do not leave it on the deck: she throws it aside, below.)
-    const slideOdds = how === 'mag' ? Math.max(0, 1 - pw * 1.6) + heel * 1.5 : 0;
+    const slideOdds = how === 'mag' && heel > 0.5 ? 1 - pw : 0;
     if (rnd() < slideOdds) {
       // Toward the side it stood nearest, or the low side, or where it was pushed.
       let side = local.x >= 0 ? 1 : -1;
@@ -1284,7 +1297,8 @@ export class ShipView {
       // come down in the sea and not on her deck. How hard is how much went
       // under it: a big magazine heaves a heavy turret up a few tens of
       // metres; a light mounting goes higher.
-      vy = (big ? 9 + rnd() * 6 : 12 + rnd() * 8) * (0.6 + 0.6 * pw);
+      vy = (big ? 19 + rnd() * 8 : 18 + rnd() * 10) * (0.65 + 0.6 * pw);
+      this.openBarbette(local, kind);
       const flight = (2 * vy) / 9.81;
       const clear = Math.max(0, this.cls.hull.beam / 2 - Math.abs(local.x)) + r + 4;
       out = clear / flight * (1.1 + rnd() * 0.4);
@@ -1309,6 +1323,7 @@ export class ShipView {
       spin: (rnd() < 0.5 ? -1 : 1) * (big ? 0.25 + rnd() * 0.35 : 0.6 + rnd() * 0.9),
       axis: new THREE.Vector3(-dz, (rnd() - 0.5) * 0.4, dx),
       sink: big ? 3.5 : 2.5,
+      hot: how === 'mag' ? 2.2 + rnd() * 2 : 0,
     });
     return true;
   }
@@ -1565,6 +1580,9 @@ export class ShipView {
     }
     let thrown = 0;
     for (const o of standing) {
+      // A gun goes up whole, on its own magazine.
+      const kind = this.turrets.includes(o) ? 'main' : this.secMounts.includes(o) ? 'sec' : this.aaMounts.includes(o) ? 'aa' : null;
+      if (kind && !this.rupture && this.tossMount(kind, this.mountList(kind).indexOf(o), 'mag', 0, 0, Math.floor(Math.random() * 1e6), 0.7)) { thrown++; continue; }
       const was = this.wreck ? this.wreck.live.length : 0;
       const cut = this.wreck ? mountToWreck(o) : null;
       // Straight up and a little outboard, which is where they went.
@@ -1610,6 +1628,7 @@ export class ShipView {
 
   /** Once a frame, after she is posed. The splashes what was thrown made. */
   stepRupture(dt) {
+    if (this.settling && this.settling.length) this.settle(dt);
     if (this.fall) this.fall.step(dt);
     // Work on her held over from a frame that had enough to do: one a frame.
     if (this.jobs && this.jobs.length) {
@@ -1906,6 +1925,13 @@ export class ShipView {
     // Hardest while she is actually going and then a long seep out of the
     // wreck, which is why the water over a sinking is still black an hour
     // later. Burning, if she was.
+    // And what was lying about her decks and will float, coming up as she goes
+    // from under it: most of it as the sea closes over her.
+    if (!g.rest && down > this.cls.hull.draft * 0.6 && (g.flotsam = (g.flotsam ?? 0) + dt) > 1.2 && (g.strewn = g.strewn || 0) < 7) {
+      g.flotsam = 0;
+      g.strewn++;
+      this.throes.push({ kind: 'flotsam', n: Math.min(12, 3 + Math.round(len * 0.03)) });
+    }
     g.oil -= dt;
     if (g.oil <= 0) {
       g.oil = 1.1;
@@ -3486,12 +3512,9 @@ export class BattleScene {
         // Fire and flashes past white, so they bloom; the guns brighter still,
         // and the light they throw over the ship.
         this.ultra.boostAdditive(this.scene, 2.2);
-        this.effects.blasts.mat.defines.HDR = '2.6';
+        this.effects.blasts.mat.defines.HDR = '1.6';
         this.effects.blasts.mat.needsUpdate = true;
         this.effects.flashGain = 1.8;
-        // The sun on the smoke of fires, blasts and burning wreckage.
-        this.ultra.litSmoke(this.effects.trails.mat);
-        this.ultra.litSmoke(this.effects.air.mat);
       } catch (e) {
         console.warn('Steel Currents: Ultra Graphics unavailable', e);
         this.ultra = null;
@@ -3547,6 +3570,8 @@ export class BattleScene {
     this.gunFlashes = new GunFlashes(this.scene);
     // And a burning aeroplane's fire, on her where she was hit.
     this.planeFires = new PlaneFires(this.scene);
+    // Burning pieces of aeroplanes burn as the aeroplanes do (see breakup.js).
+    this.effects.planeFires = this.planeFires;
     // The lines of the ships lying at a harbour's quay.
     this.moorings = new Moorings(this.scene, world);
     // And the heavy squadrons, which are nobody's carrier aircraft: their own
@@ -3555,6 +3580,7 @@ export class BattleScene {
     // And an atomic bomb going off, which is nothing like anything else here.
     // See nuke.js.
     this.nukes = new Nukes(this.scene, this.effects, { particles: q.particles });
+    this.nukeBlast = new NukeBlast({ world, bursts: this.bursts, flora: this.flora, works: () => this.worksView, pieces: this.effects.pieces, effects: this.effects }, q.particles);
     // And whatever is made in the middle of the battle -- a hull's torn faces
     // and insides, the pieces torn out of her -- compiled as it is made and
     // shown once it is ready, not built in the frame it is first drawn.
@@ -3610,6 +3636,30 @@ export class BattleScene {
     this.debris.ships = () => this.shipViews.values();
 
     this.dummy = new THREE.Object3D();
+  }
+
+  /**
+   * What is thrown off a ship by a magazine burns as it goes: fire and black
+   * smoke off a turret in the air, laid by how far it has gone.
+   */
+  trailThrown(view, dt) {
+    const off = (f) => {
+      if (!(f.hot > 0) || f.wet || (f.state && f.state !== 'air')) return;
+      f.hot -= dt;
+      const p = f.obj.position, L = f.last2 || (f.last2 = p.clone()), size = Math.min(5, f.size * 0.5);
+      const step = size * 0.4, gap = p.distanceTo(L);
+      if (gap < step) return;
+      const n = Math.min(5, Math.floor(gap / step)), k = Math.min(1, f.hot / 1.2);
+      for (let i = 1; i <= n; i++) {
+        const u = i / n, r = () => (Math.random() - 0.5) * size * 0.4;
+        this.effects.trails.puff(L.x + (p.x - L.x) * u + r(), L.y + (p.y - L.y) * u + r(), L.z + (p.z - L.z) * u + r(), r(), 0.5, r(), {
+          life: 1.6 + Math.random() * 2.4, size: size * (0.7 + 0.3 * k), grow: size * 0.7, burn: 0.42 * k, tone: 0.05 + 0.12 * Math.random(),
+        });
+      }
+      L.copy(p);
+    };
+    if (view.tossed) for (const f of view.tossed.live) off(f);
+    if (view.rupture && view.rupture.flyers) for (const f of view.rupture.flyers) off(f);
   }
 
   /**
@@ -4102,13 +4152,14 @@ export class BattleScene {
     // ship is now is where the sea has to keep out of her this frame.
     this.breakers.update(dt, this.camera, this.shipViews.values());
     this.bowWaves?.update(dt, this.camera, this.shipViews.values());
+    this.nukeBlast.update(dt, eye);
     this.effects.update(dt, this.camera);
     this.bursts.update(dt, this.camera);
     // The air the smoke goes off on.
     if (this.world) {
       const w = windAt(this.world, this.ocean?.clock ?? this.flames.time);
-      this.flames.wind.x = w.x;
-      this.flames.wind.z = w.z;
+      this.flames.wind.x = w.x + this.nukeBlast.gust.x * 0.5;
+      this.flames.wind.z = w.z + this.nukeBlast.gust.z * 0.5;
     }
     this.worksView?.update(dt, this.camera);
     this.flames.update(dt, this.camera);
@@ -4284,7 +4335,7 @@ export class BattleScene {
       this.water.update(this.camera, this.ocean.heightAt(at.x, at.z), this.ocean.material.uniforms.uTime.value, this.lookOff, over);
     }
     // An atomic burst's cloud, and its fire's light on the sea.
-    this.nukes.prepare(this.renderer, this.camera, { wind: this.effects.wind, off: !!this.under });
+    this.nukes.prepare(this.renderer, this.camera, { wind: this.nukeBlast.live.length ? this.nukeBlast.calm : this.effects.wind, off: !!this.under });
     {
       const u = this.ocean.material.uniforms;
       this.nukes.fireOn(u.uNukeAt.value, u.uNukeTint.value);
@@ -4435,8 +4486,7 @@ export class BattleScene {
     try { this.ultra.dispose(); } catch { /* half built */ }
     this.ultra = null;
     UltraFX.unboostAdditive(this.scene);
-    for (const m of [this.effects?.trails?.mat,
-      this.effects?.air?.mat, this.smokeScreens?.mesh?.material]) UltraFX.unlitSmoke(m);
+    if (this.smokeScreens) UltraFX.unlitSmoke(this.smokeScreens.mesh.material);
     const bm = this.effects?.blasts?.mat;
     if (bm && bm.defines && 'HDR' in bm.defines) { delete bm.defines.HDR; bm.needsUpdate = true; }
     if (this.effects) this.effects.flashGain = 1;

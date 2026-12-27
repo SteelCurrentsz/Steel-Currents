@@ -16,128 +16,145 @@
 // moment it is thrown.
 
 import * as THREE from '../../../vendor/three.module.js';
-import { SMOKE_SUN } from './smokelight.js';
+import { film, filmUniforms, litBy, FIRE_LIGHT } from './explosion.js';
 
 const VERT = /* glsl */`
 uniform float uTime;
 uniform float uPix;        // pixels per metre at one metre
-uniform float uFogDensity;
 uniform float uMaxPx;      // the most a puff is ever drawn across, in pixels
+uniform float uLean;       // how much of its own depth it is stood toward the eye by
+uniform float uFrames;     // how many frames the film has
+uniform vec3 uSunDir;
 attribute vec3 drift;      // how it moves off once laid, metres a second
 attribute vec4 born;       // x: when it is laid, y: how long it lasts, z: size laid, w: growth
 attribute vec3 kind;       // x: fraction of its life spent burning, y: seed, z: tone
 varying float vAge;
-varying vec3 vKind;
-varying float vFog;
-varying float vSpin;
-varying float vPx;
+flat varying vec3 vKind;
+flat varying vec4 vTurn;   // cos and sin of its turn, its frame, how wide it is drawn
+flat varying vec3 vSun;
+#include <common>
+#include <fog_pars_vertex>
+#include <logdepthbuf_pars_vertex>
 
 void main() {
   float age = (uTime - born.x) / born.y;
   vAge = age;
   vKind = kind;
+  vTurn = vec4(1.0, 0.0, 0.0, 1.0);
+  vSun = vec3(0.0, 0.0, 1.0);
+  vec4 mvPosition = vec4(0.0, 0.0, -1.0, 1.0);
   if (age < 0.0 || age > 1.0) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     gl_PointSize = 0.0;
-    return;
+  } else {
+    float t = age * born.y;
+    // What it was thrown off with dies away quickly in still air; what it
+    // keeps is the slow climb of anything warm.
+    vec3 pos = position + drift * (1.0 - exp(-t * 1.4)) / 1.4 + vec3(0.0, 1.1 * t, 0.0);
+    mvPosition = modelViewMatrix * vec4(pos, 1.0);
+    gl_Position = projectionMatrix * mvPosition;
+    // It swells fast while it is hot and then only slowly: smoke spreads by
+    // mixing, and mixing goes as the root of the time. (The film has a margin
+    // round its cloud, so a card is laid that much wider.)
+    float size = (born.z + born.w * sqrt(t)) * 1.22;
+    // A puff is as deep as it is wide. Drawn at its near side rather than its
+    // middle, a deck it is rolling over does not rule it off in a straight line.
+    if (uLean > 0.0) gl_Position = projectionMatrix * vec4(mvPosition.xyz * max(0.3, 1.0 - uLean * size * 0.5 / max(1.0, -mvPosition.z)), 1.0);
+    gl_PointSize = clamp(size * uPix / max(1.0, -mvPosition.z), 1.2, uMaxPx);
+    float spin = kind.y * 6.2832 + t * (kind.y - 0.5) * 1.1;
+    float c = cos(spin), s = sin(spin);
+    // Which moment of the film it is: fire going over to soot if it was laid
+    // burning, else soot alone.
+    float f = kind.x > 0.1 ? 5.0 + floor(fract(kind.y * 7.31) * 14.0) : floor(uFrames * (0.55 + 0.32 * fract(kind.y * 7.31)));
+    vTurn = vec4(c, s, f, gl_PointSize);
+    // The sun, in the frame of the turned picture.
+    vec3 S = mat3(viewMatrix) * uSunDir;
+    vSun = normalize(vec3(c * S.x + s * S.y, -s * S.x + c * S.y, S.z));
   }
-  float t = age * born.y;
-  // What it was thrown off with dies away quickly in still air; what it
-  // keeps is the slow climb of anything warm.
-  vec3 pos = position + drift * (1.0 - exp(-t * 1.4)) / 1.4 + vec3(0.0, 1.1 * t, 0.0);
-  vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-  gl_Position = projectionMatrix * mv;
-  // It swells fast while it is hot and then only slowly: smoke spreads by
-  // mixing, and mixing goes as the root of the time.
-  float size = born.z + born.w * sqrt(t);
-  gl_PointSize = clamp(size * uPix / max(1.0, -mv.z), 1.2, uMaxPx);
-  vPx = gl_PointSize;
-  vSpin = kind.y * 6.2832 + t * (kind.y - 0.5) * 1.6;
-  float fd = uFogDensity * length(mv.xyz);
-  vFog = 1.0 - exp(-fd * fd);
+  #include <logdepthbuf_vertex>
+  #include <fog_vertex>
 }
 `;
 
 const FRAG = /* glsl */`
-uniform vec3 uFogColor;
-uniform float uLight;
-${SMOKE_SUN}
+uniform sampler2D uCurl;
+uniform sampler2D fuelA;
+uniform sampler2D fuelB;
+uniform vec3 uSun;      // the sun on a white wall, over pi
+uniform vec3 uSky;      // the sky's light on it
+uniform vec3 uGround;   // and the sea's
+uniform vec4 uFilm;     // frames across a sheet, frames, em, ep
 varying float vAge;
-varying vec3 vKind;
-varying float vFog;
-varying float vSpin;
-varying float vPx;
-
-float h21(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
-}
-float vn(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(h21(i), h21(i + vec2(1, 0)), u.x),
-             mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), u.x), u.y);
-}
-
+flat varying vec3 vKind;
+flat varying vec4 vTurn;
+flat varying vec3 vSun;
+#include <common>
+#include <fog_pars_fragment>
+#include <logdepthbuf_pars_fragment>
+${FIRE_LIGHT}
 void main() {
-  // Turned to its own angle, so a trail of them is not a string of copies.
-  vec2 p = (gl_PointCoord - 0.5) * 2.0;
-  // As the eye sees it, before it is turned (a point's y runs down).
-  vec2 pv = vec2(p.x, -p.y);
-  float c = cos(vSpin), s = sin(vSpin);
-  p = mat2(c, -s, s, c) * p;
-  float r = length(p);
+  #include <logdepthbuf_fragment>
+  // Each turned its own way, so a trail of them is not a string of copies.
+  // (A point's y runs down; the film's runs up.)
+  vec2 pv = vec2(gl_PointCoord.x - 0.5, 0.5 - gl_PointCoord.y) * 2.0;
+  vec2 p = vec2(vTurn.x * pv.x + vTurn.y * pv.y, -vTurn.y * pv.x + vTurn.x * pv.y);
+  float r = length(pv);
   if (r > 1.0) discard;
-
-  // Lumpy, not round: a puff of smoke is a handful of curls, and a disc of
-  // them strung along a line is a string of beads.
-  float seed = vKind.y * 37.0;
-  float n = vn(p * 2.1 + seed) * 0.62 + vn(p * 4.7 - seed) * 0.38;
-  // A puff a few pixels across has no curls to show, and cut ragged it only
-  // shrinks: drawn small it is a plain soft dot that runs into the next.
-  float detail = smoothstep(3.0, 14.0, vPx);
-  float edge = r + (n - 0.5) * 0.62 * detail;
-  float a = 1.0 - smoothstep(mix(0.05, 0.30, detail), mix(1.0, 0.92, detail), edge);
+  // A puff a few pixels across has no billows to show: a plain soft dot that
+  // runs into the next.
+  float detail = smoothstep(4.0, 16.0, vTurn.w);
+  float seed = vKind.y * 7.0;
+  vec3 n1 = texture2D(uCurl, p * 0.55 + seed + vec2(0.0, vAge * 0.10)).rgb;
+  vec2 uv = clamp(p * 0.5 + 0.5 + (n1.xy - 0.5) * 0.10, 0.006, 0.994);
+  float g = uFilm.x, row = floor(vTurn.z / g + 0.001);
+  vec2 at = vec2((vTurn.z - row * g + uv.x) / g, 1.0 - (row + 1.0 - uv.y) / g);
+  vec3 A = texture2D(fuelA, at).rgb, B = texture2D(fuelB, at).rgb;
+  float rim = 1.0 - smoothstep(0.55, 1.0, r);
+  float dot0 = 0.75 * (1.0 - smoothstep(0.0, 1.0, r));
+  float edge = 4.0 * A.r * (1.0 - A.r);
+  float a = mix(dot0, clamp(A.r + (n1.r - 0.5) * 0.7 * edge, 0.0, 1.0) * rim, detail);
   if (a < 0.01) discard;
 
   float burn = vKind.x;
   // How far it is through the burning part of its life, and whether it has
   // left it yet. A puff laid with less than nought never had any fire in it.
-  float fire = burn < 0.0 ? 0.0 : 1.0 - smoothstep(burn * 0.55, burn + 0.02, vAge);
+  float fire = burn < 0.05 ? 0.0 : 1.0 - smoothstep(burn * 0.5, burn + 0.02, vAge);
   float hot = 1.0 - smoothstep(0.0, max(burn, 0.01), vAge);
 
-  // Smoke: grey, with the dark of the curls showing in it, paler as it
-  // spreads and thins. Tone runs from oily black to the near-white of steam
-  // and spray.
+  // Smoke: from oily black to the near-white of steam and spray, paler as the
+  // air gets into it.
   float tone = vKind.z;
-  vec3 smoke = mix(vec3(0.06, 0.055, 0.05), vec3(0.62, 0.61, 0.60), tone);
+  vec3 soot = mix(vec3(0.040, 0.036, 0.033), vec3(0.72, 0.73, 0.74), pow(clamp(tone, 0.0, 1.0), 1.5));
   // (Below -1.5 it is the brown gas of a launching charge.)
-  if (burn < -1.5) smoke = mix(smoke * vec3(1.10, 0.97, 0.80), vec3(0.50, 0.46, 0.40), 0.7 * smoothstep(0.05, 0.6, vAge));
-  smoke *= 0.78 + 0.44 * n;
-  smoke = mix(smoke, smoke + vec3(0.10), smoothstep(0.2, 1.0, vAge) * 0.6);
-  smoke *= uLight;
-#ifdef ULTRA
-  {
-    vec2 so = sunOnCard();
-    vec2 o = mat2(c, -s, s, c) * vec2(so.x, -so.y) * 0.25;
-    float nS = vn((p + o) * 2.1 + seed) * 0.62 + vn((p + o) * 4.7 - seed) * 0.38;
-    smoke *= smokeShade(pv, a, n, nS);
+  if (burn < -1.5) soot = mix(soot * vec3(1.10, 0.95, 0.72), vec3(0.24, 0.20, 0.155), 0.7 * smoothstep(0.05, 0.6, vAge));
+  soot += vec3(0.030) * smoothstep(0.2, 1.0, vAge) * (0.4 + 0.6 * n1.b);
+  B = mix(vec3(0.7), B, detail); B *= B;
+  float top = mix(0.5, A.b * A.b, detail);
+  vec3 w = vSun * vSun;
+  float lit = w.x * (vSun.x > 0.0 ? B.r : B.g)
+            + w.y * (vSun.y > 0.0 ? top : 0.12 * B.b)
+            + w.z * (vSun.z > 0.0 ? B.b : 0.10 + 0.9 * pow(1.0 - a, 1.5));
+  float relief = 0.80 + 0.40 * n1.b;
+  vec3 col = soot * (uSun * lit * relief * 1.7 + uSky * (0.24 + 0.50 * top + 0.28 * B.b) * relief + uGround * 0.35 * (1.0 - top));
+
+  // It thins as the same smoke gets into more and more air: the edges first,
+  // the thick of it last.
+  float left = 1.0 - vAge;
+  float tau = -log(1.0 - min(a, 0.985)) * mix(0.95 * pow(left, 1.5), 1.2, fire);
+  a = 1.0 - exp(-tau);
+
+  // Fire: the film's own, white only in a flare's heart.
+  if (fire > 0.0) {
+    float e = mix(0.55 * a, pow(A.g, uFilm.w) * uFilm.z, detail) * (0.5 + 1.1 * hot) * fire;
+    if (tone > 0.9) e = max(e, 5.0 * exp(-r * r * 7.0) * fire);
+    col += fireLight(e) * 1.6 / max(a, 0.25);
+    if (tone > 0.9) { col += vec3(1.0, 0.86, 0.66) * 3.0 * exp(-r * r * 9.0) * fire; a = max(a, exp(-r * r * 6.0) * fire); }
   }
-#endif
-
-  // Fire: white in the heart while it is young, through yellow to a deep
-  // orange, and only ever in the middle of the puff.
-  vec3 flame = mix(vec3(1.0, 0.42, 0.08), vec3(1.0, 0.86, 0.52), hot);
-  flame = mix(flame, vec3(1.0, 0.98, 0.9), hot * hot * (1.0 - smoothstep(0.0, 0.5, r)));
-  float core = 1.0 - smoothstep(0.1, 1.0, edge);
-  vec3 col = mix(smoke, flame, fire * core);
-
-  // Smoke thins as it goes and is gone at the end of its life; the fire in
-  // it is near opaque.
-  float alpha = a * mix(0.62 * pow(1.0 - vAge, 1.4), 0.95, fire * core);
-  col = mix(col, uFogColor, vFog * 0.85);
-  gl_FragColor = vec4(col, alpha * (1.0 - vFog * 0.5));
+  if (a < 0.004) discard;
+  gl_FragColor = vec4(col, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
 }
 `;
 
@@ -151,13 +168,15 @@ export class SmokeTrails {
    * chasing her, thirty metres astern, and capped there it shrinks to a
    * string of dots the nearer the camera gets.
    */
-  constructor(scene, max = 9000, { maxPx = 220 } = {}) {
+  constructor(scene, max = 9000, { maxPx = 220, lean = 0 } = {}) {
+    this.scene = scene;
     this.max = max;
     this.next = 0;
+    // When the last puff laid will be gone: nothing is drawn after that.
+    this.until = -1;
     this.time = 0;
     this.lo = Infinity;
     this.hi = -1;
-    const fog = scene.fog;
     const geo = new THREE.BufferGeometry();
     const at = (n, k, fill = 0) => {
       const a = new THREE.BufferAttribute(new Float32Array(n * k).fill(fill), k);
@@ -173,22 +192,28 @@ export class SmokeTrails {
       vertexShader: VERT,
       fragmentShader: FRAG,
       uniforms: {
+        ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
         uTime: { value: 0 },
         uPix: { value: 900 },
         uMaxPx: { value: maxPx },
-        // Smoke takes its light from the sky it is under: the air colour is
-        // the cheapest measure of that there is, and grey smoke drawn at
-        // daylight brightness on a night sea glows.
-        uLight: {
-          value: fog ? 0.35 + 0.65 * Math.min(1, 2.2 * (0.2126 * fog.color.r
-            + 0.7152 * fog.color.g + 0.0722 * fog.color.b)) : 1,
-        },
-        uFogColor: { value: fog ? fog.color.clone() : new THREE.Color(0, 0, 0) },
-        uFogDensity: { value: fog ? (fog.density || 0) : 0 },
+        uLean: { value: lean },
+        uFrames: { value: 64 },
+        uFilm: { value: new THREE.Vector4(8, 64, 6, 2.6) },
+        // The battle's own sun and sky, kept in step by litBy.
+        uSunDir: { value: new THREE.Vector3(0.4, 0.7, 0.5).normalize() },
+        uSun: { value: new THREE.Color(0.7, 0.65, 0.58) },
+        uSky: { value: new THREE.Color(0.35, 0.39, 0.43) },
+        uGround: { value: new THREE.Color(0.08, 0.10, 0.11) },
       },
+      fog: true,
       transparent: true,
       depthWrite: false,
     });
+    // The film's own, by reference: every scene plays the same one.
+    if (typeof document !== 'undefined') {
+      const u = filmUniforms();
+      for (const n of ['uCurl', 'fuelA', 'fuelB']) this.mat.uniforms[n] = u[n];
+    }
     this.points = new THREE.Points(geo, this.mat);
     this.points.frustumCulled = false;
     // Under the fireballs, so the cloud a piece is thrown out of covers the
@@ -219,6 +244,7 @@ export class SmokeTrails {
     g.drift.setXYZ(i, vx, vy, vz);
     g.born.setXYZW(i, this.time + delay, life, size, grow);
     g.kind.setXYZ(i, burn, Math.random(), tone);
+    this.until = Math.max(this.until, this.time + delay + life);
     if (i < this.lo) this.lo = i;
     if (i > this.hi) this.hi = i;
   }
@@ -289,7 +315,13 @@ export class SmokeTrails {
 
   update(dt) {
     this.time += dt;
-    this.mat.uniforms.uTime.value = this.time;
+    const u = this.mat.uniforms;
+    u.uTime.value = this.time;
+    this.points.visible = this.time <= this.until;
+    if (this.points.visible) {
+      litBy(this);
+      if (film.meta) { u.uFilm.value.set(film.meta.grid, film.meta.frames, film.meta.em, film.meta.ep); u.uFrames.value = film.meta.frames; }
+    }
     if (this.hi < 0) return;
     // Only what was written this frame goes up to the card.
     for (const k of ['position', 'drift', 'born', 'kind']) {

@@ -145,6 +145,8 @@ void main() {
   float g = texture2D(uScreen, uv + off).g;
   float b = texture2D(uScreen, uv + off * 0.92).b;
   vec3 col = vec3(r, g, b);
+  // Squeezed, it is a shade brighter along its edge and darker just inside.
+  col *= 1.0 + uBend * (9.0 * pow(rim, 18.0) - 5.0 * band * (1.0 - band));
   col = mix(col, vec3(0.93, 0.95, 0.98), clamp(skin, 0.0, 0.85));
   gl_FragColor = vec4(col, clamp(max(band * 3.0 * step(0.001, uBend), skin), 0.0, 1.0));
 }
@@ -340,6 +342,8 @@ export class Nukes {
       lamp.color.setHex(0xfff0d0);
       lamp.intensity = 0;
       lamp.distance = 0;
+      // The cloud is its own glow: a halo about its lamp stood in front of it like a sun.
+      lamp.userData.bare = true;
       lamp.position.set(x, 300, z);
     }
     this.live.push({ ...p, lamp, x, z, y: Math.max(0, y), t: 0, t0, land, front: 0, k: k > 0 ? k : 1 });
@@ -507,7 +511,7 @@ export class Nukes {
    */
   shock(n, t, front, reach, far) {
     const S = n.shock;
-    const life = 6.5;
+    const life = 10;
     if (t >= life || front <= 1) { S.visible = false; return; }
     S.visible = true;
     S.scale.set(front, front * 0.92, front);
@@ -515,7 +519,7 @@ export class Nukes {
     const u = S.material.uniforms;
     // Stronger the nearer it is to the eye, and dying as it runs out.
     const near = far > 0 ? Math.min(1, Math.max(0.45, 1.4 - far / (14000 * n.k))) : 1;
-    u.uBend.value = 0.022 * near * (1 - smooth(0.5, life, t)) * (0.6 + 0.4 * (1 - front / (reach * 1.05)));
+    u.uBend.value = 0.040 * near * (1 - smooth(0.5, life, t)) * (0.6 + 0.4 * (1 - front / (reach * 1.05)));
     u.uSkin.value = (n.land ? 0.3 : 0.6) * Math.exp(-t / 0.6) * smooth(0, 0.08, t);
     u.uTime.value = t;
   }

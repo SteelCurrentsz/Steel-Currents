@@ -18,6 +18,7 @@
 // right for torn steel and costs nothing to spin.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { afloat, swim, swimming } from './afloat.js';
 
 const G = 9.81;
 
@@ -90,7 +91,7 @@ export class Wreckage {
     // Room made, if it has to be, by clearing away whatever has been lying
     // on a deck or a hillside longest.
     while (this.used() + cut.pos.length / 3 > VERTS) {
-      const at = this.live.findIndex((q) => q.on);
+      const at = this.live.findIndex((q) => q.on || q.fl);
       if (at < 0) return;
       this.live.splice(at, 1);
     }
@@ -234,7 +235,7 @@ export class Wreckage {
       p.q.copy(sq).multiply(p.lq);
       // Her deck gone under, and it with it.
       const sea = this.ocean ? this.ocean.heightAt(p.x, p.z) : 0;
-      if (p.y < sea - p.foot) { this.letGo(p, sq); p.sank = 0.0001; }
+      if (p.y < sea - p.foot) { this.letGo(p, sq); this.wetted(p); }
     } else {
       const g = this.groundAt ? this.groundAt(p.x, p.z) : -Infinity;
       const sea = this.ocean ? this.ocean.heightAt(p.x, p.z) : 0;
@@ -318,6 +319,24 @@ export class Wreckage {
     return out.set(-dx, 2 * h, -dz).normalize();
   }
 
+  /**
+   * Into the sea. Which of her own pieces float is told by their shape, there
+   * being no other word for what they are: a boat is long, open and as deep as
+   * a boat is; a locker or a raft is small and light for its size. A funnel, a
+   * gun tub, a length of deck goes down.
+   */
+  wetted(p) {
+    const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    for (let i = 0; i < p.pos.length; i++) { const k = i % 3; if (p.pos[i] < lo[k]) lo[k] = p.pos[i]; if (p.pos[i] > hi[k]) hi[k] = p.pos[i]; }
+    const d = hi.map((v, k) => v - lo[k]), order = [0, 1, 2].sort((a, b) => d[b] - d[a]), [L, B, H] = order.map((k) => d[k]);
+    const boat = L > 3.5 && L < 15 && B > L * 0.16 && B < L * 0.5 && H > B * 0.35, small = L < 2.6 && H > 0.12 && p.pos.length % 7 < 3;
+    if (!this.ocean || !(boat || small)) { p.sank = 0.0001; return; }
+    p.wx = p.ax * p.spin; p.wy = p.ay * p.spin; p.wz = p.az * p.spin;
+    p.vx *= 0.3; p.vz *= 0.3; p.vy = Math.max(-6, p.vy * 0.3);
+    p.ship = null; p.on = null;
+    p.fl = afloat({ lift: boat ? 1.7 : 1.3, keeps: (boat ? 60 : 30) * (0.5 + Math.random()), h: Math.max(0.15, H * 0.4), r: L / 2, flat: order[2], long: order[0] });
+  }
+
   used() {
     let n = 0;
     for (const p of this.live) n += p.pos.length / 3;
@@ -339,6 +358,12 @@ export class Wreckage {
       }
       if (p.on) {
         this.lie(p, dt);
+      } else if (p.fl) {
+        // A boat or a raft: on the sea till it has filled.
+        if (!swim(p, p.fl, dt, this.sea || (this.sea = (x, z) => this.ocean.heightAt(x, z)))) continue;
+        if (!swimming(p.fl)) p.dim = Math.max(0, p.dim - dt * 0.12);
+        if (p.dim > 0) this.live[keep++] = p;
+        continue;
       } else if (p.sank > 0) {
         // In the water. It goes down, and the light goes out of it as it does.
         p.sank += dt;
@@ -361,7 +386,7 @@ export class Wreckage {
           // Down on something: see lie.
         } else if (p.y <= sea) {
           p.y = sea;
-          p.sank = 0.0001;
+          this.wetted(p);
           if (this.onSplash) this.onSplash(p.x, sea, p.z, Math.hypot(p.vx, p.vy, p.vz));
         }
       }

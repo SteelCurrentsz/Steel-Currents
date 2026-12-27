@@ -18,11 +18,15 @@
 // has been hit is white with them for a few seconds after; what comes down on
 // a deck strikes it, skids and stops.
 //
-// Seven shapes, each a draw, and every piece its own size, proportions and
-// colour.
+// Seven shapes of steel, each a draw, and every piece its own size, proportions
+// and colour. And five of what floats: splintered deck planking, a hatch board,
+// a crate, a drum and a raft. The steel goes down where it falls; those lie on
+// the sea till they are waterlogged (afloat.js).
 
 import * as THREE from '../../../vendor/three.module.js';
 import { SmokeTrails } from './trails.js';
+import { sendUsed } from './sent.js';
+import { afloat, swim, swimming } from './afloat.js';
 
 const G = 9.81;
 const RHO = 1.225, STEEL = 7850;
@@ -153,8 +157,31 @@ function shapes(rnd) {
     for (const y of [0.45, 0.05]) b.tube(8, (t) => [(t - 0.5) * 2.6, y * (1 - 0.5 * t) + 0.1 * Math.sin(t * 7 + y * 5), sag(t)], 0.022, 4);
     for (const t of [0.08, 0.5, 0.86]) b.tube(3, (q) => [(t - 0.5) * 2.6 + 0.12 * q * q, 0.52 * (1 - 0.5 * t) - 0.75 * q, sag(t) + 0.2 * q * q * (t - 0.3)], 0.03, 4);
   }, 0.25, false);
+  // And what is not steel. `rho` is what it weighs a cubic metre, as thick as
+  // it is; `floats` how high it rides and for how long, and half its thickness.
+  const box = (b, x, y, z, l, h, w, skew = 0) => b.sheet(3, 1, (u, v) => [x + (u - 0.5) * l, y + skew * (u - 0.5) + 0.03 * Math.sin(u * 5 + x * 9), z + (v - 0.5) * w * (u < 0.01 || u > 0.99 ? 0.4 + 0.6 * rnd() : 1)], h);
+  const add = (fn, more) => { const b = new Bits(); fn(b); out.push({ geo: b.geometry(), area: 0.7, flat: true, ...more }); };
+  const WOOD = [0.70, 0.56, 0.40];
+  // Deck planking torn up with its ends splintered.
+  add((b) => { for (let i = 0; i < 4; i++) box(b, (rnd() - 0.5) * 0.7, (rnd() - 0.5) * 0.04, (i - 1.5) * 0.19, 1.3 + rnd() * 1.1, 0.09, 0.17, (rnd() - 0.5) * 0.1); box(b, -0.2, -0.09, 0, 0.16, 0.10, 0.8); }, { floats: [1.45, 70, 0.10], rho: 620, th: 0.07, tint: WOOD });
+  // One plank.
+  add((b) => box(b, 0, 0, 0, 2.4, 0.09, 0.2, 0.06), { floats: [1.5, 80, 0.07], rho: 620, th: 0.07, tint: WOOD });
+  // A hatch board or a crate broken open.
+  add((b) => { box(b, 0, 0.32, 0, 1.0, 0.05, 0.72); box(b, 0, -0.32, 0, 1.0, 0.05, 0.72); for (const s of [-1, 1]) b.sheet(1, 1, (u, v) => [(u - 0.5), (v - 0.5) * 0.66, s * 0.36], 0.05); b.sheet(1, 1, (u, v) => [-0.5, (v - 0.5) * 0.66, (u - 0.5) * 0.72], 0.05); }, { floats: [1.35, 45, 0.3], rho: 300, th: 0.12, tint: [0.62, 0.52, 0.38], least: 0.7 });
+  // A drum.
+  add((b) => { b.tube(4, (t) => [(t - 0.5) * 1.5, 0, 0], 0.48, 10); for (const s of [-0.75, 0.75]) b.sheet(1, 1, (u, v) => [s, (u - 0.5) * 0.62, (v - 0.5) * 0.62], 0.04); }, { floats: [1.7, 60, 0.42], rho: 260, th: 0.2, tint: [0.42, 0.46, 0.40], least: 0.95, most: 1.25 });
+  // A raft: the ring of it, and the grating slung in the middle.
+  add((b) => {
+    const ring = (t) => { const a = t * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), k = Math.pow(Math.abs(c) ** 3 + Math.abs(s) ** 3, -1 / 3); return [c * k, 0, s * k * 0.62]; };
+    b.tube(18, ring, 0.15, 7);
+    for (let i = -2; i <= 2; i++) box(b, 0, -0.08, i * 0.19, 1.75, 0.04, 0.10);
+    for (const x of [-0.5, 0.5]) box(b, x, -0.11, 0, 0.1, 0.04, 1.05);
+  }, { floats: [1.9, 110, 0.16], rho: 190, th: 0.18, tint: [0.62, 0.64, 0.64], least: 2.6, most: 3.4 });
   return out;
 }
+
+/** How many of the shapes are steel; the rest float. */
+const STEELS = 7;
 
 const Q = new THREE.Quaternion(), V = new THREE.Vector3(), M = new THREE.Matrix4(), S = new THREE.Vector3(), C = new THREE.Color();
 
@@ -162,6 +189,9 @@ export class Debris {
   constructor(scene, ocean, max = 420, trails = null) {
     this.ocean = ocean;
     this.max = max;
+    // The most there may be on the sea at once: the oldest make room.
+    this.most = Math.round(max * 0.26);
+    this.swimmers = 0;
     // A fixed scatter, so every client tears the same shapes.
     let seed = 90210;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -209,11 +239,13 @@ export class Debris {
    * `burn` is how much of it is hot: none of it, for steel torn by steel in a
    * collision, which throws plating and no fire.
    */
-  burst(x, y, z, power = 1, up = 1, burn = 1, { n = null, speed = null, vx = 0, vy = 0, vz = 0, size = null, least = 0.34 } = {}) {
+  burst(x, y, z, power = 1, up = 1, burn = 1, { n = null, speed = null, vx = 0, vy = 0, vz = 0, size = null, least = 0.34, wood = 0.17 } = {}) {
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
     const want = n ?? Math.min(170, Math.round((14 + power * 15) * Math.min(1.2, this.max / 420)));
     const fast = speed ?? 22 + Math.min(20, power) * 6.5;
     const most = size ?? Math.min(5.5, 1.3 + power * 0.28);
+    // Ashore there is no ship for hatch boards and rafts to come off.
+    if (wood > 0 && this.groundAt && this.groundAt(x, z) > 0.5) wood = 0;
     for (let i = 0; i < want; i++) {
       if (this.items.length >= this.max) {
         // Room made, if it has to be, by what is lying about already.
@@ -229,7 +261,14 @@ export class Debris {
       const out = Math.sqrt(Math.max(0.03, 1 - climb * climb));
       // Mostly scraps, a few the size of a hatch: each half the size of
       // another is five times as common.
-      const s = Math.min(most, least * Math.pow(Math.random() + 1e-3, -1 / 2.3));
+      let s = Math.min(most, least * Math.pow(Math.random() + 1e-3, -1 / 2.3));
+      if (Math.random() < wood) {
+        // Of what floats, mostly planking; now and then a raft or a drum.
+        const r = Math.random(), k = STEELS + (r < 0.42 ? 0 : r < 0.74 ? 1 : r < 0.86 ? 2 : r < 0.94 ? 3 : 4), a2 = Math.random() * Math.PI * 2;
+        const v = fast * (0.15 + 0.6 * Math.random()), c = 0.2 + 0.7 * Math.random() * up;
+        this.floating(k, Math.min(3.2, s * 1.7), x, y, z, Math.sin(a2) * v + vx, c * v * 1.1 + vy, Math.cos(a2) * v + vz, 0.45 * burn);
+        continue;
+      }
       const kind = Math.random() < 0.74 ? Math.floor(Math.random() * 3) : 3 + Math.floor(Math.random() * 4);
       const K = this.kinds[kind];
       // Deck plating and bulkheads mostly; a little of it armour-thick.
@@ -260,16 +299,82 @@ export class Debris {
     }
   }
 
+  /** One thing that floats, of shape `kind`, thrown. */
+  floating(kind, size, x, y, z, vx, vy, vz, scorched = 0) {
+    const K = this.kinds[kind], s = Math.max(K.least || 0.7, Math.min(K.most || 3.4, size)), shade = (0.45 + Math.random() * 0.55) * (Math.random() < scorched ? 0.3 : 1);
+    const m = K.rho * K.th;
+    const p = {
+      x, y, z, vx, vy, vz,
+      q: new THREE.Quaternion(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(),
+      wx: (Math.random() - 0.5) * 9 / s, wy: (Math.random() - 0.5) * 9 / s, wz: (Math.random() - 0.5) * 9 / s,
+      size: s, sx: K.most ? 1 : 0.8 + Math.random() * 0.5, sy: 1, sz: K.most ? 1 : 0.7 + Math.random() * 0.6, shape: kind,
+      kn: (0.6 * RHO * K.area) / m, kt: (0.6 * RHO * 0.12) / m,
+      r: K.tint[0] * shade, g: K.tint[1] * shade, b: K.tint[2] * shade,
+      life: 0, ttl: 30, hot: 0, cool: 1, smoke: 0, lay: 0, tone: 0.1, wet: false, on: null, still: 0, dim: 1,
+    };
+    this.items.push(p);
+    return p;
+  }
+
+  /**
+   * What comes up off a ship that has gone under: planking, rafts, drums and
+   * boards, breaking the surface over her for as long as they are let go.
+   */
+  flotsam(x, z, len, heading, n = 12) {
+    for (let i = 0; i < n; i++) {
+      if (this.items.length >= this.max && !this.makeRoom()) return;
+      const r = Math.random(), k = STEELS + (r < 0.38 ? 0 : r < 0.68 ? 1 : r < 0.8 ? 2 : r < 0.9 ? 3 : 4), a = (Math.random() - 0.5) * len, b = (Math.random() - 0.5) * len * 0.22;
+      const p = this.floating(k, 0.8 + Math.random() * 1.6, x + Math.sin(heading) * a + Math.cos(heading) * b, -3 - Math.random() * 7, z + Math.cos(heading) * a - Math.sin(heading) * b, 0, 1, 0, 0.3);
+      this.wetted(p, 1);
+    }
+  }
+
+  /** An atomic burst's front going over what lies on the sea or the ground between `r0` and `r1` of it: driven on, away from it. */
+  gale(x, z, r0, r1, v) {
+    for (const p of this.items) {
+      const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz);
+      if (d < r0 || d >= r1 || (p.wet && !(p.fl && swimming(p.fl)))) continue;
+      const k = v * (0.4 + Math.random() * 0.8) * (p.wet ? 0.5 : 1);
+      p.vx += (dx / (d || 1)) * k; p.vz += (dz / (d || 1)) * k; p.vy += k * 0.25;
+      p.wx += (Math.random() - 0.5) * 6; p.wz += (Math.random() - 0.5) * 6;
+    }
+  }
+
+  /** Room made by what has been lying about longest. */
+  makeRoom() {
+    const k = this.items.findIndex((q) => q.on || q.wet);
+    if (k < 0) return false;
+    this.items.splice(k, 1);
+    return true;
+  }
+
+  /** It is on the sea now, and stays there a while. */
+  wetted(p, longer = 1) {
+    const K = this.kinds[p.shape], k = p.size / 2;
+    if (++this.swimmers > this.most) {
+      // The one that has been there longest fills, and goes.
+      const old = this.items.find((q) => q.fl && swimming(q.fl));
+      if (old) old.fl.lift = 0.96;
+    }
+    p.wet = true;
+    p.fl = afloat({ lift: K.floats[0], keeps: K.floats[1] * longer * (0.45 + Math.random() * 1.1), h: K.floats[2] * k, r: p.size * 0.5 });
+    p.ttl = 1e9;
+  }
+
   update(dt) {
     if (this.ownTrails) this.trails.update(dt);
     if (!this.items.length) { for (const m of this.meshes) m.count = 0; return; }
     const counts = new Array(this.meshes.length).fill(0);
-    let live = 0;
+    let live = 0, swimmers = 0;
+    const sea = this.sea || (this.sea = (x, z) => (this.ocean ? this.ocean.heightAt(x, z) : 0));
     const steps = Math.max(1, Math.min(4, Math.ceil(dt / 0.017))), h = dt / steps;
     for (let i = 0; i < this.items.length; i++) {
       const p = this.items[i];
       p.life += dt;
-      for (let k = 0; k < steps; k++) this.fly(p, h);
+      if (p.fl) {
+        if (!swim(p, p.fl, dt, sea)) p.ttl = 0;
+        else if (swimming(p.fl)) swimmers++;
+      } else for (let k = 0; k < steps; k++) this.fly(p, h);
       if (p.life >= p.ttl) continue;
       const s = p.shape, n = counts[s]++, m = this.meshes[s];
       const k = p.size / 2;
@@ -280,12 +385,13 @@ export class Debris {
       this.items[live++] = p;
     }
     this.items.length = live;
+    this.swimmers = swimmers;
     this.meshes.forEach((m, s) => {
       m.count = counts[s];
       if (!counts[s]) return;
-      m.instanceMatrix.needsUpdate = true;
-      m.instanceColor.needsUpdate = true;
-      m.geometry.attributes.heat.needsUpdate = true;
+      sendUsed(m.instanceMatrix, counts[s]);
+      sendUsed(m.instanceColor, counts[s]);
+      sendUsed(m.geometry.attributes.heat, counts[s]);
     });
   }
 
@@ -299,7 +405,7 @@ export class Debris {
     // Square to its face, taken off as much as there is and never more.
     const kn = p.wet ? p.kn * 60 : p.kn, kt = p.wet ? p.kt * 200 : p.kt;
     const dn = vn * (1 - 1 / (1 + kn * Math.abs(vn) * dt)), t = 1 / (1 + kt * sp * dt);
-    p.vx = (p.vx - dn * nx) * t; p.vy = (p.vy - dn * ny) * t - (p.wet ? 6 : G) * dt; p.vz = (p.vz - dn * nz) * t;
+    p.vx = (p.vx - dn * nx) * t; p.vy = (p.vy - dn * ny) * t - (p.wet ? 7 : G) * dt; p.vz = (p.vz - dn * nz) * t;
     // The air turning it: a plate flown edge on is thrown broadside, and goes
     // on over. More of it on what is light for its size.
     if (sp > 1) {
@@ -318,9 +424,10 @@ export class Debris {
     if (p.y <= sea) {
       p.wet = true;
       p.y = sea;
-      p.ttl = Math.min(p.ttl, p.life + 1.6);
+      p.ttl = Math.min(p.ttl, p.life + 3.2);
       if (this.onSplash) this.onSplash(p.x, p.z, p.size, sp);
       p.vx *= 0.25; p.vz *= 0.25; p.vy *= 0.25; p.smoke = 0; p.hot = 0;
+      if (this.kinds[p.shape].floats) this.wetted(p);
       return;
     }
     if (p.vy < 0 && this.ships) this.deck(p);

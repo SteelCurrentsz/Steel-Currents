@@ -496,19 +496,14 @@ export class Rupture {
     // Torn up a few at a time over the next frames, inside the fireball:
     // done all at once it was most of a second of one frame.
     this.wreck = { rnd, P, vx, vz, side, fwd, world, todo: [] };
-    // The turret standing over the magazine, now and then, goes up whole:
-    // lifted clean off its roller path by the charges under it, turning over
-    // at the top of its climb and coming down into the sea as a turret.
-    let whole = null;
-    if (Math.random() < 0.55) {
-      let best = 0;
-      for (const m of chunk.thrown) {
-        if (!m.visible || m.userData.gone || !m.userData.gunNode) continue;
-        const b = new THREE.Box3().setFromObject(m);
-        const r = b.isEmpty() ? 0 : b.getSize(TMP).length();
-        if (r > best) { best = r; whole = m; }
-      }
-    }
+    // The turrets standing over the magazine go up whole: lifted clean off
+    // their roller paths by the charges under them, turning over at the top of
+    // their climb and coming down into the sea as turrets. (A great many small
+    // guns over one magazine: the three biggest of them.)
+    const whole = new Set(chunk.thrown.filter((m) => m.visible && !m.userData.gone && m.userData.gunNode).map((m) => {
+      const b = new THREE.Box3().setFromObject(m);
+      return { m, r: b.isEmpty() ? 0 : b.getSize(TMP).length() };
+    }).sort((a, b) => b.r - a.r).slice(0, 3).filter((q, i, l) => q.r > l[0].r * 0.7).map((q) => q.m));
     for (const m of chunk.thrown) {
       // Already gone from her -- down through the deck -- and not there to throw.
       if (!m.visible || m.userData.gone) continue;
@@ -518,9 +513,9 @@ export class Rupture {
       m.matrix.premultiply(group.matrixWorld);
       m.matrix.decompose(m.position, m.quaternion, m.scale);
       m.updateMatrixWorld(true);
-      if (m === whole) {
+      if (whole.has(m)) {
         world.add(m);
-        this.throwWhole(m, world, vx, vz, side, 9 + 8 * Math.min(1, P) + Math.random() * 4, 2 + 4 * Math.random());
+        this.throwWhole(m, world, vx, vz, side, 12 + 13 * Math.min(1, P) + Math.random() * 6, 3 + 5 * Math.random());
         continue;
       }
       m.traverse((o) => {
@@ -784,6 +779,8 @@ export class Rupture {
       spin: (Math.random() < 0.5 ? -1 : 1) * (r > 3.5 ? 0.2 + Math.random() * 0.35 : 0.4 + Math.random() * 0.6),
       size: Math.min(14, 2 + r),
       foot: Math.max(1, r * 0.6),
+      // Burning as it goes up: see BattleScene.trailThrown.
+      hot: 2.5 + Math.random() * 2,
       wet: false,
     });
   }

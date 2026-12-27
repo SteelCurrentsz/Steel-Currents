@@ -748,7 +748,7 @@ export function carrier({ id, data: D, lifts: LIFTS, strike = null, hangar: H, c
     deck.lastT = t;
     const ranging = run >= 0 && run < LAUNCH + 2;
     const FLUSH = 1.4;
-    deck.flush = clamp((deck.flush ?? 0) + (ranging || deck.landAt != null ? dt / FLUSH : -dt / FLUSH), 0, 1);
+    deck.flush = clamp((deck.flush ?? 0) + (ranging || deck.landAt != null || deck.hold ? dt / FLUSH : -dt / FLUSH), 0, 1);
     const PERIOD = 42;
     const working = (run >= 0 && run < LAUNCH) || deck.landAt != null;
     for (const l of lifts) {

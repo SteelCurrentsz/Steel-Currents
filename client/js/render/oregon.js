@@ -1,23 +1,12 @@
-// DONOTREDO: the Oregon is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// USS Oregon, drawn from the owner's model.
+// USS Oregon, the Tillman's faster sister as she would have steamed in the nineteen-fifties: ten 18-inch in five
+// twin turrets, the Iowas' bridge and towers, a lattice mast over her fore funnel and a tripod behind her second.
 //
-// A super battleship of the United States Navy, here armed as the owner
-// asked and as the model draws her: ten 18-inch guns in five twin
-// turrets -- A and B forward, B superfiring; X, Y and Z aft, Y superfiring
-// over the other two -- sixteen 5-inch/54 in eight twins, four a side, 40 mm
-// Bofors quadruples and 20 mm Oerlikons; twenty-seven knots, and sixteen
-// inches of belt.
-//
-// Her hull, her superstructure, her funnels, her masts and her boats are the
-// model -- "US Super Battleship Oregon" by 全斗焕 (https://skfb.ly/oHGQC),
-// under Creative Commons Attribution 4.0 -- cut by build/prepare-oregon-
-// hull.mjs (see build/kriss-hull.mjs) and put together by krissShip.js with
-// her armour and her insides, in the Satsuma's colours and look; every gun of
-// hers is the model's own.
+// Her hull, her upperworks and every gun of hers were modelled in Blender (build/ships/oregon.py,
+// superbb.py, usn_fine.py, usn_walls.py), cut for the game by build/prepare-oregon-hull.mjs, and are put
+// together by krissShip.js with her armour and her insides.
 import * as D from './oregonHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -26,9 +15,7 @@ const SHIP = krissShip({
   id: 'oregon', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
-  // Sixteen inches of belt over her citadel, her armour deck over it, and
-  // the barbettes of her turrets down to it.
-  armour: { citadel: [-92, 87], deck: 3.4, foot: -4.5, barbette: 6.5 },
+  armour: { citadel: [-98, 94], deck: 4.7, foot: -7.4, inset: 0.8, barbette: 5.9 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;

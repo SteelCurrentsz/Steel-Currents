@@ -51,14 +51,9 @@ export const SEAPLANE_FITS = {
     deep: 0.57, aero: 'cxiw', at: [0, 10.6, 0.7], base: 0, back: -9.5, front: 6.4, a: -1.5, out: 1.2,
   },
 
-  // ---------------------------------------------------- the US Navy ----
-  // A Cleveland's quarterdeck: two catapults on their turntables either side
-  // of the crane, stowed pointing forward and trained out over her quarters.
   cleveland: {
-    deep: 1, aero: 'kingfisher', pair: true, at: [6.18, 8.3, -71.66],
-    base: 0.075, out: 1.16, back: -10.6, front: 10.6, a: 1.5,
-    // Clear of her quarterdeck (6.4-6.5 m there): cut lower, the deck went too.
-    cut: [[3.4, 9.6, 6.8, 13, -84, -60], [-9.6, -3.4, 6.8, 13, -84, -60]],
+    deep: 0.55, aero: 'kingfisher', pair: true, at: [6.33, 8.15, -72.63], base: 0.044,
+    rest: 0, out: 1.0, back: -10.6, front: 9.6, a: -1,
   },
   // The Fargo's pair on her quarterdeck, either side of her hangar's hatch, each on its
   // turntable abaft the middle of its girder (build/ships/fargo.py): stowed pointing ahead
@@ -98,23 +93,14 @@ export const SEAPLANE_FITS = {
     deep: 0.55, aero: 'kingfisher', pair: true, at: [8.169, 7.83, -126.13], base: 0,
     rest: 0.32, out: 1.1, back: -10.8, front: 10.8, a: -1,
   },
-  // One on her fantail: her plane on it, her two cranes either side.
-  tennessee: {
-    deep: 0.39, aero: 'kingfisher', at: [0, 8.05, -84], a: -7.4, base: PI, back: -9, front: 11, out: 1.2,
-    cut: [[-1.6, 1.6, 5.8, 9.5, -96, -72], [-4.5, 4.5, 6.6, 9.5, -88, -79]],
-  },
-  // The Brooklyn's pair on her fantail, either side of her crane, each on a
-  // turntable halfway along its girder: stowed pointing astern and trained
-  // out over her quarters. The model's girders are left off her at build
-  // time (build/prepare-brooklyn-hull.mjs).
+  tennessee: { deep: 0.55, aero: 'kingfisher', at: [0, 7.1, -79.8], base: 2.434, sgn: -1, out: 0.6, back: -8.6, front: 8.6, a: -1 },
   brooklyn: {
-    deep: 1, aero: 'kingfisher', pair: true, astern: true, at: [6.17, 8.12, -72.59], base: PI,
-    rest: 0.02, out: 1.16, back: -10.57, front: 10.57, a: -1,
+    deep: 0.55, aero: 'kingfisher', pair: true, astern: true, at: [5.974, 8.04, -72.663], base: PI,
+    rest: 0.02, out: 1.0, back: -10.58, front: 10.58, a: -1,
   },
-  // The Massachusetts's pair on her fantail, each turntable at its girder's
-  // after end, the girder stowed running forward and a little outboard, as
-  // the model lays them, and trained out over her quarter.
-  massachusetts: { deep: 0.64, aero: 'kingfisher', pair: true, at: [6.97, 8.85, -93.0], base: 0.207, rest: 0, out: 1.1, back: -2.8, front: 19.1, a: 1.5 },
+  // Hers on her quarterdeck either side of her crane, each turntable at its girder's after end, the girder stowed running
+  // forward and a little outboard, and trained out over her quarter (build/ships/massachusetts.py).
+  massachusetts: { deep: 0.64, aero: 'kingfisher', pair: true, at: [6.97, 8.5, -93.0], base: 0.207, rest: 0, out: 1.1, back: -2.8, front: 19.1, a: 1.5 },
   // The Baltimore's pair on her quarterdeck, either side of her hangar's hatch, each on
   // its turntable halfway along its girder (build/ships/baltimore.py): stowed pointing
   // ahead and trained out over her quarters.
@@ -122,23 +108,13 @@ export const SEAPLANE_FITS = {
     deep: 0.55, aero: 'kingfisher', pair: true, at: [6.52, 8.2, -77.72], base: 0,
     rest: 0, out: 1.0, back: -10.58, front: 10.58, a: -1,
   },
-  // The Tillman's pair on her quarterdeck either side abaft Y turret, each on
-  // its pedestal halfway along its girder: stowed pointing ahead and trained
-  // out over her quarters. The model's girders are left off her at build
-  // time (build/prepare-tillman-hull.mjs).
-  tillman: {
-    deep: 1, aero: 'kingfisher', pair: true, at: [9.2, 8.56, -127.11], base: 0,
-    rest: 0, out: 1.0, back: -11.51, front: 11.51, a: -3,
-  },
-  // Her pair amidships, out by her sides.
-  alaska: {
-    deep: 0.61, aero: 'kingfisher', pair: true, at: [11.75, 10.52, -2.3], a: -4, base: 0, back: -10.2, front: 10.4, out: 0.9,
-    cut: [[8.8, 12, 9.0, 13, -10, 10], [-12, -8.8, 9.0, 13, -10, 10]],
-  },
-  // On the roof of her hangar between her funnels, trained out to starboard.
+  tillman: { deep: 0.64, aero: 'kingfisher', pair: true, at: [9.2, 7.95, -127.1], base: 0, rest: 0, out: 1.1, back: -11.5, front: 11.5, a: -3 },
+  // The Alaska's pair amidships, each on its tower abreast the space between her hangars and her funnel
+  // (build/ships/alaska.py): stowed pointing ahead and trained out over her side.
+  alaska: { deep: 0.61, aero: 'kingfisher', pair: true, at: [11.55, 10.95, -2.3], a: -4, base: 0, back: -9.6, front: 11.0, out: 0.9 },
   indianapolis: {
-    // Hers to port, on her model's own pedestal; to starboard is her crane.
-    deep: 0.908, aero: 'kingfisher', at: [7.7, 11.85, 3.14], base: 0, back: -10.5, front: 10.5, a: -2, out: 1.2,
+    // Her one left, on its tower in her well to port.
+    deep: 0.55, aero: 'kingfisher', at: [7.7, 12.33, 3.14], base: 0, back: -10.5, front: 10.5, a: -1, out: 1.2,
   },
   // Her pair amidships, trained out over either beam.
   pensacola: {
@@ -296,18 +272,18 @@ export const SEAPLANE_FITS = {
   n3: { aero: 'walrus', on: 2, at: [0, 11.63, -18.6], base: PI, sgn: 1, out: 1.5, back: -7.0, front: 9.6, a: -1.8 },
   // One on her centreline on the fantail, her scout stowed facing her guns (build/ships/nevada.py).
   nevada: { deep: 0.45, aero: 'kingfisher', at: [0, 6.94, -71.933], base: 0, rest: 0, out: 1.45, back: -10.4, front: 9.0, a: -3 },
-  // The Standards' one on the fantail, stowed cornerwise across her.
-  pennsylvania: { deep: 0.827, aero: 'kingfisher', at: [0, 6.81, -75], base: 2.356, sgn: -1, out: 0.6, back: -10.4, front: 10.4, a: -5.2 },
-  maryland: { deep: 0.624, aero: 'kingfisher', at: [0, 6.02, -78.46], base: 2.434, sgn: -1, out: 0.6, back: -8.6, front: 8.6, a: -3.6 },
-  newmexico: { deep: 0.69, aero: 'kingfisher', at: [0, 6.49, -78.7], base: -2.265, out: 0.5, back: -9.4, front: 8.6, a: -5.3 },
-  // On the roof of No.3 turret: it goes round with the turret, and is swung
-  // out abeam to shoot, whichever way her guns lie.
-  texas: { deep: 0.55, aero: 'kingfisher', on: 2, at: [-1.65, 10.86, -20.8], base: 0.155, sgn: -1, out: 1.5, back: -8.2, front: 8.2, a: -4.6 },
+  pennsylvania: { deep: 0.55, aero: 'kingfisher', at: [0, 6.95, -75], base: 2.434, sgn: -1, out: 0.6, back: -8.6, front: 8.6, a: -1 },
+  maryland: { deep: 0.55, aero: 'kingfisher', at: [0, 6.75, -78.46], base: 2.434, sgn: -1, out: 0.6, back: -8.6, front: 8.6, a: -1 },
+  newmexico: { deep: 0.55, aero: 'kingfisher', at: [0, 7.15, -78.7], base: 2.434, sgn: -1, out: 0.6, back: -8.6, front: 8.6, a: -1 },
+  texas: { deep: 0.5, aero: 'kingfisher', on: 2, at: [-1.65, 11.25, -20.37], base: 0, sgn: -1, out: 1.5, back: -8.2, front: 8.2, a: -4.6 },
   // On her port quarter; the ring to starboard never had its girder. Her scout is
   // the Walrus, as the Argentine Navy's cruisers flew.
   // On her turntable on her port quarter (build/ships/sanmartin.py), stowed pointing ahead.
   sanmartin: { deep: 0.55, aero: 'walrus', at: [6.31, 8.49, -78.00], base: 0.041, rest: 0, out: 1.1, back: -9.8, front: 9.6, a: -1.5 },
-  desmoines: { deep: 0.851, aero: 'kingfisher', pair: true, at: [7.18, 9.82, -85.2], base: 0, out: 1.1, back: -10.5, front: 10.4, a: -2 },
+  desmoines: {
+    deep: 0.55, aero: 'kingfisher', pair: true, at: [7.18, 9.4, -85.2], base: 0,
+    rest: 0, out: 1.0, back: -10.5, front: 10.4, a: -1,
+  },
   // On her model's own turntables, toed in as her design sheet draws them (build/ships/puertorico.py).
   puertorico: { deep: 0.55, aero: 'kingfisher', pair: true, at: [7.132, 7.76, -116.92], base: 0, rest: 0.23, out: 1.1, back: -7.1, front: 10.8, a: -1 },
   // Hers on her starboard quarter on its column (build/ships/ise.py), as the Fuso's.
