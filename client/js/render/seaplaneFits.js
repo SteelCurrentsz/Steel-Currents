@@ -129,11 +129,9 @@ export const SEAPLANE_FITS = {
     deep: 1, aero: 'kingfisher', pair: true, at: [9.2, 8.56, -127.11], base: 0,
     rest: 0, out: 1.0, back: -11.51, front: 11.51, a: -3,
   },
-  // Her pair amidships, out by her sides.
-  alaska: {
-    deep: 0.61, aero: 'kingfisher', pair: true, at: [11.75, 10.52, -2.3], a: -4, base: 0, back: -10.2, front: 10.4, out: 0.9,
-    cut: [[8.8, 12, 9.0, 13, -10, 10], [-12, -8.8, 9.0, 13, -10, 10]],
-  },
+  // The Alaska's pair amidships, each on its tower abreast the space between her hangars and her funnel
+  // (build/ships/alaska.py): stowed pointing ahead and trained out over her side.
+  alaska: { deep: 0.61, aero: 'kingfisher', pair: true, at: [11.55, 10.52, -2.3], a: -4, base: 0, back: -10.2, front: 10.4, out: 0.9 },
   // On the roof of her hangar between her funnels, trained out to starboard.
   indianapolis: {
     // Hers to port, on her model's own pedestal; to starboard is her crane.

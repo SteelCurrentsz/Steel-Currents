@@ -23,7 +23,6 @@ export const CLEAR = {
   fargo: { take: [[4.8, 7.8, 6.6, 7.7, -81, -59.6], [-7.8, -4.8, 6.6, 7.7, -81, -59.6]] },
   // Her stern crane stood in the wing's way as the scout went.
   tennessee: { take: [[-0.4, 0.5, 6, 15.2, -91.2, -80.8]] },
-  alaska: { take: [[10.5, 13, 9.6, 10.8, -12.9, 8.3], [-13, -10.5, 9.6, 10.8, -12.9, 8.3]] },
   // The starboard crane's boom and its falls, lying across.
   indianapolis: { take: [[5.6, 9.7, 10.5, 12, -8, 13.7], [-4.9, 0.8, 11.3, 21.6, -13.2, -2.3], [-9, -4.3, 9.4, 13.7, -3.4, 6.2]] },
   // Her old girder, and the derrick boom over the scout's tail.

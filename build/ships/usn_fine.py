@@ -250,6 +250,19 @@ def lockers_(p, x, v, z, R, n, a0, a1):
         with p.at(T(x+(R-.33)*math.sin(a), v+.02, z-(R-.33)*math.cos(a)) @ RY(-a)): p.box(.72, .72, .3, 0, .4, 0, .02, 'grey'); [p.cube(.32, .6, .02, q*.17, .4, .155, 'grey') for q in (-1, 1)]; [p.cube(.05, .035, .03, q*.17, e, .17, 'dark') for q in (-1, 1) for e in (.24, .56)]
 
 
+def turret12f(b, g):
+    """The large cruisers' 12-inch/50 triple, Mk 8, with the floats stowed on its roof and the bolts along its plates."""
+    t = bb.turret12(b, g); H = 2.72; W = table([(-6.9, 3.62), (-6.2, 3.78), (0, 4.57), (4.9, 3.56)]); n = math.atan2(4.9-2.86, H-.11)
+    for q in (-1, 1):
+        for k in range(14): z = lerp(1.9, -6.6, k/13); b.push(T(q*(W(z)-.17), H+.002, z) @ RX(-pi/2)); stud(b, 0, 0, 0, .024, .018); b.pop()
+        for x in (q*1.12, q*3.4):
+            with b.at(T(x, (H+.01)/2, 3.88) @ RX(-n)): strap(b, .22, 2.9, 0, 0, 0, .022); [stud(b, e*.07, lerp(-1.35, 1.35, k/10), .022, .018, .014) for k in range(11) for e in (-1, 1)]
+        for z in (.9, -2.4, -4.5):
+            with b.at(T(q*(W(z)+.02), 1.4, z) @ RY(q*pi/2)): [stud(b, e*.055, lerp(-1.0, 1.1, k/7), 0, .018, .014) for k in range(8) for e in (-1, 1)]
+        for z in (.55, -3.15, -4.95): b.push(T(q*(1.9 if z > -4 else 2.2), H+.06, z)); us.raft_flat(b, 0, .2, 0, 1.25, 2.1 if z < 0 else 1.7, .15); b.pop() if True else None
+    b.push(T(0, H+.06, -1.4)); us.raft_flat(b, 0, .2, 0, 1.3, 2.4, .15); b.pop(); return t
+
+
 def _house45(b):
     H = 2.99; K = 1; W = table([(-9.9, 4.55), (-8.8, 4.9), (0, 6.2), (5.55, 4.86)]); n = math.atan2(5.55-3.62, H-.05-.06)
     for q in (-1, 1):
@@ -267,4 +280,4 @@ def _house45(b):
 def _dirs(b, g): mk37f(b, 0, 0, 0, 4, 1); mk38f(b, -5.5, 0, 0); return 0, 0
 
 
-KINDS = {'t406m6': (turret45, 3), 't406m6q': (turret45q, 3), 's38f': (five38tf, 2), 'bof4': (bofors4f, 4), 'bof2': (bofors2f, 2), 'oer1': (oerlikonf, 1), 'oer2': (oerlikon2f, 2), 's54f': (five54tf, 2), 'dirs': (_dirs, 0), **bb.KINDS, 's38t': (five38tf, 2), 's38tr': (five38tr, 2), 's54t': (five54tf, 2), 'aa4': (bofors4f, 4), 'aa2': (bofors2f, 2), 'aa1': (oerlikonf, 1), 'aa12': (oerlikon2f, 2)}
+KINDS = {'t305m8': (turret12f, 3), 't406m6': (turret45, 3), 't406m6q': (turret45q, 3), 's38f': (five38tf, 2), 'bof4': (bofors4f, 4), 'bof2': (bofors2f, 2), 'oer1': (oerlikonf, 1), 'oer2': (oerlikon2f, 2), 's54f': (five54tf, 2), 'dirs': (_dirs, 0), **bb.KINDS, 's38t': (five38tf, 2), 's38tr': (five38tr, 2), 's54t': (five54tf, 2), 'aa4': (bofors4f, 4), 'aa2': (bofors2f, 2), 'aa1': (oerlikonf, 1), 'aa12': (oerlikon2f, 2)}

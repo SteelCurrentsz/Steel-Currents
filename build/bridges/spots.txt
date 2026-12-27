@@ -112,7 +112,7 @@ indianapolis 17.4 32.3 c
 wichita 15.71 18.49 c
 neworleans 15.1 29.5 c
 pensacola 16.4 36 c
-alaska 14.2 25 c
+alaska 13.35 24.5 c
 puertorico 15.2 28.6 c
 cleveland 13.8 28.6 c
 fargo 14.5 18.42 c
