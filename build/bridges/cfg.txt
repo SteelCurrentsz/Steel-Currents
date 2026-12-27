@@ -66,7 +66,7 @@ nagato o D 4
 nakhimov o D 6
 nimitz o D 6 W 4.2
 northcarolina o D 6
-oregon o D 6
+oregon F 16.39 Z 48.15 o D 6
 owari F 18.47 Z 35.6 o D 6
 oyodo o D 5.5
 pensacola D 4
