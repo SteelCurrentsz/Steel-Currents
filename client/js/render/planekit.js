@@ -32,6 +32,7 @@ import { suiseiModel } from './suiseiModel.js';
 import { kitModel } from './kitPlane.js';
 import { b29Model, b29Ready, loadB29, B29 } from './b29Model.js';
 import { b52Model, b52Ready, loadB52 } from './b52Model.js';
+import { hasInside, kitInside, KIT_HEAVIES } from './kitHeavy.js';
 import { heavyModel, heavyReady, loadHeavy, MODEL_HEAVIES } from './heavyModels.js';
 import { airman } from './airman.js';
 import { buildInterior } from './bomberInterior.js';
@@ -3604,6 +3605,7 @@ function heavyBomber(kind) {
   // The Superfortress is the owner's model rather than one of these lofts,
   // once it is in. Until it is she is the loft, and says so (`stub`), so
   // anything that keeps a model of her can ask again.
+  if (KIT_HEAVIES.includes(kind) && heavyReady(kind)) return modelBomber(kind);
   if (kind === 'silverplate' && b29Ready()) return b29Bomber();
   if (kind === 'stratofortress' && b52Ready()) return b52Bomber();
   // And the Lancaster, the Fortress, the Heinkel and the Junkers the same.
@@ -3808,7 +3810,27 @@ function modelBomber(kind) {
   const bay = p.userData.bay;
   p.userData.rack = [];
   p.userData.stores = [];
-  if (bay && s.bay) {
+  const w = p.userData.weapon;
+  if (w) {
+    // One weapon, on the one crutch in her bay (the B-29).
+    const cr = new THREE.Group();
+    cr.position.fromArray(w.at);
+    cr.add(bombMesh(w.kind));
+    p.add(cr);
+    p.userData.rack.push(cr);
+    g.userData.bomb = { len: w.len, r: w.r };
+  } else if (bay && p.userData.rackAt) {
+    // Her stick where her racks hold it, the lowest last: the first to go.
+    const f = p.userData.bombFit;
+    for (const at of p.userData.rackAt) {
+      const cr = new THREE.Group();
+      cr.position.fromArray(at);
+      p.add(cr);
+      bomb(cr, f.id || bombOf(kind), f.len, f.r);
+      if (f.up) cr.rotation.x = -Math.PI / 2; // stood on their fins in their cells (the Heinkel)
+      p.userData.rack.push(cr);
+    }
+  } else if (bay && s.bay) {
     const b = s.bay;
     const len = bay.z1 - bay.z0;
     const zc = (bay.z0 + bay.z1) / 2;
@@ -3836,6 +3858,7 @@ function modelBomber(kind) {
   // A gunner in each of her turrets but the ball (see placeGunner), sized
   // and seated to the room the model has round his guns.
   for (const t of p.userData.turrets) {
+    if (p.userData.kit) { if (t.man) placeGunner(p, t, t.man); continue; }
     if (t.name === 'ball' || (MODEL_NO_GUNNER[kind] || []).includes(t.name)) continue;
     // Fitted by build/fit-crew.mjs where it has been (crewFits.js): null is
     // a turret no man fits in.
@@ -3846,13 +3869,13 @@ function modelBomber(kind) {
   }
   // What she carries under her wings as well (the Junkers), on a crutch up
   // to the wing over it.
-  for (const u of MODEL_STORES[kind] || []) {
+  for (const u of p.userData.under || MODEL_STORES[kind] || []) {
     for (const sd of [-1, 1]) {
       const cr = new THREE.Group();
       cr.position.set(sd * u.x, u.y, u.z);
       p.add(cr);
-      box(p, M.gunDark, 0.14, u.wing - u.y - u.r + 0.06, 0.5, sd * u.x, (u.wing + u.y + u.r) / 2, u.z);
-      bomb(cr, bombOf(kind, true), u.len, u.r);
+      if (u.wing) box(p, M.gunDark, 0.14, u.wing - u.y - u.r + 0.06, 0.5, sd * u.x, (u.wing + u.y + u.r) / 2, u.z);
+      bomb(cr, u.id || bombOf(kind, true), u.len, u.r);
       p.userData.stores.push(cr);
     }
   }
@@ -3870,7 +3893,7 @@ function modelBomber(kind) {
   // their crutches, the last hung first to go.
   if (bay && p.userData.rack.length) {
     g.userData.liftTrims = true;
-    g.userData.rackKind = 'stick';
+    if (!w) g.userData.rackKind = 'stick';
   }
   return g;
 }
@@ -3949,7 +3972,7 @@ function fitOut(g, p, kind, bay) {
   let inner = null;
   const fit = () => {
     if (!inner) {
-      inner = buildInterior({ kind, p, spec: HEAVY[kind], bay, fits: CREW_FITS[kind] || null, record: CREW_RECORD?.[kind] || null });
+      inner = hasInside(kind) ? kitInside(kind, p) : buildInterior({ kind, p, spec: HEAVY[kind], bay, fits: CREW_FITS[kind] || null, record: CREW_RECORD?.[kind] || null });
       inner.group.visible = false;
       p.add(inner.group);
       p.userData.insideGroup = inner.group;
@@ -3995,6 +4018,7 @@ export { placeGunner };
 
 /** Whether a heavy is drawn as herself now, rather than as a stand-in for a model still on its way. */
 export function heavyIsReady(kind) {
+  if (KIT_HEAVIES.includes(kind)) return heavyReady(kind);
   if (kind === 'silverplate') return b29Ready();
   if (kind === 'stratofortress') return b52Ready();
   if (MODEL_HEAVIES.includes(kind)) return heavyReady(kind);
@@ -4003,6 +4027,7 @@ export function heavyIsReady(kind) {
 
 /** Fetch whatever model a heavy is drawn off, if she is drawn off one. */
 export function loadHeavyFor(kind) {
+  if (KIT_HEAVIES.includes(kind)) return loadHeavies();
   if (kind === 'silverplate') return loadB29();
   if (kind === 'stratofortress') return loadB52();
   return loadHeavy(kind);

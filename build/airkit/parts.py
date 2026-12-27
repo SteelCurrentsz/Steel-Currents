@@ -7,6 +7,7 @@ Moving parts are told to `move`, which make.py hands to the game."""
 from geom import *
 
 class Plane:
+    clear = False
     def __init__(s, lod=False): s.lod, s.hi = lod, not lod; s.H, s.W = Soup(), Soup(); s.moves = {}; s.meta = {}; s.wells_ = []; s.meet = False; s.late = []; s.seatTag = 21
     def put(s, S, T, tag, seg, mode, a=38, U=None):
         if len(T): S.add(T, soup_normals(T, a), 1 if tag >= 20 and mode != 'none' else tag, seg, mode, U)       # 20 and over are drawn without her picture
@@ -37,7 +38,7 @@ class Plane:
         s.H.add(P[keep], N[keep], 0, sg[keep], chart, U[keep])
         if tail and s.hi:
             C = B.at(np.full(len(qs), tail), qs); o = A([0, float(B.f(tail)[3]), tail]); C = o+(C-o)*.95
-            for dz, sgn, pc in ((.006, -1, seg), (-.006, 1, 'tail')): s.h(facing(fan(o, C), (0, 0, sgn))+[0, 0, dz], None, pc, tag=22)
+            for dz, sgn, pc in ((.006, -1, seg), (-.006, 1, 'tail')): s.h(facing(fan(o, C), (0, 0, sgn))+[0, 0, dz], None, 'plug' if s.clear else pc, tag=22)
         if cap:
             for z, sgn in ((z1, 1),): C = B.at(np.full(len(qs), z), qs); o = A([0, float(B.f(z)[3]), z]); s.h(facing(fan(o, C), (0, 0, sgn)), None, seg, tag=22)
         return B

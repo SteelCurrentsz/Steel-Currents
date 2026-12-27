@@ -6,8 +6,9 @@ import bpy
 from geom import *
 import parts, skin as sk
 from PIL import Image
-t0 = time.time(); KIND, OUT = sys.argv[1:3]; DRAFT = '--draft' in sys.argv
+t0 = time.time(); KIND, OUT = sys.argv[1:3]; INSIDE = '--inside' in sys.argv; DRAFT = '--draft' in sys.argv
 K = importlib.import_module('kinds.'+KIND)
+if INSIDE: K = K.Inside; KIND += 'Inside'       # what a man walks through, on a skin of its own: her module's class Inside answers what a module does
 other = lambda n: n[:-1]+'L' if n.endswith('R') else n       # wellXR -> wellXL
 def mirror(H):
     M = Soup(); M.P = [H.P[:, ::-1]*[-1, 1, 1]]; M.N = [H.N[:, ::-1]*[-1, 1, 1]]; M.U = [H.U[:, ::-1]]; M.G = [H.G]; M.S = [np.array([other(s) for s in H.S], object)]; M.M = [H.M]; return M.done()
@@ -55,7 +56,7 @@ def bake_ao(s, size0, prim, rest, size=1024):
     a = np.array(img.pixels[:], 'f4').reshape(size, size, 4)[::-1, :, 0]; k = np.arange(size0)/size0*size-.25; i = np.clip(np.floor(k).astype(int), 0, size-2); f = np.clip(k-i, 0, 1); X = a[:, i]*(1-f)+a[:, i+1]*f; return X[i]*(1-f)[:, None]+X[i+1]*f[:, None]
 
 def build(lod):
-    p = getattr(K, 'PLANE', parts.Plane)(lod); K.build(p); H, W = p.done()
+    p = (getattr(K, 'PLANE', None) or getattr(K, 'Heavy', None) or parts.Plane)(lod); K.build(p); H, W = p.done()
     if not lod:
         for c, (ax, a, b) in getattr(K, 'OWN', {}).items():      # strips each side has to itself: cut clean along their ends
             f = H.M == c
@@ -67,7 +68,7 @@ def charts(S, mirrored=False):
         for c, (ax, a, b) in getattr(K, 'OWN', {}).items(): q = S.P.mean(1)[:, ax]*(-1 if ax == 0 else 1); C[(C == c) & (q > a) & (q < b)] = c+'M'
     return C
 
-s = fresh(); p, H, W = build(False); M = mirror(H); ch, cm, cw = charts(H), charts(M, True), charts(W); K.INFO['wells'] = p.wells_; K.INFO.setdefault('hoodc', getattr(p, 'hoodc', 0)); pt = K.Paint(K.INFO); names = sorted({m[5:] for S in (H, W) for m in S.M if m.startswith('misc:')} | {'upper', 'lower'})
+s = fresh(); p, H, W = build(False); M = mirror(H); ch, cm, cw = charts(H), charts(M, True), charts(W); K.INFO['wells'] = p.wells_; K.INFO.setdefault('hoodc', getattr(p, 'hoodc', 0)); pt = K.Paint(K.INFO); names = sorted({m[5:] for S in (H, W) for m in S.M if m.startswith('misc:')} | {'upper', 'lower'} | ({'pane'} if 'pane' in pt.sw else set()))
 at = sk.Atlas([(H.P, H.U, ch), (W.P, W.U, cw), (M.P, M.U, cm)], fine={'blade': .8, 'bladeB': .8, 'flapI': .6, 'spinner': .8, 'well': .8, **getattr(K, 'FINE', {})}, size=getattr(K, 'SIZE', 2048)); Z = at.size
 ah, aw = corner_ao([H, W, M]); one = lambda S: np.full(S.P.shape[:2], .85); uh, uw, um = at.place(H.U, ch, H.M, ah, names), at.place(W.U, cw, W.M, aw, names), at.place(M.U, cm, M.M, ah[:, ::-1], names); print(KIND, 'charts at', round(at.S0), 'px/m', round(time.time()-t0))
 at.raster([(H.P, H.N, uh, ch), (W.P, W.N, uw, cw), (M.P, M.N, um, np.where([str(c).endswith('M') for c in cm], cm, ''))]); ao = bake_ao(s, Z, [(H, uh, ch), (W, uw, cw)], M)
@@ -77,10 +78,18 @@ for k in at.box:
 img = at.paint(pt, ao, names); im = Image.fromarray((np.clip(img, 0, 1)*255+.5).astype('u1')); im.save(f'{OUT}/{KIND}-skin.png'); im.save(f'{OUT}/{KIND}-skin.jpg', quality=86, optimize=True); print('painted', round(time.time()-t0))
 
 # ---- stood on her wheels, and handed over ----
-low = [(c, r) for c, r in p.meta.pop('stand')]; (a, ra), (b, rb) = low[:2]        # (y, z) and radius of a main wheel, and of her tail's (or nose's)
+def leant(*sets):
+    """A nose that is not on her middle line: what lies near it moved over, by more the further forward."""
+    if not getattr(K, 'LEAN', None): return
+    za, zb, dx, wide = K.LEAN; f = lambda P: dx*np.clip((P[..., 2]-za)/(zb-za), 0, 1)**1.5*(np.abs(P[..., 0]) < wide)
+    for S in sets: S.P = S.P+np.stack([f(S.P), 0*S.P[..., 0], 0*S.P[..., 0]], -1)
+leant(H, W, M)
+place = p.meta.pop('place', None); low = [(c, r) for c, r in p.meta.pop('stand', [((0, 1), 0), ((0, -1), 0)])]; (a, ra), (b, rb) = low[:2]        # (y, z) and radius of a main wheel, and of her tail's (or nose's)
 f = lambda t: (a[0]*math.cos(t)+a[1]*math.sin(t)-ra)-(b[0]*math.cos(t)+b[1]*math.sin(t)-rb); lo, hi = -.4, .5
 for _ in range(60): mi = (lo+hi)/2; lo, hi = (mi, hi) if f(mi)*f(lo) > 0 else (lo, mi)
-TILT = lo; GROUND = a[0]*math.cos(TILT)+a[1]*math.sin(TILT)-ra; c_, k_ = math.cos(TILT), math.sin(TILT); turnz = lambda P: -P[..., 1]*k_+P[..., 2]*c_; al = np.concatenate([H.P[~np.isin(H.S, ['x'])], W.P[W.S != 'store']]); zz = turnz(al); DZ = p.meta.pop('mid', 0.)-(zz.min()+zz.max())/2
+TILT = lo; GROUND = a[0]*math.cos(TILT)+a[1]*math.sin(TILT)-ra; c_, k_ = math.cos(TILT), math.sin(TILT); turnz = lambda P: -P[..., 1]*k_+P[..., 2]*c_; 
+if place: TILT, c_, k_, GROUND = 0., 1., 0., -place[0]
+al = np.concatenate([H.P[~np.isin(H.S, ['x'])], W.P[W.S != 'store']]); zz = turnz(al); DZ = place[1] if place else p.meta.pop('mid', 0.)-(zz.min()+zz.max())/2
 to = lambda P: np.stack([P[..., 0], P[..., 1]*c_+P[..., 2]*k_-GROUND, turnz(P)+DZ], -1); tn = lambda N: np.stack([N[..., 0], N[..., 1]*c_+N[..., 2]*k_, turnz(N)], -1); g = lambda q: [round(float(v), 4) for v in to(np.array(q, float))]
 pieces, moves = {}, {}
 for n, m in p.moves.items():
@@ -104,18 +113,29 @@ def give(name, P, N, U, Gt, Kn):
 def gather(L, pick): q = [(S.P[f], S.N[f], u[f], S.G[f], np.where(S.M[f] == 'none', 255, 0)) for S, u in L for f in [np.array([pick(x) for x in S.S], bool)] if f.any()]; return [np.concatenate(x) for x in zip(*q)] if q else None
 FULL = [(H, uh), (M, um), (W, uw)]; have = sorted(set(H.S) | set(M.S) | set(W.S))
 for n in have: give(n, *gather(FULL, lambda x: x == n))
-pl, Hl, Wl = build(True); Ml = mirror(Hl); LL = [(S, at.place(S.U, charts(S, mm), S.M, one(S), names)) for S, mm in ((Hl, False), (Ml, True), (Wl, False))]; off = lambda x: x.startswith(('store', 'fish', 'bombs', 'crew'))
+pl, Hl, Wl = (None, H, W) if INSIDE else build(True); Ml = M if INSIDE else mirror(Hl); INSIDE or leant(Hl, Ml, Wl); LL = [] if INSIDE else [(S, at.place(S.U, charts(S, mm), S.M, one(S), names)) for S, mm in ((Hl, False), (Ml, True), (Wl, False))]; off = lambda x: x.startswith(('store', 'fish', 'bombs', 'crew'))
 AIR = getattr(getattr(K, 'PLANE', None), '__name__', '') == 'Jet'       # hers afar in the air: her coarse self less her legs and what turns, those apart
 if AIR:
     turns = [n for n in have if moves.get(n, {}).get('kind') == 'prop']; legs = lambda x: x.startswith('gear') or moves.get(x, {}).get('kind') == 'gear'; off_ = off; off = lambda x: off_(x) or x in turns or legs(x)
     for n, f in [('lodGear', legs)]+[('lod_'+n, lambda x, n=n: x == n) for n in turns]:
         q = gather(LL, f)
         if q: give(n, *q)
-if p.meta.get('fold'):
+HEAVY = getattr(p, 'clear', False)
+if HEAVY and not INSIDE: turns = [n for n in have if moves.get(n, {}).get('kind') == 'prop']; off0 = off; off = lambda x: off0(x) or x in turns
+if INSIDE: pass
+elif p.meta.get('fold'):
     for n in ('wingOutL', 'wingOutR'): give('lod'+n[4:], *gather(LL, lambda x: x == n or (moves.get(x, {}).get('seg') == n and not off(x)))); 
     give('lod', *gather(LL, lambda x: not off(x) and not x.startswith('wingOut') and not str(moves.get(x, {}).get('seg')).startswith('wingOut')))
 else: give('lod', *gather(LL, lambda x: not off(x)))
 meta = p.meta; gm = lambda q: g(q)
+if meta.get('crew'): meta['crew'] = [{**q, 'at': gm(q['at'])} for q in meta['crew']]
+if meta.get('walk'):
+    w_ = meta['walk']; w_['start'] = gm(w_['start']); w_['z0'] += place[1]; w_['z1'] += place[1]
+    for k, dy in (('floor', place[0]), ('ceil', place[0]), ('half', 0), ('walls', None), ('things', None), ('humps', None)): w_[k] = [[round(float(v), 4) for v in ((q[0]+place[1], q[1]+dy) if dy is not None else (q[0], q[1]+place[1], q[2]) if k == 'things' else (q[0]+place[1], *q[1:]))] for q in w_[k]]
+if 'rack' in meta: meta['rack'] = [gm(q) for q in meta['rack']]
+if meta.get('weapon'): meta['weapon']['at'] = gm(meta['weapon']['at'])
+if meta.get('bay') and place: b_ = meta['bay']; b_['z0'] += place[1]; b_['z1'] += place[1]
+if INSIDE: meta.update(tip=(1, 0, 0), cuts=dict(root=1, clip=2, tail=-1, y=0, z=0, ty=0), nose=(0, 0, 1))
 for k in ('guns', 'exhaust'): meta[k] = [gm(q) for q in meta.get(k, [])]
 tips = meta.pop('tip'); meta['tips'] = [gm((sx*tips[0], tips[1], tips[2])) for sx in (1, -1)]; br = meta.pop('cuts'); X = lambda x: gm((x, br['y'], br['z'])); r = br['root']; o = br['clip']; meta['breaks'] = dict(tail=gm((0, br['ty'], br['tail'])), wingInL=X(-r), wingInR=X(r), wingOutL=X(-o), wingOutR=X(o), prop=gm(next((p.moves[k]['at'] for k in ('prop', 'propR') if k in p.moves), meta['nose']))); meta['nose'] = gm(meta['nose']); meta['reach'] = br.get('reach', .5)
 if meta.get('fold'): F = meta['fold']; F['at'] = gm(F['at']); F['axis'] = [round(float(v), 5) for v in tn(unit(A(F['axis'], float)))]

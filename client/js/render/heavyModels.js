@@ -11,6 +11,7 @@
 // her bay is hung there by planekit, which has the bombs.
 import * as THREE from '../../../vendor/three.module.js';
 import { decodePiece } from './sculpt.js';
+import { KIT_HEAVIES, kitHeavy, kitHeavyReady, loadKitHeavies } from './kitHeavy.js';
 
 /** The kinds drawn off a model of their own, rather than lofted. */
 export const MODEL_HEAVIES = ['lancaster', 'fortress', 'heinkel', 'junkers', 'p51', 'me262', 'me262u4', 'a10', 'ac130'];
@@ -29,6 +30,9 @@ let loading = null;
  * drawn as its stand-in.
  */
 export function loadHeavies() {
+  return Promise.all([loadOld(), loadKitHeavies()]);
+}
+function loadOld() {
   loading ||= import('./heavyModel.data.js').then(async (m) => {
     DATA = m.HEAVIES || {};
     if (MODEL_HEAVIES.every((k) => DATA[k])) return;
@@ -51,7 +55,7 @@ export function loadHeavy(kind) {
 }
 
 /** Whether she can be built off her model now, without waiting for anything. */
-export function heavyReady(kind) { return !!DATA[kind]; }
+export function heavyReady(kind) { return KIT_HEAVIES.includes(kind) ? kitHeavyReady(kind) : !!DATA[kind]; }
 
 const GEOS = {};
 /** Every piece of her, decoded once and shared by everything that draws her. */
@@ -119,6 +123,7 @@ function materials(kind) {
  * her bay is, for whatever hangs a stick in it.
  */
 export function heavyModel(kind, arcs = []) {
+  if (KIT_HEAVIES.includes(kind)) return kitHeavy(kind, arcs);
   const g = geometries(kind);
   const M = materials(kind);
   const meta = DATA[kind].meta;
