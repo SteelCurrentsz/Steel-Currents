@@ -6,9 +6,6 @@
 // taken off without being named (6). `auto: false`: only what is named.
 export const CLEAR = {
   // The models' own scouts, and the gear they stood on.
-  pennsylvania: { take: [[-8.5, 8.5, 5.6, 9, -84, -66]] },
-  maryland: { take: [[-7, 6, 5.05, 9, -85, -70.5]] },
-  newmexico: { take: [[-7, 9, 5.15, 9, -85, -71.5]] },
   // (And the derrick boom that lay across hers.)
   frithjof: { take: [[-4.4, 4.4, 14.05, 18, -36.2, -21.8]] },
   beowulf: { take: [[-2.4, 4.8, 12.3, 16.5, -22, -7]] },
@@ -17,11 +14,9 @@ export const CLEAR = {
   hildebrand: { take: [[5.2, 8.15, 4.1, 6.85, -10.95, -9.3], [-8.15, -5.2, 4.1, 6.85, -10.95, -9.3], [8, 11.1, 4.9, 9.6, -20, -16.9], [-11.1, -8, 4.9, 9.6, -20, -16.9]] },
   napoli: { take: [[-4.8, -3.8, 5.1, 7.1, -12, -11.8], [3.8, 4.8, 5.1, 7.1, -12, -11.8], [4.4, 5.9, 5.85, 9, -14, 7], [-5.9, -4.4, 5.85, 9, -14, 7]] },
   yamato: { take: [[8.9, 12.1, 10.1, 11.9, -122.9, -102.9], [-12.1, -8.9, 9.6, 11.9, -122.9, -102.9]] },
-  texas: { take: [[-4, 1, 8.2, 13, -29.5, -7]] },
   // Her old scout's hull, and her boat cranes' booms, swung in over the new.
   fargo: { take: [[4.8, 7.8, 6.6, 7.7, -81, -59.6], [-7.8, -4.8, 6.6, 7.7, -81, -59.6]] },
   // Her stern crane stood in the wing's way as the scout went.
-  tennessee: { take: [[-0.4, 0.5, 6, 15.2, -91.2, -80.8]] },
   // The starboard crane's boom and its falls, lying across.
   // Her old girder, and the derrick boom over the scout's tail.
   // Two spare floats, and the derricks' booms over the scout with their lifts.

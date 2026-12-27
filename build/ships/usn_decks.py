@@ -51,11 +51,11 @@ class Ship:
     def on_side(s, F, sg, z, v, fn):
         """Something set flat on her plating."""
         L = s.L; x = L.half(z, v); dz = L.half(z+.2, v)-L.half(z-.2, v); dy = L.half(z, v+.12)-L.half(z, v-.12)
-        with F.at(T(sg*x, v, z) @ RY(sg*(pi/2-math.atan2(dz, .4))) @ RX(math.atan2(dy, .24))): fn()
+        with F.at(T(sg*x, v, z) @ RY(sg*(pi/2+math.atan2(dz, .4))) @ RX(math.atan2(dy, .24))): fn()
     def side(s, F, z0, z1, ports=(), steps=(), guard=(), stem=(), cable=None, scuppers=11, strakes=()):
         """Her stem bar, the strake at her deck's edge, scuttles [(from, to, step, how far under her deck)], step irons, guard spars, her degaussing cable (y, z0, z1), scuppers."""
         L = s.L
-        if stem: F.tube([(0, v, L.z(L.stem((v-L.base)/FT))+.02) for v in stem], .085, 8, 'hull')
+        if stem: F.tube([(0, v, L.z(L.stem((v-L.base)/FT))+.02) for v in [lerp(stem[0], stem[-1], i/44) for i in range(45)]], .085, 8, 'hull')
         for sg in (1, -1):
             n = int((z1-z0)/1.7); F.tube([(sg*(s.ME(z)+.014), L.sheer(z)+.014, z) for z in [lerp(z0, z1, i/n) for i in range(n+1)]], .06, 6, 'grey')
             for a, b, d, u in ports:

@@ -105,7 +105,7 @@ class Wall:
         s.took.append((t, w)); x, z = s.L.at(t); q = s.L.yaw(t)
         for sg in sides:
             with s.p.at(T(sg*x, y, z) @ RY(sg*q) @ T(0, 0, off)): fn(s.p, *a, **k)
-    def z(s, z): return s.L.where(lambda a, b: b >= z)
+    def z(s, z): t = s.L.where(lambda a, b: b >= z); return s.L.L if t is None else t
     def door(s, *ts, w=.7, h=1.6, sill=.15, sides=(1, -1)):
         for t in ts: s.put(t*s.L.L if isinstance(t, float) and t <= 1 else t, s.y0+sill, lambda p: p.door(0, 0, 0, 'z+', w, h), w=1.05, sides=sides)
     def ports(s, y, every=2.4, r=.17, w=.42):
@@ -130,7 +130,7 @@ class Wall:
         """Hangs things along what is left of it, no two alike side by side."""
         R = random.Random(seed); t = .3; last = ''
         while t < s.L.L-.3:
-            k = R.choice([w for w in what if w != last]); fn, w, y = THINGS[k]
+            k = R.choice([w for w in what if w != last] or what); fn, w, y = THINGS[k]
             if s.y0+y+.55 > s.y1 and k not in ('stow', 'hose'): k = 'stow'; fn, w, y = THINGS[k]
             if R.random() < share and s.free(t+w/2, w): s.put(t+w/2, s.y0+y, fn, w=w); last = k; t += w+gap*R.uniform(.5, 1.6)
             else: t += .35

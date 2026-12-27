@@ -1,19 +1,13 @@
-// DONOTREDO: the New Mexico is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// USS New Mexico (BB-40), drawn from the owner's model of her.
+// USS New Mexico, the first battleship driven by electric motors, as she was in 1942 with the tower bridge of her
+// rebuilding: twelve 14-inch/50 in four long triples, twelve 5-inch/51 in and over her casemates, eight open
+// 5-inch/25, twelve Oerlikons, one funnel with her lamps about it, her cranes and boats abaft it.
 //
-// The first turbo-electric battleship, as rebuilt in 1933: a hundred and
-// ninety metres, twelve 14-inch/50 in four triple turrets, twelve 5-inch/51
-// and eight 5-inch/25, a tower bridge and a single funnel.
-//
-// Her hull, her bridge, her funnel and her masts, her turrets and every gun of
-// hers are the model -- "USS New Mexico" by kriss50 (https://skfb.ly/ptOVP),
-// under Creative Commons Attribution 4.0 -- cut by
-// build/prepare-newmexico-hull.mjs (see build/kriss-hull.mjs), and put
-// together by krissShip.js with her armour and her insides.
+// Her hull, her upperworks and every gun of hers were modelled in Blender (build/ships/newmexico.py,
+// usn_std.py, usn_walls.py, usn_decks.py), cut for the game by build/prepare-newmexico-hull.mjs, and are
+// put together by krissShip.js with her armour and her insides.
 import * as D from './newmexicoHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -22,9 +16,7 @@ const SHIP = krissShip({
   id: 'newmexico', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
-  // Her belt from forward of No.1 to abaft No.4, her armour deck over it, and
-  // the barbettes of her four turrets.
-  armour: { citadel: [-62, 52], deck: 4.8, foot: -2.8, inset: 0.6, barbette: 4.8 },
+  armour: { citadel: [-60, 54], deck: 4.8, foot: -2.8, inset: 0.6, barbette: 4.75 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;

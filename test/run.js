@@ -350,7 +350,7 @@ import { b4y as planekitB4y } from '../client/js/render/planekit.js';
 import { val as planekitVal } from '../client/js/render/planekit.js';
 import {
   buildHornet, stepLifts as hornetLifts, FD_FWD as HN_FD_FWD, FD_AFT as HN_FD_AFT, LIFTS as HN_LIFTS,
-  HANGAR as HN_HANGAR, hangarSpots as hornetHangarSpots, MOUNT_SEATS as HORNET_SEATS, hornetSurfaceY,
+  HANGAR as HN_HANGAR, hangarSpots as hornetHangarSpots, MOUNT_SEATS as HORNET_SEATS, hornetSurfaceY, fdY as hornetFdY,
   DECKLOAD as HN_DECKLOAD, B25_COUNT, b25Taxi as hnB25Taxi, b25Spot as hnB25Spot, B25_LANE as HN_B25_LANE,
 } from '../client/js/render/hornet.js';
 import { Audio as AudioClass, audio as theAudio } from '../client/js/audio.js';
@@ -4258,10 +4258,10 @@ check('the Brooklyn flies her scouts off her own catapults, off the quarter the 
 // own model by build/kriss-hull.mjs, and the carrier's two aircraft off theirs
 // by build/naval-air-source.mjs.
 const STANDARD_MODELS = [
-  { id: 'texas', link: 'ptOpy', title: 'USS Texas', by: 'kriss50' },
-  { id: 'newmexico', link: 'ptOVP', title: 'USS New Mexico', by: 'kriss50' },
-  { id: 'maryland', link: 'ptOoS', title: 'USS Maryland', by: 'kriss50' },
-  { id: 'pennsylvania', link: 'ptOoD', title: 'USS Pennsylvania', by: 'kriss50' },
+  { id: 'texas' },
+  { id: 'newmexico' },
+  { id: 'maryland' },
+  { id: 'pennsylvania' },
   { id: 'ise' },                                                               // her own model now (build/ships/ise.py): no credit
   { id: 'implacable', link: 'ptKt7', title: 'HMS Implacable', by: 'kriss50' },
 ];
@@ -4960,8 +4960,8 @@ const NOV26 = [
   { id: 'yubari', type: 'CL', nation: 'jpn', era: 'wwii' },
   { id: 'kirov', type: 'CL', nation: 'sov', era: 'wwii', link: 'https://skfb.ly/ptMsq', title: 'Soviet Cruiser Voroshilov', by: 'kriss50' },
   { id: 'nakhimov', type: 'CA', nation: 'sov', era: 'modern', link: 'https://skfb.ly/pBNos', title: 'Kirov-class cruiser', by: 'SB-129' },
-  { id: 'maine', type: 'BB', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pzRIK', title: 'Maine', by: 'vvmilleriii' },
-  { id: 'tennessee', type: 'BB', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/oP7AS', title: 'USS California', by: 'HappySunpore' },
+  { id: 'maine', type: 'BB', nation: 'usa', era: 'wwii' },
+  { id: 'tennessee', type: 'BB', nation: 'usa', era: 'wwii' },
 ];
 check('the ships of November 2026 come in their yards, are credited, and build with every mounting their datasheets list', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
@@ -5124,7 +5124,7 @@ check('the Frithjof carries 28.3 cm guns, the Scharnhorst\'s 15 cm and the Hilde
 // Each off the owner's model of her by build/prepare-<ship>-hull.mjs, put
 // together by krissShip.js, and armed as she was.
 const LATE_NOVEMBER_FIVE = [
-  { id: 'gato', type: 'SS', nation: 'usa', order: 'WWII_ORDER', link: 'https://skfb.ly/6WYUF', title: 'Gato Sub', by: 'AcesWild1965' },
+  { id: 'gato', type: 'SS', nation: 'usa', order: 'WWII_ORDER' },
   // The Akizuki's and the Arkhangelsk's models are the game's own, so nobody is credited for them.
   { id: 'akizuki', type: 'DD', nation: 'jpn', order: 'WWII_ORDER' },
   { id: 'arkhangelsk', type: 'BB', nation: 'sov', order: 'WWII_ORDER' },
@@ -5854,12 +5854,12 @@ check('the list of measured bridges holds the whole fleet, not the last ship mea
 });
 
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['indianapolis', 'USS-Indianapolis-blender'], ['desmoines', 'USS-Des-Moines-blender'], ['brooklyn', 'USS-Brooklyn-blender'], ['cleveland', 'USS-Cleveland-blender'], ['alaska', 'USS-Alaska-blender'], ['massachusetts', 'USS-Massachusetts-blender'], ['taiho', 'IJN-Taiho-blender'], ['shokaku', 'IJN-Shokaku-blender'], ['soryu', 'IJN-Soryu-blender'], ['hosho', 'IJN-Hosho-blender'], ['yubari', 'IJN-Yubari-blender'], ['tenryu', 'IJN-Tenryu-blender'], ['kitakami', 'IJN-Kitakami-blender'], ['samidare', 'IJN-Samidare-blender'], ['fubuki', 'IJN-Fubuki-blender'], ['shimakaze', 'IJN-Shimakaze-blender'], ['yugumo', 'IJN-Yugumo-blender'], ['agano', 'IJN-Agano-blender'], ['b65', 'IJN-B65-blender'], ['aki', 'IJN-Aki-blender'], ['owari', 'IJN-Owari-blender'], ['hyuga', 'IJN-Hyuga-blender'], ['ise', 'IJN-Ise-blender'], ['tosa', 'IJN-Tosa-blender'], ['yumihari', 'IJN-Yumihari-blender'], ['amagi', 'IJN-Amagi-blender'], ['kongo', 'IJN-Kongo-blender'], ['tiger', 'HMS-Tiger-blender'], ['mutsu', 'IJN-Mutsu-blender'], ['maya', 'IJN-Maya-blender'], ['takao', 'IJN-Takao-blender'], ['warspite', 'HMS-Warspite-blender'], ['repulse', 'HMS-Repulse-blender'], ['renown', 'HMS-Renown-blender'], ['ironduke', 'HMS-Iron-Duke-blender'], ['illustrious', 'HMS-Illustrious-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['hood', 'HMS-Hood-blender'], ['kgv', 'HMS-King-George-V-blender'], ['rodney', 'HMS-Rodney-blender'], ['fiji', 'HMS-Fiji-blender'], ['wasp', 'USS-Wasp-blender'], ['ranger', 'USS-Ranger-blender'], ['balao', 'USS-Balao-blender'], ['algerie', 'Algerie-blender'], ['bearn', 'Bearn-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['akizuki', 'IJN-Akizuki-blender'], ['matsu', 'IJN-Matsu-blender'], ['vanguard', 'HMS-Vanguard-blender'], ['aoba', 'IJN-Aoba-blender'], ['furutaka', 'IJN-Furutaka-blender'], ['n3', 'HMS-N3-blender'], ['g3', 'HMS-G3-blender'], ['lion', 'HMS-Lion-blender'], ['leviathan', 'HMS-Leviathan-blender'], ['kuznetsov', 'Admiral-Kuznetsov-blender'], ['arkhangelsk', 'Arkhangelsk-blender'], ['sevastopol', 'Sevastopol-blender'], ['chapayev', 'Chapayev-blender'], ['sanmartin', 'ARA-San-Martin-blender'], ['morosini', 'RN-Morosini-blender'], ['aquila', 'RN-Aquila-blender'], ['borgia', 'RN-Cesare-Borgia-blender'], ['doria', 'RN-Andrea-Doria-blender'], ['trento', 'RN-Trento-blender'], ['roma', 'RN-Roma-blender'], ['shinano', 'IJN-Shinano-blender'], ['ryujo', 'IJN-Ryujo-blender'], ['akagi', 'IJN-Akagi-blender'], ['oyodo', 'IJN-Oyodo-blender'], ['yodo', 'IJN-Yodo-blender'], ['mogami', 'IJN-Mogami-blender'], ['suzuya', 'IJN-Suzuya-blender'], ['tone', 'IJN-Tone-blender']];
+const REMADE = [['essex', 'USS-Essex-blender'], ['hornet', 'USS-Hornet-blender'], ['gato', 'USS-Gato-blender'], ['maine', 'USS-Maine-blender'], ['texas', 'USS-Texas-blender'], ['newmexico', 'USS-New-Mexico-blender'], ['pennsylvania', 'USS-Pennsylvania-blender'], ['tennessee', 'USS-California-blender'], ['maryland', 'USS-Maryland-blender'], ['indianapolis', 'USS-Indianapolis-blender'], ['desmoines', 'USS-Des-Moines-blender'], ['brooklyn', 'USS-Brooklyn-blender'], ['cleveland', 'USS-Cleveland-blender'], ['alaska', 'USS-Alaska-blender'], ['massachusetts', 'USS-Massachusetts-blender'], ['taiho', 'IJN-Taiho-blender'], ['shokaku', 'IJN-Shokaku-blender'], ['soryu', 'IJN-Soryu-blender'], ['hosho', 'IJN-Hosho-blender'], ['yubari', 'IJN-Yubari-blender'], ['tenryu', 'IJN-Tenryu-blender'], ['kitakami', 'IJN-Kitakami-blender'], ['samidare', 'IJN-Samidare-blender'], ['fubuki', 'IJN-Fubuki-blender'], ['shimakaze', 'IJN-Shimakaze-blender'], ['yugumo', 'IJN-Yugumo-blender'], ['agano', 'IJN-Agano-blender'], ['b65', 'IJN-B65-blender'], ['aki', 'IJN-Aki-blender'], ['owari', 'IJN-Owari-blender'], ['hyuga', 'IJN-Hyuga-blender'], ['ise', 'IJN-Ise-blender'], ['tosa', 'IJN-Tosa-blender'], ['yumihari', 'IJN-Yumihari-blender'], ['amagi', 'IJN-Amagi-blender'], ['kongo', 'IJN-Kongo-blender'], ['tiger', 'HMS-Tiger-blender'], ['mutsu', 'IJN-Mutsu-blender'], ['maya', 'IJN-Maya-blender'], ['takao', 'IJN-Takao-blender'], ['warspite', 'HMS-Warspite-blender'], ['repulse', 'HMS-Repulse-blender'], ['renown', 'HMS-Renown-blender'], ['ironduke', 'HMS-Iron-Duke-blender'], ['illustrious', 'HMS-Illustrious-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['hood', 'HMS-Hood-blender'], ['kgv', 'HMS-King-George-V-blender'], ['rodney', 'HMS-Rodney-blender'], ['fiji', 'HMS-Fiji-blender'], ['wasp', 'USS-Wasp-blender'], ['ranger', 'USS-Ranger-blender'], ['balao', 'USS-Balao-blender'], ['algerie', 'Algerie-blender'], ['bearn', 'Bearn-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['akizuki', 'IJN-Akizuki-blender'], ['matsu', 'IJN-Matsu-blender'], ['vanguard', 'HMS-Vanguard-blender'], ['aoba', 'IJN-Aoba-blender'], ['furutaka', 'IJN-Furutaka-blender'], ['n3', 'HMS-N3-blender'], ['g3', 'HMS-G3-blender'], ['lion', 'HMS-Lion-blender'], ['leviathan', 'HMS-Leviathan-blender'], ['kuznetsov', 'Admiral-Kuznetsov-blender'], ['arkhangelsk', 'Arkhangelsk-blender'], ['sevastopol', 'Sevastopol-blender'], ['chapayev', 'Chapayev-blender'], ['sanmartin', 'ARA-San-Martin-blender'], ['morosini', 'RN-Morosini-blender'], ['aquila', 'RN-Aquila-blender'], ['borgia', 'RN-Cesare-Borgia-blender'], ['doria', 'RN-Andrea-Doria-blender'], ['trento', 'RN-Trento-blender'], ['roma', 'RN-Roma-blender'], ['shinano', 'IJN-Shinano-blender'], ['ryujo', 'IJN-Ryujo-blender'], ['akagi', 'IJN-Akagi-blender'], ['oyodo', 'IJN-Oyodo-blender'], ['yodo', 'IJN-Yodo-blender'], ['mogami', 'IJN-Mogami-blender'], ['suzuya', 'IJN-Suzuya-blender'], ['tone', 'IJN-Tone-blender']];
 const NEW_MODELS = [
   { id: 'victory', link: 'pt9CU', title: 'Victory Cargo', by: 'kriss50' },
   { id: 'dunkerque', link: 'ptKrU', title: 'French Battleship Dunkerque', by: 'kriss50' },
   { id: 'lexington', link: 'ptOWO', title: 'USS Lexington', by: 'kriss50' },
-  { id: 'essex', link: 'p9vxQ', title: 'USS Essex (CV-9)', by: 'kriss50' },
+  { id: 'essex' },
   { id: 'evarts', link: 'ptByP', title: 'Evarts Destroyer Escort', by: 'kriss50' },
   { id: 'hclass', link: 'ptKqU', title: 'HMS Harvester 1939', by: 'kriss50' },
   { id: 'tribal', link: 'ptwqF', title: 'Tribal-class Destroyer (1936)', by: 'kriss50' },
@@ -26177,18 +26177,9 @@ check('the Hornet is commissioned before the Enterprise, with ninety-seven Hellc
   assert.equal(cls.planes.deckload.type, 'mitchell');
   for (const k of ['hellcat', 'dauntless', 'devastator', 'mitchell']) assert.ok(AERO[k], `there is no ${k} to fly`);
   assert.notEqual(silhouette('hornet'), silhouette('fletcher'), 'she is drawn as a destroyer in the yard');
-  // Her model is credited as its licence asks.
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const at = html.indexOf('U.S. Navy Aircraft Carrier USS Hornet(CV-8)');
-  assert.ok(at >= 0, 'her model is not on the Credits screen');
-  const credit = html.slice(html.lastIndexOf('<p class="credit">', at), html.indexOf('</p>', at));
-  assert.ok(credit.includes('https://skfb.ly/o6M9r'), 'the credit does not link the model');
-  assert.ok(credit.includes('全斗焕'), 'the credit does not name its author');
-  assert.ok(credit.includes('http://creativecommons.org/licenses/by/4.0/') && credit.includes('Creative Commons Attribution'),
-    'the credit is not as its licence asks');
 });
 
-check('the Hornet has every gun her model has, standing where the model stood it', () => {
+check('the Hornet has every gun she had at Santa Cruz, standing in its own tub', () => {
   const cls = SHIP_CLASSES.hornet;
   const built = buildHornet();
   built.group.updateMatrixWorld(true);
@@ -26202,9 +26193,7 @@ check('the Hornet has every gun her model has, standing where the model stood it
     assert.equal(Math.sign(s.angle), Math.sign(s.x), `${s.name} is laid across her`);
   });
   assert.equal(built.aaMounts.length, lightMounts(cls).length);
-  const n40 = cls.aa.guns.filter((g) => g.caliber === 40).reduce((n, g) => n + g.mounts.length, 0);
-  assert.equal(n40, 14);
-  assert.equal(cls.aa.guns.find((g) => g.caliber === 20).mounts.length, 50);
+  assert.deepEqual(cls.aa.guns.map((g) => [g.caliber, g.mounts.length]), [[28, 5], [20, 32]]);
   for (const [kind, list] of Object.entries(HORNET_SEATS)) {
     // A mounting whose own piece carries its tub's floor (her quad abaft
     // her island) leaves a hole in her surface under its seat: what it
@@ -26233,7 +26222,7 @@ check("the Hornet's runway is flat from end to end, with her B-25s ranged on it 
   for (let z = HN_FD_AFT + 12; z <= HN_FD_FWD - 6; z += 1.5) {
     for (let x = -7.5; x <= 7.5; x += 1.25) {
       const l = HN_LIFTS.find((c) => Math.abs(z - c.z) < c.hd + 0.3);
-      if (l && (Math.abs(Math.abs(x) - l.hw) < 0.4 || Math.abs(Math.abs(z - l.z) - l.hd) < 0.4
+      if (l && (Math.abs(Math.abs(x - (l.x || 0)) - l.hw) < 0.4 || Math.abs(Math.abs(z - l.z) - l.hd) < 0.4
         || Math.abs(Math.abs(z - l.z) - (l.hd - l.ch)) < 0.6)) continue;
       // From just over a B-25's fin: her island's platforms overhang the
       // edge of her deck nine metres up, and her aircraft go under them.
@@ -26242,8 +26231,8 @@ check("the Hornet's runway is flat from end to end, with her B-25s ranged on it 
       const hits = rc.intersectObjects(meshes, false);
       assert.ok(hits.length, `nothing under her runway at ${x}, ${z}`);
       const y = hits[0].point.y;
-      // Her round-down aft falls away under the stern as the model draws it.
-      const top = GZ_fdY(z);
+      // Her round-down aft falls away under the stern as she was built.
+      const top = hornetFdY(z);
       assert.ok(y > top - 0.05 && y < top + 0.25, `her runway is at ${y.toFixed(2)} m at ${x}, ${z}, not ${top.toFixed(2)}`);
       shots++;
     }

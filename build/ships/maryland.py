@@ -22,18 +22,18 @@ QUAD = [(7.1, 25.36, 7.98, 1.0), (8.45, -15.28, S1+.35, 1.8), (6.36, -22.76, 8.8
 OE = [(6.86, 33.1, None, 1.3), (6.86, 30.5, None, 1.3), (5.15, 17.3, P1, 1.1), (2.1, 18.2, P4, .5), (6.3, 12.4, P4, 1.4), (8.1, 9.7, P4, 1.6)]+[(5.55, z, GL, pi/2) for z in (.35, -2.13, -4.63, -7.1, -9.6)]+[(9.75, -9.0, S1, 1.6), (9.5, -11.0, S1, 1.6), (10.5, -35.5, None, 1.7), (8.6, -39.8, None, 1.8)]
 MID = [(0, 68.5, None, 0), (0, 65.8, None, 0), (0, 25.3, P2, 0), (0, -32.5, AF, pi)]
 at = lambda x, z, v: MD(x, z) if v is None else v
-KINDS = {**ud.KINDS, 's25': us.KINDS['s25'], **{k: uf.KINDS[k] for k in ('bof4', 'oer1')}}
+KINDS = {**ud.KINDS, 's25a': us.KINDS['s25'], **{k: uf.KINDS[k] for k in ('bof4', 'oer1')}}
 SEATS = [(('t406c5', 't406c5', 't406c5p', 't406c5')[i], f'Turret_{i+1}', 0, v, z, 0 if i < 2 else pi) for i, (z, v) in enumerate(TT)]
 SEATS += [('oer1', f'Oerlikon_M{i+1}', x, at(x, z, v)+.04, z, a) for i, (x, z, v, a) in enumerate(MID)]
 for sg, s in ((1, 'P'), (-1, 'S')):
     for i, (x, z, a) in enumerate(CAS): SEATS.append(('s51f', f'Casemate_{s}{i+1}', sg*x, MD(x, z)+.06, z, sg*a))
-    for i, (x, z, a) in enumerate(OPEN): SEATS.append(('s25', f'Five_{s}{i+1}', sg*x, S1+.05, z, sg*a))
+    for i, (x, z, a) in enumerate(OPEN): SEATS.append(('s25a', f'Five_{s}{i+1}', sg*x, S1+.05, z, sg*a))
     for i, (x, z, v, a) in enumerate(QUAD): SEATS.append(('bof4', f'Bofors_{s}{i+1}', sg*x, v+PED+.05, z, sg*a))
     for i, (x, z, v, a) in enumerate(OE): SEATS.append(('oer1', f'Oerlikon_{s}{i+1}', sg*x, at(x, z, v)+.04, z, sg*a))
 SHEET = {'main': ['t406c5', 't406c5p'], 'sec': ['s51f'], 'names': ['No.1', 'No.2', 'No.3', 'No.4'], 'aa': [
-    ('s25', '5"/25 Mk 10', 127, 4.0, 7500, 'aa5', (-.26, 1.48), ['Her eight 5-inch/25 high-angle guns, four a side on the deck over her casemates.'], 'dp'),
-    ('bof4', '40mm Bofors quad', 40, .24, 3600, 'aa4', (-.26, 1.57), ['Eight quads: a pair before her bridge, a pair beside her after funnel, two', 'pairs abreast her after tower.']),
-    ('oer1', '20mm Oerlikon', 20, .1, 1800, 'aa1', None, ['Thirty-four single Oerlikons, from her forecastle round her bridge, along the', 'galleries beside her fore funnel and down to her quarterdeck.'])]}
+    ('s25a', '5"/25 Mk 10', 127, 4.0, 7500, 'aa5', (-.26, 1.48), ['Her eight 5-inch/25 high-angle guns, four a side on the deck over her casemates.'], 'dp'),
+    ('bof4', '40mm Bofors quad', 40, .24, 3600, 'quad', (-.26, 1.57), ['Eight quads: a pair before her bridge, a pair beside her after funnel, two', 'pairs abreast her after tower.']),
+    ('oer1', '20mm Oerlikon', 20, .1, 1800, 'oer', None, ['Thirty-four single Oerlikons, from her forecastle round her bridge, along the', 'galleries beside her fore funnel and down to her quarterdeck.'])]}
 FIT = dict(seed=46, dense=1.3, bridges=('Bridge', 'Navigating_Bridge', 'Fore_Top', 'After_Tower'))
 VIEWS = {'bow': ((74, 30, 146), (0, 6, 20), 34), 'quarter': ((-78, 32, -146), (0, 6, -20), 34), 'port': ((262, 16, 0), (0, 11, 0), 43), 'stbd': ((-262, 16, 0), (0, 11, 0), 43), 'top': ((0, 270, 0), (0, 0, .01), 43), 'under': ((46, -18, -126), (0, -5, -72), 34),
          'bridge': ((36, 30, 58), (0, 17, 15), 40), 'bridgeaft': ((-38, 36, -18), (0, 18, 10), 40), 'fcsl': ((24, 20, 112), (0, 7, 74), 40), 'waist': ((44, 24, -24), (0, 11, -4), 44), 'waist2': ((-42, 24, 30), (0, 10, 6), 44), 'case': ((44, 14, 16), (9, 9, 6), 34),
@@ -293,7 +293,7 @@ def quarterdeck(out):
         if abs(math.remainder(a, 2*pi)) < .5: continue
         with F.at(T(0, 0, z) @ RY(a)): (lambda k_: (F.push(T(0, 7.1, 4.76)), (stow, hoserack, spares_, pipes)[k_ % 4](F), F.pop()))(k)
     s_ = [(8.6, -42.0), (8.0, -40.9), (8.4, -38.2), (9.6, -37.6), (11.6, -37.0), (12.0, -35.6), (11.4, -34.2), (10.0, -33.6)]; s_ = [(7.2, -41.6), (9.6, -41.4), (10.1, -40.2), (9.9, -38.6), (10.6, -37.4), (11.8, -36.8), (12.05, -35.4), (11.4, -34.0), (9.6, -33.8)]; SH.screens(F, s_)
-    SH.put(F, vents=((7.4, -33.0, .5, 1.15), (6.6, -36.2, .55, 1.3), (10.6, -45.0, .5, 1.15), (7.0, -47.6, .5, 1.2), (8.6, -52.6, .55, 1.25), (7.2, -60.6, .5, 1.15), (6.2, -66.6, .45, 1.1), (3.4, -70.2, .42, 1.0), (2.4, -86.0, .4, 1.0), (10.4, -21.0, .42, 1.05)), hatches=((10.8, -30.8, 1.0, 1.4), (9.2, -48.8, 1.1, 1.5), (5.2, -64.4, 1.1, 1.5), (5.6, -72.8, 1.0, 1.4)), mid=((-64.8, 1.2, 1.7), (-68.2, 1.1, 1.5), (-88.8, .9, 1.2)), hoses=((9.4, -43.2), (8.4, -57.8), (4.8, -76.4)), reels=((10.4, -50.4), (6.4, -70.0), (3.8, -84.4)), geese=((8.8, -46.6), (6.6, -62.8), (3.2, -82.0)), rafts=((9.4, -54.8, .05, 3), (7.8, -64.2, .06, 2), (11.6, -41.8 if 0 else -40.6 if 0 else -43.4, .02, 1)), boxes=((10.9, -32.6, None), (6.8, -43.4 if 0 else -37.8, None)), lockers=((8.2, -50.2, 1.5), (5.4, -61.6, 1.4)), guns=[OE[i][:2] for i in (13, 14)])
+    SH.put(F, vents=((7.4, -33.0, .5, 1.15), (6.6, -36.2, .55, 1.3), (10.6, -45.0, .5, 1.15), (7.0, -47.6, .5, 1.2), (8.6, -52.6, .55, 1.25), (7.2, -60.6, .5, 1.15), (6.2, -66.6, .45, 1.1), (3.4, -70.2, .42, 1.0), (2.4, -86.0, .4, 1.0), (10.4, -21.0, .42, 1.05)), hatches=((10.8, -30.8, 1.0, 1.4), (9.2, -48.8, 1.1, 1.5), (5.2, -64.4, 1.1, 1.5), (5.6, -72.8, 1.0, 1.4)), mid=((-64.8, 1.2, 1.7), (-68.2, 1.1, 1.5), (-88.8, .9, 1.2)), hoses=((9.4, -43.2), (8.4, -57.8), (7.8, -67.4)), reels=((10.4, -50.4), (6.4, -70.0), (3.8, -84.4)), geese=((8.8, -46.6), (6.6, -62.8), (3.4, -69.0)), rafts=((9.4, -54.8, .05, 3), (7.8, -64.2, .06, 2), (11.6, -41.8 if 0 else -40.6 if 0 else -43.4, .02, 1)), boxes=((10.9, -32.6, None), (6.8, -43.4 if 0 else -37.8, None)), lockers=((8.2, -50.2, 1.5), (5.4, -61.6, 1.4)), guns=[OE[i][:2] for i in (13, 14)])
     SH.rails(F, (ZB-3.4, -91.6)); SH.gear(F, (-24.6, -46.6, -61.4, -78.0, -89.4), (-31.0, -56.0, -72.6, -84.6), nets=(-67.0, -47.8 if 0 else -51.6)); SH.staffs(F, None, -92.6, hs=6.6); o = [(ME(z)-.12, z) for z in (-91.6, -92.5, -93.2, -93.7)]; lines_on(F, o+[(-x, z) for x, z in o[::-1]], lambda x, z: MD(x, z)-.01, every=1.6)
     v = MD(0, -78.5); F.lathe([(2.0, -.1), (2.0, .14), (1.8, .22), (0, .22)], 0, v, -78.46, 'y', 44, 'grey'); F.bolts(30, 1.9, 0, v+.14, -78.46, r=.03); us.stern_crane(F, 0, MD(0, -90.4)+.02, -90.4, 0.0, 9.0, 8.0)
     for sg in (1, -1): F.tube([(sg*(ME(z)-1.6), MD(9, z)+.26, z) for z in [lerp(-48, -58.6, i/7) for i in range(8)]], .13, 9, 'wood'); [F.box(.5, .16, .24, sg*(ME(z)-1.6), MD(9, z)+.07, z, .03, 'grey') for z in (-49.4, -53.2, -57.2)]
@@ -303,5 +303,5 @@ def rigging(out):
     w = P('Rigging'); out.append(w)
     for q in (-1, 1):
         a, b = (q*4.4, 41.2, 4.0), (q*5.4, 28.2, -23.9); wire(w, egg(w, a, b, 2), egg(w, b, a, 2), .6, .012, 10, sec=4)
-        wire(w, (q*.2, P6+3.0, 12.0), (q*.4, 8.2, 91.4), 2.2, .013, 16); wire(w, (q*.2, 28.6, -25.2), (q*.3, 5.9, -90.6), 1.6, .013, 14); stay(w, (q*4.0, AL+.05, -25.4), (q*.15, 27.8, -23.6), .015); stay(w, (q*6.6, P4+.02 if 0 else P3+1.3, 5.0), (q*.14, 39.6, 4.3), .015)
+        wire(w, (q*.2, P6+3.0, 12.0), (q*.4, 8.2, 91.4), 2.2, .013, 16); wire(w, (q*.2, 28.6, -25.2), (q*.12, 14.2, -90.2), 1.2, .013, 14); stay(w, (q*4.0, AL+.05, -25.4), (q*.15, 27.8, -23.6), .015); stay(w, (q*6.6, P4+.02 if 0 else P3+1.3, 5.0), (q*.14, 39.6, 4.3), .015)
         for t in (.5, .68, .85): wire(w, (q*6.2*t, P6+2.2, 9.4), (q*(4.8+2*t), P3+1.35, 7.4), 0, .009)

@@ -80,7 +80,7 @@ BASE_ = -9.02
 def on_side(F, sg, z, v, fn):
     """Something set flat on her plating."""
     x = L.half(z, v); dz = L.half(z+.2, v)-L.half(z-.2, v); dy = L.half(z, v+.12)-L.half(z, v-.12)
-    with F.at(T(sg*x, v, z) @ RY(sg*(pi/2-math.atan2(dz, .4))) @ RX(math.atan2(dy, .24))): fn()
+    with F.at(T(sg*x, v, z) @ RY(sg*(pi/2+math.atan2(dz, .4))) @ RX(math.atan2(dy, .24))): fn()
 
 
 def sides(out):

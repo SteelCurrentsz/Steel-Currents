@@ -71,6 +71,18 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `usn_late.py` | The American navy's after-war fittings: the rapid-fire 8-inch triple `turret8rf`, the twin 3-inch/50 `three50f`, the Mk 54, 56 and 63 directors, `cone_tower`, `dish`. |
 | `desmoines_lines.py`, `desmoines.py` | The Des Moines in 1948: her lines and her model, in metres from the middle of her length. |
 | `indianapolis_lines.py`, `indianapolis.py` | The Indianapolis in July 1945: her lines with the break in her forecastle, and her model, in metres from the middle of her length. |
+| `usn_std.py` | The old battleships' guns and fittings: the 16-inch/45 and 14-inch twins and triples (`turret16c`, `turret14c`, `turret14n`, `turret14p`, `turret14t`), `five51`, `three50s`, `basket` masts, `tripod`, `control_top`, `drum_dir`, `post_crane`. |
+| `maryland_lines.py`, `maryland.py` | The Maryland in 1943-44: her lines and her model, in metres from the middle of her length. |
+| `tennessee_lines.py`, `tennessee.py` | The California in 1944: her blistered lines and her model. |
+| `pennsylvania_lines.py`, `pennsylvania.py` | The Pennsylvania in 1942: her lines and her model. |
+| `newmexico_lines.py`, `newmexico.py` | The New Mexico in 1942: her lines and her model. |
+| `texas_lines.py`, `texas.py` | The Texas in 1945: her lines and her model. |
+| `usn_dome.py` | The Maine's guns: the quadruple 16-inch/50 `turret16v`, the round-shouldered twin 5-inch/54 `five54d`, the domed twin 3-inch/50 `three50d`; `plated_tower`. |
+| `maine.py` | The Maine: her model, on the Montana's lines. |
+| `gato.py` | The Gato in 1942: a copy of the Balao with her own fairwater, gun and shears. |
+| `hornet_lines.py`, `hornet.py` | The Hornet in October 1942: the Yorktowns' lines without the Enterprise's blister, and what was her own: her bridges, her tripod and its top. |
+| `usn_cv.py` | What the American fleet carriers have alike: `Carrier` (the flight deck on its girders, its ends rolled down, the galleries with their light guns, the hangar's walls and curtains, sponsons, the deck-edge lift's rails, lattice masts), `director_pit`, `glass_rail`. |
+| `essex_lines.py`, `essex.py` | The Essex in 1944-45: her lines and her model. |
 | `catapult.py` | The Kure Type 2 No.5 catapult that every ship's working catapult is drawn as: girder, turntable and car, filed by `build/prepare-catapult.mjs`. |
 | `yodo_lines.py`, `yodo.py` | The Yodo, never built: the Tone's hull drawn out to 221 m and her upperworks, with the Suzuya's turrets at either end; what she shares is read out of `tone.py` and `suzuya.py`. |
 | `oyodo_lines.py`, `oyodo.py` | The Ōyodo in 1943, off the photograph of her at Kure square off her side: her hull the Tone's lines brought to her size, her hangar and one great catapult; her masts and the head of her tower are the Tone's, read out of `tone.py`. |
@@ -677,3 +689,39 @@ Her Mk 54 directors stand on `cone_tower`s, not on her masts; both masts are bar
 ## USS Indianapolis
 
 `metre_lines.lines` takes `brk` and `main` for a hull with a broken forecastle; the forward-most section has to stand abaft her stem at every height, or her bow crumples. The plating of her hangar is `plated`, carried up from her main deck over her own lines.
+
+## USS Maryland
+
+Her casemate guns are `s51f`, whose shutter turns with the gun; their seat stands 1.12 m under the trunnions. The basket mast is `basket` in usn_std.py: two sets of straight tubes wound against each other.
+
+## USS California
+
+The game draws her catapult's girder itself (seaplaneFits.js); the model has only its turntable.
+
+## USS Pennsylvania
+
+Her tripods' three-storeyed tops are `control_top`. The scuttles along her bridge are cut by `Wall.ports`.
+
+## USS New Mexico
+
+Her turrets are `turret14n`: a lozenge whose rear comes to a point.
+
+## USS Texas
+
+Twelve of her Oerlikons stand on her turrets' roofs and are part of the turrets: they train with them and are not mountings of the game's. Her catapult rides on No.3 (`on: 2` in seaplaneFits.js), so that roof has no rail on its starboard side.
+
+## USS Maine
+
+`plated_tower` takes its levels as (height, half breadth, z aft, z forward, corner radius). Import usn_decks last when its `lattice` is wanted: fine.py has another of the same name.
+
+## USS Gato
+
+She loads `balao.py` afresh under another name and draws again only what was hers.
+
+## USS Hornet
+
+She loads `enterprise.py` afresh over her own lines and draws again only what was hers. Her B-25s are not in the model: client/js/render/hornet.js ranges them and flies them off over what carrier.js builds. Nothing of her bridge may stand further inboard than 7.4 m from her centreline: the B-25s' fins pass under it.
+
+## USS Essex
+
+Her island is drawn about its own middle line (`IL` moves the frame there), so `Wall` and `M` work on it as on any ship's houses. The lift at her deck's edge is the game's own (`lifts` in client/js/render/essex.js); the model has the notch it runs in and the rails up her side.

@@ -135,9 +135,17 @@ about their decks `usn_walls.py`.
 - [x] Brooklyn (27 Dec 2026), as she was in 1945, her third turret facing aft under her bridge, her wedge-fronted bridge under a flat open one, her searchlights between her two raked funnels (`brooklyn.py`, on the hull of `wichita_lines.py`)
 - [x] Des Moines (27 Dec 2026), as her class was completed in 1948, her rapid-fire turrets, her two glazed bridge decks, her two tall director towers (`desmoines.py`, her hull in `desmoines_lines.py`)
 - [x] Indianapolis (27 Dec 2026), as she was in July 1945, her bridge on its tripod, her well deck, her hangar flush with her sides, the braced mainmast over her after funnel (`indianapolis.py`, her hull in `indianapolis_lines.py`)
-- [ ] Arleigh Burke, California, Essex, Evarts, Gato, Gerald R. Ford, Higgins, Hornet,
-  LCM, Lexington, Liberty Ship, Maine, Maryland, Midway, Missouri, New Mexico, Nimitz,
-  Oregon, PT boat, Pennsylvania, Texas, Ticonderoga, Tillman, Victory Ship
+- [x] Maryland (27 Dec 2026), as she fought from Tarawa to the Surigao Strait, her fore basket mast standing through her bridge and a plate tower in place of the after one (`maryland.py`, her hull in `maryland_lines.py`)
+- [x] California (27 Dec 2026), as she came back from Puget Sound in 1944 (her class id is `tennessee`; `tennessee.py`, her hull in `tennessee_lines.py`)
+- [x] Pennsylvania (27 Dec 2026), as she put to sea again in 1942, her two tripods, her triple 14-inch and her 5-inch/51s behind their ports (`pennsylvania.py`, her hull in `pennsylvania_lines.py`)
+- [x] New Mexico (27 Dec 2026), as she was in 1942, a tower bridge where her basket masts had been (`newmexico.py`, her hull in `newmexico_lines.py`)
+- [x] Texas (27 Dec 2026), as she was off Normandy and Iwo Jima (`texas.py`, her hull in `texas_lines.py`)
+- [x] Maine (27 Dec 2026), as she might have been finished in the 1950s, sixteen 16-inch in four quadruple turrets (`maine.py`; her hull is the Montana's, `montana_lines.py`)
+- [x] Gato (27 Dec 2026), as she went to war in 1942, her tall covered fairwater and her 3-inch gun abaft it (`gato.py`, a sister of `balao.py`)
+- [x] Hornet (27 Dec 2026), as she fought at Santa Cruz in October 1942: unblistered, five quadruple 1.1-inch, thirty-two Oerlikons, the CXAM over her tripod (`hornet.py`, a sister of `enterprise.py`; her hull in `hornet_lines.py`)
+- [x] Essex (27 Dec 2026), as San Francisco sent her back to the Pacific in April 1944 (`essex.py`, her hull in `essex_lines.py`)
+- [ ] Arleigh Burke, Evarts, Gerald R. Ford, Higgins, LCM, Lexington, Liberty Ship,
+  Midway, Missouri, Nimitz, Oregon, PT boat, Ticonderoga, Tillman, Victory Ship
 
 
 ## Who borrows from the old models

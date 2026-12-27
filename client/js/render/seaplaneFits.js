@@ -93,11 +93,7 @@ export const SEAPLANE_FITS = {
     deep: 0.55, aero: 'kingfisher', pair: true, at: [8.169, 7.83, -126.13], base: 0,
     rest: 0.32, out: 1.1, back: -10.8, front: 10.8, a: -1,
   },
-  // One on her fantail: her plane on it, her two cranes either side.
-  tennessee: {
-    deep: 0.39, aero: 'kingfisher', at: [0, 8.05, -84], a: -7.4, base: PI, back: -9, front: 11, out: 1.2,
-    cut: [[-1.6, 1.6, 5.8, 9.5, -96, -72], [-4.5, 4.5, 6.6, 9.5, -88, -79]],
-  },
+  tennessee: { deep: 0.55, aero: 'kingfisher', at: [0, 7.1, -79.8], base: 2.434, sgn: -1, out: 0.6, back: -8.6, front: 8.6, a: -1 },
   brooklyn: {
     deep: 0.55, aero: 'kingfisher', pair: true, astern: true, at: [5.974, 8.04, -72.663], base: PI,
     rest: 0.02, out: 1.16, back: -10.58, front: 10.58, a: -1,
@@ -283,13 +279,10 @@ export const SEAPLANE_FITS = {
   n3: { aero: 'walrus', on: 2, at: [0, 11.63, -18.6], base: PI, sgn: 1, out: 1.5, back: -7.0, front: 9.6, a: -1.8 },
   // One on her centreline on the fantail, her scout stowed facing her guns (build/ships/nevada.py).
   nevada: { deep: 0.45, aero: 'kingfisher', at: [0, 6.94, -71.933], base: 0, rest: 0, out: 1.45, back: -10.4, front: 9.0, a: -3 },
-  // The Standards' one on the fantail, stowed cornerwise across her.
-  pennsylvania: { deep: 0.827, aero: 'kingfisher', at: [0, 6.81, -75], base: 2.356, sgn: -1, out: 0.6, back: -10.4, front: 10.4, a: -5.2 },
-  maryland: { deep: 0.624, aero: 'kingfisher', at: [0, 6.02, -78.46], base: 2.434, sgn: -1, out: 0.6, back: -8.6, front: 8.6, a: -3.6 },
-  newmexico: { deep: 0.69, aero: 'kingfisher', at: [0, 6.49, -78.7], base: -2.265, out: 0.5, back: -9.4, front: 8.6, a: -5.3 },
-  // On the roof of No.3 turret: it goes round with the turret, and is swung
-  // out abeam to shoot, whichever way her guns lie.
-  texas: { deep: 0.55, aero: 'kingfisher', on: 2, at: [-1.65, 10.86, -20.8], base: 0.155, sgn: -1, out: 1.5, back: -8.2, front: 8.2, a: -4.6 },
+  pennsylvania: { deep: 0.55, aero: 'kingfisher', at: [0, 6.95, -75], base: 2.434, sgn: -1, out: 0.6, back: -8.6, front: 8.6, a: -1 },
+  maryland: { deep: 0.55, aero: 'kingfisher', at: [0, 6.75, -78.46], base: 2.434, sgn: -1, out: 0.6, back: -8.6, front: 8.6, a: -1 },
+  newmexico: { deep: 0.55, aero: 'kingfisher', at: [0, 7.15, -78.7], base: 2.434, sgn: -1, out: 0.6, back: -8.6, front: 8.6, a: -1 },
+  texas: { deep: 0.5, aero: 'kingfisher', on: 2, at: [-1.65, 11.25, -20.37], base: 0, sgn: -1, out: 1.5, back: -8.2, front: 8.2, a: -4.6 },
   // On her port quarter; the ring to starboard never had its girder. Her scout is
   // the Walrus, as the Argentine Navy's cruisers flew.
   // On her turntable on her port quarter (build/ships/sanmartin.py), stowed pointing ahead.
