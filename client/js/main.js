@@ -2214,6 +2214,8 @@ function renderBombers() {
 
 /** Aboard the bomber in the yard, or off her. */
 function setWalking(on) {
+  // Her inside comes when somebody asks to see it.
+  if (on && bombers && !bombers.openUp(() => { if (document.getElementById('screen-bombers').classList.contains('active')) setWalking(true); })) on = false;
   const ok = bombers ? bombers.walkAboard(on) : false;
   document.getElementById('bomber-walk').setAttribute('aria-pressed', ok ? 'true' : 'false');
   document.getElementById('screen-bombers').classList.toggle('walking', ok);
@@ -2233,7 +2235,9 @@ document.getElementById('bomber-cutaway').onclick = (e) => {
   audio.click();
   const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
   if (on) setWalking(false);
-  e.currentTarget.setAttribute('aria-pressed', on ? 'true' : 'false');
+  const key = e.currentTarget;
+  key.setAttribute('aria-pressed', on ? 'true' : 'false');
+  if (on && bombers && !bombers.openUp(() => { if (key.getAttribute('aria-pressed') === 'true') bombers.setCutaway(true); })) return;
   bombers?.setCutaway(on);
 };
 document.getElementById('bomber-walk').onclick = (e) => {

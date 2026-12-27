@@ -62,7 +62,7 @@ def build(p):
     for z0, z1 in ((-9.40, -9.00), (-9.88, -9.48)): p.window(rounded(z0, z1, 2.36, 2.68, .03), 'side', .022, only=('hoodt',))
     p.window([(.025, 2.42), (.20, 2.42), (.20, 2.70), (.025, 2.70)], 'back', .024, only=('hoodt',)); p.fuselage(TAIL, chart='tailt', seg='tail', gap=.10, nq=30, cap=False)
     for x in (-.115, .115): p.fifty((x, 1.95, -11.40), .95, 'gun_tail', (0, 0, -1), jacket=False, r=.024); p.w(lathe([(0, .10), (.075, .09), (.085, 0), (.06, -.14), (.03, -.16)], (x, 1.95, -11.52), 'z', 14), 'gunmetal', 'gun_tail', 50)
-    p.turret('tail', (0, 1.95, -11.15), PI, 1.25, dict(y=-.02, z=-1.62, scale=.72, pose='kneeling', fixed=True))
+    p.turret('tail', (0, 1.95, -11.15), PI, 1.25, dict(y=.05, z=-1.62, scale=.72, pose='kneeling', fixed=True))
     if p.hi: p.w(lathe([(0, .012), (.035, .008), (.045, -.02), (.045, -.12)], (0, 2.36, -10.66), 'z', 12), 'gunmetal', 'gun_tail')
     # the chin: Bendix's, a drum under the bombardier with two fifties in its cheeks
     c = A([0, .93, 9.93]); T = lathe([(0, -.35), (.20, -.345), (.33, -.29), (.415, -.17), (.44, .0), (.44, .22), (.43, .36), (0, .36)], (0, 0, 0), 'y', 36 if p.hi else 12)*[1, 1, 1.12]+c; p.w(T, 'upper', 'gun_chin', 50); p.turret('chin', c, 0., 1.35)
@@ -71,7 +71,7 @@ def build(p):
         if p.hi: p.w(facing(sheet(A([[(x+.03, .80-.09, 10.36), (x+.03, .80+.17, 10.32)], [(x-.03, .80-.09, 10.36), (x-.03, .80+.17, 10.32)]])), (0, 0, 1)), None, 'gun_chin', tag=22)
     p.w(lathe([(.46, .40), (.50, .30), (.485, .16), (.45, .15)], (0, 0, 0), 'y', 36 if p.hi else 12)*[1, 1, 1.14]+c, 'upper', 'body', 60)
     # the upper: Sperry's, its glass between the armoured cheeks
-    c = A([0, 3.42, 5.84]); p.turret('dorsal', c, PI, 1.30, dict(y=-.62, z=.02, scale=.86, pose='gunner')); p.dome('dorsal', c, [(.44, -.06), (.445, .10), (.43, .24), (.375, .36), (.26, .435), (.12, .465), (0, .470)], bars=(.42, -.42, PI-.42, PI+.42, PI/2, -PI/2), rings=(.10, .36), r=.012)
+    c = A([0, 3.42, 5.84]); p.turret('dorsal', c, PI, 1.30, dict(y=-.74, z=-.12, scale=.86, pose='gunner')); p.dome('dorsal', c, [(.44, -.06), (.445, .10), (.43, .24), (.375, .36), (.26, .435), (.12, .465), (0, .470)], bars=(.42, -.42, PI-.42, PI+.42, PI/2, -PI/2), rings=(.10, .36), r=.012)
     p.w(lathe([(.42, -.30), (.50, -.10), (.515, .0), (.47, .055), (.445, .05)], c, 'y', 36 if p.hi else 12), 'upper', 'body', 60)
     for x in (-.30, .30):
         p.fifty((x, 3.62, 5.46), .98, 'gun_dorsal', (0, 0, -1), jacket=True); p.w(box((x, 3.60, 5.76), (.115, .18, .62)), 'gunmetal', 'gun_dorsal', tag=7)
@@ -152,12 +152,12 @@ class Inside:
             if k.chart != 'floor': k.mix(hx(0x55603f), k.edge(5.02-k.z, .02))
     @staticmethod
     def build(p):
-        p.meta['place'] = (.75, .42); B = BODY; windows(p); DECK, NOSEF, BAYF, RADF, WAIF = 1.95, 1.30, 1.02, 1.32, 1.12; low = lambda z: DECK if 5.2 < z < 8.36 else (RADF if .55 < z < 2.55 else -9.) if z > 0 else -9.
+        p.meta['place'] = (.75, .42); B = BODY; windows(p); DECK, NOSEF, BAYF, RADF, WAIF = 1.95, 1.30, 1.02, 1.32, .94; low = lambda z: DECK if 5.2 < z < 8.36 else (RADF if .55 < z < 2.55 else -9.) if z > 0 else -9.
         p.lining(B, -8.50, 10.40, nq=56); zs = [z for z in np.arange(-8.10, 10.3, .50) if not (abs(z+5.18) < .12 or abs(z-5.06) < .15 or abs(z-2.56) < .12 or abs(z-.56) < .12 or abs(z-8.42) < .12)]; p.frames(B, zs, .055, .026); p.stringers(B, (.18, .36, .54, .74, .92, 1.10, 1.28, 1.46, 1.66), -8.4, 10.3)
         bh = lambda z, d, **k: p.bulkhead(B, z, d, stiff=(.30, .62, .92), **k)
         # --- the nose: bombardier at his sight on a stool, the navigator's table along her port side
         p.floor(8.44, 10.40, [(8.44, NOSEF), (10.40, NOSEF+.06)], lambda z: float(B.side(z, NOSEF+.02))-.06); bh(8.42, (.36, .98, 2.05), chart='bulkF')
-        p.lay(lambda: p.table(1.15, .46, .66, lamp=True), (.60, NOSEF, 9.22), PI/2+PI); p.sit((.14, NOSEF+.46, 9.05), PI/2, 'seated', .92, 'navigator'); p.lay(lambda: p.stool(.40, False, r=.16), (.14, NOSEF, 9.05)); p.lay(lambda: p.stool(.30, True, r=.17), (0, NOSEF+.03, 9.92)); p.sit((0, NOSEF+.36, 9.86), 0, 'seated', .88, 'bombardier')
+        p.lay(lambda: p.table(1.15, .46, .66, lamp=True), (.60, NOSEF, 9.22), PI/2+PI); p.sit((-.02, NOSEF+.46, 9.05), PI/2, 'seated', .92, 'navigator'); p.lay(lambda: p.stool(.40, False, r=.16), (-.02, NOSEF, 9.05)); p.lay(lambda: p.stool(.30, True, r=.17), (0, NOSEF+.03, 9.92)); p.sit((0, NOSEF+.36, 9.80), 0, 'seated', .88, 'bombardier')
         def norden():
             p.w(box((0, .10, 0), (.30, .16, .30), .1), 'black', 'in'); p.w(lathe([(0, .30), (.075, .29), (.085, .24), (.085, .10), (.11, .06), (.11, 0), (0, 0)], (0, .12, .02), 'y', 20), 'black', 'in', 50); p.w(tube([(0, .33, .02), (0, .46, -.08), (0, .47, -.09)], [.028, .024, .030], 10), 'black', 'in'); [p.knob((x, .12, -.15), .022, .03, (0, 0, -1), 'chrome') for x in (-.09, 0, .09)]; p.w(tube([(.15, .1, .05), (.22, .1, .05)], .04, 14), 'gun', 'in'); p.dial((0, .19, -.152), .024, 'compass', (0, 0, -1)); p.w(tube([(0, 0, 0), (0, -.42, 0)], .05, 12), 'metal', 'in')
         p.lay(norden, (0, NOSEF+.46, 10.36))
@@ -173,7 +173,7 @@ class Inside:
         p.w(facing(sheet([[(x, DECK-.026, z) for x in (-.5, .5)] for z in (7.34, 8.40)]), (0, -1, 0)), 'rib', 'in')
         # --- the flight deck
         half = lambda z: float(B.side(z, DECK+.02))-.06; p.floor(5.10, 6.60, DECK, half); p.floor(6.60, 7.34, DECK, half, x0=.25); p.floor(7.34, 8.40, DECK, half)
-        for sx, nm in ((1, 'pilot'), (-1, 'copilot')): p.lay(lambda: p.pilotseat(), (sx*.50, DECK, 7.02)); p.lay(lambda: p.yoke(.70, .06, .165), (sx*.50, DECK, 7.60)); p.lay(p.pedals, (sx*.50, DECK, 7.98), 0, .15); p.sit((sx*.50, DECK+.50, 7.00), 0, 'pilot', .95, nm)
+        for sx, nm in ((1, 'pilot'), (-1, 'copilot')): p.lay(lambda: p.pilotseat(), (sx*.50, DECK, 7.02)); p.lay(lambda: p.yoke(.70, .06, .165), (sx*.50, DECK, 7.60)); p.lay(p.pedals, (sx*.50, DECK, 7.98), 0, .15); p.sit((sx*.45, DECK+.45, 7.00), 0, 'pilot', .95, nm)
         d = [(-.40, .07, .044, 'speed'), (-.28, .07, .044, 'turn'), (-.16, .07, .044, 'climb'), (-.40, -.05, .044, 'alt'), (-.28, -.05, .044, 'gyro'), (-.16, -.05, .044, 'horizon'), (-.02, .075, .036, 'compass'), (.09, .075, .036, 'mani'), (.19, .075, .036, 'mani'), (.29, .075, .036, 'tach'), (.39, .075, .036, 'tach'), (-.02, -.035, .034, 'suck'), (.09, -.035, .034, 'press'), (.18, -.035, .034, 'press'), (.27, -.035, .034, 'temp'), (.36, -.035, .034, 'temp'), (.44, -.035, .030, 'clock')]
         p.lay(lambda: p.panel(1.12, .36, [(-x, y, r, k) for x, y, r, k in d], toggles=[(x, -.145) for x in np.linspace(-.45, .45, 16)], cards=[(.50, .06, .05, .05, 'warn'), (-.50, .06, .05, .05, 'warn')], chop=.09), (0, 2.62, 7.96), PI, .16)
         p.w(facing(sheet([[(x, 2.815-.05*(x/.6)**2+.0, 7.93), (x, 2.845-.05*(x/.6)**2, 7.78)] for x in np.linspace(-.60, .60, 13)]), (0, 1, 0)), 'leatherette', 'in'); p.w(facing(sheet([[(x, 2.812-.05*(x/.6)**2, 7.93), (x, 2.838-.05*(x/.6)**2, 7.78)] for x in np.linspace(-.60, .60, 13)]), (0, -1, 0)), 'leatherette', 'in')
@@ -207,11 +207,11 @@ class Inside:
         a = np.linspace(0, PI/2, 8); p.w(lathe([(.545*math.cos(t), .545*math.sin(t)) for t in a], (0, .72, 0), 'y', 32), 'grey', 'in', 60); p.w(tube([(0, 1.24, 0), (0, 2.83, 0)], [.050, .045], 14), 'metal', 'in', 60, 7); p.w(beam((-.42, 1.30, 0), (.42, 1.30, 0), (0, 1, 0), .16, .05), 'gun', 'in'); [p.w(beam((x*.42, 1.30, 0), (x*.60, .98, 0), (x, 0, 0), .16, .04), 'gun', 'in') for x in (-1, 1)]; p.w(lathe([(0, .0), (.16, .0), (.17, -.05), (.10, -.12), (.05, -.14)], (0, 2.86, 0), 'y', 20), 'metal', 'in')
         p.lay(lambda: p.radio(.22, .24, .22, 'box', feet=False), (0, 1.62, -.16), PI); p.lay(lambda: p.ammo(.28, .30, .30, 'seat'), (.0, 1.36, .19)) if False else 0; [p.lay(lambda: p.bottle(.50, .07), (sx*.84, y_, .22), PI/2) for sx in (1, -1) for y_ in (1.42, 1.60)]
         # --- the waist: a gun a side, belts up out of their boxes
-        p.floor(-5.16, -1.05, [(-5.16, 1.22), (-3.4, WAIF+.01), (-1.05, WAIF)], lambda z: float(B.side(z, 1.16))-.06)
+        p.floor(-5.16, -1.05, [(-5.16, 1.22), (-3.4, WAIF+.01), (-1.05, WAIF)], lambda z: float(B.side(z, .98 if z > -4 else 1.12))-.06)
         for sx, yaw in ((1, math.atan2(.72, -.55)), (-1, math.atan2(-.72, -.55))):
             p.lay(lambda: p.browning(), (sx*.93, 1.98, -2.56), yaw, -.08); p.w(tube([(sx*.96, 1.66, -2.56), (sx*.95, 1.94, -2.56)], .022, 10), 'metal', 'in'); p.w(beam((sx*.97, 1.67, -2.10), (sx*.97, 1.67, -3.05), (0, 1, 0), .06, .03), 'metal', 'in')
-            p.lay(lambda: p.ammo(.24, .44, .40), (sx*.72, WAIF, -1.75)); p.chute([(sx*.72, WAIF+.45, -1.75), (sx*.74, 1.78, -1.85), (sx*.82, 2.02, -2.22), (sx*.88, 2.0, -2.42)], .085, .022); p.sit((sx*.50, WAIF, -2.86), math.atan2(sx*.72, .25), 'gunner', .97, 'waist gunner'); p.lay(lambda: p.bottle(.46, .07), (sx*.74, 1.42, -3.62), PI/2); p.lay(lambda: p.bottle(.46, .07), (sx*.74, 1.60, -3.62), PI/2); p.lay(lambda: p.box_(.14, .18, .06, knobs=2), (sx*.93, 1.95, -1.75), -sx*PI/2)
-        p.w(box((0, WAIF+.012, -2.6), (.9, .012, 1.3), .02), 'leatherette', 'in'); p.lay(p.extinguisher, (-.62, 1.16, -4.3), PI/2); p.lay(p.pack, (.60, 1.17, -4.2), -PI/2); p.lay(p.pack, (.58, 1.40, -4.2), -PI/2+.2); p.lay(p.pack, (-.62, 1.15, -4.75), PI/2)
+            p.lay(lambda: p.ammo(.24, .44, .40), (sx*.72, WAIF, -1.75)); p.chute([(sx*.72, WAIF+.45, -1.75), (sx*.74, 1.78, -1.85), (sx*.82, 2.02, -2.22), (sx*.88, 2.0, -2.42)], .085, .022); p.sit((sx*.25, WAIF, -1.98), math.atan2(sx*.72, -.42), 'waist', .90, 'waist gunner'); p.lay(lambda: p.bottle(.46, .07), (sx*.74, 1.42, -3.62), PI/2); p.lay(lambda: p.bottle(.46, .07), (sx*.74, 1.60, -3.62), PI/2); p.lay(lambda: p.box_(.14, .18, .06, knobs=2), (sx*.93, 1.95, -1.75), -sx*PI/2)
+        p.w(box((0, WAIF+.012, -2.6), (.9, .012, 1.3), .02), 'leatherette', 'in'); p.lay(p.extinguisher, (-.58, 1.09, -4.3), PI/2); p.lay(p.pack, (.56, 1.07, -4.2), -PI/2); p.lay(p.pack, (.55, 1.30, -4.2), -PI/2+.2); p.lay(p.pack, (-.56, 1.16, -4.75), PI/2)
         [p.lay(p.lampbox, (.12, float(B.top(z))-.055, z)) for z in (-1.6, -3.9)]
         # her entrance door aft on the starboard side, shut
         for z in (-4.92, -4.18): P = [(-(float(B.side(z, y))-.062), y, z) for y in np.linspace(1.28, 2.20, 6)]; p.w(tube(P, .012, 6), 'frame', 'in')

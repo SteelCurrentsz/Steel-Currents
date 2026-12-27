@@ -8,11 +8,11 @@ window.__err = null;
 try {
   const q = new URL(location).searchParams;
   await (await import('/client/js/render/ships.js')).loadShips([]);
-  const hm = await import('/client/js/render/heavyModels.js');
-  await hm.loadHeavies();
-  try { const b = await import('/client/js/render/b29Model.js'); await b.loadB29?.(); } catch {}
+  const hm = await import('/client/js/render/kitHeavy.js');
   const kit = await import('/client/js/render/planekit.js');
   const kind = q.get('kind') || 'lancaster';
+  await hm.loadHeavies([kind]);
+  if (!q.get('out') && hm.hasInside(kind)) await hm.loadInside(kind);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(q.get('bg') ? parseInt(q.get('bg'), 16) : 0x9fb3c4);
   scene.add(new THREE.HemisphereLight(0xdfeaf2, 0x585f66, 1.0));

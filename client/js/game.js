@@ -32,6 +32,7 @@ import { breakCut, piecesOf, Pieces } from './render/breakup.js';
 import { stepFall, fallFromWire } from '../../shared/crash.js';
 import { HEAVY, HEAVY_KINDS, heavyBomber } from './render/planekit.js';
 import { walkStep } from './render/bomberInterior.js';
+import { insideReady, loadInside } from './render/kitHeavy.js';
 import { Gore } from './render/airman.js';
 
 // Scratch for the camera aboard a heavy.
@@ -225,6 +226,11 @@ export function recoilKick(t, cal) {
 const PAN_TO_LET_GO = 26;
 
 // Scratch for reading a mounting's place in the world off the scene graph.
+/** How high over a heavy's own origin a lookout's eye clears her back by a good three metres. */
+const OVER_HER = {
+  lancaster: 7, fortress: 7.8, silverplate: 5, heinkel: 7, junkers: 7, stratofortress: 8.5,
+  ac130: 8.5, a10: 6.6, me262: 5.2, me262u4: 5.2, p51: 5.2,
+};
 const GUN_EYE = new THREE.Vector3();
 // Scratch for the rear gunner: see `rearGun`.
 const RG_M = new THREE.Matrix4();
@@ -7067,7 +7073,8 @@ export class Battle {
       // there is to see is the inside of a mid-upper turret.
       const bm = (this.bombersNow || []).find((x) => x.i === this.watching.id);
       if (!bm) return null;
-      return { x: bm.x, y: bm.y, z: bm.z, span: 80, eye: 4 };
+      // Looked out from, it is from over her back, clear of her wing and her engines.
+      return { x: bm.x, y: bm.y, z: bm.z, span: 80, eye: OVER_HER[bm.b] ?? 7, out: 0 };
     }
     if (this.watching.kind === 'plane') {
       // Riding one of your own. She is the carrier's own model for the whole
@@ -8897,7 +8904,7 @@ export class Battle {
    * The heavy being flown -- or the one being watched -- is handed to her own
    * crew, as leaving the cockpit always does, and the man goes aft of the
    * flight deck: she flies on in her formation with him aboard, drawn whole
-   * round him (bomberInterior.js), her crew at their stations and her
+   * round him (kitHeavy.js), her crew at their stations and her
    * gunners in their turrets. Stick or WASD walks him, the drag looks, I or
    * Escape takes him off her again.
    */
@@ -8907,6 +8914,14 @@ export class Battle {
     const bm = (this.bombersNow || []).find((q) => q.i === id);
     if (!bm) return;
     const kind = bm.b || 'lancaster';
+    // What is inside her is fetched when it is wanted; he goes aboard once it is in, if he is still with her.
+    if (!insideReady(kind)) {
+      loadInside(kind).then(() => {
+        const still = this.flight?.heavy ? this.flight.id : this.watching?.kind === 'bomber' ? this.watching.id : null;
+        if (still === id && !this.cabin && insideReady(kind)) this.enterCabin();
+      }, () => {});
+      return;
+    }
     const g = heavyBomber(kind);
     const walk = g.userData.aboard?.(true);
     if (!walk) { this.hud.alert('There is no room to walk aboard her'); return; }
@@ -8920,7 +8935,7 @@ export class Battle {
     const sc = this.scene.heavies.scene;
     g.rotation.order = 'YXZ';
     sc.add(g);
-    const lamp = new THREE.PointLight(0xffdcae, 2.2, 9, 1.4);
+    const lamp = new THREE.PointLight(0xffdcae, 7, 9, 1.4);
     g.add(lamp);
     const crew = [];
     g.traverse((o) => { if (o.userData.airman) crew.push(o); });
@@ -12365,7 +12380,7 @@ export class Battle {
     // models, their own batch, their own spacing. Interpolated between
     // snapshots the same way the flights are, because a formation stepping
     // five times a second reads as a slide show.
-    this.scene.heavies.begin(dt);
+    this.scene.heavies.begin(dt, this.scene.camera, this.scene.renderer.domElement.height);
     // Kept as well as drawn, for the same reason the shells are: a captain can
     // watch a squadron off the plot, and the camera has to ride the formation
     // the screen is showing rather than a snapshot position five times a
@@ -13711,9 +13726,9 @@ export class Battle {
         // forward of her middle so her own upperworks are not in the way.
         const eye = watch.y + watch.eye;
         cam.position.set(
-          watch.x + Math.sin(this.watchYaw) * watch.span * 0.06,
+          watch.x + Math.sin(this.watchYaw) * (watch.out ?? watch.span * 0.06),
           eye,
-          watch.z + Math.cos(this.watchYaw) * watch.span * 0.06,
+          watch.z + Math.cos(this.watchYaw) * (watch.out ?? watch.span * 0.06),
         );
         const dir = new THREE.Vector3(
           Math.sin(this.watchYaw) * Math.cos(this.watchPitch),

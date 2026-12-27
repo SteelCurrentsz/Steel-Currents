@@ -1,9 +1,8 @@
 // The heavies made for the game in Blender with the aircraft kit (build/airkit/, Dec 2026).
 //
 // Each is two files: her outside (<kind>Kit.data.js), fetched with the other aircraft before a
-// battle, and, for one a man can walk through, her inside (<kind>Inside.data.js), fetched with it
-// and opened only when he goes aboard or she is cut away. What she answers with is what
-// heavyModels.js's do: hubs, doors, turrets on rings, her bay (see heavyModel there).
+// battle, and, for one a man can walk through, her inside (<kind>InsideKit.data.js), fetched when
+// he goes aboard or she is cut away. Frame: nose +z, up +y, the origin where the simulation has her.
 import * as THREE from '../../../vendor/three.module.js';
 import { airman } from './airman.js';
 import { decodePiece, texturedMaterial, atlasTexture } from './sculptKit.js';
@@ -23,20 +22,25 @@ const SOURCES = {
 };
 const DATA = {}, INNER = {};
 export const KIT_HEAVIES = Object.keys(SOURCES);
-export const kitHeavyReady = (kind) => !!DATA[kind];
+/** Whether she can be built as herself now, without waiting for anything. */
+export const heavyReady = (kind) => !!DATA[kind];
 /** Her measurements, once she is in. */
 export const heavyMeta = (kind) => DATA[kind]?.META;
-const loading = {};
-export function loadKitHeavy(kind) {
-  if (!SOURCES[kind]) return Promise.resolve();
-  const [out, within] = SOURCES[kind];
-  loading[kind] ||= Promise.all([out(), within ? within() : null]).then(([a, b]) => {
-    if (b) INNER[kind] = b;
-    DATA[kind] = a;
-  }).catch((e) => { loading[kind] = null; throw e; });
-  return loading[kind];
+const loading = {}, opening = {};
+const once = (held, kind, go, put) => (held[kind] ||= go().then(put, (e) => { held[kind] = null; throw e; }));
+/** Fetch the outside of one of them. */
+export function loadHeavy(kind) {
+  return SOURCES[kind] ? once(loading, kind, SOURCES[kind][0], (m) => { DATA[kind] = m; }) : Promise.resolve();
 }
-export const loadKitHeavies = () => Promise.all(KIT_HEAVIES.map(loadKitHeavy));
+/** Fetch the outsides of all of them: loadShips waits on it with the other aircraft. */
+export const loadHeavies = () => Promise.all(KIT_HEAVIES.map(loadHeavy));
+/** Whether she has an inside to walk through, and whether it is in. */
+export const hasInside = (kind) => !!SOURCES[kind]?.[1];
+export const insideReady = (kind) => !hasInside(kind) || !!INNER[kind];
+/** Fetch her inside: only when somebody is about to look into her, as it is bigger than she is. */
+export function loadInside(kind) {
+  return hasInside(kind) ? once(opening, kind, SOURCES[kind][1], (m) => { INNER[kind] = m; }) : Promise.resolve();
+}
 
 const GEOS = {};
 function geometries(kind) {
@@ -63,7 +67,20 @@ function materials(kind) {
   return (MATS[kind] = { skin, glass });
 }
 
-/** One of them, nose +z: see heavyModel (heavyModels.js) for what `userData` holds. */
+/** What she is drawn as far off (see Heavies): one coarse piece, less her airscrews. */
+export function heavyAfar(kind) {
+  if (!DATA[kind]?.PIECES.lod) return null;
+  return { geo: geometries(kind).lod, mat: materials(kind).skin };
+}
+
+/**
+ * One of them, nose +z, in her own group.
+ *
+ * `userData.props` are her airscrew hubs, each turning about its own z; `userData.parts` her bay
+ * doors (`node`, swung about z by `open` times how far the bay is open); `userData.turrets` her gun
+ * positions, each a ring that trains and a cradle that elevates (see layTurret), with the arcs `arcs`
+ * gives them by name; `userData.bay` where her bay is, `rackAt` and `bombFit` what hangs in it.
+ */
 export function kitHeavy(kind, arcs = []) {
   const g = geometries(kind), M = materials(kind), meta = DATA[kind].META;
   const p = new THREE.Group();
@@ -84,7 +101,10 @@ export function kitHeavy(kind, arcs = []) {
       const hub = new THREE.Group();
       hub.position.fromArray(q.at);
       hub.rotation.z = p.userData.props.length * 0.7;
-      mesh(q.name, hub);
+      const blades = mesh(q.name, hub);
+      // One that is the mirror of its fellow goes round the other way: hung facing aft in a hub
+      // that does, so whoever winds the hubs winds them all alike.
+      if (q.axis && q.axis[2] < 0) { hub.rotation.y = Math.PI; blades.rotation.y = Math.PI; }
       p.add(hub);
       p.userData.props.push(hub);
     } else if (q.kind === 'door') {
@@ -136,11 +156,9 @@ export function kitHeavy(kind, arcs = []) {
 }
 
 const WITHIN = {};
-/** Whether she has an inside of her own. */
-export const hasInside = (kind) => !!INNER[kind];
 
 /**
- * Her inside as it was made: what buildInterior (bomberInterior.js) gives for a heavy without one.
+ * Her inside, in a group to hang in her.
  * `walk` is where a man can go in her, `lining` what a cutaway leaves off, and `cutOpen(true)` puts by
  * the part of her outside that her inside has a fuller one of, while there is a man aboard.
  */
@@ -154,7 +172,7 @@ export function kitInside(kind, p) {
     const own = mat.onBeforeCompile;
     mat.onBeforeCompile = (sh) => {
       own(sh);
-      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.20;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.30;');
     };
     mat.userData.painted = mat.userData.ownPaint = true;
     return { mat, geos: Object.fromEntries(Object.entries(D.PIECES).map(([k, v]) => [k, decodePiece(v)])) };

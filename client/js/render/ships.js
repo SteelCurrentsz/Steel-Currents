@@ -14,9 +14,7 @@ import { loadKitPlanes } from './kitPlane.js';
 import { fitTubes } from './tubes.js';
 import { fitSternGear } from './sternGear.js';
 import { FUNNEL_MOUTHS, MOUTH_SAME } from './funnelMouths.js';
-import { loadB29 } from './b29Model.js';
-import { loadB52 } from './b52Model.js';
-import { loadHeavies } from './heavyModels.js';
+import { loadHeavies } from './kitHeavy.js';
 import { cutModel, fitSeaplanes } from './seaplaneFit.js';
 import { SEAPLANE_FITS } from './seaplaneFits.js';
 import { SEAPLANE_CUTS } from './seaplaneCuts.js';
@@ -50,7 +48,7 @@ const SCULPTED = {
   // the Graf Zeppelin and the Enterprise carry them, so whichever ships are waited for, these
   // are too -- and they come first, ahead of the ships, when everything is
   // fetched behind the title screen.
-  planes: () => Promise.all([loadSuisei(), loadKitPlanes(), loadB29(), loadB52(), loadHeavies(), loadOrdnance()]),
+  planes: () => Promise.all([loadSuisei(), loadKitPlanes(), loadHeavies(), loadOrdnance()]),
   // The Admiral Scheer and her sister the Graf Spee, both off the model of the Scheer.
   scheer: () => import('./scheer.js').then((m) => { KRISS.spee = m.buildSpee; KRISS.scheer = m.buildScheer; }),
   // The Takao and her sister the Maya, both off the model of the Atago.

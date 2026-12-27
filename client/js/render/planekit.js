@@ -30,13 +30,8 @@
 import * as THREE from '../../../vendor/three.module.js';
 import { suiseiModel } from './suiseiModel.js';
 import { kitModel } from './kitPlane.js';
-import { b29Model, b29Ready, loadB29, B29 } from './b29Model.js';
-import { b52Model, b52Ready, loadB52 } from './b52Model.js';
-import { hasInside, kitInside, KIT_HEAVIES } from './kitHeavy.js';
-import { heavyModel, heavyReady, loadHeavy, MODEL_HEAVIES } from './heavyModels.js';
+import { heavyReady, hasInside, insideReady, kitHeavy, kitInside, KIT_HEAVIES } from './kitHeavy.js';
 import { airman } from './airman.js';
-import { buildInterior } from './bomberInterior.js';
-import { CREW_FITS, GUNNER_FITS } from './crewFits.js';
 import { bombMesh, bombOf } from './bombModel.js';
 import { hangA10Stores } from './a10Stores.js';
 
@@ -3390,7 +3385,7 @@ const HEAVY = {
   // The Superfortress: a long round tube with a glazed bullet of a nose and no
   // step in it at all, a wing of enormous span and narrow chord, four big
   // radials, and a fin that is a Fortress's grown up. She is drawn off the
-  // owner's model (b29Model.js) once that is in; this is her stand-in until it
+  // model of her (kitHeavy.js) once that is in; this is her stand-in until it
   // is, and the figures every other screen reads -- her turrets, where each
   // one is and what it bears on, her bay -- are hers, off that model.
   silverplate: {
@@ -3564,7 +3559,7 @@ const HEAVY = {
   },
 };
 
-// The B-52H: drawn off the owner's model (b52Model.js) once that is in. This
+// The B-52H: drawn off her model (kitHeavy.js) once that is in. This
 // is her stand-in until it is -- a Superfortress's loft stretched to her
 // span and length, with no guns in it, because she has none.
 HEAVY.stratofortress = {
@@ -3578,10 +3573,10 @@ HEAVY.stratofortress = {
   bay: { z: 1.2, len: 8.8, wide: 2.44, deep: 1.95, n: 27, bombLen: 2.13, bombR: 0.2 },
 };
 
-// The Premium store's Me 262s: drawn off the owner's models (heavyModels.js)
-// and nothing else. No turrets, no bay and no inside to walk through: a
+// The Premium store's Me 262s: drawn off their models (kitHeavy.js) and
+// nothing else. No turrets, no bay and no inside to walk through: a
 // fighter's cockpit is one man's, and he is in it.
-// The P-51D escort fighter, off the owner's model: drawn the jets' way (no
+// The P-51D escort fighter: drawn the jets' way (no
 // turrets, bay or inside), with her one airscrew turning.
 HEAVY.p51 = { id: 'p51', jet: true, span: 11.28, cl: 1.0, turrets: [], bay: null };
 HEAVY.me262 = { id: 'me262', jet: true, span: 12.65, cl: 1.30, turrets: [], bay: null };
@@ -3602,17 +3597,12 @@ const HEAVY_KINDS = ['lancaster', 'fortress', 'silverplate', 'heinkel', 'junkers
  */
 function heavyBomber(kind) {
   if (HEAVY[kind]?.jet) return jetBomber(kind);
-  // The Superfortress is the owner's model rather than one of these lofts,
-  // once it is in. Until it is she is the loft, and says so (`stub`), so
-  // anything that keeps a model of her can ask again.
-  if (KIT_HEAVIES.includes(kind) && heavyReady(kind)) return modelBomber(kind);
-  if (kind === 'silverplate' && b29Ready()) return b29Bomber();
-  if (kind === 'stratofortress' && !KIT_HEAVIES.includes(kind) && b52Ready()) return b52Bomber();
-  // And the Lancaster, the Fortress, the Heinkel and the Junkers the same.
-  if (MODEL_HEAVIES.includes(kind) && heavyReady(kind)) return modelBomber(kind);
+  // Each is a model made for the game (kitHeavy.js) once it is in. Until it is she is one of these
+  // lofts, and says so (`stub`), so anything that keeps a model of her can ask again.
+  if (heavyReady(kind)) return modelBomber(kind);
   const g = new THREE.Group();
   const s = HEAVY[kind] || HEAVY.lancaster;
-  if (kind === 'silverplate' || kind === 'stratofortress' || MODEL_HEAVIES.includes(kind)) g.userData.stub = true;
+  g.userData.stub = KIT_HEAVIES.includes(kind);
   const p = heavy(g, 0, 0, 0, 0, s);
   // Her skin, the same flush-riveted alloy under paint every other machine in
   // this file wears. Done here rather than by the caller because a bomber is
@@ -3666,7 +3656,7 @@ function heavyBomber(kind) {
 }
 
 /**
- * An Me 262 off the owner's model, wrapped the way every heavy here is but
+ * An Me 262 off her model, wrapped the way every heavy here is but
  * with nothing to wrap: no airscrews, no doors, no turrets, no rack. Until
  * the model is in she is a plain grey stand-in, and says so (`stub`).
  */
@@ -3674,7 +3664,7 @@ function jetBomber(kind) {
   const g = new THREE.Group();
   let p;
   if (heavyReady(kind)) {
-    p = heavyModel(kind, []);
+    p = kitHeavy(kind);
   } else {
     p = jetStandIn();
     g.userData.stub = true;
@@ -3717,95 +3707,14 @@ function jetStandIn() {
 }
 
 /**
- * The Superfortress off the owner's model, wrapped the way every heavy here
- * is: her airscrews, her bay doors and her weapon where the bomber yard and
- * the battle look for them, and a cutaway that leaves her as she is -- the
- * model has no inside to show.
- */
-function b29Bomber() {
-  const g = new THREE.Group();
-  const p = b29Model(HEAVY.silverplate.turrets);
-  g.add(p);
-  g.userData.plane = p;
-  g.userData.props = p.userData.props;
-  g.userData.rack = p.userData.rack;
-  g.userData.parts = p.userData.parts;
-  g.userData.turrets = p.userData.turrets;
-  g.userData.bomb = p.userData.bomb;
-  g.userData.kind = 'silverplate';
-  fitOut(g, p, 'silverplate', { ...B29.bay, deep: 1.7, tunnel: true });
-  // Her doors open and her weapon goes, in battle as well as in the yard:
-  // see Heavies.batch.
-  g.userData.liftTrims = true;
-  return g;
-}
-
-/**
- * The B-52H off the owner's model, wrapped the way every heavy here is: her
- * twelve external cruise missiles where the bomber yard and the battle look
- * for them, each to be taken off as it goes. No airscrews, no doors to
- * open, no guns, and no inside to cut away to.
- */
-function b52Bomber() {
-  const g = new THREE.Group();
-  const p = b52Model();
-  g.add(p);
-  const bay = p.userData.bay;
-  // Her twenty-seven M117s on their clips in her bay: three rows fore and
-  // aft, three abreast, three tiers deep. Listed top tier first, so the
-  // bottom tier -- nearest the doors -- is the first to go (see
-  // Heavies.batch, which lets them go from the last hung).
-  const rack = [];
-  if (bay) {
-    const zc = (bay.z0 + bay.z1) / 2, len = bay.z1 - bay.z0;
-    const bl = 2.13, r = 0.2;
-    for (const ty of [1.42, 0.9, 0.38]) {
-      for (const dz of [-1, 0, 1]) {
-        for (const dx of [-1, 0, 1]) {
-          const cr = new THREE.Group();
-          cr.position.set(dx * bay.x * 0.6, bay.y + ty, zc + dz * (len - bl - 0.3) / 2);
-          p.add(cr);
-          bomb(cr, 'm117', bl, r);
-          rack.push(cr);
-        }
-      }
-    }
-  }
-  p.userData.rack = rack;
-  dressPlane(g);
-  g.userData.plane = p;
-  g.userData.props = [];
-  g.userData.rack = rack;
-  g.userData.parts = p.userData.parts;
-  g.userData.turrets = [];
-  g.userData.kind = 'stratofortress';
-  g.userData.bayZ = bay ? (bay.z0 + bay.z1) / 2 : 1.2;
-  fitOut(g, p, 'stratofortress', bay);
-  // In battle her doors open and her bombs go, on every machine of the cell,
-  // each by herself, as every heavy's do.
-  if (bay && rack.length) {
-    g.userData.liftTrims = true;
-    g.userData.rackKind = 'stick';
-  }
-  return g;
-}
-
-/**
- * The Lancaster, the Fortress, the Heinkel or the Junkers off the owner's
- * model (heavyModels.js), wrapped the way every heavy here is: her
- * airscrews, her bay doors and her turrets where the bomber yard and the
- * battle look for them, and her stick hung in her bay -- as many bombs as her
- * loft carries, on crutches spaced down the bay the same way.
- *
- * Her cutaway ghosts her plating the way a loft's does. The model is her
- * outside and nothing else, so what it shows inside her is the loft's own
- * structure, built the first time it is asked for and moved so that its bay
- * lies in hers.
+ * A heavy bomber made for the game (kitHeavy.js), wrapped the way every heavy here is: her
+ * airscrews, her bay doors and her turrets where the bomber yard and the battle look for them, and
+ * her stick hung in her bay where her own racks hold it.
  */
 function modelBomber(kind) {
   const s = HEAVY[kind];
   const g = new THREE.Group();
-  const p = heavyModel(kind, s.turrets);
+  const p = kitHeavy(kind, s.turrets);
   g.add(p);
   const bay = p.userData.bay;
   p.userData.rack = [];
@@ -3830,46 +3739,12 @@ function modelBomber(kind) {
       if (f.up) cr.rotation.x = -Math.PI / 2; // stood on their fins in their cells (the Heinkel)
       p.userData.rack.push(cr);
     }
-  } else if (bay && s.bay) {
-    const b = s.bay;
-    const len = bay.z1 - bay.z0;
-    const zc = (bay.z0 + bay.z1) / 2;
-    // Hung from the roof of the bay, clear of her keel and of the doors.
-    const y = bay.y + bay.deep * 0.45;
-    const bl = Math.min(b.bombLen || 1.9, (len * 0.84) / Math.max(1, Math.ceil(b.n / (bay.x > 0.5 || b.n > 4 ? 2 : 1))) - 0.1);
-    // In two columns either side of her keel where the bay is wide enough,
-    // with the catwalk through between them; in one down the middle where it
-    // is not.
-    const cols = bay.x > 0.5 || b.n > 4 ? 2 : 1;
-    for (let i = 0; i < b.n; i++) {
-      const cr = new THREE.Group();
-      const rows = Math.ceil(b.n / cols);
-      const j = cols === 2 ? Math.floor(i / 2) : i;
-      cr.position.set(
-        cols === 2 ? (i % 2 ? 1 : -1) * bay.x * 0.55 : 0,
-        y,
-        zc - len * 0.42 + len * 0.84 * (rows === 1 ? 0.5 : j / (rows - 1)),
-      );
-      p.add(cr);
-      bomb(cr, bombOf(kind), bl, Math.min(b.bombR || 0.23, bay.x * (cols === 2 ? 0.36 : 0.42)));
-      p.userData.rack.push(cr);
-    }
   }
-  // A gunner in each of her turrets but the ball (see placeGunner), sized
-  // and seated to the room the model has round his guns.
-  for (const t of p.userData.turrets) {
-    if (p.userData.kit) { if (t.man) placeGunner(p, t, t.man); continue; }
-    if (t.name === 'ball' || (MODEL_NO_GUNNER[kind] || []).includes(t.name)) continue;
-    // Fitted by build/fit-crew.mjs where it has been (crewFits.js): null is
-    // a turret no man fits in.
-    const fitted = (GUNNER_FITS[kind] || {})[t.name];
-    if (fitted === null) continue;
-    const fit = fitted || (MODEL_GUNNER[kind] || {})[t.name] || {};
-    placeGunner(p, t, fit);
-  }
+  // A gunner in each of her turrets a man sat in, where her model has room for him.
+  for (const t of p.userData.turrets) if (t.man) placeGunner(p, t, t.man);
   // What she carries under her wings as well (the Junkers), on a crutch up
   // to the wing over it.
-  for (const u of p.userData.under || MODEL_STORES[kind] || []) {
+  for (const u of p.userData.under || []) {
     for (const sd of [-1, 1]) {
       const cr = new THREE.Group();
       cr.position.set(sd * u.x, u.y, u.z);
@@ -3887,7 +3762,7 @@ function modelBomber(kind) {
   g.userData.turrets = p.userData.turrets;
   g.userData.kind = kind;
   g.userData.bayZ = bay ? (bay.z0 + bay.z1) / 2 : s.bay?.z;
-  fitOut(g, p, kind, bay);
+  if (hasInside(kind)) fitOut(g, p, kind);
   // In battle her doors open and her bombs go, on every machine of the
   // formation, each by herself (see Heavies.batch): the bombs one by one off
   // their crutches, the last hung first to go.
@@ -3912,7 +3787,7 @@ function placeGunner(p, t, fit) {
     holder.position.set(t.at[0] + Math.sin(t.home) * z, t.at[1] + y, t.at[2] + Math.cos(t.home) * z);
     holder.rotation.y = t.home;
     p.add(holder);
-    return crewman(holder, { x: 0, y: 0, z: 0, scale: sc, pose: fit.pose || 'gunner' });
+    return crewman(holder, { x: fit.x || 0, y: 0, z: 0, scale: sc, pose: fit.pose || 'gunner' });
   }
   const holder = new THREE.Group();
   holder.scale.y = -1;
@@ -3920,40 +3795,13 @@ function placeGunner(p, t, fit) {
   return crewman(holder, { x: 0, y, z, scale: sc, pose: fit.pose || 'gunner' });
 }
 
-/** Turrets on the modelled heavies too tight for a man drawn in them: the Betty's tail cone. */
-const MODEL_NO_GUNNER = { betty: ['tail'], fortress: ['chin'] };
 /**
- * Where a modelled heavy's gunner sits, by turret, where the default does not
- * fit her: `y` and `z` of his hips from the guns' pivot, in his own heights
- * (scaled with him), and `scale`.
+ * Her inside, for the cutaway and for walking through, put in her the first time either asks for it
+ * (loadInside must have brought it: see `insideReady`). The cutaway shows its structure, floor,
+ * stations and crew with her plating ghosted; walking aboard shows the lining too, and her plating
+ * solid.
  */
-const MODEL_GUNNER = {
-  // Her tail gunner sits a little higher than his guns' line would put him.
-  lancaster: { tail: { y: -0.48, z: -0.3, scale: 0.86 } },
-  // The Fortress's knelt in the tail cone, forward of his guns.
-  fortress: { tail: { y: 0.0, z: -1.35, scale: 0.7, pose: 'kneeling' } },
-  // The Heinkel's nose gunner knelt in the glazing behind his gun; the
-  // gondola gunners of her and the Junkers lay on their fronts, head aft.
-  heinkel: {
-    nose: { y: -0.14, z: -1.3, scale: 0.72, pose: 'kneeling' },
-    gondola: { y: 0.16, z: -1.05, scale: 0.72, pose: 'prone' },
-  },
-  junkers: { gondola: { y: 0.14, z: -0.95, scale: 0.7, pose: 'prone' } },
-};
-
-/** Under-wing stores on the modelled heavies, measured off the models: [x, y, z], the wing over it, and the bomb. */
-const MODEL_STORES = {
-  junkers: [{ x: 1.55, y: 1.34, z: 2.50, wing: 1.71, len: 2.20, r: 0.25 }],
-};
-
-/**
- * Her inside, for the cutaway and for walking through: her plating with a
- * ghost of each paint on it, and the interior built to her own shape
- * (interior.js) the first time either asks for it. The cutaway shows its
- * structure, floor, stations and crew with her plating ghosted; walking
- * aboard shows the lining too, and her plating solid.
- */
-function fitOut(g, p, kind, bay) {
+function fitOut(g, p, kind) {
   const skin = [];
   const ghosts = new Map();
   g.traverse((o) => {
@@ -3971,8 +3819,8 @@ function fitOut(g, p, kind, bay) {
   g.userData.skin = skin;
   let inner = null;
   const fit = () => {
-    if (!inner) {
-      inner = hasInside(kind) ? kitInside(kind, p) : buildInterior({ kind, p, spec: HEAVY[kind], bay, fits: CREW_FITS[kind] || null, record: CREW_RECORD?.[kind] || null });
+    if (!inner && insideReady(kind)) {
+      inner = kitInside(kind, p);
       inner.group.visible = false;
       p.add(inner.group);
       p.userData.insideGroup = inner.group;
@@ -3989,7 +3837,9 @@ function fitOut(g, p, kind, bay) {
   };
   /** Aboard her, or not: her inside shown whole, and where a man can walk in it. */
   g.userData.aboard = (on) => {
+    if (!on && !inner) return null;
     const it = fit();
+    if (!it) return null;
     for (const q of skin) q.o.material = q.solid;
     it.cutOpen?.(!!on);
     it.group.visible = !!on;
@@ -4011,24 +3861,5 @@ export { airframe, wing, radial, inline, greenhouse, empennage, insignia,
 // for by name rather than by role.
 export { heavyBomber, HEAVY, HEAVY_KINDS, bomb, layTurret };
 
-/** For build/fit-crew.mjs: interiors built from now on record their crew's fits into `out[kind]`. */
-let CREW_RECORD = null;
-export function recordCrewFits(out) { CREW_RECORD = out; }
-export { placeGunner };
-
 /** Whether a heavy is drawn as herself now, rather than as a stand-in for a model still on its way. */
-export function heavyIsReady(kind) {
-  if (KIT_HEAVIES.includes(kind)) return heavyReady(kind);
-  if (kind === 'silverplate') return b29Ready();
-  if (kind === 'stratofortress' && !KIT_HEAVIES.includes(kind)) return b52Ready();
-  if (MODEL_HEAVIES.includes(kind)) return heavyReady(kind);
-  return true;
-}
-
-/** Fetch whatever model a heavy is drawn off, if she is drawn off one. */
-export function loadHeavyFor(kind) {
-  if (KIT_HEAVIES.includes(kind)) return loadHeavy(kind);
-  if (kind === 'silverplate') return loadB29();
-  if (kind === 'stratofortress' && !KIT_HEAVIES.includes(kind)) return loadB52();
-  return loadHeavy(kind);
-}
+export function heavyIsReady(kind) { return !KIT_HEAVIES.includes(kind) || heavyReady(kind); }

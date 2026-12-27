@@ -171,18 +171,16 @@ export function weld(group, about = null) {
  * out of step with them. Read with `gunsOf`.
  */
 const MUZZLES = {
-  // The Me 262s' guns are in their noses, off their models (see
-  // build/heavy-source.mjs), from her fuselage's centreline: the A-1a's four
-  // MK 108s two over two, the U4's one MK 214 out past the tip.
-  me262: [[-0.15, 0.1, 5.0], [0.15, 0.1, 5.0], [-0.15, -0.15, 5.0], [0.15, -0.15, 5.0]],
-  me262u4: [[0, -0.05, 6.2]],
-  // The P-51D's six fifties, three in each wing, off her model's barrels
-  // (build/heavy-source.mjs `muzzles`), from her fuselage's centreline.
-  p51: [[-2.243, -0.52, 2.051], [-2.042, -0.538, 2.059], [-1.843, -0.549, 2.074],
-    [1.93, -0.549, 2.074], [2.128, -0.538, 2.059], [2.329, -0.52, 2.051]],
-  // The A-10's GAU-8: the firing barrel on her centreline under her nose,
-  // where the model has it.
-  a10: [[0.06, 0.97, 8.15]],
+  // The land-based ones, in the frame their models are drawn in (kitHeavy.js). The Me 262 A-1a's
+  // four MK 108s fire out of ports in the sides of her nose, two over two; the U4's one MK 214 out
+  // of a barrel past the tip of hers.
+  me262: [[-0.40, 1.42, 4.45], [0.40, 1.42, 4.45], [-0.42, 1.25, 4.50], [0.42, 1.25, 4.50]],
+  me262u4: [[0, 1.12, 7.29]],
+  // The P-51D's six fifties, three in each wing.
+  p51: [[-2.33, 0.616, 2.306], [-2.11, 0.599, 2.322], [-1.90, 0.582, 2.338],
+    [1.90, 0.582, 2.338], [2.11, 0.599, 2.322], [2.33, 0.616, 2.306]],
+  // The A-10's GAU-8, under her nose.
+  a10: [[0, 1.155, 8.16]],
 };
 
 /**

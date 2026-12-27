@@ -42,9 +42,9 @@ def build(p):
     # her two fans, on their stalks
     def draw():
         p.cowl(C, lip=.915, deep=.62, chart='cowl', nq=34); p.fuselage(N, chart='nac', cap=False, gap=.3, nq=36)
-        if p.hi: p.fan((0, 2.64, -2.10), .565, 26, .36, 'body', False)
         q = lambda P, c: lathe(P, (0, 2.505, c), 'z', 32 if p.hi else 10); p.w(facing(q([(.535, .0), (.515, .01), (.505, .30)], -4.86), lambda m: (A([0, 2.505, 0])-m)*[1, 1, 0]+[0, 0, -.1]), 'burner', a=40, tag=3); p.w(facing(q([(.505, .0), (.30, .0)], -4.60), (0, 0, -1)), None, tag=22)
         p.w(facing(q([(.40, .36), (.375, .1), (.315, -.14), (.300, -.145), (.292, -.12), (.285, .25)], -4.86), lambda m: (m-A([0, 2.505, 0]))*[1, 1, 0]+[0, 0, -.05]), 'nozzle', a=35, tag=3); p.w(facing(q([(.285, .25), (0, .25)], -4.86), (0, 0, -1)), None, tag=22); p.w(facing(q([(.17, .25), (.15, .02), (.08, -.10), (0, -.12)], -4.86), lambda m: (m-A([0, 2.505, 0]))*[1, 1, 0]+[0, 0, -.1]), 'nozzle', a=60, tag=3)
+    if p.hi: p.fan((NX, 2.64, -2.10), .565, 26, .36, 'propR', True); p.move('propR', kind='prop', at=[NX, 2.64, -2.10], axis=[0, 0, 1], R=.565, rate=1, pair=True)
     p.beside(NX, draw); p.loft([(-1.55, .72, 2.28, .10, .05, 3), (-1.9, .80, 2.33, .30, .15, 3), (-3.0, .82, 2.33, .36, .22, 3), (-4.4, .80, 2.30, .34, .18, 3), (-5.0, .68, 2.26, .22, .10, 3), (-5.52, .48, 2.24, .04, .03, 3)], 'upper', n=20)
     if p.hi:
         for z, h, c in ((1.78, .24, .20), ): p.blade_aerial((0, float(BODY.top(z))-.02, z), h, c)

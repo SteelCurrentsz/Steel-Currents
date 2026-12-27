@@ -30,8 +30,8 @@ def build(p, u4=False):
     if p.hi:
         p.w(tube([(0, 1.53, -1.66), (0, 1.80, -1.67)], .012, 6), 'metal'); p.w(tube([(.075*math.sin(t), 1.72+.075*math.cos(t), -1.67) for t in np.linspace(0, 2*PI, 17)], .008, 5, False), 'metal')
         p.wire((0, 1.90, .22), (0, 2.90, -4.42)); p.w(tube([(0, .53, -1.5), (0, .33, -1.52)], [.012, .006], 6), 'metal'); p.pitot(W, 5.9, out=.45)
-    if u4: p.w(tube([(0, 1.0, 4.95), (0, 1.0, 5.4), (0, 1.0, 5.42), (0, 1.0, 6.02), (0, 1.0, 6.03), (0, 1.0, 6.22)], [.095, .085, .052, .042, .066, .066], 18, True), 'metal', 'body', 40, 7); p.w(facing(lathe([(.045, 0), (0, 0)], (0, 1.0, 6.224), 'z', 14), (0, 0, 1)), None, tag=22); p.w(lathe([(.16, -.16), (.15, .0), (.115, .10), (.085, .13)], (0, 1.0, 5.02), 'z', 24), 'upper', 'body', 60)
-    p.meta.update(place=(.12, .05), span=12.65, length=12.6 if u4 else 10.6, mid=0, tip=(6.25, 1.03, .0), cuts=dict(root=ROOT, clip=CLIP, tail=-1.75, y=.72, z=.7, ty=1.2), nose=(0, 1.0, 6.22 if u4 else 5.24), exhaust=[], eye=(0, 1.8, .7))
+    if u4: p.w(tube([(0, 1.0, 4.95), (0, 1.0, 5.62), (0, 1.0, 5.64), (0, 1.0, 6.98), (0, 1.0, 6.99), (0, 1.0, 7.24)], [.095, .080, .054, .040, .062, .062], 18, True), 'metal', 'body', 40, 7); p.w(facing(lathe([(.040, 0), (0, 0)], (0, 1.0, 7.244), 'z', 14), (0, 0, 1)), None, tag=22); p.w(lathe([(.16, -.16), (.15, .0), (.115, .10), (.085, .13)], (0, 1.0, 5.02), 'z', 24), 'upper', 'body', 60)
+    p.meta.update(place=(.12, .05), span=12.65, length=12.6 if u4 else 10.6, mid=0, tip=(6.25, 1.03, .0), cuts=dict(root=ROOT, clip=CLIP, tail=-1.75, y=.72, z=.7, ty=1.2), nose=(0, 1.0, 7.24 if u4 else 5.24), exhaust=[], eye=(0, 1.8, .7))
 NUM = sk.text_mask('8', squeeze=.9); YEL = hx(0xcfa22c)
 class Paint(GermanPaint):
     UP = hx(0x4b5138); UP2 = hx(0x3f4a31); LOW = hx(0x8f9ea2); wear = .8; SW = {**GermanPaint.SW, **dict(nozzle=hx(0x5a5048), burner=hx(0x3a332d), seal=hx(0x2b2927), engine=hx(0x85898b))}
