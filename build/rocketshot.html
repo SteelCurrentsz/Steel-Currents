@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><style>body{margin:0;background:#000}canvas{display:block}</style></head>
 <body><script type="module">
 // Rockets fired as the battle fires them, stepped to given moments and laid side by side.
-// Static server on :8765. ?kind=up|aa12|m13|rp3|rbu|hh&n=20&t=0.1,0.5,1,2 ; dist, az, el the
+// follow=1 keeps the camera beside the first of them. Static server on :8765. ?kind=up|aa12|m13|rp3|rbu|hh&n=20&t=0.1,0.5,1,2 ; dist, az, el the
 //   camera (looking at `ahead` metres up the line), up the elevation in degrees, night=1; w, h, cols, fov.
 import * as THREE from '/vendor/three.module.js';
 try {
@@ -46,10 +46,12 @@ try {
         const age = t - r.t; if (age < 0) return;
         if (!r.gone) { r.gone = 1; if (kind === 'hh') fx.spigot(r.o.x, r.o.y, r.o.z, dir.x, dir.y, dir.z); else fx.rocketBlast(r.o.x, r.o.y, r.o.z, -dir.x, -dir.y, -dir.z, kind === 'm13' ? 1.5 : id % 3 ? 0 : 0.8, kind === 'm13' ? 10 : null); }
         const a = arcTime(MOTORS[kind], age), y = r.o.y + r.d.y * L.v * a - 4.905 * a * a;
+        r.p = new THREE.Vector3(r.o.x + r.d.x * L.v * a, y, r.o.z + r.d.z * L.v * a);
         n = K.set(n, id, r.o.x + r.d.x * L.v * a, y, r.o.z + r.d.z * L.v * a, r.d.x * L.v, r.d.y * L.v - 9.81 * a, r.d.z * L.v, kind, age);
       });
       K.hideFrom(n); K.flush(); fx.update(dt, cam); B.update(dt, cam);
     }
+    if (num('follow', 0) && shots[0].p) { cam.position.sub(at); at.copy(shots[0].p).addScaledVector(dir, num('ahead', 0)); cam.position.add(at); cam.updateMatrixWorld(); }
     if (t >= times[i] - 1e-6) {
       const cx = i % cols, cy = rows - 1 - Math.floor(i / cols);
       R.setViewport(cx * W, cy * H, W, H); R.setScissor(cx * W, cy * H, W, H); R.clear(); R.render(scene, cam); i++;

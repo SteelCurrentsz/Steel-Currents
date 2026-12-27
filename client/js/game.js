@@ -4482,11 +4482,12 @@ export class Battle {
           // box stands now; anything out of a cell, a canister or off an arm
           // from where it is on the ship as she is drawn.
           const box = ev.k === 'tomahawk' && !ev.v && v && v.launcherMouth ? v.launcherMouth(ev.at) : null;
-          const from = box ? { o: box, d: v.launcherLine(ev.at), len: 6.2 }
-            : v?.hatches?.exit(ev.k, ev.at, v.hatches.bear.get(`${ev.k}${ev.at}`) || 0) || { o: { x: ev.x, y: ev.y, z: ev.z }, d: { x: 0, y: 1, z: 0 } };
+          const where = () => (box ? { o: v.launcherMouth(ev.at), d: v.launcherLine(ev.at), len: 6.2 }
+            : v?.hatches?.exit(ev.k, ev.at, v.hatches.bear.get(`${ev.k}${ev.at}`) || 0));
+          const from = where() || { o: { x: ev.x, y: ev.y, z: ev.z }, d: { x: 0, y: 1, z: 0 } };
           if (box) v.boxCell(ev.at);
           v?.hatches?.gone(ev.k, ev.at);
-          this.scene.missiles.launch(ev.k, from.o, from.d, from);
+          this.scene.missiles.launch(ev.k, from.o, from.d, from, where);
           const cold = !!launchOfKind(ev.k).eject;
           // Lit aboard, it is the motor; thrown out, a thump of gas, and the
           // motor is heard when it lights.

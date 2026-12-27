@@ -429,7 +429,7 @@ class Arm {
         (b ? beam : g).add(m);
       });
     }
-    this.round = buildMissile(spec.round, { flame: false });
+    this.round = buildMissile(spec.round);
     this.round.position.set(0, spec.on, spec.z - tz);
     if (Math.abs(this.rest) > 1) this.round.rotation.y = Math.PI;
     beam.add(this.round);

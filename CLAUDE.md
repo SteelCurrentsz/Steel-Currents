@@ -317,7 +317,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Every blast (ship hits, bombs, magazines, aircraft, flak, kamikazes, the
   title's battles) is played from film: `build/explosion-sim.c` simulates
   burning gas, soot and thrown fragments in 3D, `build/prepare-explosions.mjs`
-  runs it for three kinds and packs `render/explosionFilm.data.js` (64 frames
+  runs it for three kinds (a gun's smoke and a fire are two more, packed apart) and packs `render/explosionFilm.data.js` (64 frames
   each, 8 x 8 on a sheet: `a` cover/fire/lit from above, `b` lit from right,
   left, front, `m` how it moves by the next frame; `FILM` has each frame's
   width and middle). Full bake N=192: about 15 min on 4 cores;
@@ -362,6 +362,20 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Any pool that adds to `updateRanges` must send all of itself when frames went undrawn (shards.js): else what was thrown meanwhile is never seen.
 - Shots: `build/blastshot.html?what=turret|drop|apart|flotsam`, `build/landshot.html?town=1` then `__ruin({ how, nk, cal, bomb, glass, before })`
   and `__run(s)`, `build/nukeshot.html` then `__blow({ t, land, dist })`.
+
+## Gunfire, and rockets' and missiles' flames (27 Dec 2026, owner's asking)
+
+- **A gun's smoke is film**: kind 4 (`gun`) in `build/explosion-sim.c`, a gun's charge let go at the muzzle, packed by itself
+  (`ONLY=gun node build/prepare-explosions.mjs`, over an hour at N=192) into `render/gunFilm.data.js`, loaded with the blasts'. Pale, soft
+  heads, out of its fire in a third of a second. Never go back to noise balls, nor to the `fuel` or `ground` film for it: that read as coral.
+- `render/muzzleblast.js`: `fire()` lays cards of it down the bore in the scene's own `ExplosionSystem` (`blasts.bursts`; the gun
+  park has its own pool), a barrel beside one that has just fired adding only a few. Its own mesh is the flame alone: the glare
+  and the jet. `kick`/`kickT` on a card are how its film is hurried through the fireball; `pale` is smoke that whitens as it thins.
+  Light guns' smoke is thin on purpose. No ring on the water, only a torn mist.
+- `render/rocketfire.js` draws every rocket's flame **and every guided missile's** (no more cones in missiles.js): a white needle beaded
+  with shock diamonds in a torn orange sheath. Keep the glow small, or it hides both.
+- `build/gunshot.html?cal=&n=&turrets=&t=&night=1&dusk=1` (static server on :8765) photographs a salvo, `film=1` a card of each film;
+  `rocketshot.html` takes `follow=1`.
 
 ## Splashes (24 Dec 2026, owner's asking: real life, WW2)
 
@@ -1211,15 +1225,15 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 
 ## Missile launches (22 Dec 2026, owner's asking)
 
-- `shared/launch.js` (`LAUNCH`) says how each kind leaves a ship. Everything
-  out of a cell, box, canister or tube goes **cold**, the American ones too
-  (the owner's decision; the real Mk 41 lights its motor in the cell): lid
-  open, thrown out by gas with nothing burning (`eject` m/s), motor lit
-  `light` s after the mouth. Only `uragan` and `osa`, off an arm, light on the
-  rail. Never go back to a motor lit in its tube; a test holds it.
-- Timed off real film (Admiral Golovko, 24 Sep 2024; Stoikiy, 20 Sep 2023,
-  archive.org): out at ~50 m/s, dark brown gas, lit ~0.9 s later, already
-  leaning over. Heavy rounds are thrown slower.
+- `shared/launch.js` (`LAUNCH`) says how each kind leaves a ship, **as the real one does** (27 Dec 2026, owner's decision; it
+  replaced his all-cold one of the 22nd). Hot, motor lit in the tube: everything American, the Aster 15, the Moskit, the Vulkan, and
+  the Granit (`wet`: her tube is flooded first, so steam). Cold, thrown out by gas and lit in the air: the S-300F, the Kinzhal, and the
+  Mistral (its first motor burns out in the tube: 40 m/s, lit 15 m off). Uragan and Osa light on their arm. A test holds the list.
+- Hot: `Missiles.launch` starts a `vent`, burning while the missile climbs its tube: a sheet of flame and white smoke up the uptake
+  between a Mk 41's rows of cells, or out of the back of a canister; then it smothers the deck (`wash`). No smoke is laid in the tube.
+- Cold is timed off real film (Admiral Golovko, 24 Sep 2024; Stoikiy, 20 Sep 2023, archive.org): out at ~50 m/s, dark brown gas, lit
+  ~0.9 s later, already leaning over. Heavy rounds are thrown slower.
+- `SmokeTrails`' `lean` draws a puff at its near side, so a deck does not cut it off in a straight line (missiles' smoke only).
 - sim.js `launchLine`/`stepAway` fly it; `mslOrder` opens the lid, `mslLaunch`
   is it moving. Wire: `a` waiting for its lid, `u` still in its tube, `ag` age,
   `ar` off an aeroplane.

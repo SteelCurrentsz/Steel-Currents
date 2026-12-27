@@ -13,6 +13,8 @@
 //           up out of a short hard fire, falling back round a standing cloud
 //   fuel    petrol, oil and cordite: rolling fire going over to black soot
 //   air     high explosive in the open air: a knot of black smoke that hangs
+//   gun     a gun's charge: alight for an instant, then a bank of pale smoke in
+//           great soft heads (see muzzleblast.js)
 //
 // A blast is a handful of cards, each playing one of these at its own size,
 // speed and moment. Big things burn slowly: gas rises as the root of how big
@@ -22,9 +24,9 @@
 
 import * as THREE from '../../../vendor/three.module.js';
 
-const KINDS = ['ground', 'fuel', 'air'];
-const FLASH = 3, RING = 4;
-const CARDS = 640;
+const KINDS = ['ground', 'fuel', 'air', 'gun'];
+const FLASH = 4, RING = 5;
+const CARDS = 1000;
 
 // ---- the film, fetched once and shared by every scene ----------------------
 
@@ -116,10 +118,10 @@ export function loadFilm(scale) {
     })));
     return FILM;
   };
-  // The blasts', and the fire's (see flames.js).
-  film.loading = Promise.all([fetch(import('./explosionFilm.data.js'), KINDS), fetch(import('./fireFilm.data.js'), ['fire']).catch((e) => { console.warn('fire film', e); return { kinds: {} }; })])
-    .then(([a, b]) => {
-      film.meta = { ...a, kinds: { ...a.kinds, ...b.kinds } };
+  // The blasts', the guns', and the fire's (see flames.js).
+  film.loading = Promise.all([fetch(import('./explosionFilm.data.js'), KINDS.slice(0, 3)), fetch(import('./gunFilm.data.js'), ['gun']), fetch(import('./fireFilm.data.js'), ['fire']).catch((e) => { console.warn('fire film', e); return { kinds: {} }; })])
+    .then(([a, g, b]) => {
+      film.meta = { ...a, kinds: { ...a.kinds, ...g.kinds, ...b.kinds } };
       film.queue.push(null);
     }).catch((e) => { console.warn('explosion film', e); });
 }
@@ -156,6 +158,7 @@ flat varying vec4 vA;
 flat varying vec4 vB;
 flat varying vec4 vC;
 flat varying vec3 vSun;
+varying float vUp;     // how far over the sea, for what stands clear of it
 #include <common>
 #include <fog_pars_vertex>
 #include <logdepthbuf_pars_vertex>
@@ -167,7 +170,8 @@ void main() {
   vQ = q;
   vec4 mvPosition;
   float near = 1.0;
-  if (kind > 3.5) {
+  vUp = 1.0;
+  if (kind > 4.5) {
     // Lying on the water.
     mvPosition = viewMatrix * vec4(iP.xyz + vec3(q.x, 0.0, -q.y) * ext, 1.0);
     vSun = vec3(0.0, 1.0, 0.0);
@@ -187,11 +191,13 @@ void main() {
     p.xy += (rt * r.x + up * r.y * tall) * ext;
     float h = r.y * 0.5 + 0.5;
     p += mat3(viewMatrix) * vec3(iC.x, 0.0, iC.y) * h * sqrt(max(h, 0.0));
+    // It goes into the sea softly, not cut off along the swell.
+    if (kind > 0.5 && kind < 3.5) vUp = (iP.y + (transpose(mat3(viewMatrix)) * (p - centre.xyz)).y) / clamp(ext * 0.3, 0.5, 9.0);
     // Brought toward the eye along the line of sight, so the plating it is
     // standing in does not cut a ruled edge across it; the same place and size
     // on the screen.
     float cd = length(centre.xyz);
-    float pull = kind > 2.5 ? 0.9 : 0.55;
+    float pull = kind > 3.5 ? 0.9 : 0.55;
     p *= 1.0 - min(ext * pull, cd * 0.5) / max(cd, 1e-3);
     // And let go as the eye goes into it, rather than filling the picture.
     near = smoothstep(0.12, 0.7, cd / max(ext, 1.0));
@@ -201,7 +207,7 @@ void main() {
     l = vec2(c * l.x + s * l.y, -s * l.x + c * l.y);
     vSun = normalize(vec3(l.x * side, l.y, S.z));
   }
-  if (kind < 2.5) vQ.x *= side;
+  if (kind < 3.5) vQ.x *= side;
   vA = vec4(iP.w, kind, iA.w, near);
   vB = iB;
   vC = iC;
@@ -223,6 +229,7 @@ flat varying vec4 vA;   // frame, kind, keep, near
 flat varying vec4 vB;   // tone, fire, seed, thickness
 flat varying vec4 vC;
 flat varying vec3 vSun;
+varying float vUp;
 #include <common>
 #include <fog_pars_fragment>
 #include <logdepthbuf_pars_fragment>
@@ -233,11 +240,12 @@ vec2 cell(float f, vec2 uv) {
   uv = clamp(uv, 0.004, 0.996);
   return vec2((f - row * g + uv.x) / g, 1.0 - (row + 1.0 - uv.y) / g);
 }
-// The film is on three pairs of sheets; which is the card's own, so the
+// The film is on a set of sheets a kind; which is the card's own, so the
 // slopes are worked out before the choice is made.
 vec4 sheet(int s, vec2 at, vec2 dx, vec2 dy) {
   float k = vA.y;
   if (k < 0.5) return s == 0 ? textureGrad(groundA, at, dx, dy) : s == 1 ? textureGrad(groundB, at, dx, dy) : textureGrad(groundM, at, dx, dy);
+  if (k > 2.5) return s == 0 ? textureGrad(gunA, at, dx, dy) : s == 1 ? textureGrad(gunB, at, dx, dy) : textureGrad(gunM, at, dx, dy);
   if (k < 1.5) return s == 0 ? textureGrad(fuelA, at, dx, dy) : s == 1 ? textureGrad(fuelB, at, dx, dy) : textureGrad(fuelM, at, dx, dy);
   return s == 0 ? textureGrad(airA, at, dx, dy) : s == 1 ? textureGrad(airB, at, dx, dy) : textureGrad(airM, at, dx, dy);
 }
@@ -247,7 +255,7 @@ void main() {
   float keep = vA.z;
   vec3 col;
   float a;
-  if (vA.y > 3.5) {
+  if (vA.y > 4.5) {
     // The blast running out over the sea, whipping its skin white.
     float r = length(vQ), t = vC.w;
     if (r > 1.0) discard;
@@ -257,7 +265,7 @@ void main() {
     a *= smoothstep(0.25, 0.8, n2 * 0.7 + n * 0.5) * keep * vB.w;
     if (a < 0.004) discard;
     col = vec3(0.62) * (uSun * 0.7 + uSky);
-  } else if (vA.y > 2.5) {
+  } else if (vA.y > 3.5) {
     // The flash: light, with no edge to it, broken into rays by what is in
     // its way. Added, so it covers nothing.
     float r = length(vQ);
@@ -295,8 +303,10 @@ void main() {
     float n = n1.r * 0.55 + n2.g * 0.45;
     // Thin smoke is torn, not faded: the curls eat into the edges, and at the
     // last into the whole of it, the thick knots going last.
+    // (A gun's smoke is great soft heads, and keeps the film's own.)
+    float gun = step(2.5, vA.y);
     float edge = 4.0 * A.r * (1.0 - A.r);
-    a = clamp(A.r + (n - 0.5) * 0.75 * edge, 0.0, 1.0);
+    a = clamp(A.r + (n - 0.5) * mix(0.75, 0.32, gun) * edge, 0.0, 1.0);
     // And it goes as smoke goes: the same stuff spread through more and more
     // air, so the edges are lost first, the thick of it last, and nothing is
     // ever a flat shape turned half transparent.
@@ -307,7 +317,7 @@ void main() {
     // Where it stands on something, it comes up out of it rather than being
     // ruled off along it.
     if (vA.y < 0.5) a *= smoothstep(0.0, 0.11, uv.y - 0.012 - n1.r * 0.05);
-    a *= vA.w;
+    a *= vA.w * smoothstep(0.0, 1.0, vUp);
 
     // The light on it: the sun off whichever side it is on, through the edges
     // when it is behind; the sky above, and what the sea sends back.
@@ -315,8 +325,10 @@ void main() {
     float lit = w.x * (vSun.x > 0.0 ? B.r : B.g)
               + w.y * (vSun.y > 0.0 ? top : 0.12 * B.b)
               + w.z * (vSun.z > 0.0 ? B.b : 0.10 + 0.9 * pow(1.0 - A.r, 1.5));
-    float relief = 0.72 + 0.56 * (n1.b * 0.5 + n2.b * 0.5);
-    vec3 light = uSun * lit * relief * relief + uSky * (0.20 + 0.52 * top + 0.28 * B.b) * relief + uGround * (0.25 + 0.3 * B.b) * (1.0 - top);
+    float relief = mix(0.72 + 0.56 * (n1.b * 0.5 + n2.b * 0.5), 0.88 + 0.24 * n1.b, gun);
+    // Thick pale smoke is dark in its folds and bright on its heads.
+    lit = mix(lit, lit * (0.42 + 1.15 * lit), gun);
+    vec3 light = uSun * lit * relief * relief + uSky * mix(0.20 + 0.52 * top + 0.28 * B.b, 0.10 + 0.60 * top + 0.16 * B.b, gun) * relief + uGround * (0.25 + 0.3 * B.b) * (1.0 - top);
     // Burnt oil and cordite are near black; dust, paint and steam are not. No
     // cloud is all one shade.
     float tone = max(0.0, vB.x + (n1.g - 0.5) * 0.10);
@@ -325,8 +337,15 @@ void main() {
     col = soot * light;
 
     // And the fire in it, dirty with its own soot.
-    float e = pow(A.g, uFilm.w) * uFilm.z * vB.y;
-    e *= 0.30 + 1.25 * smoothstep(0.18, 0.80, n1.b * 0.45 + n2.r * 0.55);
+    // (A gun's is alight all through: its creases glow with what is round them.)
+    float hot = A.g;
+    if (gun > 0.5 && vA.x < 30.0) {
+      vec2 wide = vec2(max(length(dx) + length(dy), 0.012 / uFilm.x));
+      float round = sheet(0, c0, vec2(wide.x * 5.0, 0.0), vec2(0.0, wide.y * 5.0)).g;
+      hot = mix(hot, round, 0.62);
+    }
+    float e = pow(hot, uFilm.w) * uFilm.z * vB.y;
+    e *= mix(0.30 + 1.25 * smoothstep(0.18, 0.80, n1.b * 0.45 + n2.r * 0.55), 0.35 + 1.3 * n1.b, gun);
     col += fireLight(e) * 1.7 / max(A.r, 0.25);
     if (a < 0.004) discard;
   }
@@ -335,7 +354,7 @@ void main() {
   #include <colorspace_fragment>
   // Multiplied through by its own cover, for one blend: smoke hides what is
   // behind it, and light (cover nought) is only added.
-  if (vA.y > 2.5 && vA.y < 3.5) {
+  if (vA.y > 3.5 && vA.y < 4.5) {
     // The haze takes from a light and adds nothing to it.
     #ifdef USE_FOG
       #ifdef FOG_EXP2
@@ -434,7 +453,7 @@ export class ExplosionSystem {
 
   /**
    * One card: a film, playing.
-   * @param o.kind   'ground', 'fuel' or 'air' (or 'flash', 'ring')
+   * @param o.kind   'ground', 'fuel', 'air' or 'gun' (or 'flash', 'ring')
    * @param o.w      half how wide it is on its last frame, metres
    * @param o.life   how long it stands, seconds, the film and after
    * @param o.rate   how fast the film runs; off its size when not given
@@ -444,6 +463,8 @@ export class ExplosionSystem {
    * @param o.thick  how solid
    * @param o.drag   how soon what it was thrown with is spent
    * @param o.rise   metres a second it goes on climbing
+   * @param o.pale   how much paler it has gone by half its life, as the air gets into it
+   * @param o.kick   seconds of the film it goes through at once, in about `kickT` seconds, before it runs at `rate`
    * @param o.flat   how tall it is against its width, for a bank lying on the sea
    */
   card(o) {
@@ -455,9 +476,9 @@ export class ExplosionSystem {
       age: -(o.delay || 0), life: o.life ?? 8, rate: o.rate ?? 1.05 * Math.min(2.2, Math.max(0.42, Math.sqrt(16 / o.w))),
       from: o.from || 0, tone: o.tone ?? 0.2, fire: o.fire ?? 1, thick: o.thick ?? 1,
       rot: o.rot || 0, turn: o.turn || 0, side: Math.random() < 0.5 ? -1 : 1, seed: Math.random(),
-      drift: o.drift ?? (kind === 0 ? 0 : 1), flat: o.flat || 0, kick: 0,
+      drift: o.drift ?? (kind === 0 ? 0 : 1), flat: o.flat || 0, pale: o.pale || 0, kick: o.kick || 0, kickT: o.kickT || 0.07,
     };
-    if (kind < FLASH) c.kick = (kind === 1 ? 0.5 : 0.24) / Math.min(1.6, c.rate);
+    if (kind < FLASH && !o.kick) c.kick = (kind === 1 ? 0.5 : 0.24) / Math.min(1.6, c.rate);
     // Full, the one most nearly gone makes way, and a flak puff before a
     // ship's smoke: never the one just gone off.
     if (this.cards.length >= this.max) {
@@ -569,7 +590,7 @@ export class ExplosionSystem {
       // It starts with a kick: the first gas leaves at hundreds of metres a
       // second however big the blast is, and only after that does it climb as
       // slowly as its size asks.
-      const run = c.from * m.tend + t * c.rate + (c.from > 0 ? 0 : c.kick * (1 - Math.exp(-t / 0.07))), half = 0.5 * m.tend;
+      const run = c.from * m.tend + t * c.rate + (c.from > 0 ? 0 : c.kick * (1 - Math.exp(-t / c.kickT))), half = 0.5 * m.tend;
       const s = run <= half ? run : half + half * (1 - Math.exp(-(run - half) / half));
       c.f = Math.min(n, Math.max(0, meta.frames * Math.pow(s / m.tend, 1 / m.pow) - 0.6));
       const i0 = Math.floor(c.f), i1 = Math.min(n, i0 + 1), k = c.f - i0;
@@ -609,7 +630,7 @@ export class ExplosionSystem {
       const c = live[i], j = i * 4;
       P[j] = c.x; P[j + 1] = c.cy; P[j + 2] = c.z; P[j + 3] = c.f;
       A[j] = c.e; A[j + 1] = c.rot; A[j + 2] = (c.kind + 1) * c.side; A[j + 3] = c.keep;
-      B[j] = c.tone; B[j + 1] = c.fire; B[j + 2] = c.seed; B[j + 3] = c.thick * (c.thin ?? 1);
+      B[j] = c.tone + c.pale * Math.min(1, 2 * c.age / c.life); B[j + 1] = c.fire; B[j + 2] = c.seed; B[j + 3] = c.thick * (c.thin ?? 1);
       C[j] = c.lx; C[j + 1] = c.lz; C[j + 2] = c.flat ? -c.flat : c.kind === 0 ? 1 : 0.35; C[j + 3] = c.age;
       cx += c.x; cy += c.cy; cz += c.z;
     }

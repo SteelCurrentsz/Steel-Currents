@@ -22,6 +22,10 @@
 //         Nothing tells it to flicker: hot gas climbing off a pool rolls the
 //         air in under itself about once and a half a second over the root of
 //         how wide the pool is, and that is the beat of it.
+// kind 4  a gun's charge let go at the muzzle: thirty gouts of burning gas
+//         under pressure that blow up together, are alight for an instant and
+//         are then one thick bank of pale smoke, rolling over slowly in great
+//         soft heads. Nothing solid is thrown out with it.
 //
 // The gas: velocities on a staggered grid, carried by MacCormack advection,
 // made divergence-free by a multigrid pressure solve (but for what the
@@ -48,6 +52,8 @@ static int GROUND, KIND;
 // The fire's pool, metres in radius; how rich its vapour is; seconds before it is filmed, and of film.
 static F BURN = 3.2f, COOL = 0.9f, PUSH = 5.0f, SOOT = 2.2f, LIFT = 22.0f;
 static F POOL = 3.0f, FUEL = 1.0f, WARM = 5.0f, LOOP_S = 5.0f;
+// The gun's: how hard the air is stirred, its fine eddies, how light it is, how long its fire lasts.
+static F GK = 18.0f, GF = 0.8f, GB = 4.0f, GC = 2.4f, GX_ = 1.8f;
 static F *u, *v, *w, *t0, *t1, *t2, *rho, *T, *fuel, *dv, *prs, *rhs;
 #define ID(i,j,k) ((size_t)(k)*NY*NX + (size_t)(j)*NX + (i))
 #define FORK _Pragma("omp parallel for schedule(static)") for (int k = 0; k < NZ; k++) for (int j = 0; j < NY; j++) for (int i = 0; i < NX; i++)
@@ -253,6 +259,13 @@ static void setup(void) {
       tongue(26, c * cosf(th) + lx, sinf(el), c * sinf(th) + lz, 10 + 19 * rnd() * rnd() + 8 * sinf(el) * rnd(), 1.9f, 0.62f, 1.7f, 0.6f, 1.5f);
     }
     for (int n = 0; n < 170; n++) { F th = rnd() * 6.283f, el = 0.06f + 1.4f * rnd() * rnd(), c = cosf(el); tongue(3, c * cosf(th) + lx, sinf(el), c * sinf(th) + lz, 3 + 13 * rnd(), 2.8f, 0.36f, 1.1f, 0.4f, 0.9f); }
+  } else if (KIND == 4) {
+    ng = 30;
+    for (int n = 0; n < ng; n++) {
+      F th = rnd() * 6.283f, el = rnd() * 2 - 1, c = sqrtf(1 - el * el), d = n ? 0.6f + 2.2f * sqrtf(rnd()) : 0, out = 4 + 16 * rnd();
+      gout[n] = (Gout){ d * c * cosf(th), d * el * 0.85f, d * c * sinf(th), n < 4 ? 1.2f + 0.4f * rnd() : 0.35f + 0.65f * rnd(), 0.006f * rnd() * n, 0.08f + 0.05f * rnd(), 13 + 9 * rnd(), 1.0f,
+        out * c * cosf(th), out * el * 0.85f, out * c * sinf(th), 500 + n * 7 };
+    }
   } else {
     ng = 18;
     for (int n = 0; n < ng; n++) {
@@ -307,7 +320,7 @@ static void sources(F t, F dt) {
       size_t id = ID(i, j, k);
       dv[id] += in * g->grow * (0.35f + 1.3f * n2) * (1 - 0.6f * a);
       F add = in;
-      fuel[id] = fmaxf(fuel[id], add * (KIND == 0 ? 1.0f : 0.55f));
+      fuel[id] = fmaxf(fuel[id], add * (KIND == 0 ? 1.0f : KIND == 4 ? 0.8f : 0.55f));
       F n3 = fbm(px * 2.6f + 40, py * 2.6f, pz * 2.6f, g->s + 90);
       T[id] = fmaxf(T[id], add * g->heat * (0.30f + 0.85f * sst(0.34f, 0.62f, n3)));
       rho[id] = fmaxf(rho[id], add * (KIND == 0 ? 0.5f : 1.3f) * (0.4f + 1.4f * (1 - sst(0.34f, 0.62f, n3)) + n2));
@@ -371,9 +384,10 @@ static void unripple(F *q, F c) {
 }
 static void step(F t, F dt) {
   sources(t, dt);
-  F burnK = KIND == 0 ? 2.3f : KIND == 3 ? BURN : 6.0f, cool = KIND == 0 ? 0.42f : KIND == 1 ? 1.6f : KIND == 3 ? COOL : 1.8f;
+  F burnK = KIND == 0 ? 2.3f : KIND == 3 ? BURN : 6.0f, cool = KIND == 0 ? 0.42f : KIND == 4 ? GC : KIND == 1 ? 1.6f : KIND == 3 ? COOL : 1.8f;
   F KICK = (KIND == 0 ? 15 : KIND == 1 ? 12 : 9) * (0.35f + 2.6f * expf(-t * (KIND == 0 ? 1.1f : 1.8f))), conf = 0.55f, buo = KIND == 2 ? 7 : KIND == 3 ? LIFT : 26;
   if (KIND == 3) KICK = PUSH;
+  if (KIND == 4) { KICK = GK * (0.3f + 2.2f * expf(-t * 1.6f)); buo = GB; }
   F *cx = t0, *cy = t1, *cz = t2;
   FORK {
     size_t id = ID(i, j, k); F f = fuel[id];
@@ -405,7 +419,7 @@ static void step(F t, F dt) {
     b += buo * T[id] / (0.45f + T[id]) - (KIND == 1 ? 1.1f : 0.25f) * fminf(rho[id], 2);
     F act = cl(rho[id] * 1.5f + T[id] * 2, 0, 1);
     if (act > 0.02f) {
-      F e1[3], e2[3], x = i * H, y = Y0 + j * H, z = k * H, L1 = 0.42f * NX * H, L2 = L1 * 0.36f, k1 = KICK * act, k2 = k1 * 1.1f; F e3[3], L3 = L1 * 0.15f, k3 = k1 * (1.4f + (KIND == 3 ? 0 : 5.0f * expf(-t * 5)));
+      F e1[3], e2[3], x = i * H, y = Y0 + j * H, z = k * H, L1 = 0.42f * NX * H, L2 = L1 * 0.36f, k1 = KICK * act, k2 = k1 * 1.1f; F e3[3], L3 = L1 * 0.15f, k3 = k1 * (KIND == 4 ? GF : 1.4f + (KIND == 3 ? 0 : 5.0f * expf(-t * 5)));
       eddy(x / L1 + t * 0.13f, y / L1 - t * 0.21f, z / L1, e1); eddy(x / L2 + t * 0.2f, y / L2, z / L2 + t * 0.31f, e2); eddy(x / L3, y / L3 + t * 0.7f, z / L3, e3);
       a += k1 * e1[0] + k2 * e2[0] + k3 * e3[0]; b += k1 * e1[1] + k2 * e2[1] + k3 * e3[1]; c += k1 * e1[2] + k2 * e2[2] + k3 * e3[2];
     }
@@ -536,11 +550,12 @@ static void picture(const char *dir, int f, int P, F E, F Yc, F ex) {
 int main(int c, char **a) {
   KIND = atoi(a[1]); int N = atoi(a[2]), Fr = atoi(a[3]), P = atoi(a[4]); rs = 88172645463325252ull + 7919ull * atoi(a[5]); const char *dir = a[6];
   for (int n = 0; n < 20; n++) rnd();
-  GROUND = KIND == 1 || KIND == 3; NX = NZ = N; NY = KIND == 2 ? N : (N * 5 / 4) / 16 * 16; NC = (size_t)NX * NY * NZ;
+  GROUND = KIND == 1 || KIND == 3; NX = NZ = N; NY = KIND == 2 || KIND == 4 ? N : (N * 5 / 4) / 16 * 16; NC = (size_t)NX * NY * NZ;
   u = al(); v = al(); w = al(); t0 = al(); t1 = al(); t2 = al(); rho = al(); T = al(); fuel = al(); dv = al(); prs = al(); Us = al(); Vs = al(); Ws = al(); Lr = al(); Ll = al(); Lt = al();
   mgInit(); eddies(); setup();
   H = (KIND == 0 ? 15.0f : 9.0f) / N; Y0 = GROUND ? 0 : -0.45f * NY * H;
   F Tend = KIND == 0 ? 7.5f : KIND == 1 ? 7.0f : 7.0f, pw = KIND == 0 ? 1.7f : 2.0f, ex = KIND == 0 ? 1.9f : 1.8f;
+  { const char *q; if ((q = getenv("GUN"))) sscanf(q, "%f,%f,%f,%f,%f", &GK, &GF, &GB, &GC, &GX_); if (KIND == 4) ex = GX_; }
   F E = 0, Yc = 0; char nm[512]; snprintf(nm, 512, "%s/frames.txt", dir); FILE *log = fopen(nm, "w"); fprintf(log, "%g %g %d\n", Tend, pw, Fr);
   F t = 0; int st = 0;
   if (KIND == 3) {

@@ -368,7 +368,7 @@ import { shellLength, bombAim, bombStep } from '../client/js/render/ordnance.js'
 import { bombOf, bombMesh } from '../client/js/render/bombModel.js';
 import { roundOf, roundIds, roundGeometry, roundJoined } from '../client/js/render/ordnanceKit.js';
 import { Shells, shellRound } from '../client/js/render/ordnance.js';
-import { MISSILE_SHAPES, buildMissile, hungMissile } from '../client/js/render/missiles.js';
+import { MISSILE_SHAPES, Missiles, buildMissile, hungMissile } from '../client/js/render/missiles.js';
 import { HungStores } from '../client/js/render/airStores.js';
 import {
   weld, flightModels, typeOf, Flights, gunsOf, storeOf, rearGunOf,
@@ -9114,31 +9114,67 @@ check('an aeroplane\'s missile leaves the rail it hung on, and an F-35C\'s waits
   }
 });
 
-check('every missile out of a tube is thrown clear of the ship before its motor lights', () => {
-  // Only what goes off an arm or a rail is lit aboard.
-  for (const [k, P] of Object.entries(LAUNCH)) assert.ok(P.eject || ['uragan', 'osa'].includes(k), `${k} is lit in its tube`);
-  for (const [cls, kind] of [['burke', 'tomahawk'], ['burke', 'asroc'], ['burke', 'harpoon'], ['missouri', 'tomahawk'],
-    ['slava', 'vulcan'], ['nakhimov', 'granit'], ['kuznetsov', 'granit'], ['sovremenny', 'sunburn']]) {
+check('every missile leaves its launcher as the real one does: hot on its own motor, or thrown out cold and lit in the air', () => {
+  // The Mk 41 and its like light the motor aboard; the Russian drums throw it out.
+  const cold = Object.keys(LAUNCH).filter((k) => LAUNCH[k].eject).sort();
+  assert.deepEqual(cold, ['kinzhal', 'mistral', 's300']);
+  for (const [cls, kind] of [['burke', 'tomahawk'], ['burke', 'sm2'], ['burke', 'asroc'], ['burke', 'harpoon'], ['missouri', 'tomahawk'],
+    ['slava', 'vulcan'], ['nakhimov', 'granit'], ['kuznetsov', 'granit'], ['sovremenny', 'sunburn'], ['slava', 's300'], ['kuznetsov', 'kinzhal']]) {
     const state = createState(generateWorld(9, 'open_ocean'), { mode: 'deathmatch' });
     const a = addShip(state, { name: 'A', classId: cls, team: 0, index: 0 });
     const b = addShip(state, { name: 'B', classId: 'iowa', team: 1, index: 0 });
     a.x = 0; a.z = -6000; b.x = 0; b.z = 6000;
     const P = LAUNCH[kind];
-    let m = null, mouth = null, lit = null;
+    // One for aircraft wants something in the air to go for.
+    const air = ['sm2', 's300', 'kinzhal'].includes(kind);
+    let m = null, mouth = null, lit = null, slow = Infinity, top = -Infinity;
     for (let i = 0; i < 30 * 12 && lit === null; i++) {
       a.spottedBy = b.spottedBy = [true, true];
-      if (!m) m = fireMissile(state, a, kind, b.id);
+      if (!m) {
+        if (air) {
+          const heavy = state.bombers?.find((x) => x.team === 1) || addBomber(state, { bomberId: 'b29', team: 1, x: 0, z: 6000, heading: Math.PI });
+          if (heavy) heavy.spottedBy = [true, true];
+          m = fireMissile(state, a, kind, heavy?.id ?? 0);
+          if (!m) break;
+        } else m = fireMissile(state, a, kind, b.id);
+      }
       step(state, 1 / 30);
       if (!m || m.aboard) continue;
       mouth ||= [m.x, m.y, m.z];
+      top = Math.max(top, m.y);
       if (burning(kind, false, m.fl)) lit = Math.hypot(m.x - mouth[0], m.y - mouth[1], m.z - mouth[2]);
-      else assert.ok(m.fl < P.light, `${kind} never lit`);
+      slow = Math.min(slow, m.speed);
     }
-    assert.ok(P.eject > 0, `${kind} is lit in its tube`);
+    if (air && !m) continue; // Nothing it would go for here: the table above says the rest.
     assert.ok(m, `the ${cls} fired no ${kind}`);
-    // Slowed by nothing but her own weight on the way (some tubes lie nearly level).
-    assert.ok(lit > (P.eject * P.light) / 2, `the ${cls}'s ${kind} lit only ${lit.toFixed(1)} m out`);
+    assert.ok(lit !== null, `${kind} never lit`);
+    if (P.eject) assert.ok(lit > (P.eject * P.light) / 2, `the ${cls}'s ${kind} lit only ${lit.toFixed(1)} m out`);
+    else {
+      assert.ok(lit < 3, `the ${cls}'s ${kind} was thrown ${lit.toFixed(1)} m out before it lit`);
+      assert.ok(slow > 7, `the ${cls}'s ${kind} crawled out of her at ${slow.toFixed(1)} m/s`);
+      // And it goes up and away, never back down onto her.
+      for (let i = 0; i < 60 && state.missiles.includes(m); i++) step(state, 1 / 30);
+      assert.ok(m.y > mouth[1] + 4, `the ${cls}'s ${kind} is ${(m.y - mouth[1]).toFixed(1)} m over its launcher two seconds on`);
+    }
   }
+});
+
+check('a missile burns a rocket\'s flame out of its tail while its motor runs, and the launcher vents while it is in its tube', () => {
+  const scene = new THREE.Scene(), fx = new Missiles(scene);
+  const m = { i: 7, x: 0, y: 30, z: 0, h: 0, p: 1.2, k: 't', ag: 2 };
+  fx.update([m], 1 / 60);
+  assert.equal(fx.fire.n, 2, 'no flame out of its tail');
+  fx.update([{ ...m, ag: LAUNCH.tomahawk.burn + 1 }], 1 / 60);
+  assert.equal(fx.fire.n, 0, 'a turbine is burning like a rocket');
+  let asked = 0;
+  fx.launch('tomahawk', { x: 0, y: 8, z: 0 }, { x: 0, y: 1, z: 0 }, { uptake: { x: 1, y: 8, z: 0, ax: 0, az: 1, len: 2.4 } }, () => { asked++; return null; });
+  fx.update([], 1 / 60);
+  assert.ok(fx.fire.n >= 6 && asked, 'no fire up the uptake of the cells');
+  for (let i = 0; i < 180; i++) fx.update([], 1 / 60);
+  assert.equal(fx.vents.length, 0, 'the launcher is still burning three seconds after');
+  fx.launch('s300', { x: 0, y: 8, z: 0 }, { x: 0, y: 1, z: 0 });
+  assert.equal(fx.vents.length, 0, 'one thrown out cold has fire in its tube');
+  fx.dispose();
 });
 
 check("a VLS is loaded as her captain asks, and never with more than her cells hold", () => {
@@ -24320,13 +24356,15 @@ check('smoke goes up and burning wreckage comes down', () => {
 await check('an explosion is played from film: it grows, its fire goes out long before its smoke, and it hangs about', async () => {
   const { FILM, SHEETS } = await import('../client/js/render/explosionFilm.data.js');
   const { ExplosionSystem } = await import('../client/js/render/explosion.js');
-  for (const k of ['fuel', 'ground', 'air']) {
-    const m = FILM.kinds[k];
+  const { FILM: GF, SHEETS: GS } = await import('../client/js/render/gunFilm.data.js');
+  assert.ok(GF.frames === FILM.frames && GF.grid === FILM.grid && GF.em === FILM.em && GF.ep === FILM.ep && GF.mv === FILM.mv, 'the guns\' film is played as the blasts\' is');
+  for (const k of ['fuel', 'ground', 'air', 'gun']) {
+    const m = FILM.kinds[k] || GF.kinds[k];
     assert.equal(m.size.length, FILM.frames, `${k}: a width for each frame`);
     assert.equal(m.mid.length, FILM.frames, `${k}: a height for each frame`);
     assert.ok(m.size[0] < 0.2 && m.size.at(-1) > 0.85, `${k} goes from ${m.size[0]} to ${m.size.at(-1)} of its width`);
     for (let i = 1; i < FILM.frames; i++) assert.ok(m.size[i] > m.size[i - 1] - 0.02, `${k} shrinks at frame ${i}`);
-    for (const s of ['a', 'b', 'm']) assert.match(SHEETS[k][s], /^data:image\/jpeg;base64,/);
+    for (const s of ['a', 'b', 'm']) assert.match((SHEETS[k] || GS[k])[s], /^data:image\/jpeg;base64,/);
   }
   const scene = new THREE.Scene();
   const B = new ExplosionSystem(scene);
@@ -24336,7 +24374,7 @@ await check('an explosion is played from film: it grows, its fire goes out long 
   assert.equal(thrown, 1, 'it throws its wreckage');
   const run = (sec) => { for (let t = 0; t < sec; t += 1 / 30) B.update(1 / 30); };
   run(1);
-  assert.ok(!B.cards.some((c) => c.kind === 3), 'the flash is over in a wink');
+  assert.ok(!B.cards.some((c) => c.kind === 4), 'the flash is over in a wink');
   run(9);
   assert.ok(B.cards.length > 0, 'its smoke is still there ten seconds on');
   run(40);
@@ -24344,15 +24382,27 @@ await check('an explosion is played from film: it grows, its fire goes out long 
   // A place that is no place is let go by, and the pool is never outgrown.
   B.blast(NaN, 0, 0);
   assert.equal(B.cards.length, 0);
-  for (let i = 0; i < 600; i++) B.blast(i, 0, 0, { size: 8 });
-  assert.ok(B.cards.length <= B.max && B.max <= 800, `${B.cards.length} cards`);
+  for (let i = 0; i < 900; i++) B.blast(i, 0, 0, { size: 8 });
+  assert.ok(B.cards.length <= B.max && B.max <= 1000, `${B.cards.length} cards`);
   B.update(1 / 30);
   // A big one burns slower than a small one.
   const small = B.card({ kind: 'fuel', x: 0, y: 0, z: 0, w: 8 }), big = B.card({ kind: 'fuel', x: 0, y: 0, z: 0, w: 60 });
   assert.ok(big.rate < small.rate * 0.6, `rates ${big.rate} and ${small.rate}`);
 });
 
-check('a gun goes off in a flash, and its smoke hangs on long after', () => {
+// Its film's own figures, which a test has to hand over: there is no page to fetch it.
+const { FILM: GUN_FILM } = await import('../client/js/render/gunFilm.data.js');
+const { film: BLAST_FILM } = await import('../client/js/render/explosion.js');
+const { FILM: BLAST_FIGURES } = await import('../client/js/render/explosionFilm.data.js');
+const withFilm = (fn) => () => {
+  const was = { meta: BLAST_FILM.meta, ready: BLAST_FILM.ready };
+  Object.assign(BLAST_FILM, { meta: { ...BLAST_FIGURES, kinds: { ...BLAST_FIGURES.kinds, ...GUN_FILM.kinds } }, ready: true });
+  try { return fn(); } finally { Object.assign(BLAST_FILM, was); }
+};
+/** Whether a card is a gun's smoke. */
+const GUN = (c) => c.kind === 3;
+
+check('a gun goes off in a flash, and its smoke hangs on long after', withFilm(() => {
   // What makes it a gun rather than a lamp is the order things happen in and
   // how long each of them lasts. The fire is over in a fifth of a second. The
   // cloud it burns into is thrown out down the bore, stopped by the air
@@ -24366,16 +24416,20 @@ check('a gun goes off in a flash, and its smoke hangs on long after', () => {
   const L = blastSize(406);
   const bore = new THREE.Vector3(1, 0, 0);
   fx.fire(0, 14, 0, bore, 406);
-  const kinds = () => fx.parts.reduce((a, p) => { a[p.kind] = (a[p.kind] || 0) + 1; return a; }, {});
+  const clouds = () => fx.pool().cards.filter((c) => c.w && GUN(c));
   const at = {};
   let t = 0;
   for (const mark of [0.02, 0.4, 1, 3, 10, 30]) {
     while (t < mark) { fx.update(1 / 60, eye); t += 1 / 60; }
-    at[mark] = { kinds: kinds(), smoke: fx.parts.filter((p) => p.kind === 1).map((p) => ({ ...p })) };
+    at[mark] = { flames: fx.parts.length, smoke: clouds().map((p) => ({ ...p })) };
   }
-  assert.ok(at[0.02].kinds[0] >= 2, 'a sixteen-inch gun went off with no flash');
-  assert.ok(!at[0.4].kinds[0], 'the flash is still burning four tenths of a second later');
-  assert.ok(at[0.4].kinds[1] >= 4, 'a sixteen-inch gun made almost no smoke');
+  assert.ok(at[0.02].flames >= 2, 'a sixteen-inch gun went off with no flash');
+  assert.ok(!at[0.4].flames, 'the flash is still burning four tenths of a second later');
+  assert.ok(at[0.4].smoke.length >= 4, 'a sixteen-inch gun made almost no smoke');
+
+  // It is one gas: alight as it leaves, and out before half a second is.
+  const frame = (t) => at[t].smoke.reduce((a, c) => a + c.f, 0) / at[t].smoke.length;
+  assert.ok(frame(0.02) < 14 && frame(0.4) > 27, `its film is at ${frame(0.02).toFixed(0)} and then ${frame(0.4).toFixed(0)}`);
 
   // Out down the bore, and fast: most of the way out inside a second...
   const reach = (list) => Math.max(...list.map((p) => p.x));
@@ -24390,16 +24444,16 @@ check('a gun goes off in a flash, and its smoke hangs on long after', () => {
   }
 
   // And it is still there ten seconds on, bigger than it was, then gone.
-  assert.ok(at[10].kinds[1] >= 3, 'the smoke of a sixteen-inch gun has gone inside ten seconds');
+  assert.ok(at[10].smoke.length >= 3, 'the smoke of a sixteen-inch gun has gone inside ten seconds');
   for (const p of at[10].smoke) {
     const was = at[1].smoke.find((q) => q.seed === p.seed);
-    assert.ok(was && p.r > was.r, 'a cloud has stopped spreading as it thins');
+    assert.ok(was && p.e > was.e, 'a cloud has stopped spreading as it thins');
   }
-  assert.equal(fx.parts.length, 0, 'gun smoke still in the air half a minute later');
+  assert.equal(clouds().length, 0, 'gun smoke still in the air half a minute later');
   assert.equal(fx.mesh.visible, false, 'an empty pool is still being drawn');
-});
+}));
 
-check('the barrels of one turret fire into one cloud', () => {
+check('the barrels of one turret fire into one cloud', withFilm(() => {
   // Three guns a few feet apart make one fireball and one bank of smoke. Three
   // full blasts laid on top of each other were three times as thick, and a
   // battleship's broadside came out as a white wall.
@@ -24407,7 +24461,7 @@ check('the barrels of one turret fire into one cloud', () => {
     const fx = new MuzzleBlasts(new THREE.Scene());
     const d = new THREE.Vector3(0, 0, 1);
     for (let i = 0; i < 3; i++) fx.fire(i * spacing, 14, 0, d, 406);
-    return fx.parts.length;
+    return fx.pool().cards.filter(GUN).length;
   };
   const turret = count(3);
   const apart = count(60);
@@ -24417,18 +24471,18 @@ check('the barrels of one turret fire into one cloud', () => {
   const fx = new MuzzleBlasts(new THREE.Scene());
   for (let i = 0; i < 3; i++) fx.fire(i * 3, 14, 0, new THREE.Vector3(0, 0, 1), 406);
   for (let i = 0; i < 3; i++) {
-    assert.ok(fx.parts.some((p) => p.kind === 0 && Math.abs(p.x - i * 3) < 0.5),
+    assert.ok(fx.parts.some((p) => p.kind === 3 && Math.abs(p.x - i * 3) < 0.5),
       `barrel ${i + 1} of the turret fired without a flash`);
   }
   // A new frame is a new salvo.
   fx.update(1 / 60);
-  const before = fx.parts.length;
+  const before = fx.pool().cards.filter(GUN).length;
   fx.fire(0, 14, 0, new THREE.Vector3(0, 0, 1), 406);
-  assert.ok(fx.parts.length - before >= blastRecipe(406).smoke,
+  assert.ok(fx.pool().cards.filter(GUN).length - before >= blastRecipe(406).smoke,
     'the next salvo out of the same turret was taken for part of the last one');
-});
+}));
 
-check('gun smoke is drawn back to front, follows the bore and goes down the wind', () => {
+check('gun smoke is drawn back to front, follows the bore and goes down the wind', withFilm(() => {
   const scene = new THREE.Scene();
   const fx = new MuzzleBlasts(scene);
   const eye = new THREE.PerspectiveCamera();
@@ -24438,7 +24492,7 @@ check('gun smoke is drawn back to front, follows the bore and goes down the wind
   fx.fire(0, 14, 0, up, 356);
   fx.fire(0, 14, 120, new THREE.Vector3(0, 0, 1), 356);
   for (let i = 0; i < 60; i++) fx.update(1 / 60, eye);
-  const smoke = fx.parts.filter((p) => p.kind === 1);
+  const smoke = fx.pool().cards.filter(GUN);
   const high = smoke.filter((p) => p.z < 60);
   const level = smoke.filter((p) => p.z >= 60);
   const mean = (l, k) => l.reduce((a, p) => a + p[k], 0) / l.length;
@@ -24446,12 +24500,13 @@ check('gun smoke is drawn back to front, follows the bore and goes down the wind
     'a gun at thirty degrees of elevation blew its smoke out level');
 
   // Back to front: the order the cards are handed to the GPU in.
-  const c = fx.aCenter.array;
-  let last = Infinity;
-  for (let i = 0; i < fx.geo.instanceCount; i++) {
-    const d = Math.hypot(c[i * 4] - eye.position.x, c[i * 4 + 1] - eye.position.y,
-      c[i * 4 + 2] - eye.position.z);
-    assert.ok(d <= last + 1e-6, 'gun smoke is drawn out of order, near before far');
+  eye.updateMatrixWorld();
+  fx.update(0, eye);
+  const c = fx.pool().geo.attributes.iP.array, q = eye.matrixWorldInverse.elements;
+  let last = -Infinity;
+  for (let i = 0; i < fx.pool().geo.instanceCount; i++) {
+    const d = q[2] * c[i * 4] + q[6] * c[i * 4 + 1] + q[10] * c[i * 4 + 2] + q[14];
+    assert.ok(d >= last - 1e-3, 'gun smoke is drawn out of order, near before far');
     last = d;
   }
 
@@ -24463,10 +24518,10 @@ check('gun smoke is drawn back to front, follows the bore and goes down the wind
     f.fire(0, 14, 0, new THREE.Vector3(0, 0, 1), 203);
     for (let i = 0; i < 8 * 30; i++) f.update(1 / 30);
   }
-  const drifted = mean(windy.parts.filter((p) => p.kind === 1), 'x')
-    - mean(still.parts.filter((p) => p.kind === 1), 'x');
+  const drifted = mean(windy.pool().cards.filter(GUN), 'x')
+    - mean(still.pool().cards.filter(GUN), 'x');
   assert.ok(drifted > 25, `a six-metre breeze moved the smoke ${drifted.toFixed(0)} m in eight seconds`);
-});
+}));
 
 check('your own guns kick the camera a little, and only if you want them to', () => {
   // Slight, and quick: up to the top of it in a few hundredths of a second,
@@ -24552,14 +24607,15 @@ check('gun smoke never outgrows its pool, and a small gun makes a small blast', 
     fx.fire(i * 40, 10, 0, new THREE.Vector3(0, 0, 1), 127);
     fx.update(1 / 30);
     assert.ok(fx.parts.length <= 120, `the pool grew to ${fx.parts.length}`);
+    assert.ok(fx.pool().cards.length <= fx.pool().max, `the smoke's pool grew to ${fx.pool().cards.length}`);
   }
-  assert.ok(fx.parts.some((p) => p.x >= 199 * 40 - 1), 'the newest salvo was refused');
+  assert.ok(fx.pool().cards.some((p) => p.x >= 199 * 40 - 1), 'the newest salvo was refused');
 
   let last = 0;
   for (const cal of [20, 40, 88, 127, 152, 203, 280, 356, 406, 460, 800]) {
     const r = blastRecipe(cal);
     assert.ok(r.size > last, `a ${cal} mm gun has no bigger a blast than the gun below it`);
-    assert.ok(r.smoke >= 1 && r.flash >= 1, `a ${cal} mm gun goes off without flash or smoke`);
+    assert.ok(r.smoke >= 1 && r.jetLife > 0.05, `a ${cal} mm gun goes off without flash or smoke`);
     assert.ok(r.flashLife < 0.4, `a ${cal} mm flash burns for ${r.flashLife.toFixed(2)} s`);
     last = r.size;
   }
@@ -24580,10 +24636,10 @@ check('a gun drives a jet of flame down its bore, and lights up everything round
   const jets = fx.parts.filter((p) => p.kind === 3);
   assert.equal(jets.length, 3, `a triple turret drove ${jets.length} jets of flame out of its three barrels`);
   for (const j of jets) {
-    const along = j.tint[0] * bore.x + j.tint[1] * bore.y + j.tint[2] * bore.z;
+    const along = j.dx * bore.x + j.dy * bore.y + j.dz * bore.z;
     assert.ok(Math.abs(along - 1) < 1e-6, 'a jet of flame is not laid along its bore');
-    assert.ok(j.r0 > 0.6 * blastSize(406) && j.w < 0.3 * j.r0,
-      `a jet ${j.r0.toFixed(0)} m long and ${j.w.toFixed(0)} wide is not a tongue of flame`);
+    assert.ok(j.len > 0.6 * blastSize(406) && j.w < 0.32 * j.len,
+      `a jet ${j.len.toFixed(0)} m long and ${j.w.toFixed(0)} wide is not a tongue of flame`);
   }
   for (let t = 0; t < 0.15; t += 1 / 60) fx.update(1 / 60);
   assert.ok(!fx.parts.some((p) => p.kind === 3), 'the jet of flame is still burning a seventh of a second on');
@@ -33632,9 +33688,8 @@ check('every shell, bomb and missile is a model at its own size, in three cuts, 
     assert.ok(roundOf(k), `${S.name} has no model`);
     assert.ok(Math.abs(roundOf(k).len - S.len) < 0.011, `${S.name} is not her own length`);
     const m = buildMissile(k), u = m.userData;
-    assert.ok(u.flame && (u.wings.children.length || !roundOf(k).parts.wings) && u.fins.children.length, `${S.name} is not all there`);
+    assert.ok((u.wings.children.length || !roundOf(k).parts.wings) && u.fins.children.length, `${S.name} is not all there`);
     m.updateMatrixWorld(true);
-    m.remove(u.flame, u.core);
     const z = new THREE.Box3().setFromObject(m);
     assert.ok(Math.abs(z.max.z - S.len / 2) < 0.25 && Math.abs(z.min.z + S.len / 2) < 0.25, `${S.name} is not about her own middle`);
     const hung = hungMissile(k);

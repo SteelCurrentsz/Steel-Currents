@@ -1,10 +1,11 @@
 // The film the game's explosions and fires are played from: runs build/explosion-sim.c
 // (a gas simulation of each kind of blast) and packs its frames into
-// client/js/render/explosionFilm.data.js, and the fire's into fireFilm.data.js.
+// client/js/render/explosionFilm.data.js, the fire's into fireFilm.data.js, and a
+// gun's smoke into gunFilm.data.js.
 //
 //   node build/prepare-explosions.mjs              run the simulations and pack
-//   RAW=<dir> node build/prepare-explosions.mjs    pack what <dir>/F0..F2 already hold
-//   ONLY=fire (or fuel,ground,air: the blasts are packed together)   just that
+//   RAW=<dir> node build/prepare-explosions.mjs    pack what <dir>/F0..F4 already hold
+//   ONLY=fire (or gun, or fuel,ground,air: the blasts are packed together)   just that
 //   N=192 (grid; the fire's is 160), SEED=1
 //
 // The full run is about an hour on four cores. Needs gcc and ImageMagick.
@@ -27,7 +28,8 @@ import path from 'node:path';
 const ROOT = path.resolve(import.meta.dirname, '..');
 const OUT = path.join(ROOT, 'client/js/render/explosionFilm.data.js');
 const FIRE_OUT = path.join(ROOT, 'client/js/render/fireFilm.data.js');
-const KINDS = ['fuel', 'ground', 'air', 'fire'];
+const GUN_OUT = path.join(ROOT, 'client/js/render/gunFilm.data.js');
+const KINDS = ['fuel', 'ground', 'air', 'fire', 'gun'];
 const only = process.env.ONLY ? process.env.ONLY.split(',') : KINDS;
 const FR = 64, P = 256, GRID = 8, MP = 32;
 const Q = +(process.env.QUALITY || 84);
@@ -43,7 +45,7 @@ if (!process.env.RAW) {
   KINDS.forEach((k, i) => {
     if (!only.includes(k)) return;
     fs.mkdirSync(path.join(work, `F${i}`), { recursive: true });
-    execFileSync(bin, [i, process.env.N || (k === 'fire' ? 160 : 192), FR, P, process.env.SEED || 1, path.join(work, `F${i}`)].map(String), { stdio: 'inherit' });
+    execFileSync(bin, [i, process.env.N || (k === 'fire' ? 160 : 192), FR, P, process.env.SEED || (k === 'gun' ? 2 : 1), path.join(work, `F${i}`)].map(String), { stdio: 'inherit' });
   });
 }
 
@@ -135,3 +137,4 @@ ${kinds.map((k) => `  ${k}: { ${Object.entries(sheets[k]).map(([n, j]) => `${n}:
 };
 write(OUT, ['fuel', 'ground', 'air']);
 write(FIRE_OUT, ['fire']);
+write(GUN_OUT, ['gun']);
