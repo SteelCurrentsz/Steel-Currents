@@ -35887,7 +35887,51 @@ check('walking aboard her in the yard keeps to her floor, ducks under her deckhe
   assert.ok(Math.hypot(y.walker.x, y.walker.z + 2) > 0.45, 'he walked through a man');
 });
 
-const { airman, Gore, POSES } = await import('../client/js/render/airman.js');
+const PEOPLE = await import('../client/js/render/people.js');
+await PEOPLE.loadPeople(['soldier', 'airman', 'garand', 'arms']);
+check('the people, their rifle and the guns ashore are the game\'s own, with nobody else\'s name on them', () => {
+  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
+  for (const w of ['Russian pilot', '88mmFlak37', 'American Soldier', 'M1 Garand Asset', 'Arkikon', 'Leafia', 'Chernov']) assert.ok(!html.includes(w), `${w} is still credited`);
+  assert.ok(html.includes('MakeHuman'), 'the public domain body the people are built on is not named');
+});
+
+check('everybody is one skin on the same bones, each point held whole, and coarser far off', () => {
+  for (const id of ['soldier', 'airman']) {
+    const p = PEOPLE.personData(id);
+    assert.equal(p.bones.length, 15, `${id}: ${p.bones.length} bones`);
+    const tri = p.cuts.map((c) => c.index.count / 3);
+    assert.ok(tri[0] > 5000 && tri[0] < 18000, `${id} is ${tri[0]} triangles close by`);
+    for (let k = 1; k < tri.length; k++) assert.ok(tri[k] < tri[k - 1] * 0.5, `${id}: cut ${k} is hardly coarser`);
+    assert.ok(tri.at(-1) < (id === 'airman' ? 1500 : 260), `${id} is ${tri.at(-1)} triangles far off`);
+  }
+});
+
+const { airman, Gore, POSES, J: AIRMAN_J } = await import('../client/js/render/airman.js');
+check("the airman's joints are his model's", () => {
+  const j = PEOPLE.personData('airman').joints, d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  for (const [s, k] of [['l', 'L'], ['r', 'R']]) {
+    assert.ok(d(AIRMAN_J[`shoulder${k}`], j[`upperarm_${s}`]) < 0.002 && d(AIRMAN_J[`hip${k}`], j[`thigh_${s}`]) < 0.002, 'his shoulders or hips have moved');
+    for (const [a, b, m, n] of [['shoulder', 'elbow', 'upperarm', 'lowerarm'], ['elbow', 'hand', 'lowerarm', 'hand'], ['hip', 'knee', 'thigh', 'calf'], ['knee', 'ankle', 'calf', 'foot']]) {
+      assert.ok(Math.abs(d(AIRMAN_J[a + k], AIRMAN_J[b + k]) - d(j[`${m}_${s}`], j[`${n}_${s}`])) < 0.002, `${a} to ${b} is not as long as his model's`);
+    }
+  }
+});
+
+check('the eye behind the Garand looks through her aperture on to her front post', () => {
+  const p = PEOPLE.personData('garand').cuts[0].attributes.position;
+  const src = readFileSync(new URL('../client/js/fps.js', import.meta.url), 'utf8');
+  const y = +/SIGHT = \{ y: ([\d.]+)/.exec(src)[1], lift = +/ads: \{ x: 0, y: (-?[\d.]+)/.exec(src)[1];
+  assert.equal(lift, 0, 'the rifle is held off the line of sight');
+  let post = 0, lo = 9, hi = 0;
+  for (let i = 0; i < p.count; i++) {
+    const [px, py, pz] = [p.getX(i), p.getY(i), p.getZ(i)];
+    if (Math.abs(px) < 0.002 && pz > 1.04) post = Math.max(post, py);
+    if (Math.abs(px) < 0.0002 && Math.abs(pz - 0.347) < 0.0004) { if (py < y) lo = Math.min(lo, y - py < 0.004 ? py : lo); else hi = Math.max(hi, py - y < 0.004 ? py : hi); }
+  }
+  assert.ok(Math.abs(post - y) < 0.001, `her front post stands ${((post - y) * 1000).toFixed(1)} mm off the line of sight`);
+  assert.ok(Math.abs((lo + hi) / 2 - y) < 0.0005, 'her aperture is not round the line of sight');
+});
+
 check('an airman is rigged, posed, animated, and comes apart when a shell bursts beside him', () => {
   // Every pose puts his pieces somewhere different, and every one of them
   // keeps him in one piece: no joint left open by more than a few centimetres.
@@ -36325,10 +36369,8 @@ check('the brief for Opus is plain, and its orders land only on squads it names 
   assert.equal(st.inf.squads[5].order.from, 'staff');
 });
 
-check('the soldier and his rifle are credited, and the barracks is on the plotting board', () => {
+check('the barracks is on the plotting board', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  assert.ok(/skfb\.ly\/pI7S8[^]*American Soldier WW2[^]*Diplomattheftgun1945/.test(html), 'the soldier is not credited');
-  assert.ok(/skfb\.ly\/oPwXw[^]*M1 Garand Asset[^]*lennur/.test(html), 'the rifle is not credited');
   const walls = html.indexOf('id="lay-walls"');
   const huts = html.indexOf('id="lay-barracks"');
   assert.ok(walls > 0 && huts > walls, 'the barracks button is not under the sea walls');
@@ -39024,10 +39066,11 @@ check('the Credits screen credits the three boats\' models', () => {
           const inside = tur && k ? insideTest(p) : whole;
           let out = 0, n = 0, at = null;
           m.traverse((o) => {
-            if (!o.isMesh || !o.geometry.attributes.color) return;
+            if (!o.isSkinnedMesh) return;
             const pos = o.geometry.attributes.position;
-            for (let i = 0; i < pos.count; i += 3) {
-              p.worldToLocal(v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld));
+            o.skeleton.update();
+            for (let i = 0; i < pos.count; i += 7) {
+              p.worldToLocal(o.applyBoneTransform(i, v.fromBufferAttribute(pos, i)).applyMatrix4(o.matrixWorld));
               n++;
               if (!inside(v.x, v.y, v.z)) { out++; at = at || v.toArray().map((q) => q.toFixed(2)).join(', '); }
             }

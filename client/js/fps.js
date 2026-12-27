@@ -15,8 +15,11 @@
 // rounds and the hits are the battle's (see troops.js and shared/infantry.js).
 
 import * as THREE from '../../vendor/three.module.js';
+import { loadPeople, personData, personPaint } from './render/people.js';
+import { GRIP, handQuat, reach, restOf, twistOf } from './render/infantry.js';
 
 const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const damp = (a, b, rate, dt) => lerp(a, b, 1 - Math.exp(-rate * dt));
 const clampAbs = (v, m) => Math.max(-m, Math.min(m, v));
 
@@ -25,7 +28,7 @@ const clampAbs = (v, m) => Math.max(-m, Math.min(m, v));
 // over for a fresh clip, and lowered while he is stood still.
 const POSES = {
   hip: { x: 0.14, y: -0.13, z: -0.33, rx: 0.025, ry: 0.06, rz: 0.035 },
-  ads: { x: 0, y: 0.0115, z: -0.19, rx: 0, ry: 0, rz: 0 },
+  ads: { x: 0, y: 0, z: -0.115, rx: 0, ry: 0, rz: 0 },
   run: { x: 0.11, y: -0.18, z: -0.29, rx: -0.38, ry: 0.85, rz: 0.32 },
   reload: { x: 0.07, y: -0.23, z: -0.31, rx: 0.42, ry: 0.28, rz: 0.62 },
 };
@@ -52,83 +55,37 @@ class Spring {
   }
 }
 
-/** A semi-automatic rifle of the war -- an M1 -- and the two hands on it, built as plain shapes. */
+// Where the rifle's rear aperture stands in its own model (butt plate at the
+// origin, muzzle up +Z, sights up +Y): the origin here, so the line of sight is -z.
+const SIGHT = { y: 0.111, z: 0.347 }, MUZZLE = -0.76;
+
+/** Eight rounds in their clip, as he brings it up to the open action. */
+function buildClip() {
+  const g = new THREE.Group();
+  const mat = (color, shininess, specular) => new THREE.MeshPhongMaterial({ color, shininess, specular });
+  const brass = mat(0xb08a42, 70, 0x8a7440), copper = mat(0x8e5434, 60, 0x7a4a34), steel = mat(0x34363a, 40, 0x50545a);
+  const L = (pts) => new THREE.LatheGeometry(pts.map(([r, z]) => new THREE.Vector2(r, z)), 14).rotateX(-Math.PI / 2);
+  const cas = L([[0, 0], [0.006, 0], [0.006, 0.0012], [0.0052, 0.002], [0.006, 0.0032], [0.0056, 0.049], [0.0043, 0.054], [0.0043, 0.0632]]);
+  const ball = L([[0.0039, 0.0632], [0.0039, 0.068], [0.0033, 0.075], [0.0018, 0.082], [0, 0.0848]]);
+  for (let i = 0; i < 8; i++) {
+    const x = i % 2 ? 0.0058 : -0.0058, y = -(i >> 1) * 0.0118 - (i % 2) * 0.0059;
+    for (const [geo, m] of [[cas, brass], [ball, copper]]) { const r = new THREE.Mesh(geo, m); r.position.set(x, y, 0.03); g.add(r); }
+  }
+  for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.0012, 0.04, 0.034), steel); b.position.set(s * 0.0128, -0.0215, 0.013); g.add(b); }
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.0256, 0.04, 0.0012), steel); back.position.set(0, -0.0215, 0.031); g.add(back);
+  g.position.y = 0.02;
+  const held = new THREE.Group(); held.add(g);
+  return held;
+}
+
+/** The M1 as it is modelled (build/people/garand.py), its operating rod apart, and his two arms. */
 function buildRifle() {
   const g = new THREE.Group();
-  const wood = new THREE.MeshPhongMaterial({ color: 0x6a4024, shininess: 26, specular: 0x2a1c12 });
-  const woodDark = new THREE.MeshPhongMaterial({ color: 0x4e2f1a, shininess: 20, specular: 0x1c140c });
-  const steel = new THREE.MeshPhongMaterial({ color: 0x2f3236, shininess: 70, specular: 0x7a8088 });
-  const park = new THREE.MeshPhongMaterial({ color: 0x3a3b36, shininess: 30, specular: 0x44463f });
-  const brass = new THREE.MeshPhongMaterial({ color: 0xa88a3e, shininess: 80, specular: 0xcdb76a });
-  const skin = new THREE.MeshPhongMaterial({ color: 0xb58a68, shininess: 8 });
-  const glove = new THREE.MeshPhongMaterial({ color: 0x5b4632, shininess: 6 });
-  const sleeve = new THREE.MeshPhongMaterial({ color: 0x585a38, shininess: 4 });
-  const cuff = new THREE.MeshPhongMaterial({ color: 0x484a2c, shininess: 4 });
-  const webbing = new THREE.MeshPhongMaterial({ color: 0x6f6a48, shininess: 4 });
-  const box = (w, h, d, m, x, y, z, rx = 0, parent = g) => {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-    b.position.set(x, y, z); b.rotation.x = rx;
-    parent.add(b);
-    return b;
-  };
-  const cyl = (r0, r1, len, m, x, y, z, seg = 10, parent = g) => {
-    const c = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, len, seg), m);
-    c.rotation.x = Math.PI / 2;
-    c.position.set(x, y, z);
-    parent.add(c);
-    return c;
-  };
-  // The sight line is the rifle's own z axis: the rear aperture at the origin,
-  // the front post 62 cm ahead of it.
-  // The rear sight: an aperture between two protective ears, looked through.
-  box(0.006, 0.028, 0.018, steel, 0.012, -0.012, 0);
-  box(0.006, 0.028, 0.018, steel, -0.012, -0.012, 0);
-  box(0.03, 0.008, 0.018, steel, 0, -0.023, 0);
-  // Its windage and elevation knobs.
-  cyl(0.009, 0.009, 0.012, steel, 0.021, -0.022, 0.004, 8).rotation.set(0, 0, Math.PI / 2);
-  cyl(0.009, 0.009, 0.012, steel, -0.021, -0.022, 0.004, 8).rotation.set(0, 0, Math.PI / 2);
-  // The receiver, with the clip showing in its top when it is loaded.
-  box(0.042, 0.044, 0.24, park, 0, -0.051, -0.07);
-  const clip = new THREE.Group();
-  box(0.026, 0.006, 0.06, brass, 0, -0.028, -0.08, 0, clip);
-  for (let i = 0; i < 4; i++) cyl(0.005, 0.005, 0.055, brass, (i % 2 ? 0.006 : -0.006), -0.024 - (i >> 1) * 0.003, -0.08, 6, clip);
+  const clip = buildClip();
+  clip.visible = false;
   g.add(clip);
-  // The operating rod and its handle on the right, which comes back with each round.
   const oprod = new THREE.Group();
-  box(0.012, 0.022, 0.11, steel, 0.028, -0.042, -0.05, 0, oprod);
-  box(0.022, 0.014, 0.014, steel, 0.038, -0.04, -0.02, 0, oprod);
-  box(0.008, 0.01, 0.3, steel, 0.025, -0.055, -0.25, 0, oprod);
   g.add(oprod);
-  // The wood: handguard over the barrel, the fore-end under it, the stock.
-  box(0.044, 0.024, 0.32, woodDark, 0, -0.032, -0.33);
-  box(0.052, 0.04, 0.46, wood, 0, -0.07, -0.34);
-  box(0.048, 0.088, 0.34, wood, 0, -0.092, 0.2, -0.12);
-  box(0.05, 0.1, 0.02, park, 0, -0.112, 0.37, -0.12);            // the butt plate
-  box(0.04, 0.05, 0.09, wood, 0, -0.103, 0.02, 0.5);             // the wrist of the stock
-  // The barrel, its gas cylinder under the muzzle, and the front band.
-  cyl(0.0105, 0.011, 0.52, steel, 0, -0.034, -0.43);
-  cyl(0.009, 0.009, 0.12, steel, 0, -0.054, -0.6);
-  box(0.03, 0.046, 0.02, steel, 0, -0.045, -0.555);
-  box(0.03, 0.02, 0.018, steel, 0, -0.064, -0.4);                // the lower band and sling swivel
-  box(0.004, 0.021, 0.004, steel, 0, -0.015, -0.62);             // front post
-  box(0.003, 0.025, 0.012, steel, 0.009, -0.018, -0.62);         // and its ears
-  box(0.003, 0.025, 0.012, steel, -0.009, -0.018, -0.62);
-  box(0.02, 0.04, 0.05, steel, 0, -0.108, -0.03);                // trigger guard
-  // The sling, hanging slack from the lower band back to the butt.
-  const sling = box(0.03, 0.004, 0.58, webbing, -0.02, -0.15, -0.09, 0.2);
-  sling.rotation.z = 0.15;
-  // His hands: the right on the wrist of the stock, the left under the
-  // fore-end, the sleeves of his field jacket back to the elbows.
-  box(0.062, 0.072, 0.1, skin, 0.004, -0.118, 0.05, 0.3);
-  box(0.064, 0.03, 0.04, skin, 0.002, -0.088, -0.005, 0.3);      // trigger finger and thumb
-  box(0.09, 0.09, 0.1, cuff, 0.04, -0.15, 0.13, 0.35);
-  box(0.09, 0.088, 0.34, sleeve, 0.065, -0.2, 0.26, 0.35);
-  box(0.07, 0.054, 0.12, glove, -0.004, -0.1, -0.31);
-  box(0.074, 0.02, 0.1, glove, -0.004, -0.07, -0.31);            // the fingers round the wood
-  const cuffL = box(0.085, 0.085, 0.09, cuff, -0.05, -0.15, -0.22, 0.25);
-  cuffL.rotation.y = -0.55;
-  const sleeveL = box(0.084, 0.084, 0.36, sleeve, -0.11, -0.2, -0.13, 0.25);
-  sleeveL.rotation.y = -0.55;
   // The flash at the muzzle, lit for a frame or two a round: a star of
   // flame and a cone of it out along the bore.
   const flashMat = new THREE.MeshBasicMaterial({
@@ -146,10 +103,100 @@ function buildRifle() {
     p.position.z = -0.1;
     flash.add(p);
   }
-  flash.position.set(0, -0.034, -0.7);
+  flash.position.set(0, -0.033, MUZZLE);
   g.add(flash);
-  g.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.renderOrder = 10; } });
-  return { group: g, flash, flashMat, clip, oprod };
+  const show = (o) => o.traverse((m) => { if (m.isMesh) { m.frustumCulled = false; m.renderOrder = 10; } });
+  show(g);
+  const R = { group: g, flash, flashMat, clip, oprod, arms: null, done: false };
+  loadPeople(['garand', 'arms']).then(() => {
+    if (R.done) return;
+    const paint = personPaint('garand', { metal: true });
+    const whole = personData('garand').cuts[0], p = whole.attributes.position, ix = whole.index;
+    // What runs back with a round: the rod's handle and the strap along the right side.
+    const rod = [], rest = [];
+    for (let i = 0; i < ix.count; i += 3) {
+      const t = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)];
+      (t.every((v) => p.getX(v) < -0.0225 && p.getZ(v) > 0.446 && p.getZ(v) < 0.6 && p.getY(v) > 0.052) ? rod : rest).push(...t);
+    }
+    for (const [list, to] of [[rest, g], [rod, oprod]]) {
+      const geo = new THREE.BufferGeometry();
+      Object.assign(geo.attributes, whole.attributes);
+      geo.setIndex(list);
+      const m = new THREE.Mesh(geo, paint);
+      m.rotation.y = Math.PI;
+      m.position.set(0, -SIGHT.y, SIGHT.z);
+      to.add(m);
+    }
+    R.arms = buildArms();
+    show(g); show(R.arms.mesh);
+    R.onArms?.(R.arms.mesh);
+  }, (e) => console.warn('the rifle could not be fetched:', e.message));
+  return R;
+}
+
+// Where his shoulders are from his eye, looking where he looks (+x right, -z ahead).
+const SHOULDER = { L: new THREE.Vector3(-0.19, -0.2, 0.03), R: new THREE.Vector3(0.19, -0.21, 0.1) };
+/**
+ * His own two arms: one skin on three bones each, which reach from his
+ * shoulders for wherever the rifle is. `pose(rifle, load)`: the rifle's place in
+ * the camera's frame, and how far his left hand has gone from the fore-end to the clip.
+ */
+function buildArms() {
+  const d = personData('arms'), rest = restOf('arms');
+  const mesh = new THREE.SkinnedMesh(d.cuts[0], personPaint('arms'));
+  const none = new THREE.Bone();
+  none.scale.setScalar(1e-5);
+  const bones = {}, seats = [];
+  const list = d.bones.map((n) => {
+    const s = n.slice(-1), k = n.slice(0, -1), at = { uarm: 'S', farm: 'E', hand: 'H' }[k];
+    seats.push(at ? rest[s][at] : new THREE.Vector3());
+    if (!at) return none;
+    return (bones[n] = new THREE.Bone());
+  });
+  mesh.add(none, ...Object.values(bones));
+  mesh.bind(new THREE.Skeleton(list, seats.map((v) => new THREE.Matrix4().makeTranslation(-v.x, -v.y, -v.z))), new THREE.Matrix4());
+  const v = Array.from({ length: 8 }, () => new THREE.Vector3());
+  const hand = new THREE.Quaternion(), hand2 = new THREE.Quaternion(), fore = new THREE.Quaternion(), q = new THREE.Quaternion();
+  const world = (p, rifle, out) => out.set(-p.x, p.y - SIGHT.y, SIGHT.z - p.z).applyMatrix4(rifle.matrix);
+  const turn = (p, rifle, out) => out.set(-p.x, p.y, -p.z).applyQuaternion(rifle.quaternion);
+  const lay = (R, G, rifle, at, h) => {
+    handQuat(R, turn(G.along, rifle, v[0]), turn(G.across, rifle, v[1]), h);
+    return world(G.at, rifle, at).addScaledVector(v[0].normalize(), -R.reach);
+  };
+  return {
+    mesh,
+    pose(rifle, load, clip) {
+      rifle.updateMatrix();
+      for (const s of ['L', 'R']) {
+        const R = rest[s], sg = s === 'L' ? -1 : 1, S = SHOULDER[s];
+        const at = lay(R, s === 'R' ? GRIP.stock : GRIP.fore, rifle, v[2], hand);
+        if (s === 'L' && load > 0.001) {
+          // Down to his belt for a clip, up over the action, and it goes in.
+          const over = lay(R, GRIP.load, rifle, v[3], hand2);
+          at.lerp(over, load);
+          at.y -= Math.sin(Math.min(1, load) * Math.PI) * 0.1;
+          hand.slerp(hand2, load);
+        }
+        const E = v[4];
+        // An arm that cannot quite get there comes forward at the shoulder.
+        const sh = v[5].copy(S), far = v[6].subVectors(at, S).length() - (R.L1 + R.L2) * 0.985;
+        if (far > 0) sh.addScaledVector(v[6].normalize(), far);
+        reach(sh, at, R.L1, R.L2, v[7].set(sg * 0.75, -1, 0.15), E);
+        const u = v[6].subVectors(E, sh).normalize();
+        bones[`uarm${s}`].position.copy(sh);
+        bones[`uarm${s}`].quaternion.setFromUnitVectors(R.up, u);
+        const f = v[7].subVectors(at, E).normalize();
+        fore.setFromUnitVectors(R.fore, f);
+        const t = twistOf(v[0].copy(R.palm).applyQuaternion(fore), v[1].copy(R.palm).applyQuaternion(hand), f);
+        bones[`farm${s}`].position.copy(E);
+        bones[`farm${s}`].quaternion.copy(q.setFromAxisAngle(f, t * 0.55)).multiply(fore);
+        bones[`hand${s}`].position.copy(at);
+        bones[`hand${s}`].quaternion.copy(hand);
+      }
+      // The clip rides over the action with his hand and is thumbed down into it.
+      if (clip.visible) clip.position.set(0, 0.055 - 0.05 * load, -0.075).add(v[0].set(-0.1, -0.12, 0.05).multiplyScalar(1 - Math.min(1, load)));
+    },
+  };
 }
 
 /** A soft round puff, drawn once, for the smoke off the muzzle. */
@@ -179,6 +226,8 @@ export class SoldierFeel {
     this.flashMat = r.flashMat;
     this.clip = r.clip;
     this.oprod = r.oprod;
+    this.held = r;
+    r.onArms = (mesh) => this.root.add(mesh);
     this.root.add(this.rifle);
     this.root.visible = false;
     scene.add(this.root);
@@ -258,7 +307,7 @@ export class SoldierFeel {
   /** Smoke out of the muzzle, into the world where the muzzle is now. */
   smoke(cam, n = 2, k = 1) {
     this.rifle.updateMatrixWorld(true);
-    const at = new THREE.Vector3(0, -0.034, -0.72).applyMatrix4(this.rifle.matrixWorld);
+    const at = new THREE.Vector3(0, -0.033, MUZZLE - 0.02).applyMatrix4(this.rifle.matrixWorld);
     const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(cam.quaternion);
     for (let i = 0; i < n; i++) {
       const p = this.puffs[this.puffAt++ % this.puffs.length];
@@ -359,8 +408,9 @@ export class SoldierFeel {
       pose.rz + srz + Math.cos(this.phase) * 0.035 * this.stride * swing + this.strafe * 0.09 * swing,
       'YXZ',
     );
-    // The clip shows in the top of the receiver while there are rounds in it.
-    this.clip.visible = (st.clip ?? 1) > 0 && !st.reloading;
+    // A fresh clip comes up in his left hand while he loads.
+    this.clip.visible = !!st.reloading && this.reload > 0.35;
+    this.held.arms?.pose(this.rifle, smooth(0.3, 0.95, this.reload), this.clip);
     // The operating rod comes back with the round and slams forward again.
     this.oprodT = Math.max(0, this.oprodT - dt);
     this.oprod.position.z = this.oprodT > 0 ? 0.06 * Math.sin((this.oprodT / 0.09) * Math.PI) : 0;
@@ -389,9 +439,13 @@ export class SoldierFeel {
   }
 
   dispose() {
+    this.held.done = true;
     this.scene.remove(this.root);
     this.root.traverse((o) => {
-      if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); }
+      if (!o.isMesh) return;
+      // His arms' shape is kept for the next time.
+      if (o.isSkinnedMesh) o.skeleton.dispose(); else o.geometry.dispose();
+      o.material.dispose();
     });
     for (const p of this.puffs) { this.scene.remove(p.s); p.s.material.dispose(); }
   }

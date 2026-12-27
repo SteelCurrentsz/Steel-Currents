@@ -543,7 +543,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Merville, Longues, Katyusha, Oscarsborg, Fort Drum, Todt, Townsley and Karl are
   models made for the game off photographs (`build/batteries/`: scripts, previews,
   README on what is measured and what is worked out; `assets/models/batteries/*.glb`).
-  Never go back to guns built out of boxes. The flak88 and gustav are other people's.
+  Never go back to guns built out of boxes. The flak88 and gustav are of the same kit since 27 Dec 2026.
 - `MESHOPT=<meshoptimizer 1.x index.js> node build/prepare-batteries.mjs [ids]`
   packs them into `render/<id>Battery.data.js`: rigid pieces with two coarser cuts
   each (0.6 pixel rule, `choose` in batteryModel.js), one colour picture and one of
@@ -561,24 +561,27 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `build/gunpark.html?id=&yaw=&pitch=&range=&back=1&elev=` (static server on :8765)
   shows one as the gun park does.
 
-## 8.8 cm Flak 37 (`flak88` battery)
+## 8.8 cm Flak 37 and Schwerer Gustav (27 Dec 2026, owner's asking)
 
-- Arkikon's "88mmFlak37" (CC BY, credited) replaces the procedural gun:
-  `ONLY=flak88 node build/prepare-vehicles.mjs` writes
-  `render/flak88.data.js` (platform, training mounting, cradle on its
-  trunnions, the bare tube that recoils), repainted by material (the model
-  is near black). `render/flak88.js` builds it; `buildFlak88` in battery.js
-  adds the pit (boards, bags, ready rounds, crates).
+- Both are of the battery kit now (`build/batteries/source/{flak88,gustav}.py`, packed by `prepare-batteries.mjs`): no more
+  models of other people's among the guns ashore. `buildFlak88` and `buildGustav` in battery.js add the pit and the rails.
 
-## Schwerer Gustav (`gustav` battery)
+## People and their rifle (27 Dec 2026, owner's asking: "model the remaining stuff ... remove its credits")
 
-- Leafia dev.'s "Gustav" (CC BY, credited): `ONLY=gustav GALL=1 node
-  build/prepare-vehicles.mjs` writes `render/gustav.data.js` (carriage, the
-  cradle round the bore that elevates about its trunnions, the barrel forward
-  of it that recoils; `GRUNS=1` lists the model's joined runs, `GPROBE=1` its
-  nodes). Node Object_5 (a stray wire) is dropped. `render/gustav.js` builds
-  it; `buildGustav` in battery.js lays the four rails under her wheel treads
-  (`GUSTAV_RAILS`) and stands her on them. Barrel laid at 0.2 rad.
+- Soldier, Garand, airman and the hands of the first-person view are made for the game: `build/people/`
+  (README there), packed by `build/prepare-people.mjs` into `render/people<Who>.data.js`. The body under them is MakeHuman's
+  base mesh (CC0, named on the Credits screen); their clothes are dropped on it by Blender's cloth solver.
+- `render/people.js`: a man is one skin on fifteen bones. `Crowd` draws every man of a kind in one call a cut (four cuts, bones in
+  a float texture), so **never give a soldier a scene graph or a mesh of his own**. `infantry.js` poses them (`pose`; the hands go where
+  `GRIP` says on the rifle). `airman.js` is a `SkinnedMesh` each: his joints `J` are the model's (a test).
+- `fps.js`: hands and rifle in the first person are the same Garand and `peopleArms`, her op rod, clip and trigger finger moving.
+- `build/peopleshot.html?row=stand,aim,walk,run,kneel,reload,dead,apart&dist=&az=&el=&ty=` (`who=airman|arms`, `n=` times many)
+  photographs them. Look at one close and from all sides after any bake.
+- **There are no townspeople**: the towns, harbours and airfields are empty of them (taken out 27 Dec 2026, owner's asking). Don't bring them back.
+- Monster One is still the owner's model with its credit: the owner asked that she not be remade yet.
+- `figure.py` bakes with no margin of Blender's own (it runs over the pieces baked before: cloth on a cheek); `mend.py` carries the
+  edges out and fills what a ray missed. The airmen are drawn at `FIT` (airman.js) so every one is inside his bomber's skin.
+- The Garand is aimed through her own sights: `SIGHT` and the `ads` pose in fps.js go with her model (a test).
 
 ## Carrier aircraft: dive attacks, let-downs, going in (shared/sim.js)
 
@@ -1604,7 +1607,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - The B-25 was drawn at 0.9; she is 20.6 m now (`scale` in `build/airkit/kinds/mitchell.py`, taken by
   `airkit-pack.mjs`), sixteen of them ranged afresh on the Hornet, each taxiing out clear of the rest.
 - The game's Zero is an A6M2 (12.0 m).
-- The LCM is 6.4 m across (she was 9.5): `narrow()` in `build/prepare-vehicles.mjs`; the well still takes two Shermans.
+- The LCM is 6.4 m across (she was 9.5): the well still takes two Shermans.
 - **Beams**: the Lexington was drawn 43 m wide at the waterline, the Akagi 36, the Hornet 29; the Lorraine 22.6 for 26.9.
   `build/true-beam.mjs <ship>` puts that right **in her hull data** (so the fleet scan's mending is kept) and marks the file:
   run it again, once, on a hull cut afresh; but not on the Lorraine, whose script does the same to her model
@@ -2675,7 +2678,7 @@ Most ship and aircraft models are the owner's Creative Commons (attribution)
 models, credited on the Credits screen. Add a credit there for any new one. Every
 aeroplane is the game's own (`build/airkit/`, `build/suisei/`); the
 procedural lofts in `client/js/render/planekit.js` stand in until a heavy has
-loaded. Airmen come from the owner's Russian pilot model (`render/airman.js`).
+loaded. People and coast guns are the game's own too; Monster One is not, and is credited.
 The G4M Betty (made with Meshy) is out of the game for now, in `ToBeAdded/`.
 Where a model's
 hull sections butt without meeting, `render/seams.js` closes the slit with a

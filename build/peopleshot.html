@@ -1,0 +1,58 @@
+<!doctype html><html><body style="margin:0;background:#8a97a3"><script type="module">
+// The men ashore, as the battle draws them (client/js/render/infantry.js):
+//   ?row=stand,aim,walk,run,crouch,kneel,air,reload,dead,apart&dist=&az=&el=&ty=&tx=&t=&n=   (static server on :8765)
+//   n= that many men in ranks instead, to time them.  who=airman&row=pilot,gunner,standing : the aircrew
+try {
+  const THREE = await import('/vendor/three.module.js');
+  const { InfantryView } = await import('/client/js/render/infantry.js');
+  const P = await import('/client/js/render/people.js');
+  const q = new URLSearchParams(location.search), n = (k, d) => (q.get(k) === null ? d : +q.get(k));
+  const r = new THREE.WebGLRenderer({ antialias: true });
+  r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.04; r.shadowMap.enabled = true;
+  document.body.appendChild(r.domElement);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(`#${q.get('bg') || '93a0aa'}`);
+  scene.add(new THREE.HemisphereLight(0xb8c8d8, 0x5a5648, 1.5));
+  const sun = new THREE.DirectionalLight(0xfff0dc, 2.6); sun.position.set(n('sx', -12), 16, 14); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9 }); scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x5e5a48 })); ground.receiveShadow = true; scene.add(ground);
+  const cam = new THREE.PerspectiveCamera(n('fov', 30), innerWidth / innerHeight, 0.05, 900);
+  const d = n('dist', 9), az = n('az', 30) * Math.PI / 180, el = n('el', 8) * Math.PI / 180, look = new THREE.Vector3(n('tx', 0), n('ty', 0.9), 0);
+  cam.position.set(look.x + Math.sin(az) * Math.cos(el) * d, look.y + Math.sin(el) * d, look.z + Math.cos(az) * Math.cos(el) * d); cam.lookAt(look);
+  if (q.get('who') === 'airman') {
+    const { airman } = await import('/client/js/render/airman.js');
+    await P.loadPeople(['airman']);
+    const names = (q.get('row') || 'standing').split(',');
+    names.forEach((pose, i) => { const g = airman({ pose, seed: i + 1 }); g.position.x = -(i - (names.length - 1) / 2) * n('gap', 1.3); scene.add(g); for (let k = 0; k < 60; k++) g.userData.update(1 / 30); window.__man = g; });
+  } else if (q.get('who') === 'arms') {
+    // ?who=arms&row=hip|ads|reload|sprint|fire&t=  what he sees himself (client/js/fps.js)
+    const { SoldierFeel } = await import('/client/js/fps.js');
+    const F = new SoldierFeel(scene), k = q.get('row') || 'hip';
+    await P.loadPeople(['garand', 'arms']); await new Promise((f) => setTimeout(f, 50));
+    cam.near = 0.02; cam.fov = n('fov', 62); cam.updateProjectionMatrix();
+    for (let t = 0; t < n('t', 1.2); t += 1 / 60) {
+      cam.position.set(0, 1.62, 0); cam.rotation.set(0, Math.PI, 0);
+      if (k === 'fire' && Math.abs(t - n('t', 1.2) + 0.04) < 0.01) F.fired(cam);
+      F.update(cam, { moving: k === 'sprint', speed: k === 'sprint' ? 5.4 : 0, sprint: k === 'sprint', crouch: false, air: false, ads: k === 'ads' || k === 'fire', reloading: k === 'reload', look: { x: 0, y: 0 }, strafe: 0, lean: 0, clip: 8 }, 1 / 60, true);
+    }
+  } else {
+    const V = new InfantryView(scene, { groundRev: 0, _infH: { rev: 0, map: { size: 0, get: () => 0, set() {} } } });
+    await P.loadPeople(['soldier', 'garand']); await new Promise((f) => setTimeout(f, 50));
+    const FLAG = { stand: [0, 0], aim: [32, 0], walk: [0, 1.4], run: [8, 3.4], sprint: [10, 5.4], crouch: [1, 1.2], kneel: [33, 0], air: [4, 0], reload: [16, 0], look: [32, 0] };
+    const names = (q.get('row') || 'stand,aim,walk,run,kneel').split(','), many = n('n', 0);
+    const list = Array.from({ length: many || names.length }, (_, i) => {
+      const k = names[i % names.length], [f, sp] = FLAG[k] || [0, 0], h = n('h', 0) * Math.PI / 180;
+      return { i: i + n('id', 0), tm: n('tm', 0), x: many ? ((i % 40) - 20) * 1.4 : -(i - (names.length - 1) / 2) * n('gap', 1.3), y: 0, z: many ? -Math.floor(i / 40) * 1.6 : 0, h, yaw: h + (k === 'look' ? 0.6 : 0), pitch: k === 'look' ? 0.25 : 0, f, sp };
+    });
+    const live = list.filter((p, i) => many || !/dead|apart/.test(names[i])), T = n('t', 2.1);
+    for (let t = 0; t < T; t += 1 / 60) {
+      if (t > 0.5 && !V.shotdown) { V.shotdown = 1; list.forEach((p, i) => { const k = names[i % names.length]; if (!many && /dead|apart/.test(k)) V.kill({ i: p.i, tm: p.tm, x: p.x, y: 0, z: p.z, h: 0, c: 0, dx: 0, dz: -1, p: 1, g: k === 'apart' ? 1 : 0 }); }); }
+      V.sync(live, 1 / 60, cam, 0, 0, false);
+    }
+    if (many) { const t0 = performance.now(); for (let i = 0; i < 60; i++) V.sync(live, 1 / 60, cam, 0); window.__pose = (performance.now() - t0) / 60; }
+  }
+  const gl = r.getContext(), was = gl.getError(); r.render(scene, cam); gl.finish();
+  window.__out = { ...r.info.render, pose: window.__pose, programs: r.info.programs.length };
+  const bad = gl.getError(); if (bad || was) window.__err = `gl ${was} ${bad} ` + JSON.stringify(window.__out);
+} catch (e) { window.__err = String(e && e.stack || e); }
+window.__done = true;
+</script></body></html>

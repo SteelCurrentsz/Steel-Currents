@@ -1,6 +1,6 @@
 # Coastal batteries, made in Blender
 
-Eight of the game's ten coast batteries, modelled for it off photographs and
+The game's coast batteries, modelled for it off photographs and
 drawings. In the game since 22 Dec 2026: `build/prepare-batteries.mjs` packs each
 GLB into `client/js/render/<id>Battery.data.js`, `render/batteryModel.js` stands it
 up and `render/battery.js` hangs its pieces so they train, elevate and recoil.
@@ -15,6 +15,8 @@ up and `render/battery.js` hangs its pieces so they train, elevate and recoil.
 | `longues` | Longues-sur-Mer, 15 cm TbtsK C/36 | 44,402 |
 | `katyusha` | BM-13-16 on a ZiS-6 | 136,472 with all sixteen rockets, which share one mesh |
 | `merville` | Merville, 10 cm leFH 14/19(t) | 43,270 |
+| `flak88` | 8.8 cm Flak 37 on its cross platform | 100,769 |
+| `gustav` | Schwerer Gustav, 80 cm K (E) on her four rails | 329,752 |
 
 - `assets/models/batteries/*.glb`: the finished models. One material each, two 2048 pictures (colour; shade, roughness and metal).
 - `previews/`: Cycles renders of the baked models.
@@ -57,3 +59,6 @@ Guns and mountings only: the boards, bags and earth round them are the game's ow
   The breech, sight and laying wheel are worked out. The lower shield hangs down as in
   action (the Banská Bystrica gun has hers swung forward). L/24 on a
   box trail, as the game's data now says.
+- Flak 37: published sizes and the US Army's manual on the captured gun (its carriage plates), photographs for the rest.
+- Schwerer Gustav: published sizes (bore, barrel, height, length over her two halves, eighty wheels), wartime photographs and
+  photographs of models of her. The platforms' undersides and the hoists' gear are worked out.
