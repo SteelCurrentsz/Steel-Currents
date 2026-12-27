@@ -233,7 +233,7 @@ const SCULPTED = {
   slava: () => import('./slava.js').then((m) => { KRISS.slava = m.buildSlava; }),
   liberty: () => import('./liberty.js').then((m) => { KRISS.liberty = m.buildLiberty; }),
   higgins: () => import('./higgins.js').then((m) => { buildHiggins = m.buildHiggins; }),
-  lcm: () => import('./vehicles.js').then((m) => { buildLcm = m.buildLcm; }),
+  lcm: () => import('./lcm.js').then((m) => { buildLcm = m.buildLcm; }),
 };
 // The module each class is drawn by, where it is not her own name.
 const SCULPT_OF = { spee: 'scheer' };
@@ -1060,8 +1060,8 @@ function buildModel(classId) {
     };
   }
 
-  // And the Higgins boat: the owner's model of her in its own colours, her
-  // two Brownings aft, and the ramp in her bow that goes down on the beach.
+  // And the Higgins boat: her own model (higgins.js), her two
+  // Brownings aft, and the ramp in her bow that goes down on the beach.
   if (cls.id === 'higgins') {
     const built = buildHiggins();
     Object.assign(built.group.userData, {
@@ -1074,8 +1074,8 @@ function buildModel(classId) {
     };
   }
 
-  // And the Landing Craft Mechanized: the owner's model of her, painted haze
-  // grey, and the ramp across her bow that goes down on the beach. No guns.
+  // And the Landing Craft Mechanized: her own model (lcm.js), and the ramp
+  // across her bow that goes down on the beach. No guns.
   if (cls.id === 'lcm') {
     const built = buildLcm();
     Object.assign(built.group.userData, {

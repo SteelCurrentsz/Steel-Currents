@@ -83,7 +83,7 @@ function guessed(cls) {
 
 function kindOf(cls, b) {
   if (cls.type === 'SS') return 'sub';
-  if (['pt', 'sboat', 'higgins', 'lcm'].includes(cls.id)) return 'cockpit';
+  if (['pt', 'sboat', 'higgins'].includes(cls.id)) return 'cockpit';
   if (cls.type === 'CV') return 'island';
   return b.o ? 'compass' : 'house';
 }

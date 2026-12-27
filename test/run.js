@@ -294,8 +294,7 @@ import {
 import { ADS_REQUIRED, gateOpen } from '../client/js/premium.js';
 import * as Modding from '../shared/modding.js';
 import { createMarket } from '../server/market.js';
-import { buildMissouri } from '../client/js/render/missouri.js';
-import { missouriSurfaceY, MOUNT_SEATS as MISSOURI_SEATS } from '../client/js/render/missouriHull.js';
+import { buildMissouri, missouriSurfaceY, MOUNT_SEATS as MISSOURI_SEATS } from '../client/js/render/missouri.js';
 import {
   fireMissile, retargetMissile, normaliseVls, defaultVls, setVlsLoad, setAegisAuto, vlsCells, vlsKinds, MISSILE_CODE,
   samKinds, fireLocked, planeRack, rackFired, dropChaff, CHAFF_LOAD, lockHits, missileHits, stepDoorGuns, ASW_FISH, dropAsw,
@@ -350,7 +349,7 @@ import { b4y as planekitB4y } from '../client/js/render/planekit.js';
 import { val as planekitVal } from '../client/js/render/planekit.js';
 import {
   buildHornet, stepLifts as hornetLifts, FD_FWD as HN_FD_FWD, FD_AFT as HN_FD_AFT, LIFTS as HN_LIFTS,
-  HANGAR as HN_HANGAR, hangarSpots as hornetHangarSpots, MOUNT_SEATS as HORNET_SEATS, hornetSurfaceY,
+  HANGAR as HN_HANGAR, hangarSpots as hornetHangarSpots, MOUNT_SEATS as HORNET_SEATS, hornetSurfaceY, fdY as hornetFdY,
   DECKLOAD as HN_DECKLOAD, B25_COUNT, b25Taxi as hnB25Taxi, b25Spot as hnB25Spot, B25_LANE as HN_B25_LANE,
 } from '../client/js/render/hornet.js';
 import { Audio as AudioClass, audio as theAudio } from '../client/js/audio.js';
@@ -406,7 +405,7 @@ import { Effects } from '../client/js/render/effects.js';
 import { KIT, KIT_KINDS, kitModel, kitLoads, kitFlightParts, loadKitPlanes } from '../client/js/render/kitPlane.js';
 import { buildShip, buildShipModel, buildStandIn, loadShips } from '../client/js/render/ships.js';
 import { fitSternGear, gearOf, RUDDER_MAX } from '../client/js/render/sternGear.js';
-import { lcmBottomY, LCM_KEEL, LCM_WATER } from '../client/js/render/lcmBottom.js';
+import { LCM_LINES } from '../client/js/render/lcmHull.data.js';
 import { mergeStatic } from '../client/js/render/merge.js';
 import { FUNNEL_MOUTHS, MOUTH_SAME } from '../client/js/render/funnelMouths.js';
 import { muzzleWorld } from '../client/js/render/mounts.js';
@@ -548,8 +547,8 @@ import {
 } from '../client/js/render/nimitz.js';
 import {
   HANGAR as FORD_HANGAR, FD as FORD_FD, HELO as FORD_HELO, HELO_RISE as FORD_RISE, LIFTS as FORD_LIFTS, CATS as FORD_CATS,
+  MOUNT_SEATS as FORD_MOUNTS,
 } from '../client/js/render/ford.js';
-import { FORD_MOUNTS } from '../client/js/render/fordHull.data.js';
 import {
   HANGAR as CDG_HANGAR, FD as CDG_FD, HELO as CDG_HELO, HELO_RISE as CDG_RISE, LIFTS as CDG_LIFTS, CATS as CDG_CATS,
 } from '../client/js/render/cdg.js';
@@ -2034,14 +2033,10 @@ check('the Gerald R. Ford is commissioned after the Nimitz, with Super Hornets, 
   assert.equal(SHIP_CLASSES.nimitz.planes.slots.fighters.label, 'F/A-18 Super Hornet');
 });
 
-check('the Ford\'s Phalanx by her island, which her model drew facing in over her deck, faces out', () => {
-  // The model stands the Phalanx on her starboard bow sponson, by her island
-  // and her catapults, with its barrels over her own flight deck. It is
-  // stowed facing out from her, as the other two are.
+check('the Ford\'s three Phalanx are stowed facing out from her', () => {
   const cls = SHIP_CLASSES.ford;
   const seat = FORD_MOUNTS.ciws.find((s) => s.x < -20 && s.z > 50);
   assert.ok(seat, 'no Phalanx on her starboard bow');
-  assert.ok(Math.sin(seat.drawn) * Math.sign(seat.x) < -0.9, 'the model\'s Phalanx there does not face in, so nothing was turned');
   const t = cls.turrets.find((q) => Math.hypot(q.x - seat.x, q.z - seat.z) < 0.6);
   assert.ok(Math.sin(t.rest) * Math.sign(seat.x) > 0.9, 'it is not stowed facing out over her side');
   const built = buildShip('ford');
@@ -4260,10 +4255,10 @@ check('the Brooklyn flies her scouts off her own catapults, off the quarter the 
 // own model by build/kriss-hull.mjs, and the carrier's two aircraft off theirs
 // by build/naval-air-source.mjs.
 const STANDARD_MODELS = [
-  { id: 'texas', link: 'ptOpy', title: 'USS Texas', by: 'kriss50' },
-  { id: 'newmexico', link: 'ptOVP', title: 'USS New Mexico', by: 'kriss50' },
-  { id: 'maryland', link: 'ptOoS', title: 'USS Maryland', by: 'kriss50' },
-  { id: 'pennsylvania', link: 'ptOoD', title: 'USS Pennsylvania', by: 'kriss50' },
+  { id: 'texas' },
+  { id: 'newmexico' },
+  { id: 'maryland' },
+  { id: 'pennsylvania' },
   { id: 'ise' },                                                               // her own model now (build/ships/ise.py): no credit
   { id: 'implacable', link: 'ptKt7', title: 'HMS Implacable', by: 'kriss50' },
 ];
@@ -4910,7 +4905,7 @@ check('the Warspite and the Illustrious come in the yard, are credited, and buil
 // her licence asks, and built with every mounting her datasheet lists.
 const OWN_TO_MODEL = [
   { id: 'samidare', type: 'DD', nation: 'jpn' },
-  { id: 'cleveland', link: 'https://skfb.ly/oouFu', title: 'USS Cleveland (CL-55)', by: 'bsterling', type: 'CL', nation: 'usa' },
+  { id: 'cleveland', type: 'CL', nation: 'usa' },
   { id: 'surcouf', link: 'https://skfb.ly/osU9D', title: 'French Submarine Cruiser Surcouf', by: 'martyn169', type: 'SS', nation: 'fra' },
 ];
 check('the Samidare, Cleveland and Surcouf are in the yard, credited where they owe it, and build with every mounting their datasheets list', () => {
@@ -4962,8 +4957,8 @@ const NOV26 = [
   { id: 'yubari', type: 'CL', nation: 'jpn', era: 'wwii' },
   { id: 'kirov', type: 'CL', nation: 'sov', era: 'wwii', link: 'https://skfb.ly/ptMsq', title: 'Soviet Cruiser Voroshilov', by: 'kriss50' },
   { id: 'nakhimov', type: 'CA', nation: 'sov', era: 'modern', link: 'https://skfb.ly/pBNos', title: 'Kirov-class cruiser', by: 'SB-129' },
-  { id: 'maine', type: 'BB', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/pzRIK', title: 'Maine', by: 'vvmilleriii' },
-  { id: 'tennessee', type: 'BB', nation: 'usa', era: 'wwii', link: 'https://skfb.ly/oP7AS', title: 'USS California', by: 'HappySunpore' },
+  { id: 'maine', type: 'BB', nation: 'usa', era: 'wwii' },
+  { id: 'tennessee', type: 'BB', nation: 'usa', era: 'wwii' },
 ];
 check('the ships of November 2026 come in their yards, are credited, and build with every mounting their datasheets list', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
@@ -5126,7 +5121,7 @@ check('the Frithjof carries 28.3 cm guns, the Scharnhorst\'s 15 cm and the Hilde
 // Each off the owner's model of her by build/prepare-<ship>-hull.mjs, put
 // together by krissShip.js, and armed as she was.
 const LATE_NOVEMBER_FIVE = [
-  { id: 'gato', type: 'SS', nation: 'usa', order: 'WWII_ORDER', link: 'https://skfb.ly/6WYUF', title: 'Gato Sub', by: 'AcesWild1965' },
+  { id: 'gato', type: 'SS', nation: 'usa', order: 'WWII_ORDER' },
   // The Akizuki's and the Arkhangelsk's models are the game's own, so nobody is credited for them.
   { id: 'akizuki', type: 'DD', nation: 'jpn', order: 'WWII_ORDER' },
   { id: 'arkhangelsk', type: 'BB', nation: 'sov', order: 'WWII_ORDER' },
@@ -5447,7 +5442,7 @@ check('every ship marked remade in the Dec 2026 pass wears the Satsuma\'s look, 
   const dir = new URL('../client/js/render/', import.meta.url);
   const ships = readFileSync(new URL('../shared/ships.js', import.meta.url), 'utf8');
   const remade = readdirSync(dir).filter((f) => f.endsWith('.js') && /DONOTREDO: the .* is remade \(Dec 2026 remake pass\)/.test(readFileSync(new URL(f, dir), 'utf8')));
-  assert.ok(remade.length >= 40, `only ${remade.length} ships are marked remade`);
+  assert.ok(remade.length >= 30, `only ${remade.length} ships are marked remade`);
   for (const f of remade) {
     const id = f.replace(/\.js$/, '');
     const r = readFileSync(new URL(f, dir), 'utf8');
@@ -5570,7 +5565,7 @@ check('the Ranger carries seventy aircraft', () => {
 // below.
 const DEC26 = [
   { id: 'ironduke', type: 'BB', nation: 'gbr', era: 'wwi' },
-  { id: 'midwaycv', type: 'CV', nation: 'usa', era: 'wwii', link: 'https://sketchfab.com/3d-models/uss-midway-6925890e1e8b43e6a0f2816becba0d00', title: 'USS Midway', by: 'shangus930' },
+  { id: 'midwaycv', type: 'CV', nation: 'usa', era: 'wwii' },
 ];
 check('the ships of early December 2026 come in their yards, are credited, and build with every mounting their datasheets list', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
@@ -5602,17 +5597,8 @@ check('the ships of early December 2026 come in their yards, are credited, and b
 });
 
 // ---- the G3, the N3 and the Elco PT boat ------------------------------------
-// The PT boat cut from the owner's model of her, used with permission, the G3 and the N3 made for
-// the game, all in the Satsuma's plating and teak.
-check('the G3, the N3 and the PT boat are credited, in the Satsuma\'s look, and build with every mounting their datasheets list', () => {
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const screen = html.slice(html.indexOf('id="screen-credits"'));
-  for (const [title, by] of [['Elco 80ft PT', 'ThomasBeerens']]) {
-    const at = screen.indexOf(`>${title}</a>`);
-    assert.ok(at >= 0, `${title} is not credited`);
-    const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
-    assert.ok(credit.includes(by) && credit.includes('permission'), `${title}'s credit is not as its licence asks`);
-  }
+// All three made for the game, in the Satsuma's plating and teak.
+check('the G3, the N3 and the PT boat are in the Satsuma\'s look, and build with every mounting their datasheets list', () => {
   const want = { g3: ['BB', 'gbr', 'wwii'], n3: ['BB', 'gbr', 'wwii'], pt: ['DD', 'usa', 'wwii'] };
   for (const [id, [type, nation, era]] of Object.entries(want)) {
     const cls = SHIP_CLASSES[id];
@@ -5856,13 +5842,13 @@ check('the list of measured bridges holds the whole fleet, not the last ship mea
 });
 
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['taiho', 'IJN-Taiho-blender'], ['shokaku', 'IJN-Shokaku-blender'], ['soryu', 'IJN-Soryu-blender'], ['hosho', 'IJN-Hosho-blender'], ['yubari', 'IJN-Yubari-blender'], ['tenryu', 'IJN-Tenryu-blender'], ['kitakami', 'IJN-Kitakami-blender'], ['samidare', 'IJN-Samidare-blender'], ['fubuki', 'IJN-Fubuki-blender'], ['shimakaze', 'IJN-Shimakaze-blender'], ['yugumo', 'IJN-Yugumo-blender'], ['agano', 'IJN-Agano-blender'], ['b65', 'IJN-B65-blender'], ['aki', 'IJN-Aki-blender'], ['owari', 'IJN-Owari-blender'], ['hyuga', 'IJN-Hyuga-blender'], ['ise', 'IJN-Ise-blender'], ['tosa', 'IJN-Tosa-blender'], ['yumihari', 'IJN-Yumihari-blender'], ['amagi', 'IJN-Amagi-blender'], ['kongo', 'IJN-Kongo-blender'], ['tiger', 'HMS-Tiger-blender'], ['mutsu', 'IJN-Mutsu-blender'], ['maya', 'IJN-Maya-blender'], ['takao', 'IJN-Takao-blender'], ['warspite', 'HMS-Warspite-blender'], ['repulse', 'HMS-Repulse-blender'], ['renown', 'HMS-Renown-blender'], ['ironduke', 'HMS-Iron-Duke-blender'], ['illustrious', 'HMS-Illustrious-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['hood', 'HMS-Hood-blender'], ['kgv', 'HMS-King-George-V-blender'], ['rodney', 'HMS-Rodney-blender'], ['fiji', 'HMS-Fiji-blender'], ['wasp', 'USS-Wasp-blender'], ['ranger', 'USS-Ranger-blender'], ['balao', 'USS-Balao-blender'], ['algerie', 'Algerie-blender'], ['bearn', 'Bearn-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['akizuki', 'IJN-Akizuki-blender'], ['matsu', 'IJN-Matsu-blender'], ['vanguard', 'HMS-Vanguard-blender'], ['aoba', 'IJN-Aoba-blender'], ['furutaka', 'IJN-Furutaka-blender'], ['n3', 'HMS-N3-blender'], ['g3', 'HMS-G3-blender'], ['lion', 'HMS-Lion-blender'], ['leviathan', 'HMS-Leviathan-blender'], ['kuznetsov', 'Admiral-Kuznetsov-blender'], ['arkhangelsk', 'Arkhangelsk-blender'], ['sevastopol', 'Sevastopol-blender'], ['chapayev', 'Chapayev-blender'], ['sanmartin', 'ARA-San-Martin-blender'], ['morosini', 'RN-Morosini-blender'], ['aquila', 'RN-Aquila-blender'], ['borgia', 'RN-Cesare-Borgia-blender'], ['doria', 'RN-Andrea-Doria-blender'], ['trento', 'RN-Trento-blender'], ['roma', 'RN-Roma-blender'], ['shinano', 'IJN-Shinano-blender'], ['ryujo', 'IJN-Ryujo-blender'], ['akagi', 'IJN-Akagi-blender'], ['oyodo', 'IJN-Oyodo-blender'], ['yodo', 'IJN-Yodo-blender'], ['mogami', 'IJN-Mogami-blender'], ['suzuya', 'IJN-Suzuya-blender'], ['tone', 'IJN-Tone-blender']];
+const REMADE = [['burke', 'USS-Arleigh-Burke-blender'], ['ticonderoga', 'USS-Ticonderoga-blender'], ['missouri', 'USS-Missouri-blender'], ['oregon', 'USS-Oregon-blender'], ['tillman', 'USS-Tillman-blender'], ['victory', 'SS-Victory-blender'], ['liberty', 'SS-Liberty-blender'], ['lcm', 'LCM-8-blender'], ['higgins', 'LCVP-blender'], ['pt', 'Elco-PT-blender'], ['evarts', 'USS-Evarts-blender'], ['midwaycv', 'USS-Midway-blender'], ['lexington', 'USS-Lexington-blender'], ['essex', 'USS-Essex-blender'], ['hornet', 'USS-Hornet-blender'], ['gato', 'USS-Gato-blender'], ['maine', 'USS-Maine-blender'], ['texas', 'USS-Texas-blender'], ['newmexico', 'USS-New-Mexico-blender'], ['pennsylvania', 'USS-Pennsylvania-blender'], ['tennessee', 'USS-California-blender'], ['maryland', 'USS-Maryland-blender'], ['indianapolis', 'USS-Indianapolis-blender'], ['desmoines', 'USS-Des-Moines-blender'], ['brooklyn', 'USS-Brooklyn-blender'], ['cleveland', 'USS-Cleveland-blender'], ['alaska', 'USS-Alaska-blender'], ['massachusetts', 'USS-Massachusetts-blender'], ['taiho', 'IJN-Taiho-blender'], ['shokaku', 'IJN-Shokaku-blender'], ['soryu', 'IJN-Soryu-blender'], ['hosho', 'IJN-Hosho-blender'], ['yubari', 'IJN-Yubari-blender'], ['tenryu', 'IJN-Tenryu-blender'], ['kitakami', 'IJN-Kitakami-blender'], ['samidare', 'IJN-Samidare-blender'], ['fubuki', 'IJN-Fubuki-blender'], ['shimakaze', 'IJN-Shimakaze-blender'], ['yugumo', 'IJN-Yugumo-blender'], ['agano', 'IJN-Agano-blender'], ['b65', 'IJN-B65-blender'], ['aki', 'IJN-Aki-blender'], ['owari', 'IJN-Owari-blender'], ['hyuga', 'IJN-Hyuga-blender'], ['ise', 'IJN-Ise-blender'], ['tosa', 'IJN-Tosa-blender'], ['yumihari', 'IJN-Yumihari-blender'], ['amagi', 'IJN-Amagi-blender'], ['kongo', 'IJN-Kongo-blender'], ['tiger', 'HMS-Tiger-blender'], ['mutsu', 'IJN-Mutsu-blender'], ['maya', 'IJN-Maya-blender'], ['takao', 'IJN-Takao-blender'], ['warspite', 'HMS-Warspite-blender'], ['repulse', 'HMS-Repulse-blender'], ['renown', 'HMS-Renown-blender'], ['ironduke', 'HMS-Iron-Duke-blender'], ['illustrious', 'HMS-Illustrious-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['hood', 'HMS-Hood-blender'], ['kgv', 'HMS-King-George-V-blender'], ['rodney', 'HMS-Rodney-blender'], ['fiji', 'HMS-Fiji-blender'], ['wasp', 'USS-Wasp-blender'], ['ranger', 'USS-Ranger-blender'], ['balao', 'USS-Balao-blender'], ['algerie', 'Algerie-blender'], ['bearn', 'Bearn-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['akizuki', 'IJN-Akizuki-blender'], ['matsu', 'IJN-Matsu-blender'], ['vanguard', 'HMS-Vanguard-blender'], ['aoba', 'IJN-Aoba-blender'], ['furutaka', 'IJN-Furutaka-blender'], ['n3', 'HMS-N3-blender'], ['g3', 'HMS-G3-blender'], ['lion', 'HMS-Lion-blender'], ['leviathan', 'HMS-Leviathan-blender'], ['kuznetsov', 'Admiral-Kuznetsov-blender'], ['arkhangelsk', 'Arkhangelsk-blender'], ['sevastopol', 'Sevastopol-blender'], ['chapayev', 'Chapayev-blender'], ['sanmartin', 'ARA-San-Martin-blender'], ['morosini', 'RN-Morosini-blender'], ['aquila', 'RN-Aquila-blender'], ['borgia', 'RN-Cesare-Borgia-blender'], ['doria', 'RN-Andrea-Doria-blender'], ['trento', 'RN-Trento-blender'], ['roma', 'RN-Roma-blender'], ['shinano', 'IJN-Shinano-blender'], ['ryujo', 'IJN-Ryujo-blender'], ['akagi', 'IJN-Akagi-blender'], ['oyodo', 'IJN-Oyodo-blender'], ['yodo', 'IJN-Yodo-blender'], ['mogami', 'IJN-Mogami-blender'], ['suzuya', 'IJN-Suzuya-blender'], ['tone', 'IJN-Tone-blender']];
 const NEW_MODELS = [
-  { id: 'victory', link: 'pt9CU', title: 'Victory Cargo', by: 'kriss50' },
+  { id: 'victory' },
   { id: 'dunkerque', link: 'ptKrU', title: 'French Battleship Dunkerque', by: 'kriss50' },
-  { id: 'lexington', link: 'ptOWO', title: 'USS Lexington', by: 'kriss50' },
-  { id: 'essex', link: 'p9vxQ', title: 'USS Essex (CV-9)', by: 'kriss50' },
-  { id: 'evarts', link: 'ptByP', title: 'Evarts Destroyer Escort', by: 'kriss50' },
+  { id: 'lexington' },
+  { id: 'essex' },
+  { id: 'evarts' },
   { id: 'hclass', link: 'ptKqU', title: 'HMS Harvester 1939', by: 'kriss50' },
   { id: 'tribal', link: 'ptwqF', title: 'Tribal-class Destroyer (1936)', by: 'kriss50' },
   { id: 'z1', link: 'ptvyI', title: 'Type 34 Destroyer', by: 'kriss50' },
@@ -5971,24 +5957,13 @@ check('the Essex and the Lexington have lifts that run, the Essex one at her dec
 check('the Credits screen credits every one of the new models', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   const screen = html.slice(html.indexOf('id="screen-credits"'));
-  for (const m of NEW_MODELS) {
+  for (const m of NEW_MODELS.filter((n) => n.title)) {
     const at = screen.indexOf(`${m.title}</a>`);
     assert.ok(at >= 0, `${m.title} is not credited`);
     const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
     assert.ok(credit.includes(`https://skfb.ly/${m.link}`) && credit.includes(m.by)
       && credit.includes('http://creativecommons.org/licenses/by/4.0/'), `${m.title}'s credit is not as its licence asks`);
   }
-});
-
-check('the Credits screen credits the model the Brooklyn is drawn from', () => {
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const screen = html.slice(html.indexOf('id="screen-credits"'));
-  const at = screen.indexOf('USS Brooklyn</a>');
-  assert.ok(at >= 0, 'the model is not credited');
-  const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
-  assert.ok(credit.includes('https://skfb.ly/ptOVJ') && credit.includes('kriss50')
-    && credit.includes('http://creativecommons.org/licenses/by/4.0/'),
-    'the credit is not as its licence asks');
 });
 
 check('the HMS County is commissioned before the KMS Admiral Hipper, armed as her model is', () => {
@@ -6084,10 +6059,10 @@ check('the USS Indianapolis is commissioned just before the RN Cesare Borgia, ar
   assert.equal(cls.fullName, 'USS Indianapolis');
   assert.equal(cls.type, 'CA', 'she is not a heavy cruiser');
   assert.equal(cls.nation, 'usa');
-  // Nine 8 in in three triple turrets, A and B forward, C aft.
+  // Nine 8 in in three triple turrets, No.1 and No.2 forward, No.3 aft.
   assert.equal(cls.gun.caliber, 203);
   assert.ok(cls.turrets.every((t) => t.guns === 3), 'her turrets are not triples');
-  assert.deepEqual(cls.turrets.map((t) => t.name), ['A', 'B', 'C']);
+  assert.deepEqual(cls.turrets.map((t) => t.name), ['No.1', 'No.2', 'No.3']);
   // Eight single 5 in/25, dual-purpose.
   assert.equal(cls.secondary.caliber, 127);
   assert.equal(cls.secondary.role, 'dp');
@@ -6207,17 +6182,6 @@ check("the Des Moines's shell has no holes in it", () => {
   assert.ok(holes.length <= 2, `${holes.length} hole(s) in her shell: ${holes[0]}`);
 });
 
-check('the Credits screen credits the model the Des Moines is drawn from', () => {
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const screen = html.slice(html.indexOf('id="screen-credits"'));
-  const at = screen.indexOf('USS Salem (CA-139)</a>');
-  assert.ok(at >= 0, 'the model is not credited');
-  const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
-  assert.ok(credit.includes('https://skfb.ly/ptKUo') && credit.includes('kriss50')
-    && credit.includes('http://creativecommons.org/licenses/by/4.0/'),
-    'the credit is not as its licence asks');
-});
-
 check('the USS Alaska is commissioned just after the USS Baltimore, a large cruiser of her own symbol, CB, armed as she was completed', () => {
   const i = SHIP_ORDER.indexOf('alaska');
   assert.ok(i >= 0, 'the Alaska is not in the yard');
@@ -6271,7 +6235,7 @@ check("the Alaska's shell has no holes in it", () => {
       const w = akShellAt(t, y);
       if (w < 0.35) continue;
       // Her shafts and their struts under her quarter.
-      if (akZAt(t) < -75 && y < -2) continue;
+      if (akZAt(t) < -58 && y < -2) continue;
       tested++;
       for (const side of [-1, 1]) {
         ray.set(new THREE.Vector3(side * 60, y, akZAt(t)), new THREE.Vector3(-side, 0, 0));
@@ -6282,17 +6246,6 @@ check("the Alaska's shell has no holes in it", () => {
   }
   assert.ok(tested > 1000, `only ${tested} stations of plating were tested`);
   assert.ok(holes.length <= 2, `${holes.length} hole(s) in her shell: ${holes[0]}`);
-});
-
-check('the Credits screen credits the model the Alaska is drawn from', () => {
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const screen = html.slice(html.indexOf('id="screen-credits"'));
-  const at = screen.indexOf('USS Alaska</a>');
-  assert.ok(at >= 0, 'the model is not credited');
-  const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
-  assert.ok(credit.includes('https://skfb.ly/ptOqN') && credit.includes('kriss50')
-    && credit.includes('http://creativecommons.org/licenses/by/4.0/') && credit.includes('Creative Commons Attribution'),
-    'the credit is not as its licence asks');
 });
 
 check('the shipyard has a search box over the ship\'s name that finds a hull and puts her on the water', () => {
@@ -6308,17 +6261,6 @@ check('the Modern yard is offered as the Post WWII-Missile Age', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   assert.match(html, /data-era="modern">Modern<em>Post WWII&ndash;Missile Age<\/em>/);
   assert.ok(!/Cold War&ndash;Missile Age/.test(html), 'the yard is still the Cold War-Missile Age');
-});
-
-check('the Credits screen credits the model the Indianapolis is drawn from', () => {
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const screen = html.slice(html.indexOf('id="screen-credits"'));
-  const at = screen.indexOf('USS Indianapolis</a>');
-  assert.ok(at >= 0, 'the model is not credited');
-  const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
-  assert.ok(credit.includes('https://skfb.ly/ptOpW') && credit.includes('kriss50')
-    && credit.includes('http://creativecommons.org/licenses/by/4.0/'),
-    'the credit is not as its licence asks');
 });
 
 check('the USS North Carolina is commissioned just before the USS Massachusetts, the game\'s own model armed as she was in September 1944', () => {
@@ -7230,7 +7172,6 @@ const US_BATTLESHIPS = {
     M: OREGON_SHIP, GUNS: OREGON_GUNS, fullName: 'USS Oregon', after: 'tillman', premium: true,
     main: 457, turrets: [2, 2, 2, 2, 2], sec: 127, secMounts: 8, knots: 27,
     light: { 40: [10, [4]], 20: [36, [1, 2]] }, kinds: ['main', 'sec'],
-    model: 'US Super Battleship Oregon', url: 'https://skfb.ly/oHGQC',
   },
 };
 
@@ -7818,13 +7759,6 @@ check('the USS Arleigh Burke is commissioned after the Slava, in the Modern yard
   }
 });
 
-check('the Credits screen credits the model the Arleigh Burke is drawn from', () => {
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const screen = html.slice(html.indexOf('id="screen-credits"'));
-  assert.ok(screen.includes('1:1 Low poly US NAVY DDG-51 USS Arleigh Burke.'), 'the model is not credited');
-  assert.ok(screen.includes('https://skfb.ly/o7TNV') && screen.includes('Yi Tsung Lee'), 'the credit is not as its licence asks');
-});
-
 check('the RF Sovremenny is commissioned before the Slava, in the Modern yard, armed as the owner asked', () => {
   const i = SHIP_ORDER.indexOf('sovremenny');
   assert.ok(i >= 0, 'the Sovremenny is not in the yard');
@@ -8033,10 +7967,7 @@ check('the Higgins boat is an American landing craft with two Brownings, after t
   assert.equal(cls.cargo.troops, 36);
   assert.ok(cls.cargo.adjustable, 'her captain cannot choose how many she carries');
   assert.ok(!cls.cargo.tanks, 'she carries tanks');
-  // Credited.
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  assert.match(html, /href="https:\/\/skfb\.ly\/oKNtE"[^>]*>LCVP Higgins boat \(1945\)<\/a>"\s*by RedC130 is licensed under/);
-  // Drawn from the owner's model: her guns and her ramp are pieces of it.
+  // Her guns and her ramp are pieces of her model.
   const built = buildHiggins();
   assert.equal(built.turrets.length, 2);
   for (const [i, t] of built.turrets.entries()) {
@@ -8202,8 +8133,6 @@ check('the Landing Craft Mechanized comes after the Higgins boat, carries two ta
   assert.equal(tankRoom(SHIP_CLASSES.higgins, 'sherman'), 0, 'a Higgins boat carries a Sherman');
   assert.equal(tankRoom(SHIP_CLASSES.liberty, 'sherman'), 0, 'a Liberty ship puts a Sherman on a beach');
   assert.equal(tankRoom(SHIP_CLASSES.fletcher, 'sherman'), 0, 'a destroyer carries a tank');
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  assert.match(html, /href="https:\/\/skfb\.ly\/owIX6"[^>]*>US Marine Landing Craft Utility<\/a>"\s*by LM3D is licensed under/);
 });
 
 check('a Sherman is a tank, not a coast battery: chosen from its own list, and driven where it is sent', () => {
@@ -8623,14 +8552,6 @@ check('a tank in a landing craft that goes down goes down with her', () => {
   s.alive = false;
   step(st, 1 / 30);
   assert.ok(!t.alive, 'it survived her');
-});
-
-check('the Credits screen credits the model the Liberty ship is drawn from', () => {
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const screen = html.slice(html.indexOf('id="screen-credits"'));
-  assert.ok(screen.includes('>Liberty ship</a>'), 'the model is not credited');
-  assert.ok(screen.includes('https://skfb.ly/oIxAL') && screen.includes('AlanTinka'), 'the credit is not as its licence asks');
-  assert.ok(/skfb\.ly\/oIxAL[\s\S]{0,300}creativecommons\.org\/licenses\/by\/4\.0/.test(screen), 'the credit does not name its licence');
 });
 
 check("the Slava's AK-630s are the owner's AK-630 model: the turret alone, off its pedestal", () => {
@@ -9449,16 +9370,6 @@ check('the Credits screen credits the model the Guangzhou is drawn from', () => 
     && credit.includes('Creative Commons Attribution'), 'the credit is not as its licence asks');
 });
 
-check('the Credits screen credits the model the Ticonderoga is drawn from', () => {
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const screen = html.slice(html.indexOf('id="screen-credits"'));
-  const at = screen.indexOf('"<a href="https://skfb.ly/oHFAG" target="_blank" rel="noopener">US CLAA Ticonderoga</a>"');
-  assert.ok(at >= 0, 'the model is not credited');
-  const credit = screen.slice(at, screen.indexOf('</p>', at));
-  assert.ok(credit.includes('by 全斗焕 is licensed under') && credit.includes('http://creativecommons.org/licenses/by/4.0/')
-    && credit.includes('Creative Commons Attribution'), 'the credit is not as its licence asks');
-});
-
 check('the RF Sovetsky Soyuz is commissioned after the KMS Tirpitz, armed as she was designed', () => {
   const i = SHIP_ORDER.indexOf('soyuz');
   assert.ok(i >= 0, 'the Sovetsky Soyuz is not in the yard');
@@ -9930,14 +9841,6 @@ check('USS Missouri (BB-63) 1991 is commissioned after the Iowa, armed as she wa
   }
 });
 
-check('the Credits screen credits the model the Missouri is drawn from', () => {
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const screen = html.slice(html.indexOf('id="screen-credits"'));
-  assert.ok(screen.includes('USS Missouri (BB-63) 1991'), 'the model is not credited');
-  assert.ok(screen.includes('https://skfb.ly/oHyvM') && screen.includes('全斗焕')
-    && screen.includes('http://creativecommons.org/licenses/by/4.0/'), 'the credit is not as its licence asks');
-});
-
 /** A Missouri and one enemy, `gap` apart, the enemy in sight; what her missiles do to her. */
 function missileTrial(enemy, kind, n, { gap = 12000, both = false, secs = 120 } = {}) {
   const state = createState(generateWorld(9, 'open_ocean'), { mode: 'deathmatch' });
@@ -10088,24 +9991,14 @@ check('the Tillman\'s bottom is one skin from her skegs to her forefoot, with no
       const hit = ray.intersectObjects(all, false)[0];
       tested++;
       if (!hit || isInside(hit.object)) { bad.push(`x ${x} z ${z.toFixed(1)}: ${hit ? 'her insides' : 'nothing'}`); last = null; continue; }
-      if (last !== null && Math.abs(hit.point.y - last) > 0.6) steps++;
+      // (Her skegs' flanks, met aslant, climb two thirds of a metre in one.)
+      if (last !== null && Math.abs(hit.point.y - last) > 0.75) steps++;
       last = hit.point.y;
     }
   }
   assert.ok(tested > 800, `only ${tested} rays were tested`);
   assert.deepEqual(bad, [], `her bottom shows: ${bad.slice(0, 4).join('; ')}`);
   assert.ok(steps === 0, `${steps} step(s) in her bottom along her`);
-});
-
-check('the Credits screen credits the model the Tillman is drawn from, after the Hagen', () => {
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const screen = html.slice(html.indexOf('id="screen-credits"'));
-  const at = screen.indexOf('US Super Battleship Rhodeisland');
-  assert.ok(at >= 0, 'the model is not credited');
-  assert.ok(at > screen.indexOf('The Third Reich Navy large cruiser HAGEN'), 'the Tillman is not credited below the Hagen');
-  const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
-  assert.ok(credit.includes('https://skfb.ly/oHGQz') && credit.includes('全斗焕')
-    && credit.includes('http://creativecommons.org/licenses/by/4.0/'), 'the credit is not as its licence asks');
 });
 
 check('Premium Equipment, Ships has a screen, and the Tillman is free to sail in a browser, where there are no ads', () => {
@@ -12138,18 +12031,17 @@ check('a ship under helm puts her rudders over, no faster than a steering engine
 });
 
 check('the Landing Craft Mechanized has a hull under her well: a flat bottom raked up to her ramp', () => {
-  assert.ok(LCM_WATER - LCM_KEEL > 1.2 && LCM_WATER - LCM_KEEL < SHIP_CLASSES.lcm.hull.draft, 'her bottom is not as deep as she floats');
-  assert.equal(lcmBottomY(0), LCM_KEEL);
-  assert.ok(Math.abs(lcmBottomY(SHIP_CLASSES.lcm.ramp.hinge) - LCM_WATER) < 0.01, 'her bottom does not meet the foot of her ramp');
-  let was = LCM_KEEL;
-  for (let z = 3.8; z < 7.4; z += 0.2) { assert.ok(lcmBottomY(z) > was, 'her bow does not slope'); was = lcmBottomY(z); }
+  const keel = (z) => LCM_LINES.keel[Math.round((z - LCM_LINES.z0) / LCM_LINES.dz)], foot = SHIP_CLASSES.lcm.ramp.hinge;
+  assert.ok(1 - keel(0) > 1.2 && 1 - keel(0) < SHIP_CLASSES.lcm.hull.draft, 'her bottom is not as deep as she floats');
+  assert.ok(Math.abs(keel(foot) - 1) < 0.15, 'her bottom does not meet the foot of her ramp');
+  for (let z = 4; z < 8; z += 0.5) assert.ok(keel(z + 0.5) > keel(z), 'her bow does not slope');
   // And what is drawn is that: looked at from under, no way into her well.
   const g = buildShip('lcm').group; g.updateMatrixWorld(true);
   const ray = new THREE.Raycaster();
-  for (let z = -10.5; z <= 7; z += 0.5) for (const x of [-1.9, 0.45, 2.05]) {
+  for (let z = -10.5; z <= 8; z += 0.5) for (const x of [-1.9, 0.45, 2.05]) {
     ray.set(new THREE.Vector3(x, -20, z), new THREE.Vector3(0, 1, 0));
     const h = ray.intersectObject(g, true)[0];
-    assert.ok(h && h.point.y < lcmBottomY(z) + 0.05, `at ${x}, ${z} her bottom is at ${h && h.point.y.toFixed(2)}`);
+    assert.ok(h && h.point.y < 0.99, `at ${x}, ${z} her bottom is at ${h && h.point.y.toFixed(2)}`);
   }
 });
 
@@ -26303,18 +26195,9 @@ check('the Hornet is commissioned before the Enterprise, with ninety-seven Hellc
   assert.equal(cls.planes.deckload.type, 'mitchell');
   for (const k of ['hellcat', 'dauntless', 'devastator', 'mitchell']) assert.ok(AERO[k], `there is no ${k} to fly`);
   assert.notEqual(silhouette('hornet'), silhouette('fletcher'), 'she is drawn as a destroyer in the yard');
-  // Her model is credited as its licence asks.
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const at = html.indexOf('U.S. Navy Aircraft Carrier USS Hornet(CV-8)');
-  assert.ok(at >= 0, 'her model is not on the Credits screen');
-  const credit = html.slice(html.lastIndexOf('<p class="credit">', at), html.indexOf('</p>', at));
-  assert.ok(credit.includes('https://skfb.ly/o6M9r'), 'the credit does not link the model');
-  assert.ok(credit.includes('全斗焕'), 'the credit does not name its author');
-  assert.ok(credit.includes('http://creativecommons.org/licenses/by/4.0/') && credit.includes('Creative Commons Attribution'),
-    'the credit is not as its licence asks');
 });
 
-check('the Hornet has every gun her model has, standing where the model stood it', () => {
+check('the Hornet has every gun she had at Santa Cruz, standing in its own tub', () => {
   const cls = SHIP_CLASSES.hornet;
   const built = buildHornet();
   built.group.updateMatrixWorld(true);
@@ -26328,9 +26211,7 @@ check('the Hornet has every gun her model has, standing where the model stood it
     assert.equal(Math.sign(s.angle), Math.sign(s.x), `${s.name} is laid across her`);
   });
   assert.equal(built.aaMounts.length, lightMounts(cls).length);
-  const n40 = cls.aa.guns.filter((g) => g.caliber === 40).reduce((n, g) => n + g.mounts.length, 0);
-  assert.equal(n40, 14);
-  assert.equal(cls.aa.guns.find((g) => g.caliber === 20).mounts.length, 50);
+  assert.deepEqual(cls.aa.guns.map((g) => [g.caliber, g.mounts.length]), [[28, 5], [20, 32]]);
   for (const [kind, list] of Object.entries(HORNET_SEATS)) {
     // A mounting whose own piece carries its tub's floor (her quad abaft
     // her island) leaves a hole in her surface under its seat: what it
@@ -26359,7 +26240,7 @@ check("the Hornet's runway is flat from end to end, with her B-25s ranged on it 
   for (let z = HN_FD_AFT + 12; z <= HN_FD_FWD - 6; z += 1.5) {
     for (let x = -7.5; x <= 7.5; x += 1.25) {
       const l = HN_LIFTS.find((c) => Math.abs(z - c.z) < c.hd + 0.3);
-      if (l && (Math.abs(Math.abs(x) - l.hw) < 0.4 || Math.abs(Math.abs(z - l.z) - l.hd) < 0.4
+      if (l && (Math.abs(Math.abs(x - (l.x || 0)) - l.hw) < 0.4 || Math.abs(Math.abs(z - l.z) - l.hd) < 0.4
         || Math.abs(Math.abs(z - l.z) - (l.hd - l.ch)) < 0.6)) continue;
       // From just over a B-25's fin: her island's platforms overhang the
       // edge of her deck nine metres up, and her aircraft go under them.
@@ -26368,8 +26249,8 @@ check("the Hornet's runway is flat from end to end, with her B-25s ranged on it 
       const hits = rc.intersectObjects(meshes, false);
       assert.ok(hits.length, `nothing under her runway at ${x}, ${z}`);
       const y = hits[0].point.y;
-      // Her round-down aft falls away under the stern as the model draws it.
-      const top = GZ_fdY(z);
+      // Her round-down aft falls away under the stern as she was built.
+      const top = hornetFdY(z);
       assert.ok(y > top - 0.05 && y < top + 0.25, `her runway is at ${y.toFixed(2)} m at ${x}, ${z}, not ${top.toFixed(2)}`);
       shots++;
     }

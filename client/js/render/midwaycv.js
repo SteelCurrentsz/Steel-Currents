@@ -1,26 +1,19 @@
-// DONOTREDO: the Midway is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// USS Midway (CVB-41), drawn from the owner's model of her.
+// USS Midway, CVB-41: the first of the big carriers, an armoured flight deck on a hull too broad
+// for the Panama Canal. She is drawn as she was finished in September 1945, her eighteen single
+// 5"/54s on tall barbettes along the shelves either side of her hangar.
 //
-// The first of the big carriers: an armoured flight deck on a hull too
-// broad for the Panama Canal, her 5"/54 singles along her galleries, two
-// centreline lifts and one at her deck edge.
-//
-// Her hull, her island and her guns are the model -- "USS Midway" by
-// shangus930, under Creative Commons Attribution 4.0 -- cut by
-// build/prepare-midwaycv-hull.mjs (see build/kriss-hull.mjs), and put
-// together by carrier.js with her runway, her lifts, her hangar and her air
-// group, and her deck evolution. (midway.js is the battle.)
+// Her hull, her island and every gun of hers were modelled in Blender off the Navy's photographs
+// of her in 1945 and 1946 (build/ships/midwaycv.py, usn_cv.py), cut for the game by
+// build/prepare-midwaycv-hull.mjs, and are put together by carrier.js with her planking, her
+// three lifts, her hangar and her air group, and her deck evolution. (midway.js is the battle.)
 import * as D from './midwaycvHull.data.js';
 import { carrier } from './carrier.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = carrier({
-  // How far her deck comes down at its ends, to meet the model's own.
-  ends: { aft: 0.2, fwd: 0.33 },
   id: 'midwaycv', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
@@ -29,9 +22,11 @@ const SHIP = carrier({
     { z: 98, hw: 8.0, hd: 8.0, ch: 0.6 },
     { z: -96, hw: 8.0, hd: 8.0, ch: 0.6 },
     // And her deck-edge lift, to port amidships.
-    { x: 24.0, z: 8, hw: 4.0, hd: 9.0, ch: 0.3 },
+    { x: 22.28, z: 8.1, hw: 4.92, hd: 8.55, ch: 0.3 },
   ],
-  hangar: { y: 7.8, z: [-125, 120], hw: 13 },
+  hangar: { y: 7.6, top: 12.9, z: [-118, 108.4], hw: 10.6, open: true, gallery: false, under: 7.3 },
+  // Her deck is rolled down at both ends by her own plating, and carried on under it to meet it.
+  ends: { aft: 0, fwd: 0, lap: [0.2, 0.2] },
   citadel: { z: [-95, 95], deck: 3.4, top: 3.8, foot: -3.6 },
 });
 

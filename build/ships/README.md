@@ -62,6 +62,47 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `soryu.py`, `soryu_lines.py` | The Sōryū: the makers a carrier with an island and down-turned funnels wants (hangar walls and what hangs on them, sponsons, tubs, the funnels, the walk along her deck's edge), written on her own numbers so that the Shōkaku and the Taihō can take them over with `_lift`; her island in three rounded stages, glazed compass bridge, open bridge and director. |
 | `shokaku.py`, `shokaku_lines.py` | The Shōkaku as she was from the summer of 1942: her flight deck on its sponsons and walks, her island (two houses, the compass bridge in its bulwark, the air look-out, the radar's room), the searchlight's tower and the director's tub outboard of it, her lattice mast. What is made as the Sōryū's is taken over from `soryu.py` with `_lift`. |
 | `taiho.py`, `taiho_island.py`, `taiho_lines.py` | The Taihō as commissioned in March 1944. Her side is one shell up to her flight deck, so `UPY` is only the height at which what hangs on it begins; `swell` is where it stands out to carry her island. `taiho_island.py` holds the island's makers: two storeys, look-outs' platform, compass bridge, deckhouse, air look-out, tripod mast, funnel, `curtain`. |
+| `massachusetts.py`, `massachusetts_lines.py` | The Massachusetts in 1945. Written in metres from the middle of her length. `H1`, `H2`, `B3` are the walls of her three decks of houses, `D1` to `D5` the decks over them; her hull is sections in metres with two folds (`knots`) along the shelf over her armour. |
+| `usn_fine.py`, `usn_walls.py` | The American guns, directors and pits drawn piece by piece; `Wall`, which walks a deckhouse's wall and hangs doors, scuttles, lockers, hoses, floats, ducts and pipes on it both sides, keeping count of what is where; `hood`, a funnel's hood with its open throat. |
+| `alaska.py`, `alaska_lines.py` | The Alaska in 1945. Written in metres from the middle of her length. `H1`, `H2`, `H3` are the walls of her three decks of houses forward, `D5` the deck over her after ones; `tower_` is her tower, its shut-in gallery and the open one. |
+| `usn_decks.py` | What the American ships carry on their sides, their forecastles and their quarterdecks: `Ship(L, f)` lays ground tackle, lifelines, hatches, floats and screens on any hull; `round_funnel`, `pole_mast`, `crosstree`, `horn_mast`. |
+| `cleveland.py` | The Cleveland in 1942. Written in metres from the middle of her length, on the Fargo's lines. `HF`, `H2` are the walls of her houses forward, `P3` her closed bridge, `L4`, `N4` the edge of her open one, `Q5` the lookouts' place between her directors. |
+| `brooklyn.py` | The Brooklyn in 1945. Written in metres from the middle of her length, on the Wichita's lines. |
+| `usn_late.py` | The American navy's after-war fittings: the rapid-fire 8-inch triple `turret8rf`, the twin 3-inch/50 `three50f`, the Mk 54, 56 and 63 directors, `cone_tower`, `dish`. |
+| `desmoines_lines.py`, `desmoines.py` | The Des Moines in 1948: her lines and her model, in metres from the middle of her length. |
+| `indianapolis_lines.py`, `indianapolis.py` | The Indianapolis in July 1945: her lines with the break in her forecastle, and her model, in metres from the middle of her length. |
+| `usn_std.py` | The old battleships' guns and fittings: the 16-inch/45 and 14-inch twins and triples (`turret16c`, `turret14c`, `turret14n`, `turret14p`, `turret14t`), `five51`, `three50s`, `basket` masts, `tripod`, `control_top`, `drum_dir`, `post_crane`. |
+| `maryland_lines.py`, `maryland.py` | The Maryland in 1943-44: her lines and her model, in metres from the middle of her length. |
+| `tennessee_lines.py`, `tennessee.py` | The California in 1944: her blistered lines and her model. |
+| `pennsylvania_lines.py`, `pennsylvania.py` | The Pennsylvania in 1942: her lines and her model. |
+| `newmexico_lines.py`, `newmexico.py` | The New Mexico in 1942: her lines and her model. |
+| `texas_lines.py`, `texas.py` | The Texas in 1945: her lines and her model. |
+| `usn_dome.py` | The Maine's guns: the quadruple 16-inch/50 `turret16v`, the round-shouldered twin 5-inch/54 `five54d`, the domed twin 3-inch/50 `three50d`; `plated_tower`. |
+| `maine.py` | The Maine: her model, on the Montana's lines. |
+| `gato.py` | The Gato in 1942: a copy of the Balao with her own fairwater, gun and shears. |
+| `hornet_lines.py`, `hornet.py` | The Hornet in October 1942: the Yorktowns' lines without the Enterprise's blister, and what was her own: her bridges, her tripod and its top. |
+| `usn_cv.py` | What the American fleet carriers have alike: `Carrier` (the flight deck on its girders, its ends rolled down, the galleries with their light guns, the hangar's walls and curtains, sponsons, the deck-edge lift's rails, lattice masts), `director_pit`, `glass_rail`. |
+| `essex_lines.py`, `essex.py` | The Essex in 1944-45: her lines and her model. |
+| `lexington_lines.py`, `lexington.py` | The Lexington in May 1942: a battlecruiser's lines and her model. |
+| `midwaycv_lines.py`, `midwaycv.py` | The Midway in 1945: her lines and her model. |
+| `evarts_lines.py`, `evarts.py` | The Evarts in 1944: her lines and her model. |
+| `higgins.py` | The Higgins boat, an LCVP: ply hull, steel ramp, two Brownings. |
+| `lcm.py` | The Landing Craft Mechanized, an LCM(8) of seventy-four feet. |
+| `pt.py` | The PT boat, an Elco eighty-footer. |
+| `merchant.py` | What the two merchantmen have alike: hatches, winches, booms, masts, boats. |
+| `liberty_lines.py`, `liberty.py` | The Liberty ship in 1944: her lines and her model. |
+| `victory_lines.py`, `victory.py` | The Victory ship in 1945: her lines and her model. |
+| `superbb_lines.py`, `superbb.py` | What the Tillman and the Oregon share: their lines, the Iowas' tower and funnels on them, their 24-inch and 18-inch turrets. |
+| `tillman.py` | The Tillman: what is hers alone. |
+| `oregon.py` | The Oregon: what is hers alone, her lattice mast and raked tripod. |
+| `usn_modern.py` | The Navy's fittings and guns since the 1960s: Phalanx, Mk 29, Mk 49, Mk 45, Mk 38, Mk 32, Harpoon canisters, Mk 41 cells, dishes, domes, the SPS-48, 49 and 67, SPY-1, SPG-62, SLQ-32; `Face`, a wall that leans. |
+| `missouri.py` | The Missouri in 1991: the Iowa's hull and tower with what Long Beach gave her in 1986. |
+| `ticonderoga_lines.py`, `ticonderoga.py` | The Ticonderoga: her lines, her model, the Mk 71 and the 76 mm. |
+| `burke_lines.py`, `burke.py` | The Arleigh Burke: her broken-decked lines and her model. |
+| `supercv.py` | What the Nimitz and the Gerald R. Ford have alike: `Big` (the flight deck's plate and edge, the lifts' wells, the flared plating under it, the walk, rafts and nets at its edge, sponsons, the bays and doors in her sides, her fantail, shafts and rudders), `block_`, `gallery_`, `numbers`. |
+| `superdeck.py` | `Deck`: how a big American carrier's flight deck is painted, and the writer of its data. |
+| `nimitz_lines.py`, `nimitz.py`, `nimitz_deck.py` | The Nimitz: her lines, her model, her deck's paint. |
+| `ford_lines.py`, `ford.py`, `ford_deck.py` | The Gerald R. Ford: the Nimitz's lines drawn out over a greater bulb, her model, her deck's paint. |
 | `catapult.py` | The Kure Type 2 No.5 catapult that every ship's working catapult is drawn as: girder, turntable and car, filed by `build/prepare-catapult.mjs`. |
 | `yodo_lines.py`, `yodo.py` | The Yodo, never built: the Tone's hull drawn out to 221 m and her upperworks, with the Suzuya's turrets at either end; what she shares is read out of `tone.py` and `suzuya.py`. |
 | `oyodo_lines.py`, `oyodo.py` | The Ōyodo in 1943, off the photograph of her at Kure square off her side: her hull the Tone's lines brought to her size, her hangar and one great catapult; her masts and the head of her tower are the Tone's, read out of `tone.py`. |
@@ -643,3 +684,124 @@ replaced had 10 cm and 40 mm Bofors) and eighteen triple 25 mm, two of them in t
 
 She is armed as the real ship: six 10 cm twins and seventeen triple 25 mm (the model she replaced had twelve and twenty-two). Her
 flight deck lies at its real 12.9 m over the water, two metres over the old model's.
+
+## USS Massachusetts
+
+Every wall of hers is a `Wall`: `door`, `put` and `ladder` first, then `fill` and `ports`, `plates` last, since each leaves alone what the
+ones before it took. Her two big skegs are `skeg`, a piece by themselves, so her sections stop at her flat run between them.
+
+## USS Alaska
+
+Her tower's walls are sections with rounded corners, narrower the higher they go, so whatever hangs on it asks `f` for the wall's place at its height.
+
+## USS Cleveland
+
+Her funnels and her masts lean: each is drawn upright inside `shear(k, y0)`, which moves whatever is in it aft by `k` to the metre over `y0`.
+
+## USS Brooklyn
+
+Her open 5-inch/25s are `usn_cruiser.py`'s; the ones on her superstructure deck stand inside the screen along its edge, which their masks are surveyed over.
+
+## USS Des Moines
+
+Her Mk 54 directors stand on `cone_tower`s, not on her masts; both masts are bare poles. The four deck 5-inch overhang her side on plate brackets drawn in `sides`.
+
+## USS Indianapolis
+
+`metre_lines.lines` takes `brk` and `main` for a hull with a broken forecastle; the forward-most section has to stand abaft her stem at every height, or her bow crumples. The plating of her hangar is `plated`, carried up from her main deck over her own lines.
+
+## USS Maryland
+
+Her casemate guns are `s51f`, whose shutter turns with the gun; their seat stands 1.12 m under the trunnions. The basket mast is `basket` in usn_std.py: two sets of straight tubes wound against each other.
+
+## USS California
+
+The game draws her catapult's girder itself (seaplaneFits.js); the model has only its turntable.
+
+## USS Pennsylvania
+
+Her tripods' three-storeyed tops are `control_top`. The scuttles along her bridge are cut by `Wall.ports`.
+
+## USS New Mexico
+
+Her turrets are `turret14n`: a lozenge whose rear comes to a point.
+
+## USS Texas
+
+Twelve of her Oerlikons stand on her turrets' roofs and are part of the turrets: they train with them and are not mountings of the game's. Her catapult rides on No.3 (`on: 2` in seaplaneFits.js), so that roof has no rail on its starboard side.
+
+## USS Maine
+
+`plated_tower` takes its levels as (height, half breadth, z aft, z forward, corner radius). Import usn_decks last when its `lattice` is wanted: fine.py has another of the same name.
+
+## USS Gato
+
+She loads `balao.py` afresh under another name and draws again only what was hers.
+
+## USS Hornet
+
+She loads `enterprise.py` afresh over her own lines and draws again only what was hers. Her B-25s are not in the model: client/js/render/hornet.js ranges them and flies them off over what carrier.js builds. Nothing of her bridge may stand further inboard than 7.4 m from her centreline: the B-25s' fins pass under it.
+
+## USS Essex
+
+Her island is drawn about its own middle line (`IL` moves the frame there), so `Wall` and `M` work on it as on any ship's houses. The lift at her deck's edge is the game's own (`lifts` in client/js/render/essex.js); the model has the notch it runs in and the rails up her side.
+
+## USS Lexington
+
+Her sixteen-uptake funnel, her bridge and the stations at either end of it are all her own; her guns are `usn_fine.py`'s.
+
+## USS Midway
+
+Her 5-inch/54s stand below her deck's edge on open galleries; `usn_cv.py` draws her deck.
+
+## USS Evarts
+
+Her guns follow that photograph, not the old model, which had two 3-inch aft and no 1.1-inch.
+
+## USS Higgins
+
+Metres off her builders' drawings: 36 ft 3 in by 10 ft 10 in.
+
+## USS LCM
+
+She takes two Shermans nose to tail in a well 42 ft by 15 ft.
+
+## USS PT boat
+
+`surf` in it lays a patch of plating through points; other boats use it.
+
+## USS Liberty Ship
+
+Her two forward Oerlikons stand in the tubs by her foremast, as on the *Jeremiah O'Brien*.
+
+## USS Victory Ship
+
+Her guns are the type's: a 5-inch/38 over her poop, a 3-inch/50 in her bows, eight Oerlikons.
+
+## USS Tillman
+
+Never built; her numbers are off the Bureau's design studies of 1916 and 1917.
+
+## USS Oregon
+
+Never built; the Tillman's lines a little finer and shallower.
+
+## USS Missouri
+
+She floats at her own eleven metres.
+
+## USS Ticonderoga
+
+Her forward 76 mm tubs stand on her superstructure deck, not sunk in it: a gun whose trunnion lies level with a deck's edge cannot be trained.
+
+## USS Arleigh Burke
+
+Her upper deck breaks to a lower one aft: `Ship(L, f_, None)`, or every deck is taken at the lower.
+
+## USS Nimitz
+
+`python3 build/ships/nimitz_deck.py` writes `nimitzDeck.data.js`; run it again when a lift or the deck's edge moves. Her flared sides face the water and were drawn black: `seaLit` in her cut (kriss-hull.mjs) gives them the light off the sea.
+
+## USS Gerald R. Ford
+
+Her island's walls lean and carry her radars' flat faces (`array_`, `walls_`).

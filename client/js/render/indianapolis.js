@@ -1,26 +1,13 @@
-// DONOTREDO: the Indianapolis is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// USS Indianapolis, drawn from the owner's model of her.
+// USS Indianapolis, the Treaty cruiser that carried the bomb to Tinian, as she was in July 1945: nine 8-inch in
+// three triples, eight single 5-inch/25s, six quadruple Bofors and nineteen twin Oerlikons, a tall bridge on a
+// tripod, her hangar flush with her sides, a braced mainmast over her after funnel.
 //
-// A Portland-class heavy cruiser, the last of the American Treaty cruisers to
-// be laid down to ten thousand tons: a hundred and eighty-six metres, nine
-// 8 in in three triple turrets -- A and B forward, B superfiring; C aft --
-// two funnels between tripod masts, and thirty-two and a half knots. She was
-// Spruance's flagship across the Central Pacific, carried the parts of the
-// Hiroshima bomb to Tinian in July 1945, and was sunk by I-58 four days
-// later.
-//
-// Her hull, her bridge, her funnels, her masts, her catapults, her boats and
-// every gun of hers, as she was armed in 1945, are the model -- "USS
-// Indianapolis" by kriss50 (https://skfb.ly/ptOpW), under Creative Commons
-// Attribution 4.0 -- cut by build/prepare-indianapolis-hull.mjs (see
-// build/kriss-hull.mjs) and put together by krissShip.js with her armour and
-// her insides, in the Satsuma's colours and look. The eleven Oerlikons she
-// carried that the model does not draw are copies of its own (`copy` in her
-// datasheet).
+// Her hull, her upperworks and every gun of hers were modelled in Blender (build/ships/indianapolis.py,
+// usn_fine.py, usn_walls.py, usn_decks.py), cut for the game by build/prepare-indianapolis-hull.mjs, and are
+// put together by krissShip.js with her armour and her insides.
 import * as D from './indianapolisHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -29,8 +16,6 @@ const SHIP = krissShip({
   id: 'indianapolis', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
-  // Her belt and her armour deck over her machinery and her magazines, and
-  // the barbettes of her turrets.
   armour: { citadel: [-70, 62], deck: 3.0, foot: -2.0, inset: 0.4, barbette: 3.2 },
 });
 

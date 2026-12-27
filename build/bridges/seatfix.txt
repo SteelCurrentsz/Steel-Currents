@@ -1,7 +1,7 @@
 # ship  light  x  y  z  side      (a ship named here has only the lights named here)
 uclass3 sl_modern 0 4.24 0 0            # on the lip of her bridge
 surcouf sl_modern 0 7.1 -2.75 0         # the after end of her tower
-gato sl_us12 0 5.3 12.6 0
+gato sl_us12 0 6.06 12.15 0        # its post in her bridge
 sboat sl_ger60 0 3.35 3.62 0           # behind her Kalottenbrücke
 balao sl_us12 -.62 5.97 9.13 -1        # its bracket abaft her bridge
 z57 sl_ger60 1.7 10 27.2 1
