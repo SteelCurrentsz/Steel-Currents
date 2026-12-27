@@ -61,7 +61,6 @@ def build(p):
         for z, r, h in ((-6.05, .265, .24), (4.18, .235, .22)): p.w(lathe([(r, -.04), (r*.97, h*.4), (r*.72, h*.80), (r*.38, h*.97), (0, h)], (0, float(BODY.top(z)), z), 'y', 24), None, 'body', 70, 2)
         p.loft([(3.35, 0, 1.12, .02, .02), (3.22, 0, 1.12, .085, .10), (3.0, 0, 1.12, .10, .11), (2.7, 0, 1.12, .05, .06), (2.5, 0, 1.12, .01, .01)], 'gunmetal', half=False); p.mast((0, .93, 3.0), (0, 1.06, 3.0), .12, .035); p.wire((0, 1.20, 3.0), (0, 6.55, -16.7)); [p.w(tube([(sx*.9, float(BODY.top(z, .9)), z), (sx*.9, float(BODY.top(z, .9))+.5, z-.05)], .012, 6), 'metal') for sx, z in ((1, 2.2), (-1, 1.0))]
         p.pitotnose = [p.w(tube([(sx*.92, -1.15, 9.45), (sx*1.08, -1.24, 9.5), (sx*1.08, -1.24, 9.85)], .014, 8), 'metal', tag=7) for sx in (1, -1)]
-        for x in (-.24, .24): p.w(tube([(x*0, .80, 6.7)]*2, .001, 3), 'metal') if False else 0
         # the radar's flat dome between her bays
         p.w(lathe([(.42, .05), (.415, -.10), (.34, -.20), (.18, -.25), (0, -.26)], (0, -2.09, -.75), 'y', 28), 'gunmetal', 'body', 60)
     p.meta.update(place=(.30, 0), span=43.05, length=30.18, mid=0, tip=(21.2, .9, -1.4), cuts=dict(root=ROOT, clip=CLIP, tail=-10.3, y=-.4, z=-.6, ty=-.2), nose=(0, -.53, 10.69), exhaust=[], gloss=.70, eye=(.62, .05, 8.4), weapon=dict(kind='fatman', at=(0, -1.02, 2.46), len=3.25, r=.76))

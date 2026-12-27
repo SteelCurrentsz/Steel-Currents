@@ -11,7 +11,7 @@
 // her bay is hung there by planekit, which has the bombs.
 import * as THREE from '../../../vendor/three.module.js';
 import { decodePiece } from './sculpt.js';
-import { KIT_HEAVIES, kitHeavy, kitHeavyReady, loadKitHeavies } from './kitHeavy.js';
+import { KIT_HEAVIES, kitHeavy, kitHeavyReady, loadKitHeavies, loadKitHeavy } from './kitHeavy.js';
 
 /** The kinds drawn off a model of their own, rather than lofted. */
 export const MODEL_HEAVIES = ['lancaster', 'fortress', 'heinkel', 'junkers', 'p51', 'me262', 'me262u4', 'a10', 'ac130'];
@@ -51,6 +51,7 @@ function loadOld() {
 
 /** Fetch one of them -- which is to say all four. */
 export function loadHeavy(kind) {
+  if (KIT_HEAVIES.includes(kind)) return loadKitHeavy(kind);
   return MODEL_HEAVIES.includes(kind) ? loadHeavies() : Promise.resolve();
 }
 

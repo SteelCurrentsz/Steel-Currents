@@ -117,6 +117,10 @@ class Heavy(Plane):
         P = A(P, float); c = np.stack([0*P[:, 0], B.f(P[:, 2])[:, 3], P[:, 2]], -1); n = unit((P-c)*[1, 1, .15]+1e-9)
         for i in range(len(P)): n[i] = n[i] if np.linalg.norm(n[i]) > .5 else A([0, 0, 1.])
         s.h(ribbon(P-n*r*.9, n, r*2.6, r*1.8), sw, seg, 50)
+    def pod(s, z0, z1, x, y, hw, hh, sw='upper', seg='body', half=True, pw=2.2, fore=.5, blunt=2.):
+        """A smooth blister from z0 aft to z1, fullest at `fore` of its length; x and y may go with z."""
+        f = lambda v, z: v(z) if callable(v) else v; n = 13 if s.hi else 5; t = (1-np.cos(np.linspace(0, PI, n)))/2; w = np.where(t < 1-fore, t/(1-fore), (1-t)/fore); w = np.maximum((1-(1-w)**blunt)**.5, .03)
+        s.loft([(z, f(x, z), f(y, z), hw*k, hh*k, pw) for z, k in zip(z1+(z0-z1)*(1-t[::-1]), w[::-1])], sw, seg, half=half)
     def aside(s, x, draw):
         """What `draw` makes on her centreline, whole, made x off it: on one side of her only."""
         H, W = s.H, s.W; s.H, s.W = Soup(), Soup(); draw(); a, b = s.H, s.W; s.H, s.W = H, W; o = A([x, 0, 0]); f = A([-1, 1, 1])

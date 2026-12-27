@@ -3607,7 +3607,7 @@ function heavyBomber(kind) {
   // anything that keeps a model of her can ask again.
   if (KIT_HEAVIES.includes(kind) && heavyReady(kind)) return modelBomber(kind);
   if (kind === 'silverplate' && b29Ready()) return b29Bomber();
-  if (kind === 'stratofortress' && b52Ready()) return b52Bomber();
+  if (kind === 'stratofortress' && !KIT_HEAVIES.includes(kind) && b52Ready()) return b52Bomber();
   // And the Lancaster, the Fortress, the Heinkel and the Junkers the same.
   if (MODEL_HEAVIES.includes(kind) && heavyReady(kind)) return modelBomber(kind);
   const g = new THREE.Group();
@@ -4020,15 +4020,15 @@ export { placeGunner };
 export function heavyIsReady(kind) {
   if (KIT_HEAVIES.includes(kind)) return heavyReady(kind);
   if (kind === 'silverplate') return b29Ready();
-  if (kind === 'stratofortress') return b52Ready();
+  if (kind === 'stratofortress' && !KIT_HEAVIES.includes(kind)) return b52Ready();
   if (MODEL_HEAVIES.includes(kind)) return heavyReady(kind);
   return true;
 }
 
 /** Fetch whatever model a heavy is drawn off, if she is drawn off one. */
 export function loadHeavyFor(kind) {
-  if (KIT_HEAVIES.includes(kind)) return loadHeavies();
+  if (KIT_HEAVIES.includes(kind)) return loadHeavy(kind);
   if (kind === 'silverplate') return loadB29();
-  if (kind === 'stratofortress') return loadB52();
+  if (kind === 'stratofortress' && !KIT_HEAVIES.includes(kind)) return loadB52();
   return loadHeavy(kind);
 }
