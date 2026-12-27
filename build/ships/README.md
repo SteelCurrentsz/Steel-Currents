@@ -66,6 +66,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `usn_fine.py`, `usn_walls.py` | The American guns, directors and pits drawn piece by piece; `Wall`, which walks a deckhouse's wall and hangs doors, scuttles, lockers, hoses, floats, ducts and pipes on it both sides, keeping count of what is where; `hood`, a funnel's hood with its open throat. |
 | `alaska.py`, `alaska_lines.py` | The Alaska in 1945. Written in metres from the middle of her length. `H1`, `H2`, `H3` are the walls of her three decks of houses forward, `D5` the deck over her after ones; `tower_` is her tower, its shut-in gallery and the open one. |
 | `usn_decks.py` | What the American ships carry on their sides, their forecastles and their quarterdecks: `Ship(L, f)` lays ground tackle, lifelines, hatches, floats and screens on any hull; `round_funnel`, `pole_mast`, `crosstree`, `horn_mast`. |
+| `cleveland.py` | The Cleveland in 1942. Written in metres from the middle of her length, on the Fargo's lines. `HF`, `H2` are the walls of her houses forward, `P3` her closed bridge, `L4`, `N4` the edge of her open one, `Q5` the lookouts' place between her directors. |
 | `catapult.py` | The Kure Type 2 No.5 catapult that every ship's working catapult is drawn as: girder, turntable and car, filed by `build/prepare-catapult.mjs`. |
 | `yodo_lines.py`, `yodo.py` | The Yodo, never built: the Tone's hull drawn out to 221 m and her upperworks, with the Suzuya's turrets at either end; what she shares is read out of `tone.py` and `suzuya.py`. |
 | `oyodo_lines.py`, `oyodo.py` | The Ōyodo in 1943, off the photograph of her at Kure square off her side: her hull the Tone's lines brought to her size, her hangar and one great catapult; her masts and the head of her tower are the Tone's, read out of `tone.py`. |
@@ -656,3 +657,7 @@ ones before it took. Her two big skegs are `skeg`, a piece by themselves, so her
 ## USS Alaska
 
 Her tower's walls are sections with rounded corners, narrower the higher they go, so whatever hangs on it asks `f` for the wall's place at its height.
+
+## USS Cleveland
+
+Her funnels and her masts lean: each is drawn upright inside `shear(k, y0)`, which moves whatever is in it aft by `k` to the metre over `y0`.

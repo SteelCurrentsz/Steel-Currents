@@ -51,14 +51,9 @@ export const SEAPLANE_FITS = {
     deep: 0.57, aero: 'cxiw', at: [0, 10.6, 0.7], base: 0, back: -9.5, front: 6.4, a: -1.5, out: 1.2,
   },
 
-  // ---------------------------------------------------- the US Navy ----
-  // A Cleveland's quarterdeck: two catapults on their turntables either side
-  // of the crane, stowed pointing forward and trained out over her quarters.
   cleveland: {
-    deep: 1, aero: 'kingfisher', pair: true, at: [6.18, 8.3, -71.66],
-    base: 0.075, out: 1.16, back: -10.6, front: 10.6, a: 1.5,
-    // Clear of her quarterdeck (6.4-6.5 m there): cut lower, the deck went too.
-    cut: [[3.4, 9.6, 6.8, 13, -84, -60], [-9.6, -3.4, 6.8, 13, -84, -60]],
+    deep: 0.55, aero: 'kingfisher', pair: true, at: [6.33, 8.15, -72.63], base: 0.044,
+    rest: 0, out: 1.0, back: -10.6, front: 9.6, a: -1,
   },
   // The Fargo's pair on her quarterdeck, either side of her hangar's hatch, each on its
   // turntable abaft the middle of its girder (build/ships/fargo.py): stowed pointing ahead

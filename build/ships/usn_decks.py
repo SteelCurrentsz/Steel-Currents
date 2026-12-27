@@ -176,3 +176,31 @@ def horn_mast(p, z0, y0, z1, y1, w0, w1, th=.09):
     o = [(z0, y0-w0*.6), (z0, y0+w0*.6), (z1-d*w1*.5, y1), (z1+d*w1*.5, y1), (z1+d*w1*.5, y1-.5)]
     for q in (-1, 1): p.side(o, th, q*.62, H, mat='grey'); [p.tube([(q*.62, a[1], a[0]), (q*.62, b[1], b[0])], .05, 5, 'grey') for a, b in ((o[1], o[2]), (o[4], o[0]))]
     for t in (.3, .5, .7, .88): c = Vector((0, y0, z0))+u*l*t; p.beam((-.62, c.y, c.z), (.62, c.y, c.z), .09, .09, 'grey')
+
+
+def shear(k, y0):
+    """Leans what stands on y0 aft by k to the metre: a raked funnel, a raked mast."""
+    return Matrix(((1, 0, 0, 0), (0, 1, 0, 0), (0, -k, 1, k*y0), (0, 0, 0, 1)))
+
+
+def raft_stand(A, MD, x, z, sg, v=8.45, n=1):
+    """A big Carley float flat on its frame over the deck."""
+    for e in (-.95, .95):
+        for q in (-.75, .75): A.rod((sg*x+q, MD(x, z)-.05, z+e), (sg*x+q, v, z+e), .035, 5, 'grey')
+        A.rod((sg*x-.75, MD(x, z)+.1, z+e), (sg*x+.75, v-.1, z+e), .02, 4, 'grey'); A.beam((sg*x-.85, v, z+e), (sg*x+.85, v, z+e), .07, .07, 'grey')
+    for q in (-.75, .75): A.rod((sg*x+q, MD(x, z)+.1, z-.95), (sg*x+q, v-.1, z+.95), .02, 4, 'grey')
+    floats(A, sg*x, v+.03, z, 0, n, 1.7, 2.9)
+
+
+def oer_pit(p, x, y, z, sg, a0=-1.1, a1=pi+1.1, r=1.5, h=1.12):
+    """A light gun's round pit: a0, a1 the bearings its screen runs between, from aft, outboard; `x` to port."""
+    tub(p, sg*x, y+.01, z, r, h, *((a0, a1) if sg > 0 else (-a1, -a0)), 26, .12); oerlikon_seat(p, sg*x, y+.01, z)
+
+
+def lattice(p, a, b, y0, y1, n=4, r=.06, z=0.0):
+    """A four-legged lattice tower about z: (half breadth, half length) at its foot, at its head; n bays."""
+    P_ = lambda t, i: Vector((lerp(a[0], b[0], t)*(1, 1, -1, -1)[i], lerp(y0, y1, t), z+lerp(a[1], b[1], t)*(-1, 1, 1, -1)[i]))
+    for i in range(4):
+        p.rod(tuple(P_(0, i)), tuple(P_(1, i)), r, 7, 'grey'); j = (i+1) % 4
+        for k in range(n):
+            t0, t1 = k/n, (k+1)/n; p.rod(tuple(P_(t0, i)), tuple(P_(t1, j)), r*.55, 5, 'grey'); p.rod(tuple(P_(t0, j)), tuple(P_(t1, i)), r*.55, 5, 'grey'); p.rod(tuple(P_(t1, i)), tuple(P_(t1, j)), r*.7, 5, 'grey')

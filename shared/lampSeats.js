@@ -29,7 +29,7 @@ export const LAMP_SEATS = {
   casablanca: [['sl_us36',-13.2,17.8,31.7,-1,'Island, forward'],['sl_us36',-14.6,15.33,23.95,-1,'Island, after']],
   cdg: [['sl_modern',-15.12,40.82,45.83,-1,'Island, forward'],['sl_modern',-19.62,38.08,41.48,-1,'Island, after']],
   chapayev: [['sl_eu75',2.95,15.45,22.80,1,'Fore funnel, port'],['sl_eu75',-2.95,15.45,22.80,-1,'Fore funnel, starboard'],['sl_eu120',3.55,14.65,-18.00,1,'After funnel, port'],['sl_eu120',-3.55,14.65,-18.00,-1,'After funnel, starboard']],
-  cleveland: [['sl_us36',3.27,15.08,16.91,1,'Bridge, port'],['sl_us36',-3.18,15.08,16.91,-1,'Bridge, starboard'],['sl_us36',4.02,14.24,-9.64,1,'Amidships, port'],['sl_us36',-3.62,14.24,-10.09,-1,'Amidships, starboard']],
+  cleveland: [['sl_us36',3.35,15.07,6.10,1,'Fore funnel port'],['sl_us36',-3.35,15.07,6.10,-1,'Fore funnel starboard'],['sl_us36',3.30,16.92,-6.30,1,'After funnel port'],['sl_us36',-3.30,16.92,-6.30,-1,'After funnel starboard']],
   conde: [['sl_modern',2.32,30.08,12.92,1,'Bridge, port'],['sl_modern',-2.32,30.08,12.92,-1,'Bridge, starboard'],['sl_eu120',10.12,13.45,0.77,1,'Amidships, port'],['sl_eu120',-10.12,13.45,0.77,-1,'Amidships, starboard']],
   county: [['sl_gb44',4.22,15.5,32.98,1,'Bridge, port'],['sl_gb44',-4.18,15.5,32.98,-1,'Bridge, starboard'],['sl_gb44',6.02,11.69,3.13,1,'Amidships, port'],['sl_gb44',-5.98,11.69,3.13,-1,'Amidships, starboard']],
   deruyter: [['sl_eu75',3.62,10.81,29.22,1,'Bridge, port'],['sl_eu75',-3.58,10.81,29.22,-1,'Bridge, starboard'],['sl_eu120',3.32,11.47,-16.08,1,'After platform, port'],['sl_eu120',-3.27,11.47,-16.08,-1,'After platform, starboard']],
