@@ -74,7 +74,9 @@ ah, aw = corner_ao([H, W, M]); one = lambda S: np.full(S.P.shape[:2], .85); uh, 
 at.raster([(H.P, H.N, uh, ch), (W.P, W.N, uw, cw), (M.P, M.N, um, np.where([str(c).endswith('M') for c in cm], cm, ''))]); ao = bake_ao(s, Z, [(H, uh, ch), (W, uw, cw)], M)
 for k in at.box:
     if k.endswith('M'):       # shaded as the side it is the mirror of
-        o = k[:-1]; q = at.scale(o, at.S0); d = np.round((at.box[k][0]-at.box[o][0])*q).astype(int); a, b = at.view(ao, o), at.view(ao, k); h, w = min(b.shape[0], a.shape[0]-d[1]), min(b.shape[1], a.shape[1]-d[0]); b[:h, :w] = a[d[1]:d[1]+h, d[0]:d[0]+w]
+        o = k[:-1]; q, r = at.scale(o, at.S0), at.scale(k, at.S0); d = at.box[k][0]-at.box[o][0]; a, b = at.view(ao, o), at.view(ao, k)     # the two may be drawn at different sizes
+        Y, X = (np.clip(((np.arange(n)+.5)/r+d[c])*q-.5, 0, a.shape[1-c]-1.001) for n, c in ((b.shape[0], 1), (b.shape[1], 0))); y, x = Y.astype(int), X.astype(int); v, u = (Y-y).reshape(-1, 1, *[1]*(a.ndim-2)), (X-x).reshape(1, -1, *[1]*(a.ndim-2)); g = lambda e, f: a[y+e][:, x+f]
+        b[:] = (g(0, 0)*(1-u)+g(0, 1)*u)*(1-v)+(g(1, 0)*(1-u)+g(1, 1)*u)*v
 img = at.paint(pt, ao, names); im = Image.fromarray((np.clip(img, 0, 1)*255+.5).astype('u1')); im.save(f'{OUT}/{KIND}-skin.png'); im.save(f'{OUT}/{KIND}-skin.jpg', quality=86, optimize=True); print('painted', round(time.time()-t0))
 
 # ---- stood on her wheels, and handed over ----

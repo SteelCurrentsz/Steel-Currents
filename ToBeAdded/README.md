@@ -52,6 +52,10 @@ and was not touched.
 
 ## The G4M1 Betty (taken out 13 Dec 2026)
 
+The heavies' old model files named here (`heavyModel.data.js`, `heavyModels.js`) went on 27 Dec 2026:
+they are in commit `112611a58bf3a9cf246ba6950f36c7462cea1d1e`. A bomber is now a kind of
+the aircraft kit (`build/airkit/`, `render/kitHeavy.js`).
+
 | Here | Came from |
 | --- | --- |
 | `bombers.js` (`TO_BE_ADDED_BOMBERS.betty`, `BETTY_AERO`) | her entry in `BOMBERS` (`shared/bombers.js`) and in the flight table of `shared/aero.js` |

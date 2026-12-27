@@ -136,3 +136,9 @@ from other people's models until 27 Dec 2026. Commit
 `053478defd537e5e9dd8f5e9805341ab16acf949` is the last that has them: their glbs in
 `assets/models/`, `client/js/render/<kind>Model.js` with its data, `build/plane-remodel.mjs`
 and the `*-source.mjs` that cut them, and their credits.
+
+The Lancaster, B-17, B-29, He 111, Ju 88, B-52, P-51, both Me 262s and the A-10 (and the
+AC-130 as cut from the owner's model) were replaced the same day. Commit
+`112611a58bf3a9cf246ba6950f36c7462cea1d1e` is the last that has them: their glbs, `client/js/render/heavyModels.js`,
+`b29Model.js`, `b52Model.js` and their data, `crewFits.js`, `build/heavy-source.mjs`,
+`b29-source.mjs`, `b52-source.mjs`, `fit-crew.mjs`, and their credits.

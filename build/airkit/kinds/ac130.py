@@ -17,7 +17,7 @@ S = Surf([(0, -9.0), (8.1, -10.55)], [(0, -13.55), (.6, -13.55), (8.1, -12.85)],
 F = Fin([(4.6, -4.6), (4.95, -5.6), (5.25, -6.8), (5.55, -7.55), (6.0, -8.1), (11.2, -10.68), (12, -11.08)], [(4.7, -13.75), (5.1, -13.70), (12, -12.78)], 4.7, 11.80, (11.15, -11.9, 2.6, 2.6), [(4.7, .04), (6.0, .11), (12, .10)])
 FLAP = [(2.3, 1.05), (12.3, 1.62)]; AIL = [(12.5, 1.85), (19.2, 2.25)]
 GUNS = ((-2.35, 1.80), (-4.10, 2.32)); G30 = (7.30, 1.84)
-INFO = dict(); OWN = dict(fus=(2, 7.2, 13), wingU=(0, 14.2, 19.4), wingL=(0, 14.2, 19.4), fin=(1, 7.4, 10.3)); FINE = dict(fus=1.05)
+INFO = dict(); OWN = dict(fus=(2, -5.4, 13), wingU=(0, 14.2, 19.4), wingL=(0, 14.2, 19.4), fin=(1, 7.4, 10.3)); FINE = dict(fus=1.05)
 def windows(p):
     lim = (2, 12.2, 13.9)
     for q in ([(.05, 3.52), (.60, 3.50), (.56, 4.02), (.05, 4.06)], [(.69, 3.49), (1.16, 3.44), (1.02, 3.92), (.65, 4.01)], [(.05, 3.24), (.52, 3.22), (.52, 3.40), (.05, 3.42)], [(.62, 3.20), (1.02, 3.14), (1.10, 3.33), (.62, 3.39)]): p.window(q, 'front', .055, lim=lim)
@@ -77,6 +77,8 @@ class Paint(sk.Paint):
         k.mix(G1*.84, k.edge(13.30+.25*np.clip(k.y-2.6, -1, 1)-k.z, .01)); s.fuselage(k); g = 1 if not k.right else -1; k.mix(DK, sk.stamp(CODE[2], k.t+8.55*g, k.y, .30, 0, 3.75)); sk.star(k, k.t-5.35*g, k.y-3.75, .46, blue=DK, white=G1, bars=True)
         if not k.right: k.line(np.maximum(np.abs(k.z-10.05)-.47, np.abs(k.y-1.86)-1.0))
         k.line(np.maximum(np.abs(k.z+4.35)-.55, np.abs(k.y-3.35)-.72), k.right); lo = k.n[:, 1] < -.3; [k.line(k.z-z, lo) for z in (-2.45, -5.9, -10.1)]; k.line(k.x-1.45, lo & (k.z < -2.45) & (k.z > -9.6)); k.line(np.maximum(np.abs(k.z-10.95)-.85, np.abs(k.x)-.52), lo); k.streak += .22*sk.fbm(k.p*[1, .25, .8], 1.2, 5)
+        if k.right:       # shaded off her port side, where the guns are: none of theirs here
+            for z, y in GUNS+(G30,): k.ao = np.maximum(k.ao, .92*np.clip((1.75-np.maximum(np.abs(k.z-z), np.abs(k.y-y)))/.35, 0, 1))
         if not k.right: [k.mix(sk.SOOT, np.clip(1-np.hypot((k.z-z)/1.1, (k.y-y)/.9), 0, 1)*.55) for z, y in GUNS+(G30,)]
     def on_spon(s, k): k.c[:] = G1; [k.seam(k.z-z, k.v) for z in (4.8, 3.95, 2.15, .4, -.6)]; [k.rivets(k.z-z, k.v, off=0) for z in (4.4, 3.4, 2.7, 1.5, .9, -.2)]; k.line(k.y-1.52, (k.z > .4) & (k.z < 3.95)); k.line(k.y-2.3); k.streak += .3*np.clip((1.4-k.y)/.7, 0, 1)
     def nacs(s, k, y): k.c[:] = G1; [k.seam(k.z-z, k.v) for z in (5.05, 4.1, 3.0, 2.1)]; [k.line(k.v-v, k.z > 2.1) for v in (-.55, .15, .9)]; [k.rivets(k.z-z, k.v, off=0) for z in (4.6, 3.5, 2.6)]; s.soot(k, 1.7, y+.25, .3, 1.6, amount=1.); k.mix(hx(0x3a3531), np.clip((1.45-k.z)/.45, 0, 1)*.7)
