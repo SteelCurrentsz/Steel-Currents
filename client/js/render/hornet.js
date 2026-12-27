@@ -84,7 +84,7 @@ export const B25_COUNT = 16;
  * every one ranged behind her by a third of a metre, and of her island.
  */
 export const DECKLOAD = [
-  { x: 2, z: -10, yaw: 0, spot: -10, s0: 0, l1: 0, l2: 0 },
+  { x: 2, z: -11, yaw: 0, spot: -11, s0: 0, l1: 0, l2: 0 },
   { x: 11, z: -21, yaw: -0.1, spot: -1, s0: 0, l1: 0.4, l2: 0.45 },
   { x: -5, z: -27.25, yaw: 0.7, spot: -10, s0: 0, l1: 0.4, l2: 0.75 },
   { x: 9.5, z: -38, yaw: -0.1, spot: -12, s0: 0, l1: 0.4, l2: 0.45 },
