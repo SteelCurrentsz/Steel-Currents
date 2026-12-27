@@ -12,6 +12,7 @@ const GUNS = {
   dp25: { as: 'dp', guns: 1, tris: 6000, barrelTris: 1700 },
   m38f: { as: 'dp', guns: 2, tris: 12000, barrelTris: 2400 },
   m25o: { as: 'dp', guns: 1, tris: 3000, barrelTris: 1300 },
+  s54m: { as: 'dp', guns: 1, tris: 7000, barrelTris: 1300 },
   dp38o: { as: 'dp', guns: 1, tris: 6500, barrelTris: 1700 },
   dp30: { as: 'main', guns: 1, tris: 6500, barrelTris: 2600 },
   tt5: { as: 'tubes', tubes: 5, tris: 20000 }, tt5s: { as: 'tubes', tubes: 5, tris: 20000 },

@@ -55,7 +55,7 @@ maine F 17.92 Z 22 o D 6
 maryland F 19.87 Z 18.35 o D 6
 massachusetts F 15.57 Z 20.95 o D 6
 matsu o W 2.52 D 3.4
-midwaycv D 5
+midwaycv o D 6
 missouri D 6
 mogami o D 5.5
 montana o D 6
