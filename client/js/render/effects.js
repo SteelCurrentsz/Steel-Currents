@@ -815,6 +815,7 @@ export class Effects {
       const L = blastSize(caliber);
       this.gunFlash(x + d.x * 0.35 * L, y + d.y * 0.35 * L + 2, z + d.z * 0.35 * L, caliber);
     }
+    this.blasts.bursts = this.bursts;
     this.blasts.fire(x, y, z, d, caliber);
   }
 
@@ -895,13 +896,13 @@ export class Effects {
     this.burstLight(x, y, z, 2.5);
     const j = () => (Math.random() - 0.5) * 2;
     this.bursts?.card({
-      kind: 'air', x, y, z, vx: dx * 13 + j(), vy: dy * 9 + j(), vz: dz * 13 + j(), drag: 2.6, w: w * (0.8 + 0.4 * Math.random()),
-      life: 3 + 1.5 * w, from: 0.25, fire: 0, tone: 1, thick: 0.38, rise: 0.5, rot: j() * 3,
+      kind: 'gun', x, y, z, vx: dx * 13 + j(), vy: dy * 9 + j(), vz: dz * 13 + j(), drag: 2.6, w: w * (0.8 + 0.4 * Math.random()),
+      life: 3 + 1.5 * w, from: 0.33, fire: 0, tone: 1, thick: 0.38, rise: 0.5, rot: j() * 3,
     });
     if (ground === null) return;
     this.bursts?.card({
-      kind: 'air', x: x + dx * 2 + j(), y: ground + 0.5, z: z + dz * 2 + j(), vx: dx * 7 + j() * 2, vy: 0.8, vz: dz * 7 + j() * 2, drag: 1.6,
-      w: w * (1.1 + 0.6 * Math.random()), life: 5 + 2 * w, from: 0.3, fire: 0, tone: 1, thick: 0.45, rise: 0.3, flat: 0.6,
+      kind: 'gun', x: x + dx * 2 + j(), y: ground + 0.5, z: z + dz * 2 + j(), vx: dx * 7 + j() * 2, vy: 0.8, vz: dz * 7 + j() * 2, drag: 1.6,
+      w: w * (1.1 + 0.6 * Math.random()), life: 5 + 2 * w, from: 0.36, fire: 0, tone: 1, thick: 0.45, rise: 0.3, flat: 0.6,
     });
   }
 
@@ -910,8 +911,8 @@ export class Effects {
     if (!Number.isFinite(x + y + z)) return;
     this.bursts?.flash(x, y, z, 0.8, { life: 0.06 });
     this.bursts?.card({
-      kind: 'air', x, y, z, vx: dx * 5, vy: dy * 5, vz: dz * 5, drag: 3, w: 0.7 + 0.4 * Math.random(), life: 2.6,
-      from: 0.2, fire: 0, tone: 0.5, thick: 0.6, rise: 0.6, rot: Math.random() * 6,
+      kind: 'gun', x, y, z, vx: dx * 5, vy: dy * 5, vz: dz * 5, drag: 3, w: 0.7 + 0.4 * Math.random(), life: 2.6,
+      from: 0.3, fire: 0, tone: 0.5, thick: 0.6, rise: 0.6, rot: Math.random() * 6,
     });
   }
 

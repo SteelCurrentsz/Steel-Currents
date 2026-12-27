@@ -57,6 +57,6 @@ if S.get('sec'): a = e.index('    secondary: {'); e = e[:a]+swap(e[a:], '      m
 if S.get('aa'):
     t = ''
     for kind, nm, cal, rl, rg, piece, elev, why, *role in S['aa']:
-        t += ''.join(f'        // {w}\n' for w in why)+f"        {{ name: '{nm}', caliber: {cal}, role: '{role[0] if role else 'aa'}', reload: {rl}, range: {rg}, piece: '{piece}',\n"+(f"          elev: {{ min: {elev[0]}, max: {elev[1]} }},\n" if elev else '')+'          mounts: [\n'+''.join(mount(k, 'aa', s, '            ') for k, s in of([kind] if isinstance(kind, str) else kind))+'          ] },\n'
+        t += ''.join(f'        // {w}\n' for w in why)+f"        {{ name: '{nm}', caliber: {cal}, role: '{role[0] if role else 'aa'}', reload: {rl}, range: {rg}, piece: '{piece}',\n"+(f"          elev: {{ min: {elev[0]}, max: {elev[1]} }},\n" if elev else '')+(f"          {S['more'][kind]},\n" if kind in S.get('more', {}) else '')+'          mounts: [\n'+''.join(mount(k, 'aa', s, '            ') for k, s in of([kind] if isinstance(kind, str) else kind))+'          ] },\n'
     a = e.index('    aa: {'); e = e[:a]+swap(e[a:], '      guns: [', t)
 open(p, 'w').write(src[:i]+e+src[j:]); print(name, 'seats written', 'with arcs' if arcs else '')

@@ -91,41 +91,41 @@ slava 19.1 31.5 c
 chapayev 13.92 40.6 c
 kirov 13.5 45 c
 sovremenny 13.0 20.5 c
-tillman 15.2 45.4 c
-oregon 16.2 47.5 c
+tillman 15.3 45 c
+oregon 16.42 47.8 c
 louisiana 15.2 40.7 c
-maine 17.3 22 c
+maine 17.95 21.65 c
 montana 15.2 33.3 c
 iowa 14.4 27 c
-missouri 15.4 27.2 c
+missouri 15.55 27 c
 northcarolina 12.57 21.18 c
-massachusetts 15.8 21.2 c
-tennessee 17.0 19.7 c
-newmexico 18.5 18.2 c
-maryland 17.4 18.1 c
-pennsylvania 19.0 22.6 c
+massachusetts 15.6 20.6 c
+tennessee 15.95 19 c
+newmexico 18.45 16.7 c
+maryland 19.9 18 c
+pennsylvania 19.3 21.5 c
 nevada 17.1 16.4 c
-texas 17.8 29.5 c
-desmoines 14.2 26.4 c
+texas 17.55 28 c
+desmoines 16.85 26 c
 baltimore 14.8 24.4 c
-indianapolis 17.4 32.3 c
+indianapolis 17.2 27.6 c
 wichita 15.71 18.49 c
 neworleans 15.1 29.5 c
 pensacola 16.4 36 c
-alaska 14.2 25 c
+alaska 13.35 24.5 c
 puertorico 15.2 28.6 c
-cleveland 13.8 28.6 c
+cleveland 12.95 27.8 c
 fargo 14.5 18.42 c
 rodney 23.6 -17.8 c
 nakhimov 22.0 13.4 c
-victory 11.6 6.9 c
-liberty 8.1 5.4 c
-brooklyn 15.2 25.8 c
-ticonderoga 15.4 26.2 c
+victory 12.32 5.4 c
+liberty 8.15 5.1 c
+brooklyn 13.35 24.1 c
+ticonderoga 15.5 26.1 c
 atlanta 12.13 27.2 c
-burke 17.0 26 c
+burke 17.4 25.6 c
 fletcher 8.7 24.4 c
-evarts 8.9 20.6 c
+evarts 10.05 19.6 c
 bearn 21.02 23.30 c -17.55
 implacable 17.6 31.3 c -14
 illustrious 18.1 28.7 o -12.5
@@ -136,12 +136,12 @@ casablanca 15.3 36.5 c -14.6
 bogue 18.8 29.9 c -14.6
 cdg 29.6 51 c -15
 kuznetsov 22.02 3.9 c -28.1
-ford 28.7 -80 c -24.5
-nimitz 32.1 -39.2 c -28
-midwaycv 22.0 23.3 c -20.4
-lexington 26.0 41.8 c -15.5
-essex 24.6 29.2 c -12.7
-hornet 21.8 33 c -12
+ford 30.5 -81.8 c -25.5
+nimitz 33.1 -39.2 c -28
+midwaycv 24.55 23.9 c -18.1
+lexington 24.23 41.8 c -14.2
+essex 23.68 27.3 c -13.5
+hornet 22.74 32.95 c -11.05
 enterprise 22.74 32.95 c -11.05
 ranger 25.04 2.26 c -12.39
 wasp 25.61 20.12 c -9.97

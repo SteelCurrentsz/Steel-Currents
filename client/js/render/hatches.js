@@ -18,6 +18,7 @@
 
 import * as THREE from '../../../vendor/three.module.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
+import { TRAINED, cellOf } from '../../../shared/launch.js';
 import { buildMissile } from './missiles.js';
 
 const wellMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -429,7 +430,7 @@ class Arm {
         (b ? beam : g).add(m);
       });
     }
-    this.round = buildMissile(spec.round, { flame: false });
+    this.round = buildMissile(spec.round);
     this.round.position.set(0, spec.on, spec.z - tz);
     if (Math.abs(this.rest) > 1) this.round.rotation.y = Math.PI;
     beam.add(this.round);
@@ -472,6 +473,8 @@ export class Hatches {
     this.index = new Map();
     /** The bearing each launcher was last ordered onto, by kind and place. */
     this.bear = new Map();
+    /** And which of its cells the round is in. */
+    this.cell = new Map();
     this.arms = (ARMS[classId] || []).map((a, i) => new Arm(this, { ...a }, this.M.rails[i][3]));
   }
 
@@ -567,6 +570,10 @@ export class Hatches {
       const f = tubeFrame(M, at);
       o = f.o; d = f.a;
       if (d.y < 0.95) len = M.kinds[kind].length * 1.05;
+    } else if (how === 'rail' && TRAINED[kind] && M.rails?.[at]) {
+      const C = cellOf(kind, M.rails[at], bearing, this.cell.get(`${kind}${at}`) || 0);
+      o = V(C.mouth.x, C.mouth.y, C.mouth.z); d = V(C.d.x, C.d.y, C.d.z);
+      len = C.len;
     } else if (how === 'rail' && M.rails?.[at]) {
       const r = M.rails[at];
       o = V(r[0], r[1] + 0.4, r[2]);

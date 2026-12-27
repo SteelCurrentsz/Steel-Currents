@@ -15,7 +15,7 @@ import { BOMBERS, STORE_BOMBS } from './bombers.js';
 import { flightShape, heavyShape, roundIntoMachine, levelAt } from './airhit.js';
 import { shapeOf, lineIntoShape, lineIntoGrid, solidAt as steelAt, intoShip, outOfShip, topAt } from './hitbox.js';
 import { stationFor } from './airstores.js';
-import { launchOfKind, dropOfKind, slideOut, letGo, boost, along, nose, skew } from './launch.js';
+import { launchOfKind, dropOfKind, slideOut, letGo, boost, along, nose, skew, TRAINED, trainTime, cellOf } from './launch.js';
 import { compartmentsOf, cellAt } from './bulkheads.js';
 import { STAND_OFF, harbourTurn, tracks, withRun, trackAt } from './docking.js';
 import { HIT_KINDS, COUNTED, LOG_CAP } from './hitlog.js';
@@ -12005,7 +12005,7 @@ function airThreats(state, ship, K) {
 // ---- where a missile leaves her ------------------------------------------
 
 /** Where on her hull a launcher lets its missile go, and along what line. */
-function launchLine(cls, ship, kind, at, bearing = 0) {
+function launchLine(cls, ship, kind, at, bearing = 0, cell = 0) {
   const M = cls.missiles;
   const how = launchOf(M.kinds[kind], kind);
   if (how === 'vls') {
@@ -12028,6 +12028,9 @@ function launchLine(cls, ship, kind, at, bearing = 0) {
     // Off the end of the arm, which has trained round onto her bearing and
     // comes up to throw it: it climbs out steeply and turns once it is clear.
     const [x, y, z] = M.rails[at];
+    // Out of a box of cells, along the cell it is in.
+    const C = cellOf(kind, M.rails[at], bearing, cell);
+    if (C) return { lx: C.at.x, lz: C.at.z, y: C.at.y, bearing, elev: C.elev };
     return { lx: x, lz: z, y: y + 0.4, bearing, elev: 0.62 };
   }
   // A canister: out over her side unless it says which way it points -- a
@@ -12147,6 +12150,13 @@ export function fireMissile(state, ship, kind, targetId = 0, air = null) {
       if (off < best) { best = off; at = i; }
     });
     if (at < 0) return null;
+    // Nothing goes till the launcher is round on the bearing and tilted up.
+    // One still laid from the last round has only the difference to go.
+    const laid = S.laid || (S.laid = []);
+    const b = wrapAngle(bearing - ship.heading), was = laid[at];
+    const up = was && state.t < was.till;
+    hold = Math.max(up ? 0 : P.open, trainTime(up ? was.b : M.rails[at][3] || 0, b, up ? 0 : TRAINED[kind]?.lay ?? 0.62));
+    laid[at] = { b, till: state.t + hold + 3 };
   } else {
     // The canister pointing the way she is to go -- for canisters trained
     // out over her side, the side; for ones that point forward, the side the
@@ -12170,7 +12180,11 @@ export function fireMissile(state, ship, kind, targetId = 0, air = null) {
   S.left[kind]--;
   // And with her picture in hand the next is ready sooner.
   S.cool[kind] = K.interval * (aew ? AEW_FASTER : 1);
-  const L = launchLine(cls, ship, kind, at, wrapAngle(bearing - ship.heading));
+  // No launcher is swung off onto the next before this one has gone.
+  if (how === 'rail') S.cool[kind] = Math.max(S.cool[kind], hold + 0.1);
+  // Which cell of a trained launcher: the rounds go in turn.
+  const cell = how === 'rail' && TRAINED[kind] ? S.left[kind] : 0;
+  const L = launchLine(cls, ship, kind, at, wrapAngle(bearing - ship.heading), cell);
   const w = localToWorld(L.lx, L.lz, ship.heading);
   // How far down its tube its middle starts, and so how far it runs before it
   // is out; off an arm, it starts at the arm and runs along it.
@@ -12189,7 +12203,7 @@ export function fireMissile(state, ship, kind, targetId = 0, air = null) {
     ...(reachOf !== K.range ? { reach: reachOf } : {}),
   };
   state.missiles.push(m);
-  state.events.push({ e: 'mslOrder', ship: ship.id, k: kind, at, tg: tid, hold: r(hold), b: r(wrapAngle(bearing - ship.heading)) });
+  state.events.push({ e: 'mslOrder', ship: ship.id, k: kind, at, tg: tid, hold: r(hold), b: r(wrapAngle(bearing - ship.heading)), c: cell || undefined });
   return m;
 }
 
