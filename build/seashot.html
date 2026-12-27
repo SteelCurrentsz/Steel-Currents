@@ -64,6 +64,7 @@ try {
     if (full) { sc.ocean.setTime(clock); for (const s of list) pose(s); sc.update(dt); }
   };
   window.__step = step;
+  window.__sc = sc;
   const T = parseFloat(q.get('run') || '60');
   for (let i = 0; i < T * 10; i++) step(0.1, false);
   const place = (o) => {
@@ -93,7 +94,14 @@ try {
   window.__shot = (o) => {
     if (sc.clouds) window.__sky();
     place(o);
-    for (let i = 0; i < (o.warm ?? 3); i++) { step(1 / 30, true); place(o); wet(); sc.render(); }
+    // fires: [[x, y, z, heat, span], ...] in the first ship's frame; bang: [x, y, z, size] gone off `after` s before.
+    const s0 = () => list[0] || { x: 0, z: 0, h: 0 };
+    const at = (x, z) => { const s = s0(); return [s.x + Math.cos(s.h) * x + Math.sin(s.h) * z, s.z - Math.sin(s.h) * x + Math.cos(s.h) * z]; };
+    const burn = () => (o.fires || []).forEach((f, i) => { const [x, z] = at(f[0], f[2]); sc.flames.at('t' + i, x, f[1], z, f[3], f[4]); });
+    if (o.fires) for (let i = 0; i < (o.burnt ?? 90); i++) { burn(); step(1 / 15, true); }
+    if (o.bang) { const [x, z] = at(o.bang[0], o.bang[2]); sc.effects.explosion(x, o.bang[1], z, o.bang[3]); for (let t = 0; t < (o.after ?? 0.1); t += 1 / 60) { burn(); step(1 / 60, true); } }
+    if (o.bolt && sc.bolts) { sc.weather.nextBolt = 0; }
+    for (let i = 0; i < (o.warm ?? 3); i++) { burn(); step(1 / 60, true); place(o); wet(); sc.render(); }
     return true;
   };
   let since = 0;

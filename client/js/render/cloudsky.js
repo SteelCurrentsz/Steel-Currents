@@ -243,11 +243,13 @@ uniform vec3 uRayCol;
 uniform float uBright;
 void main() {
   vec2 e = 1.0 / uRes;
-  vec4 c = texture(uRaw, vUv) * 0.36;
-  c += (texture(uRaw, vUv + vec2(e.x, 0.0)) + texture(uRaw, vUv - vec2(e.x, 0.0))
-      + texture(uRaw, vUv + vec2(0.0, e.y)) + texture(uRaw, vUv - vec2(0.0, e.y))) * 0.11;
-  c += (texture(uRaw, vUv + e) + texture(uRaw, vUv - e)
-      + texture(uRaw, vUv + vec2(e.x, -e.y)) + texture(uRaw, vUv + vec2(-e.x, e.y))) * 0.05;
+  vec4 c = vec4(0.0);
+  float w = 0.0;
+  for (int y = -2; y <= 2; y++) for (int x = -2; x <= 2; x++) {
+    float k = exp(-float(x * x + y * y) * 0.42);
+    c += texture(uRaw, vUv + vec2(float(x), float(y)) * e) * k; w += k;
+  }
+  c /= w;
   // Kept as its root, so squared to be added to and rooted again.
   float r = texture(uRays, vUv).r;
   vec3 L = c.rgb * c.rgb + uRayCol * r * (1.0 - 0.55 * c.a) / uBright;
@@ -493,7 +495,7 @@ vec3 stars(vec3 d) {
 void main() {
   vec3 d = normalize(vDir);
   float h = clamp(d.y * 0.5 + 0.5, 0.0, 1.0), rise = max(d.y, 0.0);
-  float mu = max(dot(d, uSunDir), 0.0);
+  float mu = max(dot(d, uSunDir), 0.0), mu2 = mu * mu, mu4 = mu2 * mu2, mu8 = mu4 * mu4, mu24 = mu8 * mu8 * mu8;
   float low = uSunK.w;
   // The air: deep overhead, pale low down where there is so much more of it.
   vec3 c = mix(bottom, top, pow(h, 0.65));
@@ -504,9 +506,9 @@ void main() {
   float toward = dot(side, normalize(vec3(uSunDir.x, 0.0, uSunDir.z) + 1e-4)) * 0.5 + 0.5;
   float band = exp(-rise * 5.5);
   c *= mix(1.0, 0.74 + 0.36 * toward, low);
-  vec3 glow = uSunCol * (pow(mu, 5.0) * (0.05 + 0.30 * low) * (0.35 + 0.65 * band)
-                       + low * pow(toward, 3.0) * exp(-rise * 9.0) * 0.30
-                       + pow(mu, 60.0) * 0.22) * uSunK.z;
+  vec3 glow = uSunCol * (mu4 * mu * (0.05 + 0.30 * low) * (0.35 + 0.65 * band)
+                       + low * toward * toward * toward * exp(-rise * 9.0) * 0.30
+                       + mu24 * mu24 * mu8 * mu4 * 0.22) * uSunK.z;
   vec4 cl = cloudAt(d, 0.0);
   // Cloud lies in the same haze as everything else along the horizon.
 #ifdef STARS
@@ -514,7 +516,7 @@ void main() {
 #endif
   c += glow * (1.0 - 0.75 * cl.a);
   // The silver lining: light come through where the cloud is thin.
-  c = c * (1.0 - cl.a) + cl.rgb + uSunCol * cl.a * (1.0 - cl.a) * pow(mu, 24.0) * 1.6 * uSunK.z;
+  c = c * (1.0 - cl.a) + cl.rgb + uSunCol * cl.a * (1.0 - cl.a) * mu24 * 1.6 * uSunK.z;
   // Lightning, inside the cloud: brightest where it is thickest, on the side it struck.
   if (uFlash > 0.0) c += vec3(0.62, 0.72, 1.0) * uFlash * (0.10 + cl.a * (0.25 + 1.6 * pow(max(dot(d, uFlashDir), 0.0), 18.0))) * 0.42;
   // A fog bank swallows all of it.
@@ -587,6 +589,9 @@ export function dressSky(sky, { preset, weather = 'sunny', lightDir, overcast = 
     vertexShader: SKY_VERT, fragmentShader: SKY_FRAG,
   });
   sky.material = mat;
+  // Drawn after everything solid, so none of it is worked out where the sea or a
+  // ship will cover it.
+  sky.renderOrder = 50;
   old.dispose();
   return { mat, clouds };
 }

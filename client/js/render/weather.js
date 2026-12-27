@@ -64,14 +64,59 @@ void main() {
 }
 `;
 
+// Rain is drawn as streaks with a breadth: a hair's at any distance, never less
+// than the pixel (fainter instead, so far rain is a veil and does not sparkle),
+// and the few drops that go by an arm's length off are broad, soft and out of
+// focus, as they are to an eye looking past them.
+const RAIN_VERT = /* glsl */`
+uniform float uTime;
+uniform vec3 uCam;
+uniform float uBox;
+uniform float uFall;
+uniform vec2 uWind;
+uniform float uLen;
+uniform float uPx;        // a pixel, at one metre off
+attribute vec3 seed;
+attribute vec2 corner;    // -1..1 across, 0 at the head of the streak and 1 at its tail
+varying vec3 vRain;       // across, along, how much of it there is
+
+void main() {
+  // The drops are packed closer to the eye, in three boxes one in another.
+  float box = uBox * (seed.x < 0.34 ? 1.0 : seed.x < 0.67 ? 0.42 : 0.16);
+  float spread = 0.8 + fract(seed.z * 7.3) * 0.4;
+  float fall = uFall * spread;
+  vec2 gust = uWind * (0.85 + 0.3 * fract(seed.y * 9.1));
+  vec3 p;
+  p.x = fract(seed.x * 3.0) * box + gust.x * uTime;
+  p.z = seed.y * box + gust.y * uTime;
+  p.y = seed.z * box - uTime * fall;
+  p = uCam + mod(p - uCam + box * 0.5, box) - box * 0.5;
+
+  vec3 way = vec3(gust.x, -fall, gust.y);
+  vec3 to = p - uCam;
+  float d = max(length(to), 0.3);
+  vec3 side = normalize(cross(way, to) + vec3(1e-4, 0.0, 0.0));
+  // Three millimetres of water, and what being out of focus adds to it close by.
+  float real = 0.0055 + 0.010 * exp(-d * 0.28);
+  float wide = max(real, uPx * d * 0.85);
+  p += side * corner.x * wide - way * corner.y * uLen * (0.8 + 0.5 * seed.y);
+
+  // In squalls: thicker and thinner as they drive across.
+  float sheet = 0.62 + 0.38 * sin(dot(p.xz, vec2(0.021, 0.013)) + uTime * 0.9) * sin(p.x * 0.009 - p.z * 0.017 - uTime * 0.6);
+  vRain = vec3(corner, pow(real / wide, 0.40) * sheet * smoothstep(1.5, 6.0, d) * (1.0 - smoothstep(box * 0.34, box * 0.5, d)));
+  gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0);
+}
+`;
+
 const RAIN_FRAG = /* glsl */`
 uniform vec3 uColor;
 uniform float uOpacity;
-varying float vFade;
+varying vec3 vRain;
 void main() {
-  float a = vFade * uOpacity;
+  float a = (1.0 - vRain.x * vRain.x) * smoothstep(0.0, 0.12, vRain.y) * (1.0 - vRain.y) * vRain.z * uOpacity;
   if (a < 0.004) discard;
-  gl_FragColor = vec4(uColor * a, a);
+  // Lit from behind a drop is brighter than what is behind it, and it hides little.
+  gl_FragColor = vec4(uColor * a, a * 0.62);
 }
 `;
 
@@ -123,9 +168,9 @@ export class Weather {
 
   build(scene, wx, count) {
     const rain = wx.fall === 'rain';
-    // A streak needs two ends; a flake needs one.
-    const per = rain ? 2 : 1;
-    const n = Math.max(400, Math.round(count * (rain ? wx.drop : wx.drop * 0.55)));
+    if (rain) return this.buildRain(scene, wx, count);
+    const per = 1;
+    const n = Math.max(400, Math.round(count * wx.drop * 0.55));
     const pos = new Float32Array(n * per * 3);
     const seed = new Float32Array(n * per * 3);
     const tip = new Float32Array(n * per);
@@ -145,41 +190,29 @@ export class Weather {
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('seed', new THREE.BufferAttribute(seed, 3));
     geo.setAttribute('tip', new THREE.BufferAttribute(tip, 1));
-    const box = rain ? BOX_RAIN : BOX_SNOW;
+    const box = BOX_SNOW;
     // It is always round the camera, so it is never off-screen.
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), box * 2);
 
     this.mat = new THREE.ShaderMaterial({
       vertexShader: FALL_VERT,
-      fragmentShader: rain ? RAIN_FRAG : SNOW_FRAG,
+      fragmentShader: SNOW_FRAG,
       uniforms: {
         uTime: { value: 0 },
         uCam: { value: new THREE.Vector3() },
         uBox: { value: box },
-        uFall: { value: rain ? 22 * (this.wind ? 1.25 : 1) : 2.4 },
-        // In a typhoon the rain is going sideways nearly as fast as it is
-        // coming down -- driven, not falling. The mean wind and not the gust:
-        // the drops are placed off the clock times this, so it cannot change
-        // under them.
-        uWind: {
-          value: this.wind
-            ? new THREE.Vector2(this.wind.x / this.wind.gust * 0.8, this.wind.z / this.wind.gust * 0.8)
-            : new THREE.Vector2(rain ? -5.5 : -2.6, rain ? 2.2 : 1.1),
-        },
-        uLen: { value: rain ? (this.wind ? 0.08 : 0.055) : 0 },
+        uFall: { value: 2.4 },
+        uWind: { value: this.across(-2.6, 1.1) },
+        uLen: { value: 0 },
         // A flake is five millimetres across and would be a fraction of a pixel
         // at any range worth drawing it at. What is actually seen in falling
         // snow is not the flake's size but that there is one there, so it is
         // drawn at a size an eye can register and the count is what carries the
         // weight of the fall.
-        uSize: { value: rain ? 0.5 : 16.0 },
-        uSway: { value: rain ? 0.0 : 1.8 },
-        // A mid tone on purpose. Rain seen against a bright overcast is darker
-        // than the sky and rain seen against a dark sea is lighter than the
-        // water, and one colour blended over both does both -- which is more
-        // than a white streak drawn over everything manages.
-        uColor: { value: new THREE.Color(rain ? 0x7d93a6 : 0xeef4fa) },
-        uOpacity: { value: rain ? (this.wind ? 0.62 : 0.50) : 0.72 },
+        uSize: { value: 16.0 },
+        uSway: { value: 1.8 },
+        uColor: { value: new THREE.Color(0xeef4fa) },
+        uOpacity: { value: 0.72 },
       },
       transparent: true,
       depthWrite: false,
@@ -190,9 +223,66 @@ export class Weather {
       blendDst: THREE.OneMinusSrcAlphaFactor,
     });
 
-    this.mesh = rain
-      ? new THREE.LineSegments(geo, this.mat)
-      : new THREE.Points(geo, this.mat);
+    this.mesh = new THREE.Points(geo, this.mat);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 20;
+    scene.add(this.mesh);
+  }
+
+  /**
+   * How the air carries it, metres a second. In a typhoon the rain is going
+   * sideways nearly as fast as it is coming down -- driven, not falling. The
+   * mean wind and not the gust: the drops are placed off the clock times this,
+   * so it cannot change under them.
+   */
+  across(x, z) {
+    return this.wind
+      ? new THREE.Vector2(this.wind.x / this.wind.gust * 0.8, this.wind.z / this.wind.gust * 0.8)
+      : new THREE.Vector2(x, z);
+  }
+
+  buildRain(scene, wx, count) {
+    const n = Math.max(500, Math.round(count * wx.drop * 1.5));
+    const seed = new Float32Array(n * 3);
+    for (let i = 0; i < seed.length; i++) seed[i] = Math.random();
+    const geo = new THREE.InstancedBufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3));
+    geo.setAttribute('corner', new THREE.BufferAttribute(new Float32Array([-1, 0, 1, 0, 1, 1, -1, 1]), 2));
+    geo.setAttribute('seed', new THREE.InstancedBufferAttribute(seed, 3));
+    geo.setIndex([0, 1, 2, 0, 2, 3]);
+    geo.instanceCount = n;
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), BOX_RAIN * 2);
+    this.mat = new THREE.ShaderMaterial({
+      vertexShader: RAIN_VERT,
+      fragmentShader: RAIN_FRAG,
+      uniforms: {
+        uTime: { value: 0 },
+        uCam: { value: new THREE.Vector3() },
+        uBox: { value: BOX_RAIN },
+        uFall: { value: 22 * (this.wind ? 1.25 : 1) },
+        uWind: { value: this.across(-5.5, 2.2) },
+        uLen: { value: this.wind ? 0.045 : 0.034 },
+        uPx: { value: 0.001 },
+        // A mid tone on purpose. Rain seen against a bright overcast is darker
+        // than the sky and rain seen against a dark sea is lighter than the
+        // water, and one colour blended over both does both.
+        uColor: { value: new THREE.Color(0xa9b9c6) },
+        uOpacity: { value: this.wind ? 1.25 : 1.1 },
+      },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.CustomBlending,
+      blendSrc: THREE.OneFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+    });
+    this.mesh = new THREE.Mesh(geo, this.mat);
+    const size = new THREE.Vector2();
+    this.mesh.onBeforeRender = (renderer, sc, camera) => {
+      renderer.getDrawingBufferSize(size);
+      this.mat.uniforms.uPx.value = 2 / (camera.projectionMatrix.elements[5] * Math.max(1, size.y));
+      this.mat.uniformsNeedUpdate = true;
+    };
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 20;
     scene.add(this.mesh);

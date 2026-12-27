@@ -222,7 +222,7 @@ void main() {
   float hullHalf = uBeam * 0.5 * (1.0 - (1.0 - entry) * (1.0 - entry))
                  * (1.0 - 0.12 * smoothstep(0.72, 1.0, alongHull));
   float aft = max(run, 0.0);
-  float clearOf = hullHalf + min(aft * 0.05, 1.5);
+  float clearOf = hullHalf + min(aft * 0.17, 0.6 + uBeam * 0.085);
   float spread = 0.5 * (clearOf + aft * ARM_K + sqrt((clearOf - aft * ARM_K) * (clearOf - aft * ARM_K) + aft * 0.12));
   // How far astern of the transom this water is: nothing at all until she has
   // gone by, and it is only past her that the wash is free to open out.
@@ -350,6 +350,21 @@ void main() {
   float stir = vAge * 0.10;
   // Eddies, a few metres and a few tens of metres across: churned water rolls,
   // and nothing in it runs straight.
+  //
+  // Most of the strip is water that has nothing on it but the shape of her
+  // waves: outside the arrow, and between its arms and her trail. None of the
+  // looks that follow are taken there.
+  float force = smoothstep(2.5, 13.0, vSpeed);
+  float spent = 1.0 - smoothstep(uStern * (0.20 + 0.28 * force), uStern * (0.90 + 0.80 * force), run);
+  float arm = smoothstep(-1.0, 3.0, run) * spent * (0.25 + 0.75 * force) * drive;
+  float qRun = run - uStern * 0.93;
+  float dQ0 = hullHalf * 0.9 + max(qRun, 0.0) * ARM_K * 0.85 - m;
+  float secs = ARM_K * max(vSpeed, 2.0);
+  bool onArm = arm > 0.002 && dArm > -5.0 - aft * 0.03 && dArm < secs * 13.0 + 12.0;
+  bool onQuarter = qRun > 0.0 && qRun < uStern * (0.50 + 0.40 * force) && dQ0 > -6.0 && dQ0 < secs * 8.0 + 8.0 && force * drive > 0.002;
+  bool onTrail = run > uStern * 0.89 && m < (hullHalf * 0.92 + openAft) * 2.0 + 3.0;
+  float foam = 0.0, aer = 0.0;
+  if (onArm || onQuarter || onTrail) {
   vec4 e1 = tile(wq + stir, 150.0), e2 = tile(wq.yx + 31.0 - stir, 61.0);
   vec2 eddy = vec2(nz(e1.w), nz(e2.w)) * 3.4 + vec2(nz(e2.x), nz(e1.x)) * 1.1;
 
@@ -359,11 +374,13 @@ void main() {
   // bow wave, with dark sea between them. Its edges are
   // ragged, because churned water does not stop along a ruled line.
   float coreW = hullHalf * 0.92 + openAft;
-  float behind = smoothstep(uStern * 0.90, uStern * 1.0, run);
+  // It begins under her counter, not behind it: her screws are forward of her
+  // transom, and the water is white by the time it comes out.
+  float behind = smoothstep(uStern * 0.89, uStern * 0.955, run);
   // They billow: the churned water rolls out into the sea either side in
   // lobes, big ones and small ones on those, the more so the older it is.
   // Each side has its own, about as long as the trail is wide.
-  float lobe = nz(tile(vec2(sgn * 37.0 + m * 0.10, vOdo), max(coreW, 6.0) * 11.0).w) * 0.42
+  float lobe = (onTrail ? nz(tile(vec2(sgn * 37.0 + m * 0.10, vOdo), max(coreW, 6.0) * 11.0).w) * 0.42 : 0.0)
              + nz(e2.w) * 0.20 + nz(e1.x) * 0.12;
   float rag = mix(0.30, 1.0, smoothstep(0.0, 16.0, tSt));
   float mE = m / max(coreW * (1.0 + lobe * rag), 0.5);
@@ -373,7 +390,7 @@ void main() {
   // The confused water just astern of her is not flat: it is a heap of short
   // chop with nothing to do with the swell, and it settles in half a minute.
   float wash = behind * inBand * (1.0 - smoothstep(4.0, 40.0, tSt)) * drive;
-  h += nz(tile(wq + eddy, 74.0).x) * CHOP_H * wash;
+  if (wash > 0.002) h += nz(tile(wq + eddy, 74.0).x) * CHOP_H * wash;
 
   // ---- foam ---------------------------------------------------------------
   // How much of the surface is white, which the ocean turns into foam per
@@ -393,8 +410,6 @@ void main() {
   float since = max(dF, 0.0) / (ARM_K * max(vSpeed, 2.0));
   // How hard it is breaking: a ripple at ten knots, a sheet at thirty, and
   // spent by a ship's length or so astern of where it began.
-  float force = smoothstep(2.5, 13.0, vSpeed);
-  float spent = 1.0 - smoothstep(uStern * (0.20 + 0.28 * force), uStern * (0.90 + 0.80 * force), run);
   // One unbroken curl at her stem, and further aft no longer one crest but the
   // heads of her diverging waves, one behind another down the arm. Each of
   // them lies slanted across it, so it breaks along a line of its own that
@@ -413,28 +428,31 @@ void main() {
   // The end of each reaches out past the line of the arm, and thins to a point.
   float tip = 0.35 + feather * (0.8 + aft * 0.016) + px * 0.5;
   float lead = smoothstep(-tip, tip * 0.45, dF - feather * into * 1.6);
-  float deep = (1.4 + 2.6 * force) * (0.55 + 0.45 * smoothstep(0.0, uStern * 0.25, run)) + aft * 0.020 + px * 0.5;
+  float deep = (1.4 + 2.6 * force) * (0.80 + 0.20 * smoothstep(0.0, uStern * 0.25, run)) + aft * 0.020 + px * 0.5;
   float inward = max(dF, 0.0) / deep;
   // Curdled along the crest itself.
-  vec4 c1 = tile(wq * vec2(1.0, 0.72) + eddy * 0.5, 23.0), c2 = tile(wq.yx + eddy * 0.3, 8.2);
+  vec4 c1 = vec4(0.47), c2 = c1, t1 = c1, t2 = c1;
+  if (onArm || onQuarter) {
+    c1 = tile(wq * vec2(1.0, 0.72) + eddy * 0.5, 23.0); c2 = tile(wq.yx + eddy * 0.3, 8.2);
+    t1 = tile(vec2(wq.x, wq.y * 0.24) + eddy * 0.55, 21.0); t2 = tile(vec2(wq.x, wq.y * 0.40) + eddy * 0.35, 8.8);
+  }
   float curd = clamp(0.5 + nz(c1.y) * 0.62 + nz(c2.y) * 0.34, 0.0, 1.0);
   float crestF = lead * exp(-inward * inward * 1.1) * mix(1.0, plume * 1.7, feather) * (0.55 + 0.75 * curd);
   // What it leaves: threads and torn patches, drawn out along the way the
   // water is going by, thinner and thinner till the sea has closed over them.
-  vec4 t1 = tile(vec2(wq.x, wq.y * 0.24) + eddy * 0.55, 21.0), t2 = tile(vec2(wq.x, wq.y * 0.40) + eddy * 0.35, 8.8);
   float thread = clamp(0.5 + nz(t1.y) * 0.75 + nz(t2.y) * 0.45, 0.0, 1.0);
   float gone = exp(-since / (1.1 + 1.9 * force));
   float laceF = smoothstep(-0.3, 1.2, dF) * smoothstep(0.98 - gone * 0.85, 1.30 - gone * 0.62, thread + 0.18 * plume * feather)
               * gone * smoothstep(hullHalf + 0.4, hullHalf + 4.5, m);
-  float arm = smoothstep(-1.0, 3.0, run) * spent * (0.25 + 0.75 * force) * drive;
-  float armF = arm * (crestF * 1.25 + laceF * 0.85);
+  // And at her cutwater it is one solid curl, springing from the steel.
+  float curlF = exp(-aft / (3.0 + uStern * 0.045)) * lead * (1.0 - smoothstep(deep * 0.7, deep * 1.5, dF));
+  float armF = arm * (max(crestF * 1.25, curlF * (0.75 + 0.5 * curd)) + laceF * 0.85);
   // The slanted crests stand up out of the water as well as whitening it.
   h += arm * lead * exp(-inward * inward * 0.6) * mix(0.10, plume * 0.34, feather) * hers;
 
   // A second and lesser pair springs from her quarters, where the sea closes
   // in behind her and is thrown out again.
-  float qRun = run - uStern * 0.93;
-  float dQ = hullHalf * 0.9 + max(qRun, 0.0) * ARM_K * 0.85 - m + wob * 0.8;
+  float dQ = dQ0 + wob * 0.8;
   float sinceQ = max(dQ, 0.0) / (ARM_K * max(vSpeed, 2.0));
   float phQ = (qRun - m * 1.45) / (gapF * 0.72) + nz(e2.w) * 0.2;
   float intoQ = fract(phQ);
@@ -453,9 +471,12 @@ void main() {
   // there is no white left, only the pale band it was lying on.
   float old1 = smoothstep(5.0, 30.0, tSt), old2 = smoothstep(26.0, 80.0, tSt);
   vec2 wt = wq + eddy * mix(0.9, 2.0, old1);
-  vec4 n1 = tile(wt * vec2(1.0, mix(0.9, 0.5, old1)), mix(20.0, 34.0, step(0.5, old1)));
-  vec4 n2 = tile(wt.yx * vec2(mix(0.9, 0.6, old2), 1.0) + 11.0, 9.4);
-  vec4 n3 = tile(wt * vec2(1.0, 0.34) + 57.0, 58.0);
+  vec4 n1 = vec4(0.47), n2 = n1, n3 = n1;
+  if (onTrail) {
+  n1 = tile(wt * vec2(1.0, mix(0.9, 0.5, old1)), mix(20.0, 34.0, step(0.5, old1)));
+  n2 = tile(wt.yx * vec2(mix(0.9, 0.6, old2), 1.0) + 11.0, 9.4);
+  n3 = tile(wt * vec2(1.0, 0.34) + 57.0, 58.0);
+  }
   float net = 0.5 + mix(nz(n1.y) * 0.60 + nz(n2.y) * 0.42, nz(n3.y) * 0.72 + nz(n2.y) * 0.26, max(old1 * 0.6, old2));
   // How much of it is white, by how long it has lain there.
   float cover = mix(0.80, 0.56, old1) * (1.0 - smoothstep(12.0, 95.0, tSt) * 0.90);
@@ -466,19 +487,21 @@ void main() {
   float jet = exp(-pow((m - hullHalf * 0.42 * twin) / max(coreW * 0.42, 1.0), 2.0));
   float rim = smoothstep(0.60, 0.88, mE) * (1.0 - smoothstep(0.94, 1.14, mE));
   float across = clamp(0.62 + 0.42 * jet + 0.30 * rim * (1.0 - old2) - 0.20 * old1 * (1.0 - rim) * (1.0 - jet), 0.0, 1.15);
+  // Against her transom it is a boil with hardly a hole in it.
+  float boil = 1.0 - smoothstep(0.0, uStern * 0.10 + 4.0, runS);
   // Great patches of it are thinner than others.
-  float thick = clamp(cover * across * (0.78 + 0.55 * clamp(0.5 + nz(e1.w) * 0.8, 0.0, 1.0)), 0.0, 1.0);
+  float thick = clamp(cover * across * (0.78 + 0.55 * clamp(0.5 + nz(e1.w) * 0.8, 0.0, 1.0)) + 0.22 * boil, 0.0, 1.0);
   float torn = smoothstep(0.98 - thick, 1.34 - thick * 0.72, net);
   float core = max(inCore, rim) * behind * liveF * (torn * 0.86 + thick * thick * 0.24) * smoothstep(0.0, 0.3, thick);
   // Under her counter itself the water is not broken, it is boiling: the
   // screw race heaped up and thrown white, widest just abaft her transom.
-  float race = smoothstep(uStern * 0.95, uStern * 1.02, run)
+  float race = smoothstep(uStern * 0.91, uStern * 0.965, run)
              * (1.0 - smoothstep(uStern * 1.08, uStern * 1.75, run))
              * (1.0 - smoothstep(coreW * 0.35, coreW * 0.90, m)) * drive;
 
   // Added up, but never past what broken water is: the more of it there is
   // already, the less another lot of it whitens.
-  float foam = (armF + quarter * 0.75
+  foam = (armF + quarter * 0.75
              + race * clamp(0.18 + net * 0.85, 0.0, 1.0)) * hers + core;
   foam = 0.96 * (1.0 - exp(-foam * 1.45));
   // Foam stands on the water, and its heaps higher than its hollows.
@@ -489,11 +512,12 @@ void main() {
   // is a little wider than the white on it, and it lasts the whole life of
   // the wake: the bubbles take minutes to come up. In clouds, not a sheet.
   float puff = clamp(0.5 + nz(e1.w) * 0.55 + nz(n1.w) * 0.35, 0.0, 1.0);
-  float aer = inBand * behind * liveA * mix(0.55, 1.0, puff) * drive;
+  aer = inBand * behind * liveA * mix(0.55, 1.0, puff) * drive;
   // And the lace her arms have left goes on fizzing under the surface.
   aer = max(aer, arm * lead * exp(-since / (1.8 + 2.9 * force)) * (0.30 + 0.30 * puff) * hers);
   // Anything white has bubbles under it.
   aer = max(aer, foam * 0.85);
+  }
 
   // Feathered in from the strip's own edges, or the strip is what you see.
   float edge = (1.0 - smoothstep(0.70, 0.90, abs(vSide))) * vTail;
@@ -942,7 +966,7 @@ export class WakeField {
   constructor({ size = 1024 } = {}) {
     this.size = size;
     // The fine patch never has fewer than keep a metre to a texel or better.
-    this.fineSize = size < 64 ? size : Math.min(2048, Math.max(512, size <= 512 ? size * 1.5 : size));
+    this.fineSize = size < 64 ? size : Math.min(2048, Math.max(512, size <= 512 ? size * 1.25 : size));
     this.scene = new THREE.Scene();
     this.wakes = new Set();
     // Straight down, orthographic: what is rendered is a plan of the sea.
@@ -1057,24 +1081,25 @@ export class WakeField {
     // better nothing moves half a texel of it between drawings, and the map
     // is a good part of what a frame costs a phone's GPU. Slower than that,
     // a ship would run out from under her own bow wave between drawings, so
-    // the near one is drawn every frame as before.
+    // whichever of the maps she is in is drawn every frame.
     const now = performance.now();
     const quick = this.lastAt != null && now - this.lastAt < 25;
     this.lastAt = now;
     for (const c of this.cascades) {
       if (c.drawn) {
-        if (c.span === NEAR_M ? quick && (this.tick & 1) : quick ? (this.tick & 3) !== 2 : (this.tick & 1)) continue;
+        if (c.span === NEAR_M ? (quick || this.fine.of) && (this.tick & 1) : quick ? (this.tick & 3) !== 2 : (this.tick & 1)) continue;
       }
       c.drawn = true;
       // The far patch stays under the eye: it is what carries the horizon, and
       // biasing it forward would drop the wakes astern of you off its edge.
       this.draw(renderer, c, this.size, c.span === NEAR_M ? camX : camera.position.x, c.span === NEAR_M ? camZ : camera.position.z);
     }
-    // And hers, turn about with the near one while frames come quickly.
+    // And hers: turn about with the near one while frames come quickly, else
+    // every frame, and it is the near one that waits (she is not in it).
     const f = this.fine, w = this.watch(camera, fwd);
     if (w !== f.of) { f.of = w; f.drawn = false; }
     if (!w) f.span = 0;
-    else if (!f.drawn || !quick || !(this.tick & 1)) {
+    else if (!f.drawn || !quick || (this.tick & 1)) {
       f.drawn = true;
       f.span = Math.min(FINE_M[1], Math.max(FINE_M[0], w.length * 2.5));
       // From a little ahead of her stem back over as much of her track as it holds.

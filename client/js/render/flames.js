@@ -534,7 +534,7 @@ export class Flames {
    */
   light(camera) {
     const fx = this.effects;
-    if (!fx?.holdLight || this.intensity < 0.9) return;
+    if (!fx?.holdLight) return;
     const best = [];
     for (const [key, f] of this.fires) {
       if (f.heat < 0.12) continue;
@@ -570,8 +570,8 @@ export class Flames {
       l.light.position.set(b.f.x + Math.sin(t * 2.1) * j, b.f.y + b.s.h * 0.35 + 1.5 + Math.sin(t * 1.3) * j, b.f.z + Math.cos(t * 1.7) * j);
       // (By night the eye is open to it: it lights the ship from end to end.)
       const night = 1 + 2.5 * (this.dark || 0);
-      l.light.intensity = 5 * Math.min(b.all, 1400) * night * b.f.flick * (fx.flashGain ?? 1);
-      l.light.distance = (30 + 5 * Math.pow(b.all, 0.6)) * (1 + 0.4 * (this.dark || 0));
+      l.light.intensity = 9 * Math.min(b.all, 1400) * night * b.f.flick * (fx.flashGain ?? 1);
+      l.light.distance = (45 + 7 * Math.pow(b.all, 0.6)) * (1 + 0.4 * (this.dark || 0));
     }
   }
 

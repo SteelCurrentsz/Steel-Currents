@@ -60,6 +60,7 @@ import { QUALITY } from '../settings.js';
 import { renderCulled } from './pixelcull.js';
 import { UltraFX } from './ultrafx.js';
 import { Bolts } from './ultrasky.js';
+import { Halos } from './halos.js';
 import { dressSky, skyGrade } from './cloudsky.js';
 const BOLT_LOOK = new THREE.Vector3();
 import { buildLodsNow, resetLods } from './lod.js';
@@ -3473,7 +3474,10 @@ export class BattleScene {
     // Ultra Graphics: sun shadows and a finishing chain (see ultrafx.js).
     // Not on a graphics card that has already let go of the page once.
     this.ultra = null;
-    this.bolts = null;
+    this.halos = new Halos(this.scene, (preset === 'day' ? 0.75 : preset === 'night' ? 1.5 : 1.2) * (wx.fall || world.fog ? 1.35 : 1));
+    // Lightning you can see, where there is lightning.
+    this.bolts = wx.lightning > 0 ? new Bolts(this.scene) : null;
+    this.ocean.material.uniforms.uRain.value = wx.fall === 'rain' ? Math.min(1, 0.45 + 0.35 * (wx.drop || 1)) : 0;
     if (ultra) {
       try {
         this.ultra = new UltraFX(renderer, this.scene, this.camera, sun, { night: preset === 'night', lite });
@@ -3485,24 +3489,9 @@ export class BattleScene {
         this.effects.blasts.mat.defines.HDR = '2.6';
         this.effects.blasts.mat.needsUpdate = true;
         this.effects.flashGain = 1.8;
-        // Lightning you can see, where there is lightning.
-        if (wx.lightning > 0) this.bolts = new Bolts(this.scene);
         // The sun on the smoke of fires, blasts and burning wreckage.
         this.ultra.litSmoke(this.effects.trails.mat);
         this.ultra.litSmoke(this.effects.air.mat);
-        // The sea reflects this sky, clouds and all: the dome drawn into a
-        // small cube now and then (it changes slowly), which the water reads.
-        {
-          this.skyCube = new THREE.WebGLCubeRenderTarget(lite ? 128 : 256, { type: THREE.HalfFloatType });
-          this.skyCubeCam = new THREE.CubeCamera(1, 1e6, this.skyCube);
-          this.skyCubeScene = new THREE.Scene();
-          const dome = new THREE.Mesh(this.sky.geometry, this.sky.material);
-          dome.scale.copy(this.sky.scale);
-          dome.frustumCulled = false;
-          this.skyCubeScene.add(dome);
-          this.skyCubeClock = 0;
-          this.ocean.material.uniforms.uSkyCube.value = this.skyCube.texture;
-        }
       } catch (e) {
         console.warn('Steel Currents: Ultra Graphics unavailable', e);
         this.ultra = null;
@@ -4149,6 +4138,7 @@ export class BattleScene {
     this.weather.update(dt, eye);
     this.clouds.update(dt);
     this.skyMat.uniforms.uFlash.value = this.weather.flash ? Math.min(3, this.weather.flash.intensity) : 0;
+    this.ocean.material.uniforms.uFlash.value = this.skyMat.uniforms.uFlash.value;
     if (this.bolts) this.bolts.update(this.weather.bolt || 0, eye, this.camera.getWorldDirection(BOLT_LOOK));
     this.oil.update(dt);
     // The lamps that are lit, for the few real lights and the sea's pools.
@@ -4264,6 +4254,9 @@ export class BattleScene {
     this.wakes.render(this.renderer, this.camera);
     this.wakes.bind(this.ocean.material.uniforms);
     this.ocean.prepare(this.renderer);
+    this.ocean.lightBy(this.effects.lights, this.camera);
+    // The glow round them in the air, which Ultra gets from its bloom.
+    this.halos.update(this.effects.lights, this.camera, !!this.ultra || !!this.under);
     // The sky's cloud, some more of it, until all of it is up: most of it behind
     // the loading screen, and after that a little at a time.
     this.skyFrames = (this.skyFrames || 0) + 1;
@@ -4301,11 +4294,6 @@ export class BattleScene {
     this.effects.underwater.prepare(this.renderer, this.camera, this.water);
     if (this.ultra) this.ultra.under = !!this.under;
     if (this.ultra) {
-      // The sky the sea reflects, brought up to date twice a second.
-      if (this.skyCubeCam && (this.skyCubeClock -= this.ultraDt || 0) <= 0) {
-        this.skyCubeClock = this.ultraLite ? 1 : 0.5;
-        try { this.skyCubeCam.update(this.renderer, this.skyCubeScene); } catch { /* the last one stands */ }
-      }
       this.ultra.update(this.ultraDt || 0, this.ultraRoots());
       renderCulled(this.renderer, this.scene, this.camera, () => this.ultra.render());
     } else {
@@ -4455,11 +4443,8 @@ export class BattleScene {
     const om = this.ocean.material;
     if ('ULTRA' in om.defines) {
       delete om.defines.ULTRA;
-      om.uniforms.uSkyCube.value = null;
       om.needsUpdate = true;
     }
-    if (this.skyCube) { this.skyCube.dispose(); this.skyCube = null; this.skyCubeCam = null; }
-    this.clouds?.dispose();
   }
 
   /** What Ultra Graphics' sun throws shadows from: the ships and the guns ashore. */
@@ -4476,9 +4461,9 @@ export class BattleScene {
     releaseBatteries();
     if (this.ultra) { this.ultra.dispose(); this.ultra = null; }
     if (this.bolts) { this.bolts.dispose(); this.bolts = null; }
+    this.halos?.dispose();
     this.effects?.underwater?.dispose();
     if (this.water) { this.water.dispose(); this.water.on = false; }
-    if (this.skyCube) { this.skyCube.dispose(); this.skyCube = null; this.skyCubeCam = null; }
     this.clouds?.dispose();
     unbindWarm(this.scene);
     const keep = new Set([this.renderer, this.camera, this.scene, this.world]);
