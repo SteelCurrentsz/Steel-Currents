@@ -62,6 +62,8 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `soryu.py`, `soryu_lines.py` | The Sōryū: the makers a carrier with an island and down-turned funnels wants (hangar walls and what hangs on them, sponsons, tubs, the funnels, the walk along her deck's edge), written on her own numbers so that the Shōkaku and the Taihō can take them over with `_lift`; her island in three rounded stages, glazed compass bridge, open bridge and director. |
 | `shokaku.py`, `shokaku_lines.py` | The Shōkaku as she was from the summer of 1942: her flight deck on its sponsons and walks, her island (two houses, the compass bridge in its bulwark, the air look-out, the radar's room), the searchlight's tower and the director's tub outboard of it, her lattice mast. What is made as the Sōryū's is taken over from `soryu.py` with `_lift`. |
 | `taiho.py`, `taiho_island.py`, `taiho_lines.py` | The Taihō as commissioned in March 1944. Her side is one shell up to her flight deck, so `UPY` is only the height at which what hangs on it begins; `swell` is where it stands out to carry her island. `taiho_island.py` holds the island's makers: two storeys, look-outs' platform, compass bridge, deckhouse, air look-out, tripod mast, funnel, `curtain`. |
+| `massachusetts.py`, `massachusetts_lines.py` | The Massachusetts in 1945. Written in metres from the middle of her length. `H1`, `H2`, `B3` are the walls of her three decks of houses, `D1` to `D5` the decks over them; her hull is sections in metres with two folds (`knots`) along the shelf over her armour. |
+| `usn_fine.py`, `usn_walls.py` | The American guns, directors and pits drawn piece by piece; `Wall`, which walks a deckhouse's wall and hangs doors, scuttles, lockers, hoses, floats, ducts and pipes on it both sides, keeping count of what is where; `hood`, a funnel's hood with its open throat. |
 | `catapult.py` | The Kure Type 2 No.5 catapult that every ship's working catapult is drawn as: girder, turntable and car, filed by `build/prepare-catapult.mjs`. |
 | `yodo_lines.py`, `yodo.py` | The Yodo, never built: the Tone's hull drawn out to 221 m and her upperworks, with the Suzuya's turrets at either end; what she shares is read out of `tone.py` and `suzuya.py`. |
 | `oyodo_lines.py`, `oyodo.py` | The Ōyodo in 1943, off the photograph of her at Kure square off her side: her hull the Tone's lines brought to her size, her hangar and one great catapult; her masts and the head of her tower are the Tone's, read out of `tone.py`. |
@@ -643,3 +645,8 @@ replaced had 10 cm and 40 mm Bofors) and eighteen triple 25 mm, two of them in t
 
 She is armed as the real ship: six 10 cm twins and seventeen triple 25 mm (the model she replaced had twelve and twenty-two). Her
 flight deck lies at its real 12.9 m over the water, two metres over the old model's.
+
+## USS Massachusetts
+
+Every wall of hers is a `Wall`: `door`, `put` and `ladder` first, then `fill` and `ports`, `plates` last, since each leaves alone what the
+ones before it took. Her two big skegs are `skeg`, a piece by themselves, so her sections stop at her flat run between them.

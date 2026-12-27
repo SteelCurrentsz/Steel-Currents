@@ -99,7 +99,7 @@ montana 15.2 33.3 c
 iowa 14.4 27 c
 missouri 15.4 27.2 c
 northcarolina 12.57 21.18 c
-massachusetts 15.8 21.2 c
+massachusetts 15.6 20.6 c
 tennessee 17.0 19.7 c
 newmexico 18.5 18.2 c
 maryland 17.4 18.1 c

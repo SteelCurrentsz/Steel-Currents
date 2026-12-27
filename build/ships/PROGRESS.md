@@ -124,6 +124,17 @@ real plate shapes off photographs of detailed models, no boxes and cylinders sta
 - [x] Shōkaku (26 Dec 2026), her own long flared hull with a bulb at its foot, the Sōryū’s makers on her numbers, a narrow island of four stages under a Type 21 radar (`shokaku.py`, `shokaku_lines.py`)
 - [x] Taihō (26 Dec 2026), her own full-height hull with the hurricane bow, cupped 10 cm sponsons, the island swelling out of her side, its four stages drawn wall by wall and the funnel leaning 26° over its pierced curtain (`taiho.py`, `taiho_island.py`, `taiho_lines.py`)
 
+## The thirty American ships
+
+Asked for on 27 December 2026. Their light guns, directors and turrets are `usn_fine.py`, what hangs on their walls and stands
+about their decks `usn_walls.py`.
+
+- [x] Massachusetts (27 Dec 2026), as she was in 1945, her upper side stepped in over her armour’s shelf, the conning tower’s drum up through her bridge, the tower with her funnel in its back (`massachusetts.py`, `massachusetts_lines.py`)
+- [ ] Alaska, Arleigh Burke, Brooklyn, California, Cleveland, Des Moines, Essex,
+  Evarts, Gato, Gerald R. Ford, Higgins, Hornet, Indianapolis, LCM, Lexington,
+  Liberty Ship, Maine, Maryland, Midway, Missouri, New Mexico, Nimitz, Oregon, PT boat,
+  Pennsylvania, Texas, Ticonderoga, Tillman, Victory Ship
+
 
 ## Who borrows from the old models
 
