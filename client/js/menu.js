@@ -77,7 +77,7 @@ void main() {
   vec3 col = mix(uHaze, uTop, pow(up, 0.55));
   float s = max(0.0, dot(d, uSun));
   // The glare, and the disc.
-  col += uSunCol * (pow(s, 8.0) * 0.35 + pow(s, 64.0) * 0.6 + smoothstep(0.9993, 0.9997, s) * 4.0);
+  col += uSunCol * (pow(s, 8.0) * 0.35 + pow(s, 64.0) * 0.6);
   // The cumulus: the sky seen through a layer of it, projected onto a plane
   // overhead so the clouds crowd together towards the horizon.
   if (d.y > 0.0) {

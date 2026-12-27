@@ -25,6 +25,7 @@
 
 import { SHORE_LOW, SHORE_SPAN } from './land.js';
 import * as THREE from '../../../vendor/three.module.js';
+import { CLOUD_GLSL } from './cloudsky.js';
 import { SEA_VEIL, SEA_UNIFORMS } from './underwater.js';
 import { NUKE, MAX_BURSTS } from '../../../shared/nuke.js';
 import {
@@ -532,6 +533,7 @@ float shoreAt(vec2 p) {
   return h * ${F(SHORE_SPAN)} + (${F(SHORE_LOW)});
 }
 ${SEA_VEIL}
+${CLOUD_GLSL}
 varying vec3 vWorld;
 varying vec2 vP;
 varying vec2 vSwell;
@@ -1108,6 +1110,13 @@ void main() {
   float el = abs(r.y) + sig * 0.75 * (1.0 - abs(r.y));
   vec3 sky = mix(uFogColor, uSkyTint, clamp(el * 4.0, 0.0, 1.0));
   sky = mix(sky, uZenith, smoothstep(0.08, 0.85, el));
+#ifndef ULTRA
+  // And the cloud that is up there, as sharp as this piece of water is smooth.
+  if (uCloudK.x > 0.0) {
+    vec4 cl = cloudAt(normalize(vec3(r.x, max(el, 0.02), r.z)), clamp(log2(sig * 520.0 + 1.0), 1.0, 8.0));
+    sky = mix(sky, sky * (1.0 - cl.a) + cl.rgb, smoothstep(0.02, 0.12, el));
+  }
+#endif
 #ifdef ULTRA
   // The sky that is actually up there -- its cloud, the colour of a dusk --
   // rather than the two-colour gradient, everywhere but at the very horizon,
@@ -1491,6 +1500,9 @@ export class Ocean {
         uSectors: { value: this.sectors },
         // The wind sea's maps, flat until the first of them is drawn.
         uNoise: { value: CALM },
+        // The cloud in it, once there is a sky (see cloudsky.js).
+        uClouds: { value: CALM },
+        uCloudK: { value: new THREE.Vector4() },
         uPatch: { value: new THREE.Vector4(sizes[0], sizes[1], sizes[2] || 1, this.fft.n) },
         uLift0: { value: CALM },
         uLift1: { value: CALM },
