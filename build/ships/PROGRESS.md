@@ -144,8 +144,22 @@ about their decks `usn_walls.py`.
 - [x] Gato (27 Dec 2026), as she went to war in 1942, her tall covered fairwater and her 3-inch gun abaft it (`gato.py`, a sister of `balao.py`)
 - [x] Hornet (27 Dec 2026), as she fought at Santa Cruz in October 1942: unblistered, five quadruple 1.1-inch, thirty-two Oerlikons, the CXAM over her tripod (`hornet.py`, a sister of `enterprise.py`; her hull in `hornet_lines.py`)
 - [x] Essex (27 Dec 2026), as San Francisco sent her back to the Pacific in April 1944 (`essex.py`, her hull in `essex_lines.py`)
-- [ ] Arleigh Burke, Evarts, Gerald R. Ford, Higgins, LCM, Lexington, Liberty Ship,
-  Midway, Missouri, Nimitz, Oregon, PT boat, Ticonderoga, Tillman, Victory Ship
+- [x] Lexington (27 Dec 2026), as she fought at the Coral Sea in May 1942, her 8-inch turrets landed, twelve quadruple 1.1-inch and twenty-two Oerlikons (`lexington.py`, her hull in `lexington_lines.py`)
+- [x] Midway (27 Dec 2026), as she was finished in 1945 (`midwaycv.py`, her hull in `midwaycv_lines.py`)
+- [x] Evarts (27 Dec 2026), as a blimp photographed her in August 1944: two 3-inch/50s forward and one aft, a quadruple 1.1-inch over her after house (`evarts.py`, her hull in `evarts_lines.py`)
+- [x] Higgins (27 Dec 2026), measured to her builders’ figures (`higgins.py`)
+- [x] LCM (27 Dec 2026), a true LCM(8), off the Army’s manual of her (`lcm.py`)
+- [x] PT boat (27 Dec 2026), an Elco eighty-footer (`pt.py`)
+- [x] Liberty Ship (27 Dec 2026), as she sailed in 1944 (`liberty.py`, her hull in `liberty_lines.py`)
+- [x] Victory Ship (27 Dec 2026), as the Navy’s Armed Guard sailed her in 1945, eight Oerlikons as the real ones had (`victory.py`, her hull in `victory_lines.py`)
+- [x] Tillman (27 Dec 2026), as she might have been modernized in 1945, sixteen 24-inch in four turrets (`tillman.py`, with `superbb.py`)
+- [x] Oregon (27 Dec 2026), as she might have steamed in the 1950s, ten 18-inch in five twin turrets (`oregon.py`, with `superbb.py`)
+- [x] Missouri (27 Dec 2026), as she fought in the Gulf in 1991, her Tomahawks, her Harpoons and her four Phalanx (`missouri.py`, on `iowa.py`)
+- [x] Ticonderoga (27 Dec 2026), the light cruiser of the missile age the game has her as, six single 8-inch Mk 71s (`ticonderoga.py`, her hull in `ticonderoga_lines.py`)
+- [x] Arleigh Burke (27 Dec 2026), as she was commissioned (`burke.py`, her hull in `burke_lines.py`)
+- [x] Nimitz (27 Dec 2026), as she was with Sea Sparrow, RAM and Phalanx together (`nimitz.py`, her hull in `nimitz_lines.py`, her painted deck in `nimitz_deck.py`)
+- [x] Gerald R. Ford (27 Dec 2026), as she went to sea (`ford.py`, her hull in `ford_lines.py`, her painted deck in `ford_deck.py`)
+
 
 
 ## Who borrows from the old models

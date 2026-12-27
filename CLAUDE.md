@@ -1756,10 +1756,7 @@ before picking, and take only your own side's:
   rip, is dropped; a gun `test` in her script lets the Mk 71's sleeve elevate
   with its barrel), Tillman (her four hull sections' stepped bottoms are
   lofted again as one skin under water, `build/loft-bottom.mjs` run as her
-  `reshape`; her Kingfishers' catapults are seaplaneFits.js's), Arleigh
-  Burke (steel decks; her rails are see-through sheets in the model, taken off
-  by kriss-hull's `clearSheets`; her Phalanx are the owner's, as the
-  Ticonderoga's; floated 9.4 m deep on the model's own waterline), Admiral Scheer and Graf Spee (one model, two krissShips in
+  `reshape`; her Kingfishers' catapults are seaplaneFits.js's), Admiral Scheer and Graf Spee (one model, two krissShips in
   `render/scheer.js`; her stepped bottom lofted by `loft-bottom.mjs`; roof
   3.7 cm twins ride their turret, `ride` in krissShip's lightGun; her
   catapult is seaplaneFits.js's), Hagen (a World of Warships export: her
@@ -1814,17 +1811,9 @@ before picking, and take only your own side's:
   her insides inside her narrowest side over two metres up and down (her
   frames stood out through her plating at the waterline, where she is narrow
   under a hard flare).
-  The Nimitz's and Ford's close-in defences (11 Dec 2026, at the owner's
-  asking): their Phalanx are the owner's own (`phalanx.data.js`, as the
-  Ticonderoga's) on a round pedestal (`pedestal` on a `cfg.guns` piece in
-  supercarrier.js) that keeps the muzzle where the model's stood; both
-  carry the Ford model's Mk 29 Sea Sparrow and Mk 49 RAM
-  (`carrierLaunchers.data.js`, written by prepare-ford-hull.mjs), the
-  Nimitz model's being crude (her Mk 29's covers crumpled, her RAM's cells
-  ragged holes). `build/carrier-launcher.mjs` cuts each launcher into what
-  trains and its guide boxes, which elevate on their trunnions: stowed as
-  the model raises them (15 deg), laid up to `LAY` when `trainLauncher`
-  fires them, down again after.
+  The Nimitz and the Ford are drawn for the game (`build/ships/supercv.py`); their
+  Mk 29 and Mk 49 launchers are `usn_modern.py`'s and elevate on their trunnions, laid
+  up to `LAY` when `trainLauncher` fires them, down again after.
   A test
   ("every ship marked remade in the Dec 2026 pass") checks every marked
   render file wears the look and is marked in her script and class.
@@ -1861,10 +1850,6 @@ before picking, and take only your own side's:
   10.5 cm twins (`dp`), eleven 3.7 cm twins (`aa37`) and seven 2 cm
   Vierlinge (`aa20`), all the model's own. Her old sculpt module and data
   are gone.
-- PT boat (12 Dec 2026): ThomasBeerens' Elco in the look, her deck planked.
-  `cutAll` (her flared sides stand inside her deck edge, so her side faces
-  weren't cut along the paint lines and her boot topping came out as a black
-  sawtooth) and a boot topping a foot deep (`PT_BOOT`, 0.33 m).
 - Guns turn on their rings (12 Dec 2026, the owner's G3 shot): kriss-hull
   seats a mounting at the middle of its foot, and a gunhouse that overhangs
   aft has that well abaft its barbette, so trained it swung off its ring
@@ -2636,7 +2621,7 @@ Where a model's
 hull sections butt without meeting, `render/seams.js` closes the slit with a
 bulkhead at the station.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Amagi, the Yumihari, the Tosa, the Ise, the Hyuga, the Owari, the Aki, the B-65, the Agano, the Yūgumo, the Shimakaze, the Fubuki, the Samidare, the Kitakami, the Tenryū, the Yūbari, the Hōshō, the Sōryū, the Shōkaku, the Taihō, the Massachusetts, the Alaska, the Cleveland, the Brooklyn, the Des Moines, the Indianapolis, the Maryland, the California, the Pennsylvania, the New Mexico, the Texas, the Maine, the Gato, the Hornet, the Essex, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk and the Kuznetsov are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Amagi, the Yumihari, the Tosa, the Ise, the Hyuga, the Owari, the Aki, the B-65, the Agano, the Yūgumo, the Shimakaze, the Fubuki, the Samidare, the Kitakami, the Tenryū, the Yūbari, the Hōshō, the Sōryū, the Shōkaku, the Taihō, the Massachusetts, the Alaska, the Cleveland, the Brooklyn, the Des Moines, the Indianapolis, the Maryland, the California, the Pennsylvania, the New Mexico, the Texas, the Maine, the Gato, the Hornet, the Essex, the Lexington, the Midway, the Evarts, the Higgins, the LCM, the PT boat, the Liberty Ship, the Victory Ship, the Tillman, the Oregon, the Missouri, the Ticonderoga, the Arleigh Burke, the Nimitz, the Gerald R. Ford, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk and the Kuznetsov are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her

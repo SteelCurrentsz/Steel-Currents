@@ -85,7 +85,7 @@ def walks(out):
 
 
 def side_(out):
-    F = P('Hull_Fittings'); out.append(F); number(F, L, '68', 128.0, 10.6, 4.8, lift=.04); number(F, L, '68', -146.0, 6.0, 2.6, lift=.04); F.tube([(0, v, L.z(L.stem((v-L.base)/FT))+.03) for v in [lerp(-6, 17.6, i/50) for i in range(51)]], .16, 8, 'hull')
+    F = P('Hull_Fittings'); out.append(F); numbers(out, L, [('68', 128.0, 10.6, 4.8), ('68', -146.0, 6.0, 2.6)]); F.tube([(0, v, L.z(L.stem((v-L.base)/FT))+.03) for v in [lerp(-6, 17.6, i/50) for i in range(51)]], .16, 8, 'hull')
     for sg in (1, -1):
         for v, a, b in ((HY-.6, -150, 118), (13.4, 60, 140), (2.6, -140, 100)): F.tube([(sg*(hx(z, v)+.006), v, z) for z in [lerp(a, b, i/90) for i in range(91)]], .03, 4, 'grey')
         zc, yc = 141.0, 12.6; B_ = lambda fn: _on(F, sg, zc, yc, fn)

@@ -11,6 +11,6 @@ import { cutShip } from './ships/prepare.mjs';
 
 await cutShip({
   name: 'Nimitz', id: 'nimitz', src: 'assets/models/USS-Nimitz-blender.glb',
-  credit: 'USS Nimitz, made for Steel Currents', loa: 332.8, draught: 11.3, asMade: true, deckFallback: 12.6, seaLit: { ny: -0.12, y: [3, 19], out: 4 },
+  credit: 'USS Nimitz, made for Steel Currents', loa: 332.8, draught: 11.3, asMade: true, deckFallback: 12.6, seaLit: { ny: -0.12, y: [0.4, 19], out: 4 },
   carrier: { deck: 'Flight_Deck', minY: 19.4, tol: 0.03, island: { x0: -40.2, x1: -24.3, z0: -86, z1: -35.6, face: -24.6, snug: true } },
 });

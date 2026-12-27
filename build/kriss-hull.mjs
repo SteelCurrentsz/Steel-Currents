@@ -2829,15 +2829,16 @@ export async function prepare(cfg) {
       || (cfg.pinBoxes || []).some((b) => inBox(b, x, y, z))));
   // `seaLit: { ny, y: [from, to], out }`: the light the sea throws up under a
   // great overhang -- plating between those heights, further out than `out`, that
-  // faces down is lit as if it leaned no further than `ny`. Without it a
+  // faces down is lit as if it leaned little further than `ny`. Without it a
   // carrier's flared side, which in truth is seen by the light off the water,
   // is drawn black from end to end.
   if (cfg.seaLit) {
     const { ny, y: [y0, y1], out } = cfg.seaLit, { P, N } = hull;
     for (let v = 0; v < N.length; v += 3) {
       if (N[v + 1] >= ny || N[v + 1] < -0.97 || P[v + 1] < y0 || P[v + 1] > y1 || Math.abs(P[v]) < out) continue;
-      const l = Math.hypot(N[v], N[v + 2]) || 1, k = Math.sqrt(1 - ny * ny) / l;
-      N[v] *= k; N[v + 1] = ny; N[v + 2] *= k;
+      // Still darker the more it leans, so its shape is seen.
+      const q = ny + (N[v + 1] - ny) * 0.17, l = Math.hypot(N[v], N[v + 2]) || 1, k = Math.sqrt(1 - q * q) / l;
+      N[v] *= k; N[v + 1] = q; N[v + 2] *= k;
     }
   }
   console.log('hull:', hull.T.length / 3, 'triangles,', hull.P.length / 3, 'points');

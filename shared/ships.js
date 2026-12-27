@@ -12119,12 +12119,10 @@ export const SHIP_CLASSES = {
     // island smaller and set further aft, and three lifts where a Nimitz has
     // four. She went into commission in 2017.
     //
-    // She is drawn from the owner's model of her (see ford.js and
-    // build/prepare-ford-hull.mjs) -- "Gerald R Ford aircraft Carrier" by
-    // waelXcm, under Creative Commons Attribution 4.0 -- at her own length,
-    // floated at her own draught. She carries what the model stands on her
-    // sponsons: three Phalanx, two Mk 29 Sea Sparrow launchers and two Mk 49
-    // RAM launchers. Her Phalanx are her only guns.
+    // She is the game's own model (build/ships/ford.py), at her own length and
+    // draught, her levels off detailed models of her and what stands on them
+    // off the Navy's photographs: three Phalanx, two Mk 29 Sea Sparrow launchers
+    // and two Mk 49 RAM launchers on her sponsons. Her Phalanx are her only guns.
     //
     // Her air wing is ninety aircraft: forty-six F/A-18 Super Hornets, twenty
     // F-35C Lightnings, five E-2D Hawkeyes and nineteen Seahawks, each type
@@ -12153,18 +12151,16 @@ export const SHIP_CLASSES = {
     repairHeal: 0.15,
     smokeCharges: 0,
     armor: { belt: 64, deck: 76, citadel: 102, bow: 25, superstructure: 19 },
-    // Her three Phalanx, as her battery, where the model has them
-    // (FORD_MOUNTS.ciws): on her starboard bow sponson by her catapults, on
+    // Her three Phalanx, as her battery, on her starboard bow sponson by her catapults, on
     // her starboard quarter, and on her port side amidships. Each stowed
     // facing out from her -- the one forward to starboard was drawn by the
     // model facing in over her own deck, and faces out with the other two.
     turrets: [
-      { id: 0, name: 'CIWS 1', x: -26.757, z: 90.956, angle: -Math.PI / 2, arc: 1.92, rest: -Math.PI / 2, guns: 6, my: 16.68,
-          mask: [[-0.01,0.07,0.07], [0.06,0.1,0.053], [0.09,0.14,0.044], [0.13,0.17,0.035], [0.16,0.19,0.044], [0.18,0.22,0.053], [0.21,0.28,0.07], [0.27,0.31,0.088], [0.3,0.36,0.105], [0.35,0.42,0.123], [0.41,0.48,0.14], [0.47,0.59,0.175]] },
-      { id: 1, name: 'CIWS 2', x: -16.626, z: -164.828, angle: Math.PI, arc: 1.77, rest: Math.PI, guns: 6, my: 11.16,
-          mask: [[-1.44,-1.42,-0.008], [-1.43,-1.4,0.009], [-1.41,-1.38,0.018], [-1.39,-1.37,0.035], [-1.38,-1.35,0.044], [-1.36,-1.33,0.07], [-1.34,-1.28,0.35], [-1.29,-1.23,0.437]] },
-      { id: 2, name: 'CIWS 3', x: 40.807, z: 0.586, angle: Math.PI / 2, arc: 1.92, rest: Math.PI / 2, guns: 6, my: 14.91,
-          mask: [[-0.55,-0.49], [-0.5,-0.44,0.437], [-0.45,-0.28,0.35], [-0.29,-0.25,0.262]] },
+      { id: 0, name: 'CIWS 1', x: -26, z: 91.2, angle: -Math.PI / 2, arc: 2.3, rest: -Math.PI / 2, guns: 6, my: 15.6,
+              mask: [[2.66, 2.93, 0.437], [2.92, 3.09, 0.35], [0, 0.35, 0.14], [0.34, 0.42, 0.175], [0.41, 0.48, 0.21], [0.47, 0.59, 0.262], [0.58, 0.82, 0.35], [0.81, 1.01, 0.437]] },
+      { id: 1, name: 'CIWS 2', x: -16.6, z: -165.4, angle: Math.PI, arc: 1.78, rest: Math.PI, guns: 6, my: 10.1 },
+      { id: 2, name: 'CIWS 3', x: 40.4, z: 0.6, angle: Math.PI / 2, arc: 2.01, rest: Math.PI / 2, guns: 6, my: 13.9,
+              mask: [[-0.43, -0.39], [-0.4, -0.3, 0.437], [-0.31, -0.28, 0.35], [-2.96, -2.92, 0.21], [-2.93, -2.88, 0.262], [-2.89, -2.74, 0.35], [-2.75, -2.66, 0.437]] },
     ],
     gun: {
       name: '20 mm Phalanx Mk 15', role: 'dp',
@@ -12182,15 +12178,15 @@ export const SHIP_CLASSES = {
         { name: 'Phalanx CIWS', caliber: 20, role: 'aa', reload: 0.02, range: 1800, piece: 'ciws', ciws: true,
           elev: { min: -0.44, max: 1.4 },
           mounts: [
-            { x: -26.757, z: 90.956, angle: -Math.PI / 2, arc: 2.53, rest: -Math.PI / 2, guns: 6, my: 16.68,
-          lift: [[2.24,2.35,0.35], [-2.78,-2.66,0.35], [-2.66,-2.59,0.06], [-0.71,-0.64,0.06], [-0.64,-0.53,0.35], [-0.53,0.81,0.52]],
-          mask: [[0.76,1.28,0.35], [1.28,2,0.52], [2,2.35,0.35], [2.35,-2.78,0.11], [-2.78,-2.61,0.35], [-0.69,-0.62,0.06], [-0.62,-0.51,0.35], [-0.51,0.76,0.52]] },
-            { x: -16.626, z: -164.828, angle: Math.PI, arc: 1.63, rest: Math.PI, guns: 6, my: 11.16,
-          lift: [[1.79,2.1,0.52], [-2.28,-2.21,0.06], [-2.21,-2.1,0.35], [-2.1,-1.18,0.52]],
-          mask: [[1.79,2.09,0.52], [-2.26,-2.19,0.06], [-2.19,-2.09,0.35], [-2.09,-1.18,0.52]] },
-            { x: 40.807, z: 0.586, angle: Math.PI / 2, arc: 3.1, rest: Math.PI / 2, guns: 6, my: 14.91,
-          lift: [[0.48,0.55,0.06], [2.43,2.5,0.06], [2.5,2.61,0.35], [2.61,-2.33,0.52], [-0.9,0.48,0.52]],
-          mask: [[2.45,2.52,0.06], [2.52,2.63,0.35], [2.63,-2.42,0.52], [-2.42,-1.63,0.79], [-1.63,-1.56,1.05], [-1.56,-1.3,0.79], [-1.3,-1.16,1.05], [-1.16,-0.74,0.79], [-0.74,0.51,0.52]] },
+            { x: -26, z: 91.2, angle: -Math.PI / 2, arc: 1.38, rest: -Math.PI / 2, guns: 6, my: 15.6,
+              lift: [[-2.98, -2.85, 0.437], [-2.86, -2.76, 0.35], [-2.77, -2.73, 0.262], [-2.74, -2.71, 0.21], [-2.72, -2.69, 0.14], [-2.7, -2.67, 0.088], [-2.68, -2.66, 0.018], [-2.67, -2.64, -0.026], [-0.5, -0.47, -0.017], [-0.48, -0.46, 0.053], [-0.47, -0.44, 0.105], [-0.45, -0.42, 0.175], [-0.43, -0.37, 0.262], [-0.38, -0.28, 0.35], [-0.29, -0.18, 0.437]],
+              mask: [[-2.98, -2.87, 0.437], [-2.88, -2.78, 0.35], [-2.79, -2.74, 0.262], [-2.75, -2.73, 0.21], [-2.74, -2.67, 0.175], [-2.68, -2.66, -0.026], [-0.48, -0.46, -0.017], [-0.47, -0.44, 0.053], [-0.45, -0.42, 0.105], [-0.43, -0.41, 0.175], [-0.42, -0.35, 0.262], [-0.36, -0.27, 0.35], [-0.28, -0.18, 0.437]] },
+            { x: -16.6, z: -165.4, angle: 3.13, arc: 1.38, rest: Math.PI, guns: 6, my: 10.1,
+              lift: [[1.73, 1.86, 0.437], [1.85, 1.95, 0.35], [1.94, 1.99, 0.262], [1.98, 2, 0.21], [1.99, 2.02, 0.14], [2.01, 2.04, 0.088], [2.03, 2.06, 0.018], [2.05, 2.07, -0.026], [-2.07, -2.05, -0.017], [-2.06, -2.03, 0.053], [-2.04, -2.01, 0.105], [-2.02, -1.99, 0.175], [-2, -1.94, 0.262], [-1.95, -1.85, 0.35], [-1.86, -1.75, 0.437]],
+              mask: [[1.73, 1.79], [1.78, 1.85, 0.437], [1.84, 1.93, 0.35], [1.92, 1.97, 0.262], [1.96, 1.99, 0.21], [1.98, 2, 0.14], [1.99, 2.02, 0.088], [2.01, 2.04, 0.018], [2.03, 2.06, -0.026], [-2.06, -2.03, -0.017], [-2.04, -2.01, 0.053], [-2.02, -1.99, 0.105], [-2, -1.98, 0.175], [-1.99, -1.92, 0.262], [-1.93, -1.84, 0.35], [-1.85, -1.75, 0.437]] },
+            { x: 40.4, z: 0.6, angle: 1.56 / 2, arc: 1.38, rest: Math.PI / 2, guns: 6, my: 13.9,
+              lift: [[0.16, 0.29, 0.437], [0.28, 0.38, 0.35], [0.37, 0.42, 0.262], [0.41, 0.43, 0.21], [0.42, 0.45, 0.14], [0.44, 0.47, 0.088], [0.46, 0.48, 0.018], [0.47, 0.5, -0.026], [2.64, 2.67, -0.017], [2.66, 2.68, 0.053], [2.67, 2.7, 0.105], [2.69, 2.72, 0.175], [2.71, 2.77, 0.262], [2.76, 2.86, 0.35], [2.85, 2.96, 0.437]],
+              mask: [[0.16, 0.28, 0.437], [0.27, 0.36, 0.35], [0.35, 0.4, 0.262], [0.39, 0.42, 0.21], [0.41, 0.43, 0.14], [0.42, 0.45, 0.088], [0.44, 0.47, 0.018], [0.46, 0.48, -0.026], [2.66, 2.68, -0.017], [2.67, 2.7, 0.053], [2.69, 2.72, 0.105], [2.71, 2.74, 0.175], [2.73, 2.79, 0.262], [2.78, 2.88, 0.35], [2.87, 2.96, 0.437]] },
           ] },
       ],
     },
@@ -12212,14 +12208,13 @@ export const SHIP_CLASSES = {
           length: 2.79, kill: 8, pk: 0.85, air: true,
         },
       },
-      // Her launchers, [across, up, along, stowed bearing, kind]
-      // (FORD_MOUNTS.sparrow and .ram): each stowed pointing out over her side,
+      // Her launchers, [across, up, along, stowed bearing, kind]: each stowed pointing out over her side,
       // `up` the middle of its cells' face laid up to fire.
       rails: [
-        [-26.22, 17.4, 98.416, -Math.PI / 2, 'essm'],
-        [26.622, 19.5, -155.189, Math.PI / 2, 'essm'],
-        [19.041, 16.0, 105.114, Math.PI / 2, 'ram'],
-        [-35.644, 19.2, -157.006, -Math.PI / 2, 'ram'],
+        [-25.2, 17.4, 98.6, -Math.PI / 2, 'essm'],
+        [27.4, 18.4, -155, Math.PI / 2, 'essm'],
+        [21.6, 16.95, 104.6, Math.PI / 2, 'ram'],
+        [-34.6, 17.95, -156.6, -Math.PI / 2, 'ram'],
       ],
       fcs: 'SAM',
     },

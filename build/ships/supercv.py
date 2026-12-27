@@ -148,6 +148,14 @@ class Big:
         bilge_keel(K, L, bk[0], bk[1], y=lambda z: -8.7, d=1.1); return K
 
 
+def numbers(out, L, rows):
+    """Her number painted on her bows and quarters, in a piece of its own, every face of it looking out from her side. rows: [(text, z, its foot, its height)]."""
+    U = P('Hull_Numbers'); U.solid = True; out.append(U); [number(U, L, t, z, y, h, lift=.04) for t, z, y, h in rows]
+    for i, f in enumerate(U.F):
+        v = [Vector(U.V[k]) for k in f]; n = (v[1]-v[0]).cross(v[2]-v[0])
+        if n.x*v[0].x < 0: U.F[i] = tuple(f)[::-1]
+
+
 def bitt_(p, x, y, z):
     p.box(1.7, .12, .7, x, y+.06, z, .03, 'grey'); [p.lathe([(.22, 0), (.22, .74), (.3, .8), (.3, .9), (0, .92)], x+q*.5, y+.1, z, 'y', 16, 'grey') for q in (-1, 1)]
 
