@@ -398,6 +398,8 @@ import { measureLines, halfBeamAt, fillTo, waterTop }
 import { Fittings } from '../client/js/render/pieces.js';
 import { Wreckage } from '../client/js/render/wreckage.js';
 import { Debris } from '../client/js/render/debris.js';
+import { Shatter, glassReach } from '../client/js/render/shatter.js';
+import { NukeBlast } from '../client/js/render/nukeblast.js';
 import { drift } from '../client/js/render/effects.js';
 import { MuzzleBlasts, blastRecipe, blastSize } from '../client/js/render/muzzleblast.js';
 import { Effects } from '../client/js/render/effects.js';
@@ -21506,7 +21508,11 @@ check('a big explosion throws the ship into the air', () => {
   }
   assert.ok(highest > 30, `the wreckage never got above ${highest.toFixed(0)} m`);
   assert.ok(splashes > 0, 'none of it went into the water');
-  assert.equal(debris.items.length, 0, 'the wreckage is still in the air');
+  // What is left by then is what floats, and in the end that goes down too.
+  assert.ok(debris.items.every((d) => d.fl && d.y < 2), 'the wreckage is still in the air');
+  for (let i = 0; i < 30 * 240 && debris.items.length; i++) debris.update(1 / 30);
+  debris.update(1 / 30);
+  assert.equal(debris.items.length, 0, 'what floated never sank');
   assert.equal(debris.mesh.count, 0, 'and it is still being drawn');
 
   // A shell bursting inside her throws a great deal less than a magazine does.
@@ -21524,7 +21530,7 @@ check('what an explosion throws flies like the steel it is: thin plate is stoppe
     let sum = 0, n = 0;
     for (let k = 0; k < 40; k++) {
       const d = new Debris({ add() {} }, sea, 400);
-      d.burst(0, 0, 0, 6, 1);
+      d.burst(0, 0, 0, 6, 1, 1, { wood: 0 });
       d.items = d.items.filter((p) => (p.shape < 3) === flat);
       for (const p of d.items) p.was = Math.hypot(p.vx, p.vz);
       for (let i = 0; i < 90; i++) d.update(1 / 60);
@@ -23488,15 +23494,19 @@ check('a magazine explosion throws the turret over it into the air', () => {
     for (const q of flying) if (!q.p.sank) rise = Math.max(rise, q.p.y - q.y0);
   }
   assert.ok(rise > 15, `the highest of it reached ${rise.toFixed(1)} m above her deck`);
-  assert.equal(wreck.live.length, 0, 'a turret is still hanging in the air over the battle');
+  // What floats may be on the sea yet; nothing is over it, and in the end that fills and goes too.
+  assert.ok(wreck.live.every((p) => p.fl && p.y < 3), 'a turret is still hanging in the air over the battle');
+  for (let i = 0; i < 30 * 150 && wreck.live.length; i++) wreck.update(1 / 30);
+  assert.equal(wreck.live.length, 0, 'what floated off her never sank');
 });
 
 check('a magazine blows her apart, and how far by what was in it', () => {
   // Not her plating peeled off a length of her with her insides standing in
   // the gap: three pieces of her, torn, the one over the magazine heaved up
   // and dropped -- a little off a destroyer's outfit of five-inch, a few
-  // metres off a battleship's -- and the mountings that stood on it thrown as
-  // wreckage: torn, crumpled fragments, never a whole turret in the sky.
+  // metres off a battleship's -- and the turrets that stood over it blown out
+  // of her whole, to come down in the sea as turrets (owner's asking, 27 Dec
+  // 2026); what else stood there goes as torn, crumpled fragments.
   const rng = () => 0.5;
   const tons = (id) => {
     const state = { rng };
@@ -23512,10 +23522,7 @@ check('a magazine blows her apart, and how far by what was in it', () => {
     const view = new ShipView(scene, 'cleveland', 0, false);
     view.group.updateMatrixWorld(true);
     const zc = SHIP_CLASSES.cleveland.turrets[0].z;
-    // (Now and then a turret goes up whole, by the dice: here it is torn up.)
-    const dice = Math.random;
-    Math.random = () => 0.9;
-    try { assert.ok(view.blowApart(zc, t), 'she could not be blown apart'); } finally { Math.random = dice; }
+    assert.ok(view.blowApart(zc, t), 'she could not be blown apart');
     const R = view.rupture;
     // Her own model is not drawn; her pieces are.
     const own = view.group.children.filter((c) => c !== view.marker
@@ -23529,19 +23536,18 @@ check('a magazine blows her apart, and how far by what was in it', () => {
     }
     // Torn up a few a frame in the battle; all at once here.
     R.tearSome(1e9);
-    const scraps = R.flyers.filter((f) => !f.hull);
-    assert.ok(scraps.length >= 4, 'nothing of her mountings went up with her magazine');
-    for (const f of scraps) {
-      assert.ok(f.obj.isMesh && f.obj.userData.ownGeo, 'a whole mounting was thrown, not its wreckage');
-    }
+    const chunk = R.flyers[0], thrown = R.flyers.slice(1), whole = thrown.filter((f) => { let gun = false; f.obj.traverse((o) => { if (o.userData.gunNode) gun = true; }); return gun; });
+    assert.ok(whole.length >= 1 && whole.length <= 3, `${whole.length} turrets went up whole with her magazine`);
+    for (const f of whole) assert.ok(f.vy > 5 && f.hot > 0, 'a turret was not thrown up burning by what went off under it');
+    for (const f of thrown) if (!whole.includes(f)) assert.ok(f.obj.isMesh && f.obj.userData.ownGeo, 'a scrap of her is not a scrap');
     let hull = 0;
     let turret = 0;
     const y0 = R.flyers.map((f) => f.obj.position.y);
     let wet = 0;
     for (let i = 0; i < 30 * 90 && R.flyers.length; i++) {
       for (const f of R.flyers) {
-        const k = f.hull ? 'hull' : 'turret';
-        const up = f.obj.position.y - (f.hull ? y0[0] : 0);
+        const k = f === chunk ? 'hull' : 'turret';
+        const up = f.obj.position.y - (f === chunk ? y0[0] : 0);
         if (k === 'hull') hull = Math.max(hull, up); else turret = Math.max(turret, up);
       }
       wet += view.stepRupture(1 / 30).length;
@@ -35588,6 +35594,64 @@ check('the shock goes out where nukeFront has it, and wrecks by distance', () =>
   const lost = ships.map((s, k) => 1 - Math.max(0, s.hp) / hp0[k]);
   assert.ok(lost[1] > lost[2] && lost[2] > 0, `the harm does not fall away with distance: ${lost.map((x) => x.toFixed(2))}`);
   assert.ok(lost[3] < 0.01, `a ship seven kilometres off lost ${(lost[3] * 100).toFixed(1)}% of her`);
+});
+
+check('of what is thrown off a ship some floats a while and goes down, and her steel goes straight to the bottom', () => {
+  const d = new Debris(new THREE.Scene(), 300);
+  d.ocean = { heightAt: () => 0 };
+  d.flotsam(0, 0, 40, 0, 12);
+  const run = (s) => { for (let i = 0; i < s * 30; i++) d.update(1 / 30); };
+  run(20);
+  assert.equal(d.items.length, 12, 'some of what floats went down in the first seconds');
+  for (const p of d.items) assert.ok(Math.abs(p.y) < 0.8, `a piece that floats is ${p.y.toFixed(1)} m off the surface`);
+  run(240);
+  assert.equal(d.items.length, 0, 'what floats never filled and sank');
+  d.burst(0, 5, 0, 4, 1, 1, { wood: 0 });
+  assert.ok(d.items.length > 20);
+  run(25);
+  assert.equal(d.items.length, 0, 'torn steel is floating');
+});
+
+check('a great bomb breaks windows streets away, a field gun only where it hit, and an atomic shock all over the town', () => {
+  const world = islandTown(), plan = cityPlan(world), eye = { x: plan.buildings[0].x, y: 10, z: plan.buildings[0].z };
+  const s = new Shatter(new THREE.Scene(), world, [plan]);
+  const out = (x, z) => s.px[Math.floor((z - s.z) / s.size * 256) * 256 + Math.floor((x - s.x) / s.size * 256)];
+  assert.ok(glassReach(105) < 12 && glassReach(127) < 12, 'a light shell breaks windows down the street');
+  assert.ok(glassReach(460, true) > 150 && glassReach(406) > 60, 'a great bomb or shell breaks only what it hits');
+  const b = plan.buildings[0], R = glassReach(460, true);
+  s.burst(b.x, b.z, R, 1);
+  for (let i = 0; i < 60; i++) s.update(1 / 30, eye);
+  assert.ok(out(b.x + 6, b.z + 6) > 150, 'the windows by the bomb are whole');
+  const far = plan.buildings.find((q) => Math.hypot(q.x - b.x, q.z - b.z) > R + 30);
+  if (far) assert.equal(out(far.x, far.z), 0, 'a window out of its reach is broken');
+  assert.ok(s.shards.until > 0, 'no glass fell');
+  s.nuke(b.x + 1500, b.z, 1, true);
+  for (let i = 0; i < 30 * 12; i++) s.update(1 / 30, eye);
+  for (const q of plan.buildings) assert.ok(out(q.x, q.z) > 100, 'an atomic shock left a street its windows');
+  s.dispose();
+});
+
+check('the wall an atomic front drives before it keeps up with that front, and the wind it makes dies away', () => {
+  const cards = [], wind = { x: 3, z: -2 };
+  const world = { islands: [], land: [] };
+  const nb = new NukeBlast({ world, bursts: { card: (o) => { const c = { ...o }; cards.push(c); return c; } }, flora: null, works: () => null, pieces: null, effects: { wind } }, 1);
+  nb.add(0, 0, false, 1);
+  assert.ok(cards.length > 60 && cards.length < 260, `${cards.length} cards for one front`);
+  for (const c of cards) {
+    const at = (t) => Math.hypot(c.vx, c.vz) / c.drag * (1 - Math.exp(-c.drag * t));
+    for (const t of [0.2, 0.5]) assert.ok(at(t) < nukeFront(t, false, 1) * 1.04 && at(t) > nukeFront(t, false, 1) * 0.6, 'the wall is not at the foot of the front');
+    for (const t of [2, 6]) assert.ok(at(t) < nukeFront(t, false, 1) * 1.02, 'the wall has outrun the shock');
+  }
+  const eye = { x: 0, y: 20, z: 2000 };
+  let most = 0;
+  for (let i = 0; i < 30 * 40; i++) {
+    nb.update(1 / 30, eye);
+    assert.ok(Math.hypot(wind.x, wind.z) < 70, 'the gust is past all bounds');
+    most = Math.max(most, wind.z);
+  }
+  assert.ok(most > 15, 'nothing was felt as it went over');
+  assert.ok(Math.abs(wind.x - 3) < 1e-6 && Math.abs(wind.z + 2) < 1e-6, `the battle's own wind did not come back: ${wind.x}, ${wind.z}`);
+  assert.equal(nb.live.length, 0);
 });
 
 check('an atomic shock blows the town away: nothing left close in, and every ruin it makes says which way it blew', () => {

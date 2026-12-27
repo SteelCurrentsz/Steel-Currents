@@ -20,6 +20,12 @@
 // A shell into a wall knocks out the bay it hit: the piece goes the way the
 // burst threw it.
 //
+// And what brought it down pushes it: a burst throws what is near it away from
+// itself at once, and the rest comes down going the way it was shoved. In the
+// path of an atomic shock (`blow.all`) nothing is left to fall: every bay, floor
+// and stretch of roof is torn off as the front goes through the building, the
+// side toward the burst first, and carried away downwind.
+//
 // All drawn as one instanced mesh in the town's own material (townskin.js),
 // each piece told which surface it is of and how many bays of it, so a piece
 // shows its own windows, and its broken edges the brick inside them.
@@ -31,7 +37,7 @@ import { sendUsed } from './sent.js';
 import { worksFloor, buildingAt, ruinOf, standingHeight } from '../../../shared/works.js';
 
 /** Pieces in the air or on the ground at once, all buildings together. */
-export const PIECES_MAX = 1600;
+export const PIECES_MAX = 2400;
 /** At most this many from one building: bigger ones are broken into bigger pieces. */
 const PER_BUILDING = 240;
 const G = 9.8;
@@ -40,8 +46,8 @@ const BOUNCE = 0.18;
 /** Friction of broken masonry on paving or rubble. */
 const MU = 0.65;
 /** How long a piece lies before it starts settling out of sight, seconds. */
-const LIE = 14;
-const SINK = 4;
+const LIE = 45;
+const SINK = 6;
 const WALL_T = 0.4;
 const SLAB_T = 0.3;
 
@@ -87,6 +93,8 @@ export class Collapse {
     this.pieces = [];
     this.blocks = [];
     this.dustBudget = 0;
+    /** How many there may be: fewer on a light preset. */
+    this.most = PIECES_MAX;
   }
 
   /** The one mesh they are all drawn in, made when the first is wanted. */
@@ -113,7 +121,7 @@ export class Collapse {
 
   /** Room for `n` more: the pieces lying longest make way, then none. */
   room(n) {
-    const over = this.pieces.length + n - PIECES_MAX;
+    const over = this.pieces.length + n - this.most;
     if (over <= 0) return n;
     // Oldest lying pieces first.
     let freed = 0;
@@ -122,7 +130,7 @@ export class Collapse {
       if (p.st === 2) { p.dead = true; freed++; }
     }
     if (freed) this.pieces = this.pieces.filter((p) => !p.dead);
-    return Math.max(0, Math.min(n, PIECES_MAX - this.pieces.length));
+    return Math.max(0, Math.min(n, this.most - this.pieces.length));
   }
 
   /**
@@ -148,7 +156,12 @@ export class Collapse {
    *   key: its facade material, tint, fh: storey height, bay: bay width,
    *   roof: 'flat' | 'pitched' | null, roofTint,
    *   dir: [ux, uz] toward the side that was knocked out, or null,
-   *   far: true when nobody is near enough to see it in pieces.
+   *   blow: what pushed it: { ux, uz } the way it pushes, `v` how fast it throws
+   *     (m/s), `x`, `y`, `z` where it went off and `r` how far it tears pieces
+   *     off; `all` when it takes the whole building (an atomic shock),
+   *   most: at most this many pieces of it,
+   *   strip: she goes on standing: only this share of the walls between y0 and y1
+   *     comes off her, and her roof if one is given.
    * Returns false when it could not be done (no room).
    */
   bringDown(spec) {
@@ -161,7 +174,8 @@ export class Collapse {
     let mx = 1;
     let my = 1;
     const count = () => (per / mx) * Math.ceil((y1 - y0) / (fh * my)) * 1.25;
-    while (count() > PER_BUILDING && mx < 8) {
+    const cap = spec.most || PER_BUILDING;
+    while (count() > cap && mx < 8) {
       if (mx <= my) mx++;
       else my++;
     }
@@ -238,12 +252,32 @@ export class Collapse {
         }
       }
     }
+    if (spec.strip !== undefined) return this.shed(list, spec, storeys);
     if (!list.length) return false;
     for (const e of list) this.pieces.push(e.p);
 
     // How it comes down.
     const h = y1 - y0;
-    const dir = spec.dir;
+    let dir = spec.dir;
+    const blow = spec.blow;
+    if (blow && blow.all) { this.tear(b, list, blow, h); return true; }
+    if (blow) {
+      // What the burst itself takes with it, thrown straight away from it.
+      for (let i = list.length - 1; i >= 0; i--) {
+        const p = list[i].p, dx = p.x - blow.x, dy = p.y - blow.y, dz = p.z - blow.z, d = Math.hypot(dx, dy, dz) || 1;
+        const near = 1 - d / blow.r;
+        if (near <= 0 || Math.random() > near * 1.6 + 0.1) continue;
+        const v = blow.v * (0.5 + 0.9 * near) * (0.7 + 0.6 * Math.random());
+        this.free(p, (dx / d) * v + blow.ux * v * 0.3, Math.max(0.12, dy / d) * v * 0.7 + 2 + 3 * Math.random(), (dz / d) * v + blow.uz * v * 0.3,
+          tn.set((Math.random() - 0.5) * v * 0.5, (Math.random() - 0.5) * v * 0.25, (Math.random() - 0.5) * v * 0.5));
+        list.splice(i, 1);
+      }
+      if (!list.length) return true;
+      // Struck hard enough it goes over away from the burst, not onto it.
+      if ((blow.v > 13 || blow.soft) && dir) dir = [blow.ux, blow.uz];
+    }
+    // The way everything still standing is being shoved as it goes.
+    const push = blow ? { x: blow.ux * blow.v * 0.45, z: blow.uz * blow.v * 0.45 } : { x: 0, z: 0 };
     const slender = (y1 / Math.max(4, Math.min(b.w, b.d)));
     // Only a whole building topples: the top of one falling in drops into it.
     const topple = dir && y0 === 0 && slender >= 1.4 && y1 >= 14 && Math.random() < 0.75;
@@ -254,7 +288,7 @@ export class Collapse {
       // Turning so its head goes toward dir: axis x up = dir.
       const axis = new THREE.Vector3(dir[1], 0, -dir[0]).normalize();
       const block = {
-        mode: 'topple', pivot, axis, th: 0.02, om: 0.12 + Math.random() * 0.1,
+        mode: 'topple', push, pivot, axis, th: 0.02, om: 0.12 + Math.random() * 0.1 + (blow ? blow.v * 0.006 : 0),
         // A rod on its end, its weight at mid-height and as far in as its middle.
         k: (3 * G) / (2 * Math.hypot(h, ext * 2)),
         members: [], t: 0, h, y0: L + y0, base: L + y0,
@@ -275,7 +309,7 @@ export class Collapse {
       const axis = dir ? new THREE.Vector3(dir[1], 0, -dir[0]).normalize()
         : new THREE.Vector3(Math.random() - 0.5, 0, Math.random() - 0.5).normalize();
       const block = {
-        mode: 'pancake', drop: 0, vd: 0, k0, ph, storeys,
+        mode: 'pancake', push, drop: 0, vd: 0, k0, ph, storeys,
         pivot: new THREE.Vector3(b.x, L + y0 + k0 * ph, b.z), axis,
         lean: (dir ? 0.06 + Math.random() * 0.08 : 0.03 * Math.random()), th: 0,
         members: [], t: 0, crushed: k0,
@@ -296,8 +330,115 @@ export class Collapse {
     return true;
   }
 
+  /**
+   * What a building loses and goes on standing: bays out of its walls, and its
+   * roof. Burned through (nothing pushed it) the roof falls in and the walls stay.
+   */
+  shed(list, spec, storeys) {
+    const blow = spec.blow;
+    let n = 0;
+    for (const e of list) {
+      const p = e.p;
+      if (e.slab ? !(spec.roof && e.j === storeys - 1) : !blow) continue;
+      let near = 0.4, ux = 0, uz = 0, uy = 0.3;
+      if (blow) {
+        const dx = p.x - blow.x, dy = p.y - blow.y, dz = p.z - blow.z, d = Math.hypot(dx, dy, dz) || 1;
+        near = blow.wide ? 0.7 : Math.max(0, 1 - d / (blow.r * 1.8));
+        ux = blow.wide ? blow.ux : dx / d; uz = blow.wide ? blow.uz : dz / d; uy = Math.max(0.15, dy / d);
+      }
+      // The bays nearest where it was struck go first.
+      if (e.wall && Math.random() > spec.strip * (0.35 + 1.9 * near)) continue;
+      const v = blow ? blow.v * (0.25 + 0.8 * near) * (0.6 + 0.7 * Math.random()) : 0, [ox, oz] = e.out || [0, 0], o = blow ? 1 + 2.5 * Math.random() : 0;
+      this.pieces.push(p);
+      this.free(p, ux * v + ox * o, uy * v * 0.6 + (blow ? 2 * Math.random() : -0.5), uz * v + oz * o,
+        tn.set(Math.random() - 0.5, (Math.random() - 0.5) * 0.5, Math.random() - 0.5).multiplyScalar(0.8 + v * 0.35));
+      n++;
+    }
+    return n > 0;
+  }
+
+  /** A length of sea wall giving way: its concrete in blocks, over the face and into the sea. `n` the way it looks. */
+  breach(x, z, top, nx, nz, long, wide) {
+    const n = this.room(12);
+    tq.setFromAxisAngle(UP, Math.atan2(nx, nz));
+    for (let i = 0; i < n; i++) {
+      const a = (Math.random() - 0.5) * long, c = (Math.random() - 0.5) * wide, s = 1.2 + 2.6 * Math.random() ** 1.5, shade = 0.36 + Math.random() * 0.12;
+      const p = this.piece('plain', x + nz * a + nx * c, top - 0.5 - Math.random() * 3, z - nx * a + nz * c, s * 1.3, s * (0.6 + 0.5 * Math.random()), s, tq, 1, 1, [shade, shade * 0.97, shade * 0.9], -1);
+      const v = 2 + 7 * Math.random();
+      this.pieces.push(p);
+      this.free(p, nx * v + (Math.random() - 0.5) * 3, 2 + 5 * Math.random(), nz * v + (Math.random() - 0.5) * 3, tn.set((Math.random() - 0.5) * 3, Math.random() - 0.5, (Math.random() - 0.5) * 3));
+    }
+  }
+
+  /**
+   * A building in the path of an atomic shock: torn off its foot, the side
+   * toward the burst first, and carried away downwind.
+   */
+  tear(b, list, blow, h) {
+    const R = Math.hypot(b.w, b.d) / 2, members = [];
+    for (const e of list) {
+      const p = e.p, along = (p.x - b.x) * blow.ux + (p.z - b.z) * blow.uz, up = (p.y - b.level) / Math.max(4, h);
+      // The higher off the ground, the more of the wind it takes; a light
+      // stretch of roof goes further than a floor.
+      const v = blow.v * (0.45 + 0.55 * up) * (0.55 + 0.8 * Math.random()) * (e.slab ? 0.75 : 1);
+      const side = (Math.random() - 0.5) * 0.45;
+      members.push({ p, at: ((along + R) / (R * 2 + 1)) * 0.16 + (1 - up) * 0.1 + Math.random() * 0.12,
+        vx: (blow.ux + blow.uz * side) * v, vz: (blow.uz - blow.ux * side) * v, vy: (0.12 + 0.3 * Math.random()) * v,
+        w: new THREE.Vector3(blow.uz, side, -blow.ux).multiplyScalar((1.5 + Math.random() * 4) * (0.5 + blow.v / 50)) });
+    }
+    this.blocks.push({ mode: 'tear', members, t: 0, push: { x: 0, z: 0 } });
+    this.surge(b, h, blow);
+  }
+
+  stepTear(B) {
+    B.members = B.members.filter((m) => {
+      if (B.t < m.at) return true;
+      this.free(m.p, m.vx, m.vy, m.vz, m.w);
+      return false;
+    });
+  }
+
+  /** The dust of it: rolling out along the streets, away from what pushed it if anything did. */
+  surge(b, h, blow = null) {
+    const B = this.fx && this.fx.bursts;
+    if (!B || (this.surges = (this.surges || 0) + 1) > 9) return;
+    const R = Math.min(30, Math.hypot(b.w, b.d) / 2), n = blow && blow.all ? 2 : 5, w = R * 0.9 + h * 0.5;
+    for (let i = 0; i < n; i++) {
+      const a = ((i + Math.random()) / n) * Math.PI * 2, v = 4 + h * 0.25, k = blow ? blow.v * (blow.all ? 0.8 : 0.3) : 0;
+      B.card({ kind: 'air', x: b.x + Math.cos(a) * R * 0.6, y: b.level + w * 0.12, z: b.z + Math.sin(a) * R * 0.6,
+        vx: Math.cos(a) * v + (blow ? blow.ux * k : 0), vz: Math.sin(a) * v + (blow ? blow.uz * k : 0), vy: 1, drag: 0.8, rise: 0.7,
+        w: w * (0.8 + 0.5 * Math.random()), from: 0.35, fire: 0, tone: 0.42 + 0.16 * Math.random(), thick: 0.7, life: 11 + 6 * Math.random(), rate: 0.5, delay: blow && blow.all ? 0.1 : 0.4 + 0.25 * i, flat: 0.55 });
+    }
+  }
+
+  /** A burst among what is lying about: the pieces near it thrown again. */
+  shove(x, z, r, v) {
+    for (const p of this.pieces) {
+      if (p.st !== 2 || p.wet) continue;
+      const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz);
+      if (d > r) continue;
+      const k = (1 - d / r) * v * (0.6 + Math.random() * 0.8);
+      if (k < 1.5) continue;
+      p.lie = LIE * (0.7 + Math.random() * 0.6); p.sink = 0; p.calm = 0;
+      this.free(p, (dx / (d || 1)) * k, 1 + k * 0.45, (dz / (d || 1)) * k, tn.set((Math.random() - 0.5) * k * 0.6, (Math.random() - 0.5) * k * 0.3, (Math.random() - 0.5) * k * 0.6));
+    }
+  }
+
+  /** An atomic burst's front over what is lying about, between `r0` and `r1` of it. */
+  gale(x, z, r0, r1, v) {
+    for (const p of this.pieces) {
+      if (p.st !== 2 || p.wet) continue;
+      const dx = p.x - x, dz = p.z - z, d = Math.hypot(dx, dz);
+      if (d < r0 || d >= r1) continue;
+      const k = v * (0.4 + Math.random() * 0.8), ux = dx / (d || 1), uz = dz / (d || 1);
+      p.sink = 0; p.calm = 0;
+      this.free(p, ux * k, 2 + k * 0.3 * Math.random(), uz * k, tn.set(uz, 0, -ux).multiplyScalar(1 + k * 0.2 * Math.random()));
+    }
+  }
+
   dust(b, h) {
     if (!this.fx) return;
+    this.surge(b, h);
     const R = Math.hypot(b.w, b.d) / 2;
     const n = Math.min(8, 3 + Math.round(R / 7));
     for (let k = 0; k < n; k++) {
@@ -341,23 +482,39 @@ export class Collapse {
     if (!this.pieces.length && !this.blocks.length) return;
     dt = Math.min(dt, 1 / 20);
     this.dustBudget = Math.min(4, this.dustBudget + dt * 6);
+    this.surges = Math.max(0, (this.surges || 0) - dt * 5);
     for (let k = this.blocks.length - 1; k >= 0; k--) {
       const B = this.blocks[k];
       B.t += dt;
-      if (B.mode === 'topple') this.stepTopple(B, dt);
+      if (B.mode === 'tear') this.stepTear(B);
+      else if (B.mode === 'topple') this.stepTopple(B, dt);
       else this.stepPancake(B, dt);
       if (!B.members.length) this.blocks.splice(k, 1);
     }
     // Two steps a frame: a piece striking the ground corner first needs them.
+    // One well clear of everything is only falling, and one step does; and what
+    // is under it is looked up again a few times a second, not twice a frame.
     const n = 2;
     const h = dt / n;
+    const tick = (this.tick = (this.tick || 0) + 1);
+    let i = 0;
     for (const p of this.pieces) {
+      i++;
       if (p.st !== 1) continue;
-      for (let i = 0; i < n; i++) this.integrate(p, h);
+      const reach = p.h[0] + p.h[1] + p.h[2], clear = p.fy !== undefined && p.y - reach > p.fy + 4 + Math.abs(p.vy) * dt * 4;
+      if (!clear || !((tick + i) & 3)) p.fy = this.floorAt(p.x, p.z, p.bid);
+      if (clear) { this.fly(p, dt); continue; }
+      for (let j = 0; j < n && p.st === 1; j++) this.integrate(p, h);
     }
     let w = 0;
     for (const p of this.pieces) {
-      if (p.st === 2) {
+      if (p.wet) {
+        // Masonry in the sea: down, turning over, till it is out of sight.
+        const k = Math.exp(-1.6 * dt);
+        p.vx *= k; p.vz *= k; p.vy += (-3.2 - p.vy) * (1 - k);
+        p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+        if (p.y < -13) continue;
+      } else if (p.st === 2) {
         p.lie -= dt;
         if (p.lie <= 0) {
           p.sink += dt / SINK;
@@ -399,7 +556,7 @@ export class Collapse {
         tv2.crossVectors(tw, tv);
         const jit = 1.5 + B.om * 3;
         tn.set((Math.random() - 0.5) * jit, (Math.random() - 0.5) * jit, (Math.random() - 0.5) * jit).add(tw);
-        this.free(p, tv2.x * (0.8 + Math.random() * 0.3), tv2.y, tv2.z * (0.8 + Math.random() * 0.3), tn);
+        this.free(p, tv2.x * (0.8 + Math.random() * 0.3) + B.push.x * Math.random(), tv2.y, tv2.z * (0.8 + Math.random() * 0.3) + B.push.z * Math.random(), tn);
         if (low && this.fx && this.dustBudget >= 1 && Math.random() < 0.2) {
           this.dustBudget -= 1;
           this.fx.dust(p.x, p.y, p.z, 3 + B.h / 10);
@@ -415,6 +572,8 @@ export class Collapse {
     // The block falls, checked by each floor it crushes on the way down.
     B.vd += G * dt;
     B.drop += B.vd * dt;
+    // Shoved along bodily by what brought it down, as it comes.
+    if (B.drop > 0.5) { const s = Math.exp(-B.t * 0.9) * dt * 0.7; B.pivot.x += B.push.x * s; B.pivot.z += B.push.z * s; }
     const crushedNow = B.k0 + Math.floor(Math.max(0, B.drop - B.k0 * B.ph) / (B.ph * 0.3));
     if (crushedNow > B.crushed) {
       B.vd *= 0.82 ** (crushedNow - B.crushed);
@@ -432,7 +591,8 @@ export class Collapse {
           const v = 2 + B.vd * (0.25 + Math.random() * 0.3);
           const [ox, oz] = m.out || [0, 0];
           tn.set((Math.random() - 0.5) * 3, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 3);
-          this.free(p, ox * v, -B.vd * 0.3, oz * v, tn);
+          const s = 0.4 + Math.random() * 0.8;
+          this.free(p, ox * v + B.push.x * s, -B.vd * 0.3, oz * v + B.push.z * s, tn);
           continue;
         }
         keep.push(m);
@@ -446,7 +606,8 @@ export class Collapse {
         const [ox, oz] = m.out || [0, 0];
         const v = 1 + B.vd * (0.2 + Math.random() * 0.35);
         tn.set((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 2, (Math.random() - 0.5) * 4);
-        this.free(p, ox * v + (Math.random() - 0.5), -B.vd, oz * v + (Math.random() - 0.5), tn);
+        const s = 0.4 + Math.random() * 0.8;
+        this.free(p, ox * v + (Math.random() - 0.5) + B.push.x * s, -B.vd, oz * v + (Math.random() - 0.5) + B.push.z * s, tn);
         if (this.fx && this.dustBudget >= 1 && Math.random() < 0.08) {
           this.dustBudget -= 1;
           this.fx.dust(p.x, p.y, p.z, 3 + B.ph);
@@ -473,11 +634,12 @@ export class Collapse {
     return y;
   }
 
-  /** One step of a free piece: gravity, its spin, and the ground it strikes. */
-  integrate(p, dt) {
+  /** A piece in the air: gravity, the air, and its spin. */
+  fly(p, dt) {
     p.vy -= G * dt;
-    // A little air and a lot of dust about it.
-    const lin = Math.exp(-0.05 * dt);
+    // The air on it, which is a good deal on a slab going at sixty metres a
+    // second and nothing on one that has only dropped.
+    const lin = Math.exp(-(0.05 + 0.006 * Math.hypot(p.vx, p.vy, p.vz)) * dt);
     p.vx *= lin; p.vy *= lin; p.vz *= lin;
     p.w.multiplyScalar(Math.exp(-0.25 * dt));
     p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
@@ -486,15 +648,21 @@ export class Collapse {
       tq.setFromAxisAngle(tv.copy(p.w).divideScalar(wl), wl * dt);
       p.q.premultiply(tq).normalize();
     }
+  }
+
+  /** One step of a piece near the ground: its flight, and what it strikes. */
+  integrate(p, dt) {
+    this.fly(p, dt);
     // Into the sea: gone with a splash.
-    const g = groundHeight(this.world, p.x, p.z);
-    if (g < 0 && p.y < -1) {
-      if (this.fx && Math.max(p.h[0], p.h[1], p.h[2]) > 0.8 && Math.random() < 0.5) this.fx.splash(p.x, p.z, 40 + p.h[0] * 60);
-      p.dead = true;
+    if (p.y < 0.4 && groundHeight(this.world, p.x, p.z) < -1) {
+      if (this.fx && Math.max(p.h[0], p.h[1], p.h[2]) > 0.8 && this.dustBudget >= 1) { this.dustBudget -= 0.7; this.fx.splash(p.x, p.z, Math.min(130, 40 + p.h[0] * 30)); }
+      // Brick and concrete go down; the timber in it comes up again.
+      if (this.fx && this.fx.pieces && Math.random() < 0.3) this.fx.pieces.flotsam(p.x, p.z, 5, 0, 1);
       p.st = 2;
+      p.wet = true;
       return;
     }
-    const floor = this.floorAt(p.x, p.z, p.bid);
+    const floor = p.fy ?? this.floorAt(p.x, p.z, p.bid);
     // Its corners against the floor: each one below it pushes back.
     let deepest = 0;
     let hits = 0;

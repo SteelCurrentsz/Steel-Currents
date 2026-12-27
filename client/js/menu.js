@@ -194,7 +194,6 @@ export class TitleScene {
       this.ultraMode = mode;
       fx.sunShow = this.sunShow ?? 1;
       fx.boostAdditive(this.scene, 2.2);
-      for (const m of this.smokeMats()) fx.litSmoke(m);
       const om = this.ocean.material;
       om.defines.ULTRA = '';
       om.uniforms.uUltraSun.value = 0.75 * (this.sunShow ?? 1);
@@ -213,16 +212,11 @@ export class TitleScene {
       this.ultra = null;
     }
     UltraFX.unboostAdditive(this.scene);
-    for (const m of this.smokeMats()) UltraFX.unlitSmoke(m);
     const om = this.ocean.material;
     if ('ULTRA' in om.defines) {
       delete om.defines.ULTRA;
       om.needsUpdate = true;
     }
-  }
-
-  smokeMats() {
-    return [this.effects?.trails?.mat, this.effects?.air?.mat];
   }
 
   /** What throws a shadow: everything on the water but the sea and the sky. */

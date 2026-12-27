@@ -314,6 +314,7 @@ export class Effects {
     entry.life = 0;
     light.intensity = 0;
     light.distance = 900;
+    light.userData.bare = false;
   }
 
   flash(x, y, z, power = 1) {
@@ -467,9 +468,9 @@ export class Effects {
    * boiler tube -- each flown as the steel it is until it goes into the sea,
    * with a spout of its own, or comes down on something. See debris.js.
    */
-  wreckage(x, y, z, n, { speed = 30, size = 1, vx = 0, vy = 0, vz = 0, up = 0.35, least } = {}) {
+  wreckage(x, y, z, n, { speed = 30, size = 1, vx = 0, vy = 0, vz = 0, up = 0.35, least, wood } = {}) {
     this.pieces.groundAt = this.groundAt || null;
-    this.pieces.burst(x, y, z, 1 + 2 * size, 0.85 + up * 0.5, 1, { n, speed: speed * 1.25, vx, vy, vz, least, size: 1.2 + 1.6 * size });
+    this.pieces.burst(x, y, z, 1 + 2 * size, 0.85 + up * 0.5, 1, { n, speed: speed * 1.25, vx, vy, vz, least, size: 1.2 + 1.6 * size, wood });
   }
 
   /** What a burst here throws up: earth ashore, soot and paint in a ship. */
@@ -562,7 +563,7 @@ export class Effects {
         size: size * (0.7 + Math.random() * 0.3), kind: Math.random() < 0.5 ? 'fuel' : 'air', vel: { x: go.x * 0.8, y: go.y * 0.8, z: go.z * 0.8 }, power: 0.3, flash: false,
       }));
       this.wreckage(x, y, z, Math.round((2 + 2.5 * Math.min(2, scale)) * Math.min(1.5, this.intensity)), {
-        speed: 20 + 6 * scale, size: 0.6 + 0.3 * scale, vx: vx * 0.7, vy: vy * 0.6, vz: vz * 0.7, up: -0.5,
+        speed: 20 + 6 * scale, size: 0.6 + 0.3 * scale, vx: vx * 0.7, vy: vy * 0.6, vz: vz * 0.7, up: -0.5, wood: 0,
       });
       return;
     }
@@ -722,7 +723,7 @@ export class Effects {
       this.air.puff(x + d.x * size * 3, y + Math.abs(d.y) * size, z + d.z * size * 3,
         d.x * 3 * size, 1 + Math.random() * 2.5 * size, d.z * 3 * size, {
           life: 3 + Math.random() * 3, size: 3 * size, grow: 7 * size,
-          tone: 0.62 + Math.random() * 0.14,
+          tone: 0.22 + Math.random() * 0.12,
         });
     }
   }
@@ -760,11 +761,9 @@ export class Effects {
    * left in the sky is one continuous ribbon that swells and breaks up as it
    * ages.
    *
-   * `fire` is how much of her is alight, 0 to 1. Burning, the newest of it is
-   * flame -- a short streaming tongue right behind her, white at the root and
-   * orange at the tip, going straight into oily black smoke. Not burning,
-   * which is a glycol or an oil leak or a shot-up engine, it is a thinner,
-   * paler grey. `thick` scales the lot: a heavy is four engines' worth.
+   * `fire` is how much of her is alight, 0 to 1. Burning, it is oily black: the
+   * flame itself is drawn on her (PlaneFires in airfx.js). Not burning, which
+   * is a glycol or an oil leak or a shot-up engine, it is a thinner, paler grey. `thick` scales the lot: a heavy is four engines' worth.
    */
   smokeRun(run, x, y, z, { fire = 0, thick = 1, heavy = false } = {}) {
     if (!run || !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
@@ -789,18 +788,9 @@ export class Effects {
           life: (burning ? 6.5 : 4.5) * (0.8 + Math.random() * 0.4) * Math.min(1.4, 0.6 + thick * 0.5),
           size: (burning ? 1.3 : 0.9) * w * (0.8 + Math.random() * 0.4),
           grow: (burning ? 4.2 : 3) * w,
-          burn: burning ? 0.035 : 0,
+          burn: 0,
           tone: burning ? 0.04 + Math.random() * 0.07 : 0.34 + Math.random() * 0.12,
         });
-      // And the flame, streaming back off her, only as long as it lasts.
-      if (burning && Math.random() < Math.min(1, fire + 0.25)) {
-        this.air.puff(px + j() * 0.4 * w, py + j() * 0.4 * w, pz + j() * 0.4 * w,
-          j() * 0.8, 0.4, j() * 0.8, {
-            life: (0.16 + Math.random() * 0.14) * (heavy ? 1.5 : 1),
-            size: (1.5 + Math.random() * 1.0) * w, grow: 1.6 * w,
-            burn: 0.96, tone: 0.08,
-          });
-      }
     }
     run.x += ux * step * n; run.y += uy * step * n; run.z += uz * step * n;
   }
@@ -1012,6 +1002,42 @@ export class Effects {
   }
 
   /**
+   * The magazine under one gun. Cordite burning in a trunk has only one way to
+   * go: a jet of fire straight up out of the barbette, the gunhouse lifted off
+   * on top of it, then the fire rolling over into black smoke.
+   */
+  gunMagazine(x, y, z, size = 1) {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
+    const w = 4 + 5.5 * size, B = this.bursts, k = Math.min(1.3, this.intensity);
+    this.burstLight(x, y + w * 0.6, z, w * 1.4);
+    if (B) {
+      B.flash(x, y + w * 0.5, z, w * 3.4, { life: 0.2 });
+      // The gunhouse riding on it shuts off its middle: it comes out all round
+      // the ring first, low, and then the whole of it goes up.
+      B.blast(x, y, z, { size: w * 1.25, power: 0.9, kind: 'fuel', flash: false });
+      // Never the same all round: a cross at the foot of a post is what an even one read as.
+      const way = Math.random() * Math.PI * 2, lx = (Math.random() - 0.5) * 0.5, lz = (Math.random() - 0.5) * 0.5;
+      for (let i = 0; i < 5; i++) {
+        const a = way + (i + Math.random() * 0.9) * Math.PI * 0.4, m = 0.35 + 0.75 * Math.random();
+        B.card({ kind: 'fuel', x: x + Math.cos(a) * w * 0.3, y: y + w * (0.1 + 0.3 * Math.random()), z: z + Math.sin(a) * w * 0.3, vx: Math.cos(a) * w * m, vy: w * (0.4 + 0.9 * Math.random()), vz: Math.sin(a) * w * m, drag: 2.0,
+          w: w * (0.65 + 0.6 * Math.random()), life: 6 + w * 0.2, rate: 1.1 * Math.sqrt(16 / w), fire: 1.5, tone: 0.05, rise: 2.5, delay: 0.03 * i * Math.random(), rot: (Math.random() - 0.5) * 1.6 });
+      }
+      // The jet: narrow where it leaves the ring, broad at its head, leaning a little and never dead straight.
+      const n = 5 + Math.round(2 * Math.min(1, k));
+      for (let i = 0; i < n; i++) {
+        const f = 1 - i / n, v = w * (0.7 + 2.0 * f);
+        B.card({ kind: 'fuel', x: x + (Math.random() - 0.5) * w * 0.35, y: y + w * (0.3 + 0.45 * f), z: z + (Math.random() - 0.5) * w * 0.35, w: w * (0.85 + 0.95 * f * f) * (0.85 + 0.3 * Math.random()),
+          vx: v * (lx * f + (Math.random() - 0.5) * 0.28), vy: v, vz: v * (lz * f + (Math.random() - 0.5) * 0.28), drag: 1.5,
+          delay: 0.02 + i * 0.05, life: (7 + w * 0.3) * (0.8 + 0.4 * Math.random()), rate: 0.95 * Math.sqrt(16 / w) * (0.8 + 0.4 * Math.random()),
+          fire: 1.6, tone: 0.04, rise: 2.5, rot: (Math.random() < 0.5 ? 1 : -1) * Math.PI * (0.1 + 0.5 * Math.random()) });
+      }
+      B.smoke(x, y + w * 0.6, z, w * 0.75, { n: 3, life: 13 + 3 * size, tone: 0.06, delay: 1.1, over: 3, spread: 0.3, rise: 3.2 });
+    }
+    this.sparks.shower(x, y + 1, z, Math.round((14 + 20 * size) * k), { speed: 60 + 20 * size, life: 0.9, ny: 1, spread: 0.7 });
+    this.pieces.burst(x, y + 1.5, z, 1 + 2.2 * size, 1, 1, { n: Math.round((10 + 22 * size) * k) });
+  }
+
+  /**
    * A magazine going up.
    *
    * Not a bigger explosion. What everybody who ever saw one describes is the
@@ -1041,10 +1067,10 @@ export class Effects {
       // The pillar: cordite burning as it goes up.
       // Several together, each let go a little later and left lower than the
       // last, stood on end, so they roll into one another and it is one thing.
-      const heads = Math.round(3 + 2 * Math.min(1, k));
+      const heads = Math.round(4 + 3 * Math.min(1, k));
       for (let i = 0; i < heads; i++) {
-        const f = 1 - i / heads, side = (Math.random() - 0.5) * big * 0.35, deep = (Math.random() - 0.5) * big * 0.35;
-        B.card({ kind: 'fuel', x: x + side, y: y + big * (0.25 + 0.55 * f), z: z + deep, w: big * (0.85 + 0.35 * f), vy: big * (0.35 + 1.5 * f), drag: 1.0,
+        const f = 1 - i / heads, side = (Math.random() - 0.5) * big * 0.6, deep = (Math.random() - 0.5) * big * 0.6;
+        B.card({ kind: 'fuel', x: x + side, y: y + big * (0.25 + 0.55 * f), z: z + deep, w: big * (1.05 + 0.6 * f), vy: big * (0.35 + 1.5 * f), drag: 1.0,
           delay: 0.03 + i * 0.09, life: (20 + big * 0.2) * (0.75 + 0.35 * Math.random()), rate: 0.95 * Math.sqrt(16 / big) * (0.8 + 0.3 * Math.random()),
           fire: 1.5, tone: 0.03 + 0.05 * Math.random(), rise: 2.5 + big * 0.05, rot: (Math.random() < 0.5 ? 1 : -1) * Math.PI * (0.35 + 0.3 * Math.random()), turn: (Math.random() - 0.5) * 0.04 });
       }

@@ -108,6 +108,41 @@ try {
     for (let i = 0; i < n; i++) { sc.update(1 / 60); sc.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
     return (performance.now() - t0) / n;
   };
+  // Buildings brought down (town=1): the `n` nearest the middle of the town (or the
+  // tallest, tall=1), by one burst worth `bw` of them, `off` metres from the first
+  // on bearing `az`; or by an atomic shock from there, `nk` hard. Seen from
+  // `dist` off on bearing `view`, `h` up. Then __run(seconds) and a picture.
+  if (q.get('town') && sc.worksView) await (await import('/client/js/render/townskin.js')).loadTown();
+  window.__ruin = async (o) => {
+    const { cityPlans, hurtBuilding } = await import('/shared/works.js');
+    const plan = cityPlans(world)[0], all = [...plan.byId.values()].filter((b) => b.roof !== 'drum');
+    const c = plan.city, near = (b) => Math.hypot(b.x - c.x, b.z - c.z);
+    all.sort((a, b) => (o.tall ? b.h - a.h : near(a) - near(b)));
+    const b0 = all[o.skip || 0], set = all.sort((a, b) => Math.hypot(a.x - b0.x, a.z - b0.z) - Math.hypot(b.x - b0.x, b.z - b0.z)).slice(0, o.n || 1);
+    const a = (o.az || 0) * Math.PI / 180, x = b0.x + Math.sin(a) * (o.off ?? 14), z = b0.z + Math.cos(a) * (o.off ?? 14);
+    const v = (o.view ?? 90) * Math.PI / 180, cam = sc.camera;
+    cam.fov = o.fov || 50; cam.updateProjectionMatrix();
+    cam.position.set(b0.x + Math.sin(v) * (o.dist || 130), b0.level + (o.h ?? 25), b0.z + Math.cos(v) * (o.dist || 130));
+    cam.lookAt(b0.x, b0.level + (o.aim ?? 10), b0.z); cam.updateMatrixWorld(true);
+    for (let i = 0; i < 3; i++) { step(1 / 30, true); sc.render(); }
+    if (o.before) return 'as she stood';
+    const ev = [];
+    // `how`: he (the default), push (a tank, a house next door), fire (burned out). `share` of
+    // each building is done away with; `cal` (and `bomb`) let a round in and its windows go.
+    if (!o.nk && !o.how) sc.effects.hit(x, b0.level + 5, z, 'he', o.cal || 406);
+    if (o.cal) sc.worksView.hit({ x: b0.x, y: b0.level + 5, z: b0.z, cal: o.cal, bomb: o.bomb ? 1 : 0, id: b0.id });
+    if (o.glass) sc.nukeBlast.add(x, z, true, 1);
+    for (const b of set) hurtBuilding(world, b, b.hp * (o.share ?? 1.2), ev, () => 0.99, o.how === 'fire' ? null : { x, y: b0.level + 5, z, he: o.how !== 'push', ...(o.nk ? { nk: o.nk } : {}) });
+    const t0 = performance.now();
+    for (const e of ev) { if (o.bw && e.bw) e.bw = o.bw; sc.worksView.ruin(e); }
+    return { buildings: set.length, ms: performance.now() - t0, pieces: sc.worksView.collapser.pieces.length };
+  };
+  window.__run = (secs) => {
+    let worst = 0, sum = 0, n = 0;
+    for (let t = 0; t < secs - 1e-6; t += 1 / 30) { step(1 / 30, true); const a = performance.now(); sc.worksView.collapser.step(0); const b = performance.now(); worst = Math.max(worst, b - a); sum += b - a; n++; }
+    sc.render();
+    return { worst, mean: sum / n, pieces: sc.worksView.collapser.pieces.length };
+  };
   await new Promise((r) => setTimeout(r, 300));
   window.__ready = true;
 } catch (e) {

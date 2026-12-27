@@ -344,6 +344,27 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   (static server on :8765; `ship=`, `scale`, `dist`, `el`, `az`, `night`) lays
   the moments of one side by side.
 
+## Debris, guns' magazines, towns and windows (27 Dec 2026, owner's asking: "realistic", "not just disappearing")
+
+- **Planes' fires are the film too** (`PlaneFires` in airfx.js, `build/planefireshot.html`): the old shader skin is gone.
+- **What is thrown floats or sinks** by what it is made of: `render/afloat.js` (`afloat`, `swim`). Planking, boards, crates,
+  drums and rafts (the last five shapes in debris.js) ride the sea, fill and go down in a minute or two; steel goes at once. A
+  foundering ship lets `flotsam` go. Capped (`most`); the one longest afloat fills first.
+- **A gun never just disappears.** Its deck shot away, it drops into the hole canted and burnt out and stays (`dropMount`, `settle`).
+  Only its own magazine takes it off (`toss` with `how: 'mag'`): the gunhouse goes up whole and burning on `effects.gunMagazine`, and
+  the empty barbette burns (`openBarbette`). In a ship's magazine the three biggest guns over it go up whole (rupture.js).
+- **Towns** (`collapse.js`, `works.js`): every kind of damage throws pieces, by `bw` (how hard), `by` (how high) and `bs`
+  (a shove, not a burst) on the `ruin` event; a building hurt but standing sheds bays and roof (`shed`), a sea wall its blocks (`breach`),
+  bullets chip (`chip`). `at.soft` is a bullet: it never flattens a heap. An atomic shock's buildings wait their turn (`stepWaiting`, 4 ms a frame).
+- **Windows** (`render/shatter.js`): looks only. A bomb of 200 mm or more, a shell of 280 mm or more and an atomic front break the glass
+  out to `glassReach`; a map of what is broken (256 square, kept a world) is read by townskin.js, splinters are `shards.js` with `heft` -1.
+- **An atomic front** (`render/nukeblast.js`, `scene.nukeBlast`): a low wall of dust or spray at the foot of the shock (its cards' width
+  grows with the ring: fixed, they came apart as cotton balls), a gust on `effects.wind` out and then back in, trees laid flat (`Flora.gale`), street
+  things and floating debris driven on. Its lamp has no halo (`userData.bare`): it stood before the cloud like a sun.
+- Any pool that adds to `updateRanges` must send all of itself when frames went undrawn (shards.js): else what was thrown meanwhile is never seen.
+- Shots: `build/blastshot.html?what=turret|drop|apart|flotsam`, `build/landshot.html?town=1` then `__ruin({ how, nk, cal, bomb, glass, before })`
+  and `__run(s)`, `build/nukeshot.html` then `__blow({ t, land, dist })`.
+
 ## Splashes (24 Dec 2026, owner's asking: real life, WW2)
 
 - Every splash (shells, bombs, near misses, depth charges, torpedoes, bullets, wreckage, wrecks)
@@ -1707,6 +1728,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   "a gun shoots between its own stops...", "a heavy's turrets fire at the fighters...", "a fighter cannot reach a formation...",
   "every aeroplane goes up and down her own ship's lift..." (the Enterprise's Dauntless, 1.85 m over the edge of her lift), and
   "a squadron always comes back..." (by which checks ran before it).
+- 27 Dec 2026, after the debris, magazines, towns and windows: the checks these touch were run in pieces, not the full suite;
+  nothing fails that is not listed above. "every blow in a battle..." had failed by its dice: a second shell in the tick a gun ashore was
+  silenced was written down in full (`bat.left` in `silenceGun`). A test process needs the whole 6144 MB: at 5000 it dies as it loads.
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.

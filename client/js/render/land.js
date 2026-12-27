@@ -857,7 +857,8 @@ export class Flora {
     const put = (key, x, y, z, size, luck, light, gx = 0, gz = 0) => {
       A.push(x, y, z, size);
       B.push(hash(Math.round(x * 8), Math.round(z * 8), 3) * 6.2832, this.slot[key], light, luck);
-      C.push(gx, gz, 0, 0);
+      const flat = this.gales && key !== 'rock' && key !== 'rocks' ? this.laid(x, z, luck) : null;
+      C.push(gx, gz, flat === null ? 0 : Math.max(0.01, this.clock.value - 60), flat === null ? 0 : flat + (luck - 0.5) * 0.7);
       lo = Math.min(lo, y); hi = Math.max(hi, y);
     };
     const isles = this.box;
@@ -989,6 +990,24 @@ export class Flora {
   replant(x, z, r) { 
     for (const e of this.plantedNear(x, z, r)) e.gone = true;
     for (const t of this.touched(x, z, r)) t.stale = true;
+  }
+
+  /**
+   * An atomic burst's front, gone through every wood within `r` of it: what is
+   * planted there from now on lies flat, away from it, fewer the further out.
+   */
+  gale(x, z, r) {
+    (this.gales || (this.gales = [])).push({ x, z, r });
+    for (const t of this.touched(x, z, r)) t.stale = true;
+  }
+
+  /** Whether one at (x, z) was laid flat by such a front, and which way: a heading, or null. */
+  laid(x, z, luck) {
+    for (const g of this.gales || []) {
+      const dx = x - g.x, dz = z - g.z, d = Math.hypot(dx, dz) / g.r;
+      if (d < 1 && luck > d * d * d) return Math.atan2(dx, dz);
+    }
+    return null;
   }
 
   /** Knock down what stands within `r` of a point: away from it, or `dir` (a heading) if given. */
