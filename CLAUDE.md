@@ -1233,6 +1233,10 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   between a Mk 41's rows of cells, or out of the back of a canister; then it smothers the deck (`wash`). No smoke is laid in the tube.
 - Cold is timed off real film (Admiral Golovko, 24 Sep 2024; Stoikiy, 20 Sep 2023, archive.org): out at ~50 m/s, dark brown gas, lit
   ~0.9 s later, already leaning over. Heavy rounds are thrown slower.
+- **A launcher is seen to do its work** (27 Dec 2026, owner's asking: "I don't see anything rotating"): the order holds the round (`hold`)
+  till the lid is open or the launcher is round on the bearing and tilted up (`trainTime`; `S.laid`), and it leaves by its own cell
+  (`TRAINED`, `cellOf` in launch.js: Mk 29, Mk 49, Sadral; `c` on `mslOrder`). A new launcher needs its row; a test measures it off the
+  model. Smoke leaves a tube no broader than the tube, or it hides the lid.
 - `SmokeTrails`' `lean` draws a puff at its near side, so a deck does not cut it off in a straight line (missiles' smoke only).
 - sim.js `launchLine`/`stepAway` fly it; `mslOrder` opens the lid, `mslLaunch`
   is it moving. Wire: `a` waiting for its lid, `u` still in its tube, `ag` age,

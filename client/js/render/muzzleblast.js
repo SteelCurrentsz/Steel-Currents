@@ -45,7 +45,7 @@ export function blastSize(caliber) {
 export function blastRecipe(caliber, sibling = false, intensity = 1) {
   const S = Math.min(1.2, caliber / 406);
   // Every one of them is fire first and smoke after.
-  let smoke = caliber >= 300 ? 6 : caliber >= 180 ? 5 : caliber >= 100 ? 3 : 2;
+  let smoke = caliber >= 180 ? 5 : caliber >= 100 ? 3 : 2;
   smoke = Math.max(1, Math.round(smoke * Math.min(1.2, Math.max(0.6, intensity))));
   if (sibling) smoke = Math.max(1, Math.round(smoke * 0.34));
   return {
@@ -57,7 +57,7 @@ export function blastRecipe(caliber, sibling = false, intensity = 1) {
     jetLife: 0.07 + caliber * 0.0001,
     smoke,
     smokeLife: 9 + caliber * 0.034,
-    mist: !sibling && caliber >= 100,
+    mist: !sibling && caliber >= 200,
     mistLife: 1.6 + 2 * S,
   };
 }

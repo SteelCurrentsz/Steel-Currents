@@ -285,7 +285,11 @@ void main() {
     // The curls ride out with the cloud and turn over slowly in it.
     vec2 cuv = vQ * 0.9 + vB.z * 7.0;
     vec3 n1 = texture2D(uCurl, cuv + vec2(0.0, -vC.w * 0.012)).rgb;
-    vec3 n2 = texture2D(uCurl, cuv * 3.1 + n1.xy * 0.12 + vec2(vC.w * 0.017, 0.0)).rgb;
+    // (A gun's smoke is soft: it has no use for the finer curls.)
+    float gun = step(2.5, vA.y);
+    vec2 cx = dFdx(cuv) * 3.1, cy = dFdy(cuv) * 3.1;
+    vec3 n2 = n1.gbr;
+    if (gun < 0.5) n2 = textureGrad(uCurl, cuv * 3.1 + n1.xy * 0.12 + vec2(vC.w * 0.017, 0.0), cx, cy).rgb;
     uv += (n1.xy - 0.5) * 0.014 + (n2.xy - 0.5) * 0.010;
     if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;
     float f0 = floor(vA.x), k = vA.x - f0, f1 = min(f0 + 1.0, uFilm.y - 1.0);
@@ -304,7 +308,6 @@ void main() {
     // Thin smoke is torn, not faded: the curls eat into the edges, and at the
     // last into the whole of it, the thick knots going last.
     // (A gun's smoke is great soft heads, and keeps the film's own.)
-    float gun = step(2.5, vA.y);
     float edge = 4.0 * A.r * (1.0 - A.r);
     a = clamp(A.r + (n - 0.5) * mix(0.75, 0.32, gun) * edge, 0.0, 1.0);
     // And it goes as smoke goes: the same stuff spread through more and more
@@ -344,9 +347,11 @@ void main() {
       float round = sheet(0, c0, vec2(wide.x * 5.0, 0.0), vec2(0.0, wide.y * 5.0)).g;
       hot = mix(hot, round, 0.62);
     }
-    float e = pow(hot, uFilm.w) * uFilm.z * vB.y;
-    e *= mix(0.30 + 1.25 * smoothstep(0.18, 0.80, n1.b * 0.45 + n2.r * 0.55), 0.35 + 1.3 * n1.b, gun);
-    col += fireLight(e) * 1.7 / max(A.r, 0.25);
+    if (hot > 0.01 && vB.y > 0.0) {
+      float e = pow(hot, uFilm.w) * uFilm.z * vB.y;
+      e *= mix(0.30 + 1.25 * smoothstep(0.18, 0.80, n1.b * 0.45 + n2.r * 0.55), 0.35 + 1.3 * n1.b, gun);
+      col += fireLight(e) * 1.7 / max(A.r, 0.25);
+    }
     if (a < 0.004) discard;
   }
   gl_FragColor = vec4(col, 1.0);

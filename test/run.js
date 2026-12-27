@@ -552,7 +552,7 @@ import {
 import {
   HANGAR as CDG_HANGAR, FD as CDG_FD, HELO as CDG_HELO, HELO_RISE as CDG_RISE, LIFTS as CDG_LIFTS, CATS as CDG_CATS,
 } from '../client/js/render/cdg.js';
-import { LAUNCH, burning } from '../shared/launch.js';
+import { LAUNCH, burning, TRAINED, cellOf } from '../shared/launch.js';
 import { CDG_MOUNTS, CDG_CELLS } from '../client/js/render/cdgHull.data.js';
 import {
   FD as KUZ_FD, HELO as KUZ_HELO, HELO_RISE as KUZ_RISE, LIFTS as KUZ_LIFTS, CATS as KUZ_CATS,
@@ -9031,6 +9031,44 @@ check('an aeroplane\'s missile leaves the rail it hung on, and an F-35C\'s waits
       const dx = m.x - p.x, dz = m.z - p.z;
       assert.ok(Math.abs(dx * Math.cos(0.7) - dz * Math.sin(0.7) - x) < 0.01, 'not off her own wingtip');
       assert.ok(Math.abs(dx * Math.sin(0.7) + dz * Math.cos(0.7) - z) < 0.01 && Math.abs(m.y - p.y - y) < 0.01);
+    }
+  }
+});
+
+check('a launcher that trains is round on its target and tilted up before anything goes, and it goes out of its own cell', async () => {
+  await loadShips(['nimitz', 'ford', 'cdg']);
+  for (const [cls, kind] of [['nimitz', 'essm'], ['nimitz', 'ram'], ['ford', 'essm'], ['ford', 'ram'], ['cdg', 'mistral']]) {
+    const { group } = buildShip(cls);
+    for (const way of [0.3, 1.9, -2.6]) {
+      const state = createState(generateWorld(9, 'open_ocean'), { mode: 'deathmatch' });
+      const s = addShip(state, { name: 'S', classId: cls, team: 0, index: 0 });
+      s.x = 0; s.z = 0; s.heading = 0; s.missiles.auto = false;
+      addBomber(state, { bomberId: 'b29', team: 1, x: Math.sin(way) * 5000, z: Math.cos(way) * 5000, heading: way });
+      s.spottedBy = [true, true];
+      group.userData.step(state.t);
+      const m = fireMissile(state, s, kind, 0);
+      assert.ok(m, `the ${cls} fired no ${kind}`);
+      const o = state.events.find((e) => e.e === 'mslOrder');
+      // Stowed, as she starts.
+      const L = group.userData.deck.launchers[o.at];
+      L.group.rotation.y = L.rest; L.elev = L.stow;
+      group.userData.trainLauncher(o.at, o.b, o.hold);
+      let went = 0;
+      for (let t = 0; t < 4 && !went; t += DT) {
+        const ev = step(state, DT);
+        group.userData.step(state.t);
+        if (ev.some((e) => e.e === 'mslLaunch')) went = t;
+      }
+      assert.ok(went > 0.3 && went < 2.6, `the ${cls}'s ${kind} went ${went.toFixed(2)} s after the order`);
+      assert.ok(Math.abs(angleDelta(L.group.rotation.y, o.b)) < 0.02, `the ${cls}'s ${kind} launcher was still swinging`);
+      assert.ok(Math.abs(L.elev - TRAINED[kind].lay) < 0.02, `the ${cls}'s ${kind} launcher was not up`);
+      // Where the model's own cell opens, and where the simulation has it.
+      const T = TRAINED[kind], [cx, cy] = T.cells[(o.c || 0) % T.cells.length];
+      group.updateMatrixWorld(true);
+      const mouth = group.worldToLocal(L.cradle.localToWorld(new THREE.Vector3(cx, cy, T.face)));
+      const C = cellOf(kind, SHIP_CLASSES[cls].missiles.rails[o.at], o.b, o.c || 0);
+      const off = Math.hypot(C.mouth.x - mouth.x, C.mouth.y - mouth.y, C.mouth.z - mouth.z);
+      assert.ok(off < 0.2, `the ${cls}'s ${kind} comes out ${off.toFixed(2)} m from its cell`);
     }
   }
 });

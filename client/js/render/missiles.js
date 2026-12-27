@@ -395,15 +395,16 @@ export class Missiles {
       }
       // Then the charge: thick dark gas dragged up the way the round went,
       // the fastest of it close behind, and the last of it welling out of the
-      // tube and hanging over the hatch.
+      // tube. It leaves no broader than the tube is, so the lid stood open
+      // beside it is seen.
       for (let i = 0; i < 64; i++) {
         const u = Math.random(), late = i % 3 === 0;
-        const s = late ? 2 + Math.random() * 5 : (0.12 + 0.75 * u) * P.eject;
+        const s = late ? 7 + Math.random() * 9 : (0.22 + 0.68 * u) * P.eject;
         // Rolling out as it slows, most at the head of the column.
-        const w = late ? 5 : 1.5 + u * u * 6;
-        this.trails.puff(o.x + rnd(0.4), o.y + rnd(0.2), o.z + rnd(0.4), d.x * s + rnd(w), d.y * s + rnd(w * 0.6), d.z * s + rnd(w), {
+        const w = late ? 1.6 : 1 + u * u * 7;
+        this.trails.puff(o.x + d.x * 0.5 + rnd(0.3), o.y + d.y * 0.5, o.z + d.z * 0.5 + rnd(0.3), d.x * s + rnd(w), d.y * s + rnd(w * 0.6), d.z * s + rnd(w), {
           delay: late ? 0.15 + Math.random() * 0.6 : Math.random() * 0.22, life: 3.5 + Math.random() * 4,
-          size: 0.5 + Math.random() * 1.3, grow: 1.6 + Math.random() * 2.6, burn: BROWN, tone: 0.08 + Math.random() * 0.34,
+          size: 0.3 + Math.random() * 0.4 + u * 0.7, grow: late ? 1.2 + Math.random() : 1.2 + (0.6 + Math.random()) * 2.2 * u, burn: BROWN, tone: 0.08 + Math.random() * 0.34,
         });
       }
       return;

@@ -62,7 +62,7 @@ try {
     }
     const evs = Sim.step(st, 1 / 30); put();
     for (const e of evs) {
-      if (e.e === 'mslOrder' && e.ship === a.id) { H.bear.set(e.k + e.at, e.b); group.userData.trainLauncher?.(e.at, e.b); H.open(e.k, e.at, e.hold || 0.3, e.b); from ||= H.exit(e.k, e.at, e.b); }
+      if (e.e === 'mslOrder' && e.ship === a.id) { H.bear.set(e.k + e.at, e.b); H.cell.set(e.k + e.at, e.c || 0); group.userData.trainLauncher?.(e.at, e.b, e.hold); H.open(e.k, e.at, e.hold || 0.3, e.b); from ||= H.exit(e.k, e.at, e.b); }
       if (e.e === 'mslLaunch' && e.ship === a.id) {
         t1 ??= t; const x = H.exit(e.k, e.at, H.bear.get(e.k + e.at) || 0) || boxOut(e.at) || { o: { x: e.x, y: e.y, z: e.z }, d: { x: 0, y: 1, z: 0 } };
         H.gone(e.k, e.at); fx.launch(e.k, x.o, x.d, x, () => H.exit(e.k, e.at, H.bear.get(e.k + e.at) || 0) || boxOut(e.at));
@@ -72,6 +72,7 @@ try {
     const L = group.userData.launchers;
     if (L && a.missiles.boxes) L.forEach((q, j) => { q.lift.rotation.x = -a.missiles.boxes[j].raise * Sim.BOX_ELEV; });
     const list = (st.missiles || []).filter((m) => mine.has(m.id)).map((m) => ({ i: m.id, x: m.x, y: m.y, z: m.z, h: nose(m).h, p: nose(m).p, k: Sim.MISSILE_CODE[m.kind], a: m.aboard && m.hold > 0 ? 1 : undefined, u: m.in > 0 && !(m.hold > 0) ? 1 : undefined, ag: m.fl || 0 }));
+    group.userData.step?.(st.t);
     H.update(1 / 30); fx.update(list, 1 / 30);
     t += 1 / 30;
     const now = !first ? -1 : rel ? (t1 === null ? -1 : t - t1) : t;

@@ -4455,8 +4455,9 @@ export class Battle {
         case 'mslOrder': {
           // A trainable launcher swings onto the bearing it is firing on.
           const v = this.scene.shipViews.get(ev.ship);
-          v?.group.userData.trainLauncher?.(ev.at, ev.b);
+          v?.group.userData.trainLauncher?.(ev.at, ev.b, ev.hold);
           v?.hatches?.bear.set(`${ev.k}${ev.at}`, ev.b);
+          v?.hatches?.cell.set(`${ev.k}${ev.at}`, ev.c || 0);
           // And the lid over it opens, if there is anybody near enough to see.
           if (v?.hatches && v.group.position.distanceTo(this.scene.camera.position) < LIDS_SEEN) {
             v.hatches.open(ev.k, ev.at, ev.hold || 0.3, ev.b);
