@@ -128,3 +128,11 @@ Source models in that commit that are no longer in the game:
 - `uss_ranger_wows-maximum-compressed.glb`
 - `uss_wichita_wows-maximum-compressed.glb`
 - `vanguard_world_of_warships-maximum-compressed.glb`
+
+## Aeroplanes
+
+The Zero, Hellcat, Corsair, Dauntless, Devastator, Val, Bf 109T and Ju 87 were drawn
+from other people's models until 27 Dec 2026. Commit
+`053478defd537e5e9dd8f5e9805341ab16acf949` is the last that has them: their glbs in
+`assets/models/`, `client/js/render/<kind>Model.js` with its data, `build/plane-remodel.mjs`
+and the `*-source.mjs` that cut them, and their credits.

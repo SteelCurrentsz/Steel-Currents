@@ -44,6 +44,12 @@ one (static server on :8765).
   every one of them has working brakes (the owner's asking).
 - The Firefly's cannon barrels are 15 cm short of true, to clear the deck folded.
 
+## The eight of 27 Dec 2026
+
+Zero, Hellcat, Corsair, Dauntless, Devastator, Val, Bf 109T, Ju 87: lines measured off three-view
+drawings held to the published dimensions, detail off photographs. The Zero's, Hellcat's, Corsair's,
+Devastator's and Bf 109's air brakes are their flaps (the Corsair's real ones were her undercarriage).
+
 ## The seaplanes
 
 - `p.pontoon`, `p.tipfloat` and `Paint.hull` are their floats and hulls. `p.meet = True`

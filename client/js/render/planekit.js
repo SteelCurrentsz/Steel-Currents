@@ -28,16 +28,8 @@
 //   OS2U-3           dt10.3 m long   10.9 m span               4.6 m high
 
 import * as THREE from '../../../vendor/three.module.js';
-import { zeroModel } from './zeroModel.js';
 import { suiseiModel } from './suiseiModel.js';
 import { kitModel } from './kitPlane.js';
-import { bf109Model } from './bf109Model.js';
-import { ju87Model } from './ju87Model.js';
-import { hellcatModel } from './hellcatModel.js';
-import { corsairModel } from './corsairModel.js';
-import { valModel } from './valModel.js';
-import { dauntlessModel } from './dauntlessModel.js';
-import { devastatorModel } from './devastatorModel.js';
 import { b29Model, b29Ready, loadB29, B29 } from './b29Model.js';
 import { b52Model, b52Ready, loadB52 } from './b52Model.js';
 import { heavyModel, heavyReady, loadHeavy, MODEL_HEAVIES } from './heavyModels.js';
@@ -265,7 +257,7 @@ export function dressPlane(root) {
     const mats = [].concat(o.material);
     const out = mats.map((m) => {
       if (!m || !m.color || m.transparent || m.map) return m;
-      // A model that paints herself in her own shader (see zeroModel.js).
+      // A model that paints herself in her own shader (see sculptKit.js).
       if (m.userData && m.userData.painted) return m;
       const hex = m.color.getHex();
       if (BARE.has(hex)) return m;
@@ -377,7 +369,7 @@ export const P = {
   white: new THREE.MeshLambertMaterial({ color: 0xd4d8dc }),
   // US Navy, 1943: non-specular sea blue over insignia white, the tri-colour
   // scheme the carrier squadrons flew from that spring. The intermediate blue
-  // of her sides is the sculpts' (see hellcatModel.js); a machine built here
+  // of her sides is the kit's (see kitPlane.js); a machine built here
   // has the two.
   sea43: new THREE.MeshLambertMaterial({ color: 0x2c3a4f }),
   white43: new THREE.MeshLambertMaterial({ color: 0xc9cdcb }),
@@ -1885,7 +1877,7 @@ function gearRig(p, mains, tail, fit) {
     s, g, rz: g.rotation.z, x: g.position.x, y: g.position.y,
   }));
   const tl = tail ? { g: tail, rx: tail.rotation.x, y: tail.position.y, z: tail.position.z } : null;
-  // What it was fitted to, for the fitting (build/fit-gear.mjs) to work on.
+  // What it was fitted to, for the fitting to work on.
   p.userData.gearFit = fit;
   // And the same stroke for an aeroplane flown in pieces, which lowers her
   // legs on the approach: each leg is a moving part on its own hinge, swung
@@ -2096,108 +2088,6 @@ function dauntless(g, x, y, z, ry, folded = false, opts = {}) {
 // ----------------------------------------------------- the Japanese ones --
 
 /**
- * An A6M5 Zero: the fighter.
- *
- * Everything about her is the same decision taken over and over -- take the
- * weight out. No armour, no self-sealing tanks, a wing built in one piece with
- * the fuselage centre section, and flush rivets everywhere. What you get is an
- * aeroplane that climbs and turns like nothing else and comes apart when
- * anybody hits her. The Model 52 has the shorter square-tipped wing, which is
- * the version that was still flying in 1944.
- */
-function zero(g, x, y, z, ry, folded = false, opts = {}) {
-  // The owner's sculpt of her, wherever she is spread to fly or ranged on a
-  // deck, and struck below with her wingtips stood up.
-  if (!opts.primitive) {
-    const p = zeroModel({ lod: !!opts.lod, folded });
-    p.position.set(x, y, z);
-    p.rotation.y = ry;
-    g.add(p);
-    if (p.userData.gear) p.userData.gear(opts.gear === false ? 1 : 0);
-    // Spread and stowed are the same wing on her; the callers that strip one
-    // set off a model find nothing to strip.
-    p.userData.wings = null;
-    return p;
-  }
-  paint('ijn');
-  const p = new THREE.Group();
-  p.position.set(x, y, z);
-  p.rotation.y = ry;
-  g.add(p);
-  const cl = sitline(1.18, 0.13);
-  // A very slim body: the Zero's fuselage is barely wider than the engine.
-  airframe(p, M.planeTop, [
-    { z: -4.30, w: 0.16, h: 0.46, y: cl(-4.30) + 0.30 },
-    { z: -3.70, w: 0.34, h: 0.68, y: cl(-3.70) + 0.22 },
-    { z: -2.90, w: 0.54, h: 0.90, y: cl(-2.90) + 0.14 },
-    { z: -2.00, w: 0.72, h: 1.08, y: cl(-2.00) + 0.08 },
-    { z: -1.00, w: 0.88, h: 1.24, y: cl(-1.00) + 0.03 },
-    { z: 0.00, w: 0.96, h: 1.32, y: cl(0.00) },
-    { z: 0.90, w: 0.98, h: 1.34, y: cl(0.90) },
-    { z: 1.80, w: 0.94, h: 1.30, y: cl(1.80) + 0.01 },
-    { z: 2.60, w: 0.86, h: 1.20, y: cl(2.60) + 0.03 },
-    { z: 3.30, w: 0.76, h: 1.06, y: cl(3.30) + 0.05 },
-  ], { flat: 0.08, e: 0.96, mBot: M.planeBottom });
-  radial(p, 0.62, cl(3.6) + 0.06, 3.55, 3.0, 3, opts.spin);
-  // The long greenhouse, which on a Zero runs most of the way to the fin.
-  greenhouse(p, 0.80, 0.56, cl(0.4) + 0.66, -0.55, 1.45, 4);
-  airframe(p, M.planeTop, [
-    { z: -3.80, w: 0.26, h: 0.26, y: cl(-3.80) + 0.34 },
-    { z: -2.40, w: 0.52, h: 0.42, y: cl(-2.40) + 0.42 },
-    { z: -1.10, w: 0.68, h: 0.52, y: cl(-1.10) + 0.50 },
-    { z: -0.55, w: 0.74, h: 0.55, y: cl(-0.55) + 0.53 },
-  ], { flat: 0.3, e: 0.96, capF: false, mBot: M.planeTop });
-
-  // Her wing. The Model 52's tips are square-cut rather than folding -- only
-  // the outer half-metre came up, which is not enough to be worth drawing --
-  // so she is built spread and the folded set is the same panel with the tips
-  // turned up.
-  const stowed = new THREE.Group();
-  const spread = new THREE.Group();
-  p.add(stowed);
-  p.add(spread);
-  for (const s of [-1, 1]) {
-    for (const [holder, tipUp] of [[spread, false], [stowed, true]]) {
-      const w = new THREE.Group();
-      w.position.set(s * 0.48, cl(0.7) - 0.34, 0.55);
-      w.rotation.z = -s * 0.055;
-      holder.add(w);
-      const sw = wing(w, M.planeTop, M.planeBottom, {
-        side: s, x: 0, y: 0, z: 0, span: 5.5, rootC: 2.30, tipC: 1.20,
-        sweep: 0.52, thick: 0.105, camber: 0.024, twist: -0.03, rootCap: false,
-      });
-      ctrlSurface(w, M.planeTop, sw, 0.63, 0.92);                    // aileron
-      ctrlSurface(w, M.planeTop, sw, 0.14, 0.48, 0.70);              // flap
-      // Her 20 mm cannon in the leading edge, and the 13 mm beside it.
-      wingGun(w, sw, 2.1 / 5.5, 0.055, 0.34, 0.92);
-      wingGun(w, sw, 2.9 / 5.5, 0.038, 0.19, 0.58);
-      leBand(w, P.yellow, sw, 0.12, 0.48);
-      hinomaru(w, s * 3.4, 0.10, -0.55, 0.52);
-      hinomaru(w, s * 3.4, -0.10, -0.55, 0.52, 'down');
-      if (tipUp) w.rotation.z = -s * 1.42;      // see below
-      // The root fillet.
-      rootFillet(w, M.planeTop, s * 0.14, 0.02, -0.60, 2.6, 0.44, 0.27);
-    }
-  }
-  // Folded, the whole panel comes up on the root hinge and stands on edge
-  // alongside her, which is what gets a fighter down a lift well: spread she
-  // is eleven metres across and a hangar is not.
-  stowed.visible = !!folded;
-  spread.visible = !folded;
-  p.userData.wings = { stowed, spread };
-
-  hinomaru(p, 0.36, cl(-1.6) + 0.06, -1.6, 0.40, false);
-  hinomaru(p, -0.36, cl(-1.6) + 0.06, -1.6, 0.40, false);
-  const tail = empennage(p, 1.16, 1.02, 3.30, 0.80, cl(-3.5) + 0.30, -3.2);
-  if (opts.gear !== false) {
-    for (const s of [-1, 1]) mainGear(p, s, s * 1.30, 0.0, 0.96, 0.30, 0.06);
-    tailGear(p, -3.95, 0.15, 0.9, 0.30);
-  }
-  aerial(p, 0, cl(0.2) + 0.80, 0.2, 0.52, tail.finTop);
-  return p;
-}
-
-/**
  * A D4Y Suisei: the dive bomber.
  *
  * The one Japanese carrier aircraft with an inline engine, and it shows -- she
@@ -2339,112 +2229,21 @@ const [b5n, wildcat, seafire, firefly, a5m, b4y, tenzan, d373, ln401, pl7, re200
 // The plain Re.2001 is the G's airframe with nothing on her rack.
 const re2001 = kitBuilder('re2001', { store: false });
 
-// ------------------------------------------------------ the German ones --
-//
-// The Graf Zeppelin's group: the navalised Messerschmitt and the carrier
-// Stuka, off the owner's sculpts of them (see bf109Model.js and ju87Model.js),
-// in the Luftwaffe's 72 and 73 greens over 65 blue -- what the Trägergruppe
-// 186 that was formed to fly off her was painted in. Each folds her outer
-// panels -- the Messerschmitt's up over her, the Stuka's back along her sides
-// -- which is how she is struck below and ranged on a deck.
-
-/**
- * A Bf 109T: the E stretched in the wing for a carrier deck, with a hook
- * under the tail and catapult spools under the fuselage. Her legs swing out
- * into her wings on their own hinges.
- */
-function bf109(g, x, y, z, ry, folded = false, opts = {}) {
-  const p = bf109Model({ lod: !!opts.lod, folded });
-  p.position.set(x, y, z);
-  p.rotation.y = ry;
-  g.add(p);
-  if (p.userData.gear) p.userData.gear(opts.gear === false ? 1 : 0);
-  p.userData.wings = null;
-  return p;
-}
-
-/**
- * A Ju 87 for a carrier: the C, with an SC 500 under her belly and an SC 250
- * under each outer wing, or with `opts.torpedo` the D, with an aerial torpedo
- * on a crutch under her keel. Both have the gunner's twin MG 81Z on a mounting
- * that turns, and legs that never come up.
- */
-function ju87(g, x, y, z, ry, folded = false, opts = {}) {
-  const p = ju87Model({ variant: opts.torpedo ? 'd' : 'c', lod: !!opts.lod, folded });
-  p.position.set(x, y, z);
-  p.rotation.y = ry;
-  g.add(p);
-  p.userData.wings = null;
-  return p;
-}
-
-/** The C, with her bombs. */
-function ju87c(g, x, y, z, ry, folded = false, opts = {}) {
-  return ju87(g, x, y, z, ry, folded, { ...opts, torpedo: false });
-}
-
-/** The D, with a torpedo where the C carries her bombs. */
-function ju87d(g, x, y, z, ry, folded = false, opts = {}) {
-  return ju87(g, x, y, z, ry, folded, { ...opts, torpedo: true });
-}
-
-// ------------------------------------------------------ the American sculpts --
-//
-// The Enterprise's fighter and dive bomber, off the owner's sculpts of them
-// (see hellcatModel.js and dauntlessModel.js), in the US Navy's 1943 sea
-// blue, intermediate blue and white with the star-and-bar.
-
-/**
- * An F6F Hellcat: Grumman's answer to the Zero, and the Enterprise's fighter
- * from 1943. Her legs swing aft into her wings and her outer panels fold back
- * along her sides on the sto-wing, the leading edge down.
- */
-function hellcat(g, x, y, z, ry, folded = false, opts = {}) {
-  const p = hellcatModel({ lod: !!opts.lod, folded });
-  p.position.set(x, y, z);
-  p.rotation.y = ry;
-  g.add(p);
-  if (p.userData.gear) p.userData.gear(opts.gear === false ? 1 : 0);
-  p.userData.wings = null;
-  return p;
-}
-
-/**
- * An SBD Dauntless: the thousand-pounder on the displacing trapeze under her
- * belly, a hundred-pounder under each wing, the gunner's twin thirties, and
- * legs that swing in towards each other into her wing roots. She does not
- * fold: `folded` is taken and ignored, the way her deck crews had to.
- */
-function sbd(g, x, y, z, ry, folded = false, opts = {}) {
-  const p = dauntlessModel({ lod: !!opts.lod });
-  p.position.set(x, y, z);
-  p.rotation.y = ry;
-  g.add(p);
-  if (p.userData.gear) p.userData.gear(opts.gear === false ? 1 : 0);
-  p.userData.wings = null;
-  return p;
-}
+// The carriers' first eight (27 Dec 2026). The Zero's and the Val's tips fold (tipFold.js); the Dauntless does not fold at all.
+const [zero, hellcat, corsair, sbd, val, bf109] = ['zero', 'hellcat', 'corsair', 'dauntless', 'val', 'bf109'].map((k) => kitBuilder(k));
+/** A Ju 87 for a carrier: the C with her bombs, or with `opts.torpedo` the D with a torpedo. */
+const ju87 = (g, x, y, z, ry, folded = false, opts = {}) => kitted('ju87', g, x, y, z, ry, folded, { load: opts.torpedo ? 'torpedo' : 'bombs', ...opts });
+const ju87c = (g, x, y, z, ry, folded = false, opts = {}) => ju87(g, x, y, z, ry, folded, { ...opts, load: 'bombs' });
+const ju87d = (g, x, y, z, ry, folded = false, opts = {}) => ju87(g, x, y, z, ry, folded, { ...opts, load: 'torpedo' });
 
 /** The TBF Avenger, off the same kit. `spin` is taken and ignored. */
 function tbf(g, x, y, z, ry, folded = true, spin = false, opts = {}) {
   return kitted('avenger', g, x, y, z, ry, folded, opts);
 }
 
-/**
- * A TBD-1 Devastator, off the owner's sculpt: the Navy's first monoplane
- * torpedo bomber, the Mark 13 slung under her belly, the gunner's thirty at
- * the back of her long greenhouse, legs that swing aft and leave the wheels
- * half out of her wing, and outer panels that fold straight up. Called the way
- * `tbf` is: `spin` is taken and ignored.
- */
+/** A TBD-1 Devastator. Called the way `tbf` is: `spin` is taken and ignored. */
 function tbd(g, x, y, z, ry, folded = true, spin = false, opts = {}) {
-  const p = devastatorModel({ lod: !!opts.lod, folded });
-  p.position.set(x, y, z);
-  p.rotation.y = ry;
-  g.add(p);
-  if (p.userData.gear) p.userData.gear(opts.gear === false ? 1 : 0);
-  p.userData.wings = null;
-  return p;
+  return kitted('devastator', g, x, y, z, ry, folded, opts);
 }
 
 /**
@@ -2473,21 +2272,6 @@ const mig29k = (...a) => navalAir('mig29k', ...a);
 const su25 = (...a) => navalAir('su25', ...a);
 const ka52 = (...a) => navalAir('ka52', ...a);
 /**
- * An F4U Corsair: the bent-winged fighter the Fleet Air Arm flew off its
- * armoured carriers. Her legs swing aft into her wings, each wheel turning to
- * lie flat in it, and her outer panels fold up over her.
- */
-function corsair(g, x, y, z, ry, folded = false, opts = {}) {
-  const p = corsairModel({ lod: !!opts.lod, folded });
-  p.position.set(x, y, z);
-  p.rotation.y = ry;
-  g.add(p);
-  if (p.userData.gear) p.userData.gear(opts.gear === false ? 1 : 0);
-  p.userData.wings = null;
-  return p;
-}
-
-/**
  * The catapult seaplanes, made with the kit in Blender (kitPlane.js), each in
  * the scheme of her navy, her airscrew turning and the rest of her one still
  * mesh; `opts.still: false` has her in her pieces. None of them folds her
@@ -2512,22 +2296,6 @@ const walrus = (g, x, y, z, ry, opts = {}) => seated('walrus', g, x, y, z, ry, o
 const kor1 = (g, x, y, z, ry, opts = {}) => seated('kor1', g, x, y, z, ry, opts);
 const ro43 = (g, x, y, z, ry, opts = {}) => seated('ro43', g, x, y, z, ry, opts);
 const cxiw = (g, x, y, z, ry, opts = {}) => seated('cxiw', g, x, y, z, ry, opts);
-
-/**
- * The Akagi's and the Soryu's dive bomber, off mgg8's model of her, in its own
- * pictures: the Aichi D3A1, legs fixed in their spats, her 250 kg bomb on the
- * swinging crutch under her belly and a 60 kg bomb under each wing, and her
- * gunner's Type 92 at the back of her glasshouse. She does not fold:
- * `folded` is taken and ignored.
- */
-function val(g, x, y, z, ry, folded, opts = {}) {
-  const p = valModel({ lod: !!opts.lod, folded });
-  p.position.set(x, y, z);
-  p.rotation.y = ry;
-  g.add(p);
-  p.userData.wings = null;
-  return p;
-}
 
 // ------------------------------------------------------ the heavy squadrons --
 //

@@ -69,9 +69,6 @@ import { box, cyl, strip, sheet } from './shipkit.js';
 import { decodeSlices, heldWhileBuilding, decodePiece, surfaceOf } from './sculpt.js';
 import { hellcat, sbd, tbd, mitchell } from './planekit.js';
 import { KIT } from './kitPlane.js';
-import { HELLCAT } from './hellcatModel.js';
-import { DAUNTLESS } from './dauntlessModel.js';
-import { DEVASTATOR } from './devastatorModel.js';
 import { engineStart } from './deckengine.js';
 import { AERO, launchProfile } from './aero.js';
 import {
@@ -912,9 +909,9 @@ function deckAircraft(g) {
       exhaust,
     };
   };
-  make('torpedo', tbd(plane, 0, 0, 0, 0, true, false, {}), DEVASTATOR.exhaust);
-  make('fighter', hellcat(plane, 0, 0, 0, 0, false, {}), HELLCAT.exhaust);
-  make('dive', sbd(plane, 0, 0, 0, 0, false, {}), DAUNTLESS.exhaust);
+  make('torpedo', tbd(plane, 0, 0, 0, 0, true, false, {}), KIT.devastator.exhaust);
+  make('fighter', hellcat(plane, 0, 0, 0, 0, false, {}), KIT.hellcat.exhaust);
+  make('dive', sbd(plane, 0, 0, 0, 0, false, {}), KIT.dauntless.exhaust);
   const b25 = mitchell(plane, 0, 0, 0, 0, false, {});
   make('mitchell', b25, KIT.mitchell.exhaust);
   const out = { group: plane, kinds, role: 'torpedo' };

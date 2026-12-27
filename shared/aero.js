@@ -72,6 +72,7 @@ export const AERO = {
     mass: 5440, wing: 31.0, span: 13.06, clMax: 1.55, cd0: 0.0240,
     thrust: 22500, vMax: 167, name: 'F6F-3',
     helix: 0.080, gLimit: 7.0,
+    brake: 0.085,
   },
   // The Implacable's fighter, the Seafire L.III: a Spitfire hooked and
   // given folding wings for the deck, a low-altitude Merlin 55M, and the best
@@ -94,6 +95,7 @@ export const AERO = {
     mass: 5400, wing: 29.2, span: 12.5, clMax: 1.5, cd0: 0.0235,
     thrust: 23000, vMax: 182, name: 'Corsair II',
     helix: 0.082, gLimit: 7.0,
+    brake: 0.085,
   },
   // And her strike fighter, the Fairey Firefly F.I: a two-seat Griffon
   // fighter with four 20 mm and Youngman flaps that let her turn inside
@@ -122,6 +124,7 @@ export const AERO = {
     mass: 4620, wing: 39.2, span: 15.24, clMax: 1.50, cd0: 0.0330,
     thrust: 11800, vMax: 92, name: 'TBD-1',
     helix: 0.048, gLimit: 4.0,
+    brake: 0.080,
   },
   // The B-25B as Doolittle's raiders flew her off the Hornet: thirteen tonnes
   // with extra tanks in her bomb bay and her crawlway, two Wright Cyclones of
@@ -343,6 +346,7 @@ export const AERO = {
     mass: 2733, wing: 22.44, span: 12.00, clMax: 1.60, cd0: 0.0215,
     thrust: 13400, vMax: 155, name: 'A6M2',
     helix: 0.080, gLimit: 7.0,
+    brake: 0.080,
   },
   // The Hosho's fighter, the A5M4 -- "Claude" -- the Navy's first carrier
   // monoplane: open cockpit, fixed spatted legs, a 785 hp Kotobuki, and a
@@ -443,6 +447,7 @@ export const AERO = {
     mass: 3080, wing: 17.5, span: 11.08, clMax: 1.55, cd0: 0.0235,
     thrust: 15200, vMax: 158, name: 'Bf 109T-1',
     helix: 0.075, gLimit: 7.0,
+    brake: 0.080,
   },
   // The Ju 87C, the carrier Stuka: a B with a hook, folding wings and a
   // 500 kg bomb under her. Slow, fixed-geared and draggy, and the steadiest

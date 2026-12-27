@@ -28,8 +28,6 @@ import * as THREE from '../../../vendor/three.module.js';
 import { buildShip } from './ships.js';
 import { muzzleWorld } from './mounts.js';
 import { Wake } from './wakefield.js';
-import { hellcatModel } from './hellcatModel.js';
-import { dauntlessModel } from './dauntlessModel.js';
 import { kitModel } from './kitPlane.js';
 import { AERO, launchProfile } from './aero.js';
 import { standIn } from './proxy.js';
@@ -285,7 +283,7 @@ export class Hull {
 
 // --------------------------------------------------------------- aircraft --
 
-export const MODELS = { hellcat: hellcatModel, dauntless: dauntlessModel, avenger: () => kitModel('avenger') };
+export const MODELS = { hellcat: () => kitModel('hellcat'), dauntless: () => kitModel('dauntless'), avenger: () => kitModel('avenger') };
 
 /** Turn an aeroplane's airscrew: about her hub's own axis where it has one. */
 export function spinProp(m, a) {
