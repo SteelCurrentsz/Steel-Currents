@@ -69,6 +69,7 @@ const GUNS = {
   s127: { as: 'main1', guns: 1, tris: 8000, barrelTris: 1600 },
   h127m: { as: 'main', guns: 2, tris: 7000, barrelTris: 2400 },
   // The finer mounts of the second pass (ijn_fine.py); a ship asks for more faces for her other kinds with `budgets`.
+  h127s1: { as: 'main1', guns: 2, tris: 13000, barrelTris: 3600 },
   h127sf: { as: 'main', guns: 2, tris: 13000, barrelTris: 3600 },
   aa25tf: { as: 'aa', guns: 3, tris: 7600, barrelTris: 3600 },
   t203e: { as: 'main', guns: 2, tris: 12000, barrelTris: 2600 },

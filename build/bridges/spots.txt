@@ -130,8 +130,8 @@ bearn 21.02 23.30 c -17.55
 implacable 17.6 31.3 c -14
 illustrious 18.1 28.7 o -12.5
 shinano 22.05 14.3 c -22.20
-taiho 21.0 32.5 c -17
-soryu 17.0 39.8 c -13.6
+taiho 18.88 29.8 c -15.95
+soryu 16.98 37.4 c -13.25
 casablanca 15.3 36.5 c -14.6
 bogue 18.8 29.9 c -14.6
 cdg 29.6 51 c -15
@@ -148,7 +148,7 @@ wasp 25.61 20.12 c -9.97
 grafzeppelin 17.8 47.5 c -13
 aquila 26.32 20.4 c -15.95
 akagi 26.99 25.4 c 14.85
-shokaku 20.4 44.9 c -14.3
-hosho 8.0 57.9 c 0
+shokaku 19.21 45.1 c -14.0
+hosho 9.53 58.55 c
 ryujo 11.32 68.7 c 0
 tiger 23.6 34.0 o

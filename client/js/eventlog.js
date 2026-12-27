@@ -355,7 +355,7 @@ export class EventLog {
       ? [...this.books.sea, ...this.books.air, ...this.books.land].sort((a, b) => a.i - b.i) : this.books[this.tab];
     lines = lines.slice(this.big ? -KEEP : -SMALL).reverse();
     list.innerHTML = lines.map((l) => `<li class="ev-${l.cat}">${this.big ? `<time>${clock(l.t)}</time>` : ''}<div>${l.html}</div></li>`).join('')
-      || '<li class="ev-none">Nothing to report yet</li>';
+      || '';
     const total = this.counts.sea + this.counts.air + this.counts.land;
     for (const [k] of CATS) {
       const b = this.tabEls?.[k];

@@ -640,15 +640,7 @@ export class LayoutMap {
       if (html !== this._readout) { this.readout.innerHTML = html; this._readout = html; }
     }
     if (this.hint) {
-      // Five lines of instructions on a phone is a paragraph over the chart, so
-      // the narrow screens get the short version of the same thing.
-      const tight = (this.canvas.clientWidth || 1200) < 560;
-      const text = why || this.hintOnce || this.flash || (this.director?.active ? this.director.hint() : null) || (tight
-        ? 'Drag to move, the peg to turn. Ships afloat, guns ashore, tanks ashore or onto a landing craft.'
-        : 'Drag to move, the peg off the bow to turn, the water to pan. '
-          + 'Scroll or pinch to zoom. Ships on the water, guns ashore, '
-          + 'tanks ashore or dropped on a landing craft that can carry them'
-          + `${this.plans?.length ? ', in a town or on the walls too. Drag a town to move it, or its corners to size it.' : '.'}`);
+      const text = why || this.hintOnce || this.flash || (this.director?.active ? this.director.hint() : '');
       if (text !== this._hint) {
         this.hint.textContent = text;
         this.hint.classList.toggle('bad', !!why);
