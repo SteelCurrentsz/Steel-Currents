@@ -13,6 +13,7 @@ const GUNS = {
   m38f: { as: 'dp', guns: 2, tris: 12000, barrelTris: 2400 },
   m25o: { as: 'dp', guns: 1, tris: 3000, barrelTris: 1300 },
   s54m: { as: 'dp', guns: 1, tris: 7000, barrelTris: 1300 },
+  oerm: { as: 'main', guns: 1, tris: 3600, barrelTris: 1500 }, m50r: { as: 'aa2', guns: 2, tris: 5200, barrelTris: 2600 },
   m76s: { as: 'main', guns: 1, tris: 4000, barrelTris: 1500 }, hhog: { as: 'hedgehog', whole: true, tris: 9000, error: 0.003, rest: 0 },
   dp38o: { as: 'dp', guns: 1, tris: 6500, barrelTris: 1700 },
   dp30: { as: 'main', guns: 1, tris: 6500, barrelTris: 2600 },

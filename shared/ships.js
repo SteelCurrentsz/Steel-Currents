@@ -5969,15 +5969,15 @@ export const SHIP_CLASSES = {
     // An Elco 80-foot PT boat, the motor torpedo boat the US Navy built more
     // of than any other: plywood and mahogany, three Packard V-12s of 1,350
     // horsepower each, forty-one knots, four 21-inch Mark 8s in Mark 18 tubes,
-    // a twin .50 in a tub either side of her cockpit and a 20 mm Oerlikon on
-    // her stern. Kennedy's PT-109 was one; so was every boat of the squadrons
-    // that fought the Tokyo Express down the Slot by night in 1942 and 1943.
-    //
+    // a twin .50 in a tub either side of her middle line and a 20 mm Oerlikon
+    // on her stern. Kennedy's PT-109 was one; so was every boat of the
+    // squadrons that fought the Tokyo Express down the Slot by night in 1942
+    // and 1943.
+    // 
     // Like the S-100 she has nothing that will stop a shell, and lives by her
     // speed, her size and the dark.
-    //
-    // She is cut from the owner's model of one ("Elco 80ft PT" by
-    // ThomasBeerens, used with the owner's permission) by
+    // 
+    // She is the game's own model (build/ships/pt.py), cut for it by
     // build/prepare-pt-hull.mjs.
     id: 'pt',
     name: 'PT boat',
@@ -6009,8 +6009,8 @@ export const SHIP_CLASSES = {
     armor: { belt: 3, deck: 3, citadel: 3, bow: 2, superstructure: 6 },
     // The 20 mm Oerlikon on her stern: her heaviest gun.
     turrets: [
-      { id: 0, name: 'Stern gun', x: 0, z: -9.552, angle: Math.PI, arc: 2.62, rest: Math.PI, guns: 1, my: 2.49,
-        open: true },
+      { id: 0, name: 'Stern gun', x: 0, z: -9.5, angle: Math.PI, arc: 2.94, rest: Math.PI, guns: 1, my: 2.73,
+        mask: [[-0.29, -0.23, -0.017], [-0.24, -0.2, -0.008], [-0.21, -0.16, 0.035], [-0.17, -0.09, 0.07], [-0.1, -0.04, 0.088], [-0.05, -0.02, 0.07], [-0.03, 0.03, 0.088], [0.02, 0.08, 0.105], [0.07, 0.15, 0.07]] },
     ],
     gun: {
       name: '20mm Oerlikon', role: 'dp',
@@ -6024,20 +6024,20 @@ export const SHIP_CLASSES = {
     // room. They do not train: a PT boat is aimed by pointing her.
     torpedoes: {
       mounts: [
-        { id: 0, x: 2.55, z: -0.5, angle: 0.11, arc: 0.2, port: true, tubes: 1, my: 2.0,
-          launch: { eject: 12, stagger: 0, lanes: [0], lie: 0, muzzle: 3.45, fish: { len: 6.9, r: 0.267, kind: 'mk15' } } },
-        { id: 1, x: -2.55, z: -0.5, angle: -0.11, arc: 0.2, port: true, tubes: 1, my: 2.0,
-          launch: { eject: 12, stagger: 0, lanes: [0], lie: 0, muzzle: 3.45, fish: { len: 6.9, r: 0.267, kind: 'mk15' } } },
-        { id: 2, x: 1.85, z: -8.7, angle: 0.18, arc: 0.2, port: true, tubes: 1, my: 1.7,
-          launch: { eject: 12, stagger: 0, lanes: [0], lie: 0, muzzle: 3.45, fish: { len: 6.9, r: 0.267, kind: 'mk15' } } },
-        { id: 3, x: -1.85, z: -8.7, angle: -0.18, arc: 0.2, port: true, tubes: 1, my: 1.7,
-          launch: { eject: 12, stagger: 0, lanes: [0], lie: 0, muzzle: 3.45, fish: { len: 6.9, r: 0.267, kind: 'mk15' } } },
+        { id: 0, x: 2.56, z: -0.44, angle: 0.12, arc: 0.2, port: true, tubes: 1, my: 2.07,
+          launch: { eject: 12, stagger: 0, lanes: [0], lie: 0, muzzle: 3.1, fish: { len: 6.9, r: 0.267, kind: 'mk15' } } },
+        { id: 1, x: -2.56, z: -0.44, angle: -0.12, arc: 0.2, port: true, tubes: 1, my: 2.07,
+          launch: { eject: 12, stagger: 0, lanes: [0], lie: 0, muzzle: 3.1, fish: { len: 6.9, r: 0.267, kind: 'mk15' } } },
+        { id: 2, x: 1.89, z: -8.55, angle: 0.175, arc: 0.2, port: true, tubes: 1, my: 1.8,
+          launch: { eject: 12, stagger: 0, lanes: [0], lie: 0, muzzle: 3.05, fish: { len: 6.9, r: 0.267, kind: 'mk15' } } },
+        { id: 3, x: -1.89, z: -8.55, angle: -0.175, arc: 0.2, port: true, tubes: 1, my: 1.8,
+          launch: { eject: 12, stagger: 0, lanes: [0], lie: 0, muzzle: 3.05, fish: { len: 6.9, r: 0.267, kind: 'mk15' } } },
       ],
       // The mk8us: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
       type: 'mk8us',
       name: 'Mark 8 torpedo', role: 'surface', caliber: 533,
       tubeLabel: '21"',
-      reach: 3.45,
+      reach: 3.1,
       // Fixed on her deck, aimed by aiming the boat: the tubes are built with
       // her hull, and what fires is the launcher in each (`port`).
       traverse: 0.0,
@@ -6046,16 +6046,20 @@ export const SHIP_CLASSES = {
       detection: 900, arming: 300, spread: 0.04, floodChance: 0.36,
     },
     secondary: null,
-    // Her two twin .50-calibre Brownings, each in its tub: the starboard one
-    // abreast her cockpit, the port one aft of her day cabin.
     aa: {
       range: 1600, dps: 8,
       guns: [
+        // Her two twin .50-calibre Brownings, each in its tub: the starboard one
+        // abreast her cockpit, the port one at the after corner of her day cabin.
         { name: '.50 cal M2 Browning twin', caliber: 12.7, role: 'aa', reload: 0.1, range: 1600, piece: 'aa2',
-          elev: { min: -0.17, max: 1.40 },
+          elev: { min: -0.17, max: 1.4 },
           mounts: [
-            { x: -1.238, z: 1.249, angle: -1.57, arc: 3.0, rest: 3.1412, guns: 2, my: 3.7 },
-            { x: 0.928, z: -5.388, angle: 1.57, arc: 3.0, rest: -0.0004, guns: 2, my: 3.39 },
+            { x: -1.24, z: 0.7, angle: -2.69, arc: 3.08, rest: 0, guns: 2, my: 3.42,
+              lift: [[0.49, 0.61, 0.35], [0.6, 0.62, -0.008], [0.61, 0.71, 0.009], [0.7, 0.8, 0.35], [0.79, 0.92, 0.437], [0.91, 1.01, 0.35], [1, 1.43, -0.008], [1.42, 1.58, -0.026], [1.57, 1.67, 0.35], [1.66, 1.88, 0.437], [1.96, 2.25, 0.437], [2.81, 3, 0.437], [2.99, 3.09, 0.35], [-3.1, -3.08, 0.35], [-3.09, -2.83, 0.437], [-2.27, -1.98, 0.437], [-1.9, -1.8, 0.35], [-1.81, -1.68, 0.437], [-1.69, -1.59, 0.35], [-1.01, -0.91, 0.35], [-0.92, -0.79, 0.437], [-0.8, -0.7, 0.35], [-0.61, -0.51, 0.35], [-0.52, -0.39, 0.437], [-0.4, -0.3, 0.35], [0.3, 0.42, 0.35]],
+              mask: [[-3.09, -3.06, 0.35], [-3.07, -2.85, 0.437], [-2.25, -1.99, 0.437], [-2, -1.87, 0.35], [-1.88, -1.78, 0.35], [-1.79, -1.7, 0.437], [-1.71, -1.61, 0.35], [-0.99, -0.89, 0.35], [-0.9, -0.81, 0.437], [-0.82, -0.72, 0.35], [-0.73, -0.58, 0.35], [-0.59, -0.49, 0.35], [-0.5, -0.41, 0.437], [-0.42, -0.32, 0.35], [0.32, 0.42, 0.35], [0.41, 0.5, 0.35], [0.49, 0.59, 0.35], [0.58, 0.73, 0.35], [0.61, 0.64, -0.008], [0.63, 0.71, 0.009], [0.7, 0.73, -0.008], [0.72, 0.82, 0.35], [0.81, 0.9, 0.437], [0.89, 0.99, 0.35], [0.98, 1.44, -0.008], [1.43, 1.6, -0.026], [1.59, 1.69, 0.35], [1.68, 1.78, 0.437], [1.77, 1.79, 0.35], [1.78, 1.86, 0.437], [1.85, 1.92, -0.026], [1.85, 1.99, 0.437], [1.92, 1.99, -0.026], [1.98, 2.23, 0.437], [2.62, 2.68, 0.07], [2.67, 2.7, 0.009], [2.69, 2.75, 0.044], [2.74, 2.77, 0.009], [2.76, 2.84, -0.026], [2.83, 2.98, 0.437], [2.97, 3.07, 0.35], [3.06, -3.08, 0.35]] },
+            { x: 0.92, z: -4.85, angle: -2.06, arc: 3.08, rest: Math.PI, guns: 2, my: 3.42,
+              lift: [[1.12, 1.22, 0.35], [1.31, 1.41, 0.35], [1.4, 1.51, 0.437], [1.5, 1.6, 0.35], [2.19, 2.28, 0.35], [2.27, 2.39, 0.437], [2.38, 2.47, 0.35], [2.57, 2.86, 0.437], [-2.86, -2.57, 0.437], [-2.47, -2.27, 0.437], [-2.28, -2.19, 0.35], [-1.62, -1.52, 0.35], [-1.53, -1.42, 0.437], [-1.43, -1.33, 0.35], [-1.24, -1.14, 0.35], [-1.15, -1.03, 0.437], [-1.04, -0.95, 0.35], [-0.35, -0.27, 0.35], [-0.28, -0.14, 0.437], [-0.15, -0.06, 0.35], [0.04, 0.14, 0.35], [0.13, 0.24, 0.437], [0.23, 0.33, 0.35], [0.93, 1.04, 0.35]],
+              mask: [[-2.84, -2.67, 0.437], [-2.67, -2.59, 0.437], [-2.6, -2.45, 0.437], [-2.46, -2.38, 0.437], [-2.37, -2.29, 0.437], [-2.3, -2.2, 0.35], [-1.6, -1.5, 0.35], [-1.51, -1.43, 0.437], [-1.43, -1.35, 0.35], [-1.36, -1.21, 0.35], [-1.22, -1.12, 0.35], [-1.13, -1.05, 0.437], [-1.06, -0.96, 0.35], [-0.48, -0.32, 0.009], [-0.33, -0.27, 0.437], [-0.28, -0.25, 0.35], [-0.26, -0.23, 0.437], [-0.24, -0.18, 0.524], [-0.19, -0.16, 0.437], [-0.17, -0.07, 0.35], [-0.08, 0.07, -0.008], [-0.08, 0.07, 0.35], [0.06, 0.14, 0.35], [0.14, 0.22, 0.437], [0.23, 0.31, 0.35], [0.95, 1.04, 0.35], [1.03, 1.13, 0.35], [1.12, 1.2, 0.35], [1.19, 1.34, 0.35], [1.33, 1.43, 0.35], [1.42, 1.5, 0.437], [1.5, 1.58, 0.35], [2.2, 2.3, 0.35], [2.29, 2.37, 0.437], [2.38, 2.46, 0.35], [2.45, 2.6, 0.35], [2.59, 2.84, 0.437]] },
           ] },
       ],
     },
