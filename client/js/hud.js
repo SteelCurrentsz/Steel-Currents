@@ -63,7 +63,7 @@ const PARTY_KEY = { '': 'STAND BY', auto: 'AUTO', pump: 'PUMPS', repair: 'REPAIR
 
 const PANEL_TITLES = {
   helm: 'ENGINE', dmg: 'DAMAGE', arms: 'ARSENAL', air: 'AIR GROUP',
-  ship: 'DAMAGE CONTROL', lamps: 'SEARCH LIGHTS', human: 'HUMAN VIEW', targeting: 'TARGETING',
+  ship: 'DAMAGE CONTROL', lamps: 'SEARCHLIGHTS', human: 'HUMAN VIEW', targeting: 'TARGETING',
 };
 
 /** The pin put in her plan where the human view is to stand you. */
@@ -1167,9 +1167,9 @@ class HudBase {
       const label = document.getElementById('dive-label');
       // Under water, how deep she is; on the surface, the key's own name.
       if (label) {
-        label.textContent = depth < 0.6 ? 'DIVE'
-          : Math.abs(depth - D.periscope) < 1.5 ? 'SCOPE'
-            : `${depth.toFixed(0)} M`;
+        label.textContent = depth < 0.6 ? 'Dive'
+          : Math.abs(depth - D.periscope) < 1.5 ? 'Scope'
+            : `${depth.toFixed(0)} m`;
       }
       this.keys.dive.classList.toggle('under', depth >= 0.6);
       this.keys.dive.classList.toggle('gasping', depth >= 0.6 && frac < 0.25);
@@ -3501,14 +3501,14 @@ class HudBase {
     const fast = scale >= 1 ? scale : 1;
     if (this.el.timeWarpN) this.el.timeWarpN.textContent = `${fast}\u00d7`;
     el.classList.toggle('on', scale > 1);
-    el.title = scale > 1 ? `Running at ${scale}\u00d7 speed` : 'Speed up time';
+    el.setAttribute('aria-label', scale > 1 ? `Running at ${scale}\u00d7 speed` : 'Speed up time');
     // The slow key shows the slow motion, and one when there is none.
     const slow = this.el.timeSlow;
     if (slow) {
       const k = scale < 1 ? scale : 1;
       if (this.el.timeSlowN) this.el.timeSlowN.textContent = `${k}\u00d7`;
       slow.classList.toggle('on', scale < 1);
-      slow.title = scale < 1 ? `Slow motion: ${scale}\u00d7 speed` : 'Slow motion';
+      slow.setAttribute('aria-label', scale < 1 ? `Slow motion: ${scale}\u00d7 speed` : 'Slow motion');
     }
   }
 
@@ -3536,10 +3536,7 @@ class HudBase {
     el.dataset.mode = m;
     el.setAttribute('aria-label', m === 'on' ? 'Bot Control: on'
       : m === 'ships' ? 'Bot Control: off for ships' : 'Bot Control: off completely');
-    el.title = m === 'on' ? 'Bot Control is on. Press to turn it off for the ships'
-      : m === 'ships' ? 'Bot Control is off for the ships: they go only where you send them. Press to turn it off completely'
-        : 'Bot Control is off completely: nothing acts unless you order it. Press to turn it back on';
-    if (this.el.aiCtlS) this.el.aiCtlS.innerHTML = m === 'on' ? 'ON' : m === 'ships' ? 'SHIPS<br>OFF' : 'ALL<br>OFF';
+    if (this.el.aiCtlS) this.el.aiCtlS.innerHTML = m === 'on' ? 'on' : m === 'ships' ? 'off for ships' : 'all off';
   }
 
   /** What the Bot Control key does when it is pressed. */
@@ -3551,9 +3548,9 @@ class HudBase {
     const el = this.el.targetPlate;
     if (!el) return;
     el.classList.toggle('idle', !t);
-    setText(this.el.targetName, t ? t.name : 'NO TARGET');
+    setText(this.el.targetName, t ? t.name : 'No target');
     if (!t) { setText(this.el.targetLine, ''); return; }
-    const kn = t.speed === null ? null : `${t.speed.toFixed(0)} KN`;
+    const kn = t.speed === null ? null : `${t.speed.toFixed(0)} kn`;
     setText(this.el.targetLine, kn
       ? `${this.formatRange(t.range)} · ${kn}`
       : this.formatRange(t.range));

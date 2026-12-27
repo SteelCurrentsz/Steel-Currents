@@ -650,7 +650,7 @@ export class PenCam {
     c.fillRect(0, 0, W, H);
 
     // The rooms, named where they are in her.
-    c.font = `600 ${11 * dpr}px "Inter", system-ui, sans-serif`;
+    c.font = `600 ${11 * dpr}px "National Park", system-ui, sans-serif`;
     c.textAlign = 'center';
     const g = s.view.group;
     for (const l of s.labels) {
@@ -669,10 +669,10 @@ export class PenCam {
     c.textAlign = 'center';
     c.shadowColor = 'rgba(0, 0, 0, 0.85)';
     c.shadowBlur = 6 * dpr;
-    c.font = `600 ${15 * dpr}px "Inter", system-ui, sans-serif`;
+    c.font = `600 ${15 * dpr}px "National Park", system-ui, sans-serif`;
     c.fillStyle = '#e6cf9c';
     c.fillText(`${s.ev.cal || ''} mm ${s.ev.ap ? 'AP' : 'HE'}, ${s.cls.name}`, W / 2, 64 * dpr);
-    c.font = `${12 * dpr}px "Inter", system-ui, sans-serif`;
+    c.font = `${12 * dpr}px "National Park", system-ui, sans-serif`;
     let ly = 86 * dpr;
     s.plates.forEach((p, i) => {
       const reached = s.stop < 0 || i <= s.stop;
@@ -682,12 +682,12 @@ export class PenCam {
       ly += 18 * dpr;
     });
     if (s.t > APPROACH + s.inside) {
-      c.font = `700 ${22 * dpr}px "Inter", system-ui, sans-serif`;
+      c.font = `700 ${22 * dpr}px "National Park", system-ui, sans-serif`;
       c.textAlign = 'center';
       c.fillStyle = s.kind === 'citadel' ? '#ff5a3c' : (s.kind === 'pen' || s.kind === 'he' || s.kind === 'overpen') ? '#e6cf9c' : '#cfd8e0';
       c.fillText(`${RESULT[s.kind] || 'HIT'}${s.ev.dmg ? `  ${s.ev.dmg.toLocaleString()}` : ''}`, W / 2, H - 128 * dpr);
     }
-    c.font = `${10 * dpr}px "Inter", system-ui, sans-serif`;
+    c.font = `${10 * dpr}px "National Park", system-ui, sans-serif`;
     c.textAlign = 'right';
     c.fillStyle = 'rgba(207, 216, 224, 0.55)';
     c.fillText('TAP TO SKIP', W - 20 * dpr, H - 18 * dpr);

@@ -604,7 +604,7 @@ export function drawWorld(canvas, opts = {}) {
     ctx.moveTo(mx, my + 8); ctx.lineTo(mx, my + 24);
     ctx.stroke();
     if (markerName) {
-      ctx.font = '700 14px "Barlow Condensed", "Arial Narrow", sans-serif';
+      ctx.font = '700 14px "National Park", "Arial Narrow", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
       inked(ctx, markerName.toUpperCase(), mx, my + 32, CHART.pencil);
@@ -784,8 +784,8 @@ export function drawWorld(canvas, opts = {}) {
   for (const s of spots) {
     const isCapital = s.kind === 'capital';
     ctx.font = isCapital
-      ? '600 12px "Barlow Condensed", "Arial Narrow", sans-serif'
-      : '11px "Barlow Condensed", "Arial Narrow", sans-serif';
+      ? '600 12px "National Park", "Arial Narrow", sans-serif'
+      : '11px "National Park", "Arial Narrow", sans-serif';
     const tw = ctx.measureText(s.name).width;
     const th = 12;
     const pad = isCapital ? 9 : 7;

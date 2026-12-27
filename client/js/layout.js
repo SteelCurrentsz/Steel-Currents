@@ -1730,7 +1730,7 @@ export class LayoutMap {
     // Printed on the chart rather than pinned to the screen: they belong to the
     // battlefield and they move with it. Down the right-hand edge, clear of the
     // hint line that runs across the foot of the screen.
-    ctx.font = '600 12px "Barlow Condensed", "Arial Narrow", sans-serif';
+    ctx.font = '600 12px "National Park", "Arial Narrow", sans-serif';
     ctx.letterSpacing = '0.2em';
     ctx.textAlign = 'right';
     ctx.fillStyle = 'rgba(140, 194, 255, 0.6)';
@@ -1752,12 +1752,15 @@ export class LayoutMap {
     // current zoom is worth -- so it is pinned to the corner of the screen.
     const barM = niceStep(150 / s);
     const bw = barM * s;
-    const bx = 18;
+    let bx = 18;
     // Kept above the hint line rather than at a fixed height off the foot: on a
     // phone that line runs to four rows and a bar underneath it lands in the
     // middle of the words.
     const hintTop = this.hint ? this.hint.getBoundingClientRect().top : h;
     const by = Math.max(40, Math.min(h - 96, hintTop - 18));
+    // On a short screen it comes up beside the heading, never under it.
+    const head = document.querySelector('.lay-screen .deploy-head')?.getBoundingClientRect();
+    if (head && by < head.bottom + 8) bx = head.right + 14;
     ctx.strokeStyle = 'rgba(230, 207, 156, 0.75)';
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -1767,7 +1770,7 @@ export class LayoutMap {
     ctx.stroke();
     ctx.fillStyle = 'rgba(230, 207, 156, 0.8)';
     ctx.textAlign = 'left';
-    ctx.font = '11px "Barlow Condensed", "Arial Narrow", sans-serif';
+    ctx.font = '11px "National Park", "Arial Narrow", sans-serif';
     ctx.fillText(`${Math.round(barM / 0.9144 / 100) * 100} yd`, bx + bw + 8, by + 4);
   }
 
@@ -1892,7 +1895,7 @@ export class LayoutMap {
       }
     }
     const mid = this.toScreen(c.x, c.z);
-    ctx.font = '600 12px "Barlow Condensed", "Arial Narrow", sans-serif';
+    ctx.font = '600 12px "National Park", "Arial Narrow", sans-serif';
     ctx.textAlign = 'center';
     ctx.fillStyle = 'rgba(255, 240, 210, 0.85)';
     const label = c.kind === 'airbase' ? `AIR BASE · ${c.side ? 'ENEMY' : 'ALLIED'}`
@@ -1902,7 +1905,7 @@ export class LayoutMap {
     // What is linked to it: the ships alongside, the bombers in its hangars.
     const n = this.tokens.filter((t) => (c.kind === 'harbor' ? t.dock : t.base) === c.index && Number.isInteger(c.index)).length;
     if (c.kind && n) {
-      ctx.font = '11px "Barlow Condensed", "Arial Narrow", sans-serif';
+      ctx.font = '11px "National Park", "Arial Narrow", sans-serif';
       ctx.fillText(c.kind === 'harbor' ? `${n} docked` : `${n} in hangars`, mid.x, mid.y - Math.max(10, (plan.D / 2) * s) + 8);
     }
   }
@@ -2068,7 +2071,7 @@ export class LayoutMap {
    * its name whoever else it has been dragged over.
    */
   drawNames(ctx, tokens = this.tokens) {
-    ctx.font = '600 10px "Barlow Condensed", "Arial Narrow", sans-serif';
+    ctx.font = '600 10px "National Park", "Arial Narrow", sans-serif';
     ctx.textAlign = 'center';
     const taken = [];
     const clear = (x, y) => !taken.some((s) => Math.abs(s.x - x) < 52 && Math.abs(s.y - y) < 11);

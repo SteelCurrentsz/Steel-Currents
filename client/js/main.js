@@ -695,7 +695,7 @@ if (fullscreen.supported()) {
   fsBtn.onclick = () => { audio.click(); fullscreen.toggle(document.documentElement); };
   fullscreen.onChange((on) => {
     fsBtn.classList.toggle('on', on);
-    fsBtn.querySelector('.fs-label').textContent = on ? 'EXIT FULL' : 'FULLSCREEN';
+    fsBtn.querySelector('.fs-label').textContent = on ? 'Exit fullscreen' : 'Fullscreen';
   });
   window.addEventListener('keydown', (e) => {
     if (e.code === 'KeyF' && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName)) {

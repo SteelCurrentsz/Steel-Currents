@@ -1497,6 +1497,19 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   piece gets its own copy, the rest stay shared. The scene keeps each gun's blows (`gunLogs`) for a view built again.
 - `build/gunhit.html?id=&hits=[{"az":60,"el":12,"at":[0,1.6,0.6],"cal":152}]&dead=1` photographs one.
 
+## The look of the screens (27 Dec 2026, owner's asking: cleaner, WW2, battle keys as icons only)
+
+- One theme over everything, "THE BRIDGE" in `client/css/style.css`: painted steel plates, brass for what is on or live,
+  red only for the order to sail or fire. No textures, paper or wood. Its variables (`--plate`, `--inset`, `--rule`, `--brass`,
+  `--round`) are at its head; use them, not new colours. The phone's part is the last block of the file, and later rules win.
+- Lettering is League Gothic (`--stencil`, titles and orders) and National Park (`--ui`, the rest), embedded. **The latin and
+  latin-ext faces of a family must give the same weight ranges**, or Chrome drops back to Arial. Letters are close set;
+  the loading screen keeps Stardos Stencil and the cockpit its own brass panel.
+- The keys along the foot of the battle are icons with no words. Each has its name in `.key-name`: a tip on hover or
+  focus, a word under the icon in the phone's MORE tray, and the tag on the tutorial's arrow. A new key needs an icon
+  (32 px box, filled, one colour), a `.key-name` and an `aria-label`. What a key is at (2x, Scope, Bots off) is a small badge.
+- After a change look at 1366x768, 844x390 and 667x331, in the cockpit, at a light and on foot too.
+
 ## The bridge on a phone (24 Dec 2026, owner's asking: everything fits, the sea keeps the screen)
 
 - A phone is `(max-width: 760px), (max-height: 500px)`: `PHONE` in `client/js/phonehud.js` and the
