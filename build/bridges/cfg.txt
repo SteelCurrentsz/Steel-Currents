@@ -100,7 +100,7 @@ tone o D 5.5
 tribal o W 2.2 D 4.4
 ushakov o D 5
 vanguard F 22.5 Z 33.4 o D 4.4
-victory F 11.6 Z 5.7 W 2.9 D 4.4
+victory F 12.29 Z 5.75 o D 6
 wasp o D 6
 wichita o D 6
 yubari F 11.35 Z 23 o D 3.4

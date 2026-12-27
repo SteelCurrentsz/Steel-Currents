@@ -251,3 +251,88 @@ def gun_tub(p, x, y, z, r, h=1.1, gap=None, th=.14, bands=3, floor=True, every=.
     for i in range(m+1):
         t = a+d/2+(2*pi-d)*i/m; p.beam(at(t, r+th+.006, y-.08), at(t, r+th+.006, y+h), .02, .07, 'grey')
     for i in range(m-1): t = a+d/2+(2*pi-d)*(i+1)/m; p.push(T(*at(t, r-.16, y)) @ RY(t)); p.box(.42, .52, .24, 0, .3, 0, .02, 'grey') if i % 2 else p.cyl(.16, .34, 0, .34, 0, 'x', 14, .02, 'dark'); p.pop()
+
+
+def girder_mast(p, z, y0, yt, r0, r1, tw=3.5, tops=(), nest=False, rungs='z-', light=4.6):
+    """A Victory's mast: a stout plated pole in courses, its table a box girder across it, deepest at the mast and drawn up to its tips, railed all round, the lamps' staging hung beneath, the blocks' lugs at its ends. `nest`: the lookout's
+    hutch on top of it. `tops` (x, dz, height over the table) of the topmasts carried in collars against it."""
+    c = lambda v: lerp(r0, r1, (v-y0)/(yt-y0)); q = [(c(y0), y0)]
+    for i in range(1, 6): v = lerp(y0, yt, i/6); q += [(c(v)+.012, v-.02), (c(v)+.012, v+.02), (c(v)-.006, v+.03)]
+    p.lathe(q+[(r1, yt), (r1, yt+(.05 if nest else 1.2)), (0, yt+(.06 if nest else 1.26))], 0, 0, z, 'y', 32, 'grey'); p.lathe([(r0+.34, 0), (r0+.34, .06), (r0+.08, .1), (r0+.08, .4), (r0, .42)], 0, y0, z, 'y', 32, 'grey'); p.bolts(18, r0+.22, 0, y0+.07, z, r=.028)
+    d = .62; f = lambda sg: [(sg*.0, yt), (sg*tw, yt), (sg*tw, yt-.42), (sg*1.35, yt-1.02), (sg*.0, yt-1.02)]
+    p.box(2*tw+.1, .05, 2*d+.1, 0, yt+.02, z, .01, 'grey')
+    for sg in (1, -1):
+        for e in (-d, d): p.front(f(sg)[::-sg], .04, z+e, mat='grey'); [p.beam((sg*x, yt-.03, z+e*1.03), (sg*x, yt-(.42 if x > 3 else 1.0 if x < 1.4 else .72), z+e*1.03), .05, .03, 'grey') for x in (1.0, 2.2, tw-.05)]
+        V = [(sg*tw, yt, z-d), (sg*tw, yt-.42, z-d), (sg*1.35, yt-1.02, z-d), (0, yt-1.02, z-d)]; W = [(a, b, z+d) for a, b, _ in V]; [surf(p, [[V[i], V[i+1]], [W[i], W[i+1]]], 'grey', (sg, 0, 0) if not i else (0, -1, 0)) for i in range(3)]
+        for a in (yt-.62, ): p.tube([(sg*1.6, a-.62, z-d-.22), (sg*(tw+.12), a-.62, z-d-.22), (sg*(tw+.12), a-.62, z+d+.22), (sg*1.6, a-.62, z+d+.22)], .03, 5, 'grey'); [p.rod((sg*x, a-.62, z+e*1.35), (sg*(x-.1), yt-.4, z+e), .02, 4, 'grey') for x in (1.7, 2.6, tw) for e in (-d, d)]
+        for e in (-d*.8, d*.8): p.box(.16, .3, .1, sg*(tw+.04), yt-.3, z+e, .015, 'grey'); p.ring(.075, .024, sg*(tw+.1), yt-.5, z+e, 'z', 10, 5, 'dark')
+        for x in (tw-.25, tw-1.3): p.lathe([(.05, .1), (.07, 0), (.19, -.2), (.19, -.27), (.15, -.27)], sg*x, yt-1.26, z+d+.22, 'y', 14, 'grey'); p.lathe([(.16, -.26), (.1, -.33), (0, -.36)], sg*x, yt-1.26, z+d+.22, 'y', 12, 'glass')
+        p.front([(sg*.2, yt-light), (sg*.95, yt-light), (sg*.95, yt-light-.06), (sg*(r1+.12), yt-light-.4), (sg*.2, yt-light-.4)][::-sg], .16, z, mat='grey'); p.lathe([(.05, .1), (.07, 0), (.19, -.2), (.19, -.27), (.15, -.27)], sg*.85, yt-light-.06, z, 'y', 14, 'grey'); p.lathe([(.16, -.26), (.1, -.33), (0, -.36)], sg*.85, yt-light-.06, z, 'y', 12, 'glass')
+    lines_on(p, [(-tw, z-d), (-tw, z+d), (tw, z+d), (tw, z-d), (-tw, z-d)], yt+.04, h=1.0, wires=2, every=1.0)
+    if nest:
+        p.box(1.1, 1.55, 1.0, 0, yt+.82, z, .03, 'grey'); [p.beam((sx*.5, yt+1.58, z+sz*.45), (sx*.5, yt+2.05, z+sz*.45), .05, .05, 'grey') for sx in (1, -1) for sz in (1, -1)]; p.loft([[(sx*k, v, z+sz*k*.94) for sx, sz in ((1, -1), (1, 1), (-1, 1), (-1, -1))] for k, v in ((.55, yt+2.03), (.82, yt+2.05), (.82, yt+2.09), (.3, yt+2.36))], 'grey'); p.box(.5, .5, .04, 0, yt+.9, z+.52, .01, 'grey'); p.port(-.0, yt+.9, z-.51, 'z-', .13)
+    for x, e, h in tops:
+        q = z+e; f0 = lerp(y0, yt, .55); p.lathe([(.13, f0), (.16, f0+.1), (.16, yt+1.2), (.13, yt+h*.6), (.08, yt+h-.3), (.08, yt+h-.05), (.14, yt+h-.03), (.14, yt+h+.04), (0, yt+h+.08)], x, 0, q, 'y', 16, 'grey')
+        for v in (f0+.25, lerp(f0, yt, .5), yt+.1): p.lathe([(.25, -.09), (.25, .09), (.16, .09)], x, v, q, 'y', 16, 'grey'); p.beam((x, v, q), (0, v, z), .16, .14, 'grey')
+        p.beam((x-.5, yt+h*.78, q), (x+.5, yt+h*.78, q), .05, .05, 'grey'); [p.lathe([(.05, 0), (.07, .04), (.07, .17), (0, .22)], x+s*.45, yt+h*.78, q, 'y', 10, 'glass') for s in (1, -1)]
+    p.rungs(0, y0+.5, yt-1.1, z+(-(r0+r1)/2 if rungs == 'z-' else (r0+r1)/2), rungs, .4, .34, .12)
+    return lambda sg, e=0: (sg*(tw+.08), yt-.52, z+math.copysign(d*.8, e) if e else z)
+
+
+def kingpost(p, x, y0, z, y1, r=.52, fd=1):
+    """A kingpost that is a ventilator as well: a stout tube with a mushroom head, the topping lift's crutch under it, rungs, the boom's gooseneck foot, a light pole up its side."""
+    p.lathe([(r+.3, y0), (r+.3, y0+.06), (r+.08, y0+.1), (r+.08, y0+.42), (r, y0+.46), (r, lerp(y0, y1, .4)), (r-.03, lerp(y0, y1, .4)+.03), (r-.03, y1-.95), (r+.02, y1-.93), (r+.02, y1-.78), (r-.05, y1-.76), (r-.05, y1-.5), (r+.12, y1-.52), (r+.16, y1-.4), (r+.14, y1-.12), (r-.1, y1), (0, y1+.05)], x, 0, z, 'y', 28, 'grey')
+    [p.box(.05, .26, .16, x+(r-.02)*math.cos(a), y1-.63, z+(r-.02)*math.sin(a), 0, 'dark') for a in [2*pi*i/10 for i in range(10)]]; v = y1-1.5; p.box(.34, .36, .3, x, v, z+fd*(r+.1), .02, 'grey'); p.ring(.075, .024, x, v-.1, z+fd*(r+.3), 'x', 10, 5, 'dark'); p.box(1.5, .1, .3, x, v-.5, z, .02, 'grey')
+    p.rungs(x, y0+.6, y1-1.0, z-fd*(r-.01), 'z-' if fd > 0 else 'z+', .4, .34, .12); sg = 1 if x > 0 else -1; q = x+sg*(r+.22); p.tube([(q, v-.5, z), (q, y1+3.6, z)], .075, 10, 'grey'); [p.beam((x, w, z), (q, w, z), .08, .08, 'grey') for w in (v-.45, y1-.65)]; p.lathe([(.1, 0), (.1, .06), (0, .08)], q, y1+3.6, z, 'y', 10, 'grey')
+    return (x, v-.1, z+fd*(r+.3))
+
+
+def gravity(p, sg, x, y, z, up, L=7.4, B=2.35, H=1.0, cover=True):
+    """A boat under a pair of gravity davits: the trackways curved up and inboard from the deck's edge on their webs, a cradle's hooked arm rolled up each with its falls and blocks, the boat hung between them against her pads, its winch below.
+    `x` her middle, `y` the deck the tracks stand on, `up` how far over it her keel hangs."""
+    yb = y+up; open_boat(p, x, yb, z, L, B, H, 0, cover=cover, oars=not cover, inside=not cover)
+    tr = [(.95, 0.0), (.98, .9), (.8, 1.8), (.35, 2.6), (-.25, 3.15), (-.95, 3.45)]; tr = [(a, b*(up+1.35)/3.45) for a, b in tr]; arm = [(-1.0, up+.35), (-1.35, up+1.1), (-1.32, up+2.0), (-.85, up+2.75), (-.2, up+2.95), (.1, up+2.7)]
+    for e in (L*.36, -L*.36):
+        for s in (1, -1):
+            for q, w0, w1 in ((tr, .34, .3), (arm, .34, .2)):
+                P_ = bend([(a, b, 0) for a, b in q], .8, 4); m = len(P_); V = []
+                for i, (a, b, _) in enumerate(P_):
+                    u = Vector((P_[min(i+1, m-1)][0]-P_[max(i-1, 0)][0], P_[min(i+1, m-1)][1]-P_[max(i-1, 0)][1], 0)).normalized(); n = Vector((-u.y, u.x, 0)); w = lerp(w0, w1, i/(m-1))/2; V.append([(x+sg*(a+n.x*k*w), y+b+n.y*k*w, z+e+s*.12+j*.025) for k, j in ((1, 1), (1, -1), (-1, -1), (-1, 1))])
+                p.loft(V, 'grey')
+        P_ = bend([(a, b, 0) for a, b in tr], .8, 4); [p.cyl(.05, .24, x+sg*a, y+b, z+e, 'z', 8, 0, 'grey') for a, b, _ in P_[2::3]]; P2 = bend([(a, b, 0) for a, b in arm], .8, 4); [p.cyl(.06, .24, x+sg*a, y+b, z+e, 'z', 8, 0, 'grey') for a, b, _ in P2[1::4]]
+        p.box(.7, .3, .55, x+sg*.95, y+.15, z+e, .03, 'grey'); p.front([(x+sg*.8, y+1.7*(up+1.35)/3.45), (x+sg*.25, y+2.6*(up+1.35)/3.45), (x-sg*.75, y+.02), (x-sg*.45, y+.02)][::sg], .06, z+e, mat='grey'); p.box(.5, .1, .4, x-sg*.6, y+.05, z+e, .02, 'grey')
+        h = (x+sg*.05, y+up+2.45, z+e); block(p, *h, .15, 'x', 1); k = (x, yb+H+.55, z+e*1.02); block(p, *k, .14, 'x', 1); [wire(p, (h[0]+j, h[1]-.12, h[2]), (k[0]+j, k[1]+.14, k[2]), 0, .013, 2, 'canvas', 4) for j in (-.06, 0, .06)]; p.tube([k, (x, yb+H*.5, z+e*1.02)], .022, 5, 'dark'); p.box(.12, .3, .4, x-sg*(B/2+.04), yb+H*.75, z+e*.9, .03, 'canvas')
+        wire(p, (x-sg*1.2, y+up+2.0, z+e), (x-sg*.9, y+.9, z+e*.3), 0, .013, 2, 'rail', 4)
+    p.box(.6, .8, .9, x-sg*.9, y+.42, z, .04, 'grey'); p.lathe([(.32, -.2), (.32, -.16), (.18, -.14), (.18, .14), (.32, .16), (.32, .2)], x-sg*.9, y+1.0, z, 'z', 18, 'dark'); p.cyl(.2, .5, x-sg*.9, y+.95, z+.62, 'z', 16, .02, 'grey')
+
+
+def round_end(p, half, y, h, sgn):
+    """The bulwark carried round her stem or her stern. `half` [(x, z)] from her port side to her middle; y(x, z) her deck, h(z) the plate's height."""
+    pts = half+[(-x, z) for x, z in half[::-1] if x > .01]; m = len(pts)
+    for d, k in ((0, 1), (.03, -1)):
+        q = [(x*(1-d/max(.4, abs(x))), z-sgn*d*(1 if abs(x) < 1.5 else .3)) for x, z in pts]; G = [[(a, y(*o)-.03, b) for (a, b), o in zip(q, pts)], [(a, y(*o)+h(o[1]), b) for (a, b), o in zip(q, pts)]]
+        for i in range(m-1): a, b = pts[i], pts[i+1]; o = ((a[0]+b[0])*.5, 0, sgn*2.0*(1 if abs(a[0]) < 3 else .1)); surf(p, [[G[0][i], G[0][i+1]], [G[1][i], G[1][i+1]]], 'grey', tuple(k*c for c in o))
+    q = [(x*.985, y(x, z)+h(z), z-sgn*.03) for x, z in pts]; [p.beam(a, b, .2, .05, 'grey') for a, b in zip(q, q[1:]) if math.dist(a, b) > .01]
+    for x, z in pts[1:-1:2]: n = Vector((x*.35, 0, sgn*1.0)).normalized(); put(p, T(x-n.x*.03, y(x, z), z-n.z*.03) @ RY(math.atan2(n.x, n.z)), P.side, [(0, h(z)-.03), (-.1, h(z)-.03), (-.5, -.02), (0, -.02)], .025, 0, mat='grey')
+
+
+def screen_round(p, ring, c, R, y0, y, y1, th=.12, every=3):
+    """A round of splinter plate about a gun at c = (0, z), standing on a deck at y: its two faces, its coping, its laps and stiffeners. ring: bearings' points at radius R."""
+    k = 1-th/R; I = lambda x, z: (x*k, c+(z-c)*k)
+    for a, b in zip(ring, ring[1:]):
+        n = (a[0]+b[0], 0, a[1]+b[1]-2*c); u, v = I(*a), I(*b); surf(p, [[(a[0], y0, a[1]), (b[0], y0, b[1])], [(a[0], y1, a[1]), (b[0], y1, b[1])]], 'grey', n); surf(p, [[(u[0], y, u[1]), (v[0], y, v[1])], [(u[0], y1, u[1]), (v[0], y1, v[1])]], 'grey', tuple(-q for q in n)); surf(p, [[(a[0], y1, a[1]), (b[0], y1, b[1])], [(u[0], y1, u[1]), (v[0], y1, v[1])]], 'grey', (0, 1, 0))
+    for q in (ring[0], ring[-1]): u = I(*q); p.beam((lerp(q[0], u[0], .5), y, lerp(q[1], u[1], .5)), (lerp(q[0], u[0], .5), y1, lerp(q[1], u[1], .5)), .16, .06, 'grey')
+    for v in (y0+.03, lerp(y0, y1, .52), y1): p.tube([(x*1.004, v, c+(z-c)*1.004) for x, z in ring], .03, 5, 'grey')
+    for x, z in ring[::every]: p.beam((x*1.005, y0, c+(z-c)*1.005), (x*1.005, y1, c+(z-c)*1.005), .06, .05, 'grey')
+
+
+def lockers(p, c, r, y, bearings):
+    """Ready boxes round the inside of a gun's screen."""
+    for t in bearings: put(p, T(r*math.sin(t), y, c+r*math.cos(t)) @ RY(t), lambda q: (q.box(.72, .7, .34, 0, .38, 0, .03, 'grey'), q.box(.76, .05, .38, 0, .75, 0, .01, 'grey'), [q.cube(.06, .12, .04, e*.22, .64, -.19, 'dark') for e in (1, -1)]))
+
+
+def planked(p, a, b, y, h=1.12, n=4):
+    """A bulwark of splinter plate in four strakes from a to b, on its posts."""
+    s = h/n; along = abs(a[1]-b[1]) > abs(a[0]-b[0])
+    for v in range(n): p.beam((a[0], y+s*(v+.5), a[1]), (b[0], y+s*(v+.5), b[1]), .1, s-.02, 'grey')
+    m = max(1, round(math.dist(a, b)/1.05)); [p.beam((lerp(a[0], b[0], i/m), y, lerp(a[1], b[1], i/m)), (lerp(a[0], b[0], i/m), y+h, lerp(a[1], b[1], i/m)), .05 if along else .125, .125 if along else .05, 'grey') for i in range(1, m)]; p.beam((a[0], y+h+.01, a[1]), (b[0], y+h+.01, b[1]), .19, .05, 'grey')

@@ -118,7 +118,7 @@ cleveland 12.95 27.8 c
 fargo 14.5 18.42 c
 rodney 23.6 -17.8 c
 nakhimov 22.0 13.4 c
-victory 11.6 6.9 c
+victory 12.32 5.4 c
 liberty 8.15 5.1 c
 brooklyn 13.35 24.1 c
 ticonderoga 15.4 26.2 c
