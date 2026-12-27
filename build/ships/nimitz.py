@@ -9,7 +9,7 @@ import usn_modern as um
 from ticonderoga import spar
 
 ZE = 166.4; HY = 7.4
-LFT = [(-28.1, 26.2, 8.0, 13.66), (-28.1, -20.2, 8.0, 13.66), (-28.1, -98.8, 8.0, 13.66), (27.3, -103.8, 8.0, 13.66)]           # her lifts: their middles, half as broad, half as long
+LFT = [(-28.35, 26.2, 7.72, 13.66), (-28.35, -20.2, 7.72, 13.66), (-28.35, -98.8, 7.72, 13.66), (27.85, -103.8, 7.45, 13.66)]           # her lifts: their middles, half as broad, half as long
 B = Big(L, FD, PE, SE, PO, SO, LFT, HY, ZE); hx = B.hx
 SP = 15.4                                                                                 # her sponsons' decks
 I1, I2, I3, I4 = 29.6, 33.0, 36.2, 39.4                                                   # her island: the flag bridge's deck, the navigating bridge's, the flying control's, its roof

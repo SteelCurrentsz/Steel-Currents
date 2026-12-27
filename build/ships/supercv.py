@@ -49,7 +49,7 @@ class Big:
         for sg in (1, -1): feet += [run(s.edge(1, a, b) if sg > 0 else st(a, b), PP) for a, b in s.runs(sg, None, bow)]
         xe = [s.PO(-s.ZE), s.SO(-s.ZE)]; run([(lerp(-xe[1], xe[0], i/12), -s.ZE) for i in range(13)], [(0, 0), (.3, -.05), (.52, -.2), (.62, -.5), (.62, -2.4), (.5, -2.6), (-.4, -2.7)])
         for x, z, hw, hd in s.LFT:
-            sg = 1 if x > 0 else -1; xi = abs(x)-hw; p = [(sg*xi, z-hd), (sg*xi, z+hd)]; run(p if sg > 0 else p[::-1], PP)
+            sg = 1 if x > 0 else -1; xi = abs(x)-hw; p = [(sg*xi, z-hd), (sg*xi, z+hd)]; run(p if sg > 0 else p[::-1], [(0, 0), (0, -1.2), (-.2, -1.26)])
             for q in (-1, 1): E.add([(sg*xi, FD, z+q*hd), (sg*s.out(sg, z+q*hd), FD, z+q*hd), (sg*s.out(sg, z+q*hd), FD-1.3, z+q*hd), (sg*xi, FD-1.3, z+q*hd)], [(0, 1, 2, 3) if q*sg > 0 else (3, 2, 1, 0)], 'grey'); E.box(.7, FD-1.4-s.HY+1.2, .9, sg*(xi-.1), (FD-1.4+s.HY-1.2)/2, z+q*(hd-.45), .06, 'grey'); E.beam((sg*(xi+.28), s.HY-1.0, z+q*(hd-.45)), (sg*(xi+.28), FD-1.3, z+q*(hd-.45)), .18, .4, 'dark')
         for ft in feet:                                                                    # its underside, in to her plating
             h = lambda q: math.copysign(max(.05, s.hx(q[2], q[1])-.06), q[0]); V = [v for q in ft for v in (q, (h(q), q[1], q[2]))]; E.add(V, [(2*i, 2*i+1, 2*i+3, 2*i+2)[::-1] for i in range(len(ft)-1)], 'grey')
@@ -127,7 +127,7 @@ class Big:
         for x in (-w*.7, -w*.35, w*.35, w*.7): A.lathe([(.55, 0), (.55, .1), (.34, .2), (.32, .85), (.5, .98), (.5, 1.16), (0, 1.2)], x, y0, zi+3.0, 'y', 22, 'grey'); bitt_(A, x+1.6, y0, a0+1.6)
         for x in (-w*.55, 0, w*.55): put(A, T(x, y0+.1, zi-.0) @ RY(pi), P.door, 0, 0, 0, 'z+', .9, 1.9)
         for sg, z0, z1, ya, yb in DR:
-            q = [(sg*(s.hx(z, y)+.05), y, z) for y, z in ((ya, z0), (yb, z0), (yb, z1), (ya, z1))]; A.tube(q, .18, 6, 'grey'); x = q[0][0]; A.beam((x+sg*.18, yb+.4, z0-2.2), (x+sg*.18, yb+.4, z1+2.2), .3, .5, 'grey'); A.beam((x+sg*.3, ya-.16, z0-.4), (x+sg*.3, ya-.16, z1+.4), .7, .3, 'grey')
+            q = [(sg*(s.hx(z, y)+.05), y, z) for y, z in ((ya, z0), (yb, z0), (yb, z1), (ya, z1))]; A.tube(q, .1, 6, 'grey'); x = q[0][0]; A.beam((x+sg*.02, yb+.4, z0-2.2), (x+sg*.02, yb+.4, z1+2.2), .16, .5, 'grey'); A.beam((x+sg*.3, ya-.16, z0-.4), (x+sg*.3, ya-.16, z1+.4), .7, .3, 'grey')
         return A
 
     # ---- under water
