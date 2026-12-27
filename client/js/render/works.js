@@ -24,7 +24,7 @@
 // draw calls and a building coming down rebuilds only the chunk it stands in.
 
 import * as THREE from '../../../vendor/three.module.js';
-import {
+import { buildingAt,
   cityPlans, buildingById, ruinOf, stageOf, STAGE, standingHeight, SURF, SURF_RISE, SURF_CELL, cityToWorld,
   wallSections, sectionSpan, WALL_WIDTH, PARAPET, worksFloor, wallAt,
 } from '../../../shared/works.js';
@@ -34,6 +34,7 @@ import { Collapse } from './collapse.js';
 import { sendUsed } from './sent.js';
 import { PROPS } from './townProps.data.js';
 import { FLAG, LAID, LAYER, TILE, loadTown, townLook, townMaterial } from './townskin.js';
+import { Shatter, glassReach } from './shatter.js';
 
 /** How many blackened patches the paving keeps; the oldest goes first. */
 const SCORCH_MAX = 320;
@@ -1326,6 +1327,9 @@ export class WorksView {
     this.chunks = new Map();
     this.dirty = new Set();
     this.falling = [];
+    /** Buildings an atomic shock has taken, to be seen going (see stepWaiting), and the neighbourhoods they are in. */
+    this.waiting = [];
+    this.held = new Set();
     this.recent = new Map();
     this.smoulder = 0;
     // What each building looked like when it was last drawn, so a change can
@@ -1354,6 +1358,7 @@ export class WorksView {
         ch.near = true;
         this.buildChunk(k);
       }
+      this.shatter = new Shatter(scene, world, this.plans, grade === 'lite');
       // Each town's middle and reach, for its furniture and its traffic.
       this.sites = this.plans.map((plan) => { const o = cityToWorld(plan.city, 0, 0); return { plan, x: o.x, z: o.z, r: Math.hypot(plan.W, plan.D) / 2 }; });
       this.props();
@@ -1369,6 +1374,7 @@ export class WorksView {
     // Walls, floors and roofs coming down in pieces (see collapse.js), and
     // where the shells have gone into the walls still standing.
     this.collapser = new Collapse(this.group, world, this.mats, effects);
+    if (effects && effects.intensity < 1) this.collapser.most = 1200;
     this.scars = new Map();
     this.scarDirty = new Set();
     this.scarT = 0;
@@ -1719,8 +1725,10 @@ export class WorksView {
    * A burst at (x, z): street furniture near it is knocked flat, away from
    * it, and a car near enough is thrown over and set alight.
    */
-  blast(x, z, cal = 152, y = null) {
+  blast(x, z, cal = 152, y = null, bomb = false) {
+    this.shatter?.burst(x, z, glassReach(cal, bomb));
     this.scorch(x, z, cal);
+    this.collapser?.shove(x, z, 4 + cal / 18, 5 + cal / 28);
     if (!this.prop) return;
     const reach = 3 + cal / 22;
     this.flora?.fell(x, z, reach);
@@ -2265,8 +2273,11 @@ export class WorksView {
     for (let k = 0; k < n; k++) {
       if (D.list.length >= DEBRIS_MAX) {
         // The oldest piece lying on the ground makes way.
-        const at = D.list.findIndex((p) => p.rest);
-        if (at < 0) return;
+        // (Looked for from where the last was found: a town under a bomb asks thousands of times.)
+        let at = Math.min(this.swept || 0, D.list.length - 1);
+        for (let n = D.list.length; n > 0 && !D.list[at].rest; n--) at = (at + 1) % D.list.length;
+        this.swept = at;
+        if (!D.list[at].rest) return;
         D.list.splice(at, 1);
       }
       const a = Math.random() * Math.PI * 2;
@@ -2358,9 +2369,9 @@ export class WorksView {
     const pal = b ? col((WALLS[b.wall] || WALLS[0]).c) : [0.6, 0.55, 0.5];
     const n = Math.min(40, 6 + Math.round((ev.cal || 152) / 25));
     this.spray(ev.x, ev.y, ev.z, n, pal, 0.35 + (ev.cal || 152) / 900, 7 + (ev.cal || 152) / 40, 5);
-    // Glass, out of every window near it.
-    this.spray(ev.x, ev.y + 1, ev.z, Math.round(n / 2), [0.5, 0.6, 0.65], 0.15, 6, 3);
-    this.blast(ev.x, ev.z, ev.cal || 152);
+    // Glass, out of the windows beside it; and a great one takes the street's (see blast).
+    this.shatter?.pane(ev.x, ev.y + 1, ev.z, Math.round(n / 2));
+    this.blast(ev.x, ev.z, ev.cal || 152, ev.y, !!ev.bomb);
     if (b) this.wound(b, ev);
   }
 
@@ -2426,6 +2437,7 @@ export class WorksView {
       const T = this.wallTops[ev.run]?.[k0] || run.top;
       if (ev.d >= 1) {
         // The section going: a slide of concrete into the sea, and the dust of it.
+        this.collapser?.breach(x, z, T, nx, nz, Math.hypot(bx - ax, bz - az), run.width || 8);
         for (let k = 0; k < 4; k++) this.spray(x + nx * (k * 4), T * 0.8, z + nz * (k * 4), 30, [0.66, 0.64, 0.6], 1.1, 10, 7);
         if (this.fx) {
           for (let k = 0; k < 6; k++) this.fx.dust(x + nx * (k * 5 - 8), T * 0.6, z + nz * (k * 5 - 8), 4);
@@ -2444,8 +2456,7 @@ export class WorksView {
     // the burst, and the street round it with it.
     const blown = ev.nk > 0.2 && ev.bx != null && st > before && st >= STAGE.falling && before !== STAGE.cleared;
     if (blown) {
-      this.blownAway(b, was, ev);
-      this.dirty.add(this.chunkOf(b));
+      this.waiting.push({ b, was, ev, k: this.chunkOf(b) });
       this.recent.set(b.id, 150);
       return;
     }
@@ -2465,7 +2476,7 @@ export class WorksView {
       // dust while the new heap comes up under it.
       if ((st === STAGE.falling || st === STAGE.rubble) && before < st && before !== STAGE.cleared) {
         this.collapse(b, was, ev, st);
-      }
+      } else if ((st === STAGE.hit || st === STAGE.gutted) && before < st) this.loses(b, was, ev, st);
       this.dirty.add(this.chunkOf(b));
       this.recent.set(b.id, 150);
     }
@@ -2533,17 +2544,68 @@ export class WorksView {
     // A building falling in loses its upper storeys; its walls stand below.
     const y0 = st === STAGE.falling ? b.h * 0.5 : 0;
     const y1 = before >= STAGE.falling ? Math.min(top, b.h * 0.6) : b.h;
-    let dir = null;
-    if (ev && ev.bx != null) {
-      const dx = ev.bx - b.x;
-      const dz = ev.bz - b.z;
-      const l = Math.hypot(dx, dz);
-      if (l > 0.5) dir = [dx / l, dz / l];
-    }
+    const { dir, blow } = this.blowOf(b, ev, top);
     return this.collapser.bringDown({
       b, y0, y1, key: look.key, tint: look.tint, fh: look.fh, bay: look.bay,
-      roof: before >= STAGE.gutted ? null : b.roof === 'flat' ? 'flat' : 'pitched', roofKey: look.roofKey, roofTint: look.roofTint, dir,
+      roof: before >= STAGE.gutted ? null : b.roof === 'flat' ? 'flat' : 'pitched', roofKey: look.roofKey, roofTint: look.roofTint, dir, blow,
     });
+  }
+
+  /** What a blow does to a building as it goes: which side it came from (`dir`) and how it pushes (`blow`, see collapse.js). */
+  blowOf(b, ev, top) {
+    if (!ev || ev.bx == null) return { dir: null, blow: null };
+    const dx = ev.bx - b.x, dz = ev.bz - b.z, l = Math.hypot(dx, dz), dir = l > 0.5 ? [dx / l, dz / l] : null;
+    const away = { ux: dir ? -dir[0] : 0, uz: dir ? -dir[1] : 0 };
+    // The skirts of an atomic shock: all of it pushed one way.
+    if (ev.nk > 0) return { dir, blow: { ...away, v: 8 + 30 * ev.nk, r: 40, wide: true, x: b.x, y: b.level, z: b.z } };
+    if (!(ev.bw > 0)) return { dir, blow: null };
+    // `bw` is how much of the building the one blow was worth. A burst throws; a
+    // tank's nose, the house next door coming down on it or a stream of bullets
+    // (`bs`) only shoves.
+    const w = Math.min(1, ev.bw), v = ev.bs ? 2.5 + 6 * w : 7 + 17 * w;
+    // It is felt from the wall it met, not from the far side of the street.
+    const own = Math.min(l, Math.hypot(b.w, b.d) / 2), x = dir ? b.x + dir[0] * own : ev.bx, z = dir ? b.z + dir[1] * own : ev.bz;
+    return { dir, blow: { ...away, v, soft: !!ev.bs, r: 7 + 15 * w, x, y: clamp(ev.by ?? b.level + 4, b.level + 1, b.level + Math.max(2, top)), z } };
+  }
+
+  /**
+   * One knocked about and still standing: the bays and the roof that are gone from
+   * it now are seen to go. Burned, its roof falls in.
+   */
+  loses(b, was, ev, st) {
+    if (b.roof === 'drum' || (this.eye && Math.hypot(b.x - this.eye.x, b.z - this.eye.z) > 2200)) return;
+    const look = lookOf(b, was), { blow } = this.blowOf(b, ev, b.h), gutted = st === STAGE.gutted;
+    if (!gutted && !blow) return;
+    const down = this.collapser.bringDown({
+      b, y0: gutted ? Math.max(0, b.h - look.fh * 2) : 0, y1: b.h, key: look.key, tint: look.tint, fh: look.fh, bay: look.bay, blow, dir: null,
+      strip: gutted ? 0.4 : 0.09, most: gutted ? 70 : 110,
+      roof: gutted ? (b.roof === 'flat' ? 'flat' : 'pitched') : null, roofKey: look.roofKey, roofTint: look.roofTint,
+    });
+    if (down && this.fx) for (let k = 0; k < (gutted ? 3 : 1); k++) this.fx.dust(b.x + (Math.random() - 0.5) * b.w, b.level + b.h * (gutted ? 0.9 : 0.5), b.z + (Math.random() - 0.5) * b.d, 2.5 + b.w / 12);
+  }
+
+  /** A few small rounds into a wall: chips off it, and the pane beside them. */
+  chip(x, y, z) {
+    if (!this.plans.length || (this.eye && Math.hypot(x - this.eye.x, z - this.eye.z) > 1200)) return;
+    const b = buildingAt(this.world, x, z, 1.5);
+    if (!b) return;
+    this.spray(x, y, z, 2, col((WALLS[b.wall] || WALLS[0]).c), 0.14, 5, 3);
+    if (Math.random() < 0.35) this.shatter?.pane(x, y, z);
+  }
+
+  /** The buildings an atomic shock has gone through since the last frame, a few milliseconds' worth a frame. */
+  stepWaiting() {
+    const W = this.waiting;
+    if (!W.length) return;
+    const t0 = performance.now(), touched = new Set();
+    while (W.length && performance.now() - t0 < 4) {
+      // A neighbourhood at a time: it is drawn again as one.
+      const q = W.shift();
+      this.blownAway(q.b, q.was, q.ev);
+      touched.add(q.k);
+    }
+    for (const q of W) if (touched.has(q.k)) this.held.add(q.k);
+    for (const k of touched) if (!W.some((q) => q.k === k)) { this.held.delete(k); this.dirty.add(k); }
   }
 
   /**
@@ -2564,9 +2626,16 @@ export class WorksView {
     const pal = col((WALLS[b.wall] || WALLS[0]).c);
     // Scorched on the side that faced the flash.
     const burnt = mixc(pal, CHAR, 0.35 + 0.4 * nk);
-    // What stood, moving off its foot. Only so many at once: a town under a
-    // bomb is hundreds of them, and the ones past that go up as pieces only.
-    if (this.falling.length < 60) {
+    // Torn into its bays, floors and roof, and carried off by the wind of it:
+    // the nearer the eye, the finer. One there is no room for, or too far off to
+    // tell, is shoved over whole.
+    const far = this.eye ? Math.hypot(b.x - this.eye.x, b.z - this.eye.z) : 0, look = lookOf(b, was);
+    const torn = b.roof !== 'drum' && far < 4500 && this.collapser.bringDown({
+      b, y0: 0, y1: h, key: look.key, tint: look.tint.map((v) => v * (0.75 - 0.35 * nk)), fh: look.fh, bay: look.bay, dir: null, most: far < 700 ? 110 : far < 1800 ? 54 : 24,
+      roof: stageOf(was?.d || 0, !!was?.c) >= STAGE.gutted ? null : b.roof === 'flat' ? 'flat' : 'pitched', roofKey: look.roofKey, roofTint: look.roofTint,
+      blow: { all: true, ux, uz, v: 14 + 40 * nk },
+    });
+    if (!torn && this.falling.length < 60) {
       const bufs = new Bufs();
       buildingInto(bufs, b, b.level, was || null);
       const g = bufs.meshes(this.mats);
@@ -2594,10 +2663,10 @@ export class WorksView {
       const yy = b.level + h * (0.15 + 0.75 * (k / 5));
       this.spray(b.x - ux * R * 0.5, yy, b.z - uz * R * 0.5, Math.round(n / 6), burnt, 0.5 + h / 50, 6, 4 + 6 * nk, [ux, uz, push]);
     }
-    this.spray(b.x, b.level + h, b.z, Math.round(n / 3), [0.5, 0.6, 0.65], 0.18, 5, 6, [ux, uz, push * 1.2]);
+    if (far < 900) this.shatter?.spill(b, Math.round(n / 2), ux, uz, push * 0.8);
     this.spray(b.x, b.level + h * 0.9, b.z, Math.round(n / 4), [0.32, 0.22, 0.16], 0.4, 5, 7, [ux, uz, push]);
     if (this.fx) {
-      const m = Math.min(6, 2 + Math.round(R / 8));
+      const m = Math.min(4, 1 + Math.round(R / 12));
       for (let k = 0; k < m; k++) {
         const s = k / m;
         this.fx.dust(b.x + ux * R * (s * 3), b.level + 1 + Math.random() * h * 0.5, b.z + uz * R * (s * 3), 3 + R / 6);
@@ -2612,33 +2681,48 @@ export class WorksView {
     const R = Math.hypot(b.w, b.d) / 2 + 12;
     const dir = Math.atan2(ux, uz);
     if (nk > 0.55) this.flora?.uproot(b.x, b.z, R); else this.flora?.fell(b.x, b.z, R, dir);
+    for (const e of this.prop) if (!e.gone && Math.hypot(e.x - b.x, e.z - b.z) <= R) this.hurl(e, ux, uz, nk);
+  }
+
+  /** The front going down the streets, between `r0` and `r1` of the burst: what stands in them, and the pieces lying about. */
+  gale(x, z, r0, r1, nk) {
+    this.collapser?.gale(x, z, r0, r1, 10 + 34 * nk);
+    if (!this.prop || nk < 0.12) return;
     for (const e of this.prop) {
-      if (e.gone || Math.hypot(e.x - b.x, e.z - b.z) > R) continue;
-      if (e.t === 'car') {
-        if (!e.burnt) {
-          e.burnt = true;
-          e.paint = [0.07, 0.06, 0.055];
-          this.redeal = true;
-        }
-        const v = (12 + 40 * nk) * (0.6 + Math.random() * 0.7);
-        e.fallMax = Math.PI;
-        e.tiltDir = dir;
-        e.vel = { x: ux * v, z: uz * v, y: 3 + 9 * nk * Math.random() };
-        this.moving.add(e);
-        continue;
-      }
-      if (nk > 0.55 || ['bench', 'hydrant', 'bollard', 'kiosk', 'bandstand'].includes(e.t)) {
-        e.gone = true;
-        this.place(e);
-        this.spray(e.x, e.y + 1, e.z, 4, [0.4, 0.36, 0.3], 0.35, 4, 4, [ux, uz, 20 + 50 * nk]);
-        continue;
-      }
-      if (e.fallMax) continue;
-      e.fallMax = 1.55;
-      e.tiltDir = dir;
-      e.omega = 2 + 4 * nk;
-      this.moving.add(e);
+      if (e.gone) continue;
+      const dx = e.x - x, dz = e.z - z, d = Math.hypot(dx, dz);
+      if (d >= r0 && d < r1 && Math.random() < 0.35 + nk) this.hurl(e, dx / (d || 1), dz / (d || 1), nk);
     }
+    for (const car of this.cars || []) if (!car.gone) car.v = 0;
+  }
+
+  /** One thing in the street, thrown the way the blast goes. */
+  hurl(e, ux, uz, nk) {
+    const dir = Math.atan2(ux, uz);
+    if (e.t === 'car') {
+      if (!e.burnt) {
+        e.burnt = true;
+        e.paint = [0.07, 0.06, 0.055];
+        this.redeal = true;
+      }
+      const v = (12 + 40 * nk) * (0.6 + Math.random() * 0.7);
+      e.fallMax = Math.PI;
+      e.tiltDir = dir;
+      e.vel = { x: ux * v, z: uz * v, y: 3 + 9 * nk * Math.random() };
+      this.moving.add(e);
+      return;
+    }
+    if (nk > 0.55 || ['bench', 'hydrant', 'bollard', 'kiosk', 'bandstand'].includes(e.t)) {
+      e.gone = true;
+      this.place(e);
+      this.spray(e.x, e.y + 1, e.z, 4, [0.4, 0.36, 0.3], 0.35, 4, 4, [ux, uz, 20 + 50 * nk]);
+      return;
+    }
+    if (e.fallMax) return;
+    e.fallMax = 1.55;
+    e.tiltDir = dir;
+    e.omega = 2 + 4 * nk;
+    this.moving.add(e);
   }
 
   stepFalling(dt) {
@@ -2657,7 +2741,7 @@ export class WorksView {
         f.g.setRotationFromAxisAngle(f.axis, Math.min(1.7, B.spin * f.t * (0.5 + f.t)));
         // Coming apart as it goes: less of it with every moment.
         const e = s * s;
-        f.g.scale.set(Math.max(0.05, 1 - 0.7 * e), Math.max(0.03, 1 - 0.9 * e), Math.max(0.05, 1 - 0.7 * e));
+        f.g.scale.set(1, Math.max(0.03, 1 - 0.95 * e), 1);
         B.shed += dt * (14 + 22 * B.nk);
         if (B.shed >= 1) {
           const m = Math.floor(B.shed);
@@ -2782,10 +2866,18 @@ export class WorksView {
       for (const ri of this.wallDirty) this.buildWall(ri);
       this.wallDirty.clear();
     }
+    this.stepWaiting();
     if (this.dirty.size) {
-      for (const k of this.dirty) this.buildChunk(k);
-      this.dirty.clear();
+      // Drawn again a few milliseconds' worth a frame: one always, so it is never long behind.
+      const t0 = performance.now();
+      for (const k of this.dirty) {
+        if (this.held.has(k)) continue;
+        this.dirty.delete(k);
+        this.buildChunk(k);
+        if (performance.now() - t0 > 6) break;
+      }
     }
+    this.shatter?.update(dt, camera?.position || this.eye);
     // Detail by distance, a few times a second: see lod.
     this.lodT = (this.lodT || 0) - dt;
     if (this.lodT <= 0) { this.lodT = 0.2; this.lod(camera); }
@@ -2840,6 +2932,7 @@ export class WorksView {
 
   dispose() {
     this.collapser?.dispose();
+    this.shatter?.dispose();
     this.civilians?.dispose();
     this.scene.remove(this.group);
     this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });

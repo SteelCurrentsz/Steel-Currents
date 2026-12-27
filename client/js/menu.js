@@ -25,75 +25,15 @@ import { ExplosionSystem, filmScale } from './render/explosion.js';
 import { Flak, Bombs } from './render/ordnance.js';
 import { Flames } from './render/flames.js';
 import { WakeField } from './render/wakefield.js';
+import { skyDome } from './render/scene.js';
+import { dressSky, skyGrade } from './render/cloudsky.js';
+import { Halos } from './render/halos.js';
 import { UltraFX } from './render/ultrafx.js';
 import { Strike, LOOP, essexReady } from './render/strike.js';
 import { currentQuality, getSettings } from './settings.js';
 
 /** Which way the sun is: an afternoon sun, low enough to light the smoke from the side. */
 const SUN = new THREE.Vector3(0.62, 0.42, -0.66).normalize();
-
-const SKY_VERT = /* glsl */`
-varying vec3 vDir;
-void main() {
-  vDir = normalize(position);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-}
-`;
-
-// A day sky over the Philippine Sea: deep blue overhead going to a hazy
-// horizon, the sun with the glare round it, and fair-weather cumulus drifting
-// across it, thickest low down where you see the most of the layer edge on.
-const SKY_FRAG = /* glsl */`
-uniform vec3 uTop;
-uniform vec3 uHaze;
-uniform vec3 uSun;
-uniform vec3 uSunCol;
-uniform float uTime;
-uniform float uCover;
-uniform vec3 uCloudDark;
-uniform vec3 uCloudLit;
-varying vec3 vDir;
-
-float hash21(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
-}
-float vnoise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash21(i), hash21(i + vec2(1, 0)), u.x),
-             mix(hash21(i + vec2(0, 1)), hash21(i + vec2(1, 1)), u.x), u.y);
-}
-float fbm(vec2 p) {
-  float v = 0.0, a = 0.5;
-  for (int i = 0; i < 5; i++) { v += a * vnoise(p); p *= 2.03; a *= 0.5; }
-  return v;
-}
-
-void main() {
-  vec3 d = normalize(vDir);
-  float up = clamp(d.y, 0.0, 1.0);
-  vec3 col = mix(uHaze, uTop, pow(up, 0.55));
-  float s = max(0.0, dot(d, uSun));
-  // The glare, and the disc.
-  col += uSunCol * (pow(s, 8.0) * 0.35 + pow(s, 64.0) * 0.6 + smoothstep(0.9993, 0.9997, s) * 4.0);
-  // The cumulus: the sky seen through a layer of it, projected onto a plane
-  // overhead so the clouds crowd together towards the horizon.
-  if (d.y > 0.0) {
-    vec2 p = d.xz / (d.y + 0.08) * 0.9 + vec2(uTime * 0.004, uTime * 0.0015);
-    float c = fbm(p * 1.3);
-    float cov = smoothstep(0.42 - uCover, 0.74 - uCover * 0.8, c);
-    // Lit on the side towards the sun, grey underneath.
-    float lit = 0.72 + 0.4 * pow(s, 3.0);
-    vec3 cloud = mix(uCloudDark, uCloudLit, smoothstep(0.5, 0.9, c)) * lit;
-    col = mix(col, cloud, cov * smoothstep(0.0, 0.08, d.y) * 0.92);
-  }
-  gl_FragColor = vec4(col, 1.0);
-  #include <tonemapping_fragment>
-  #include <colorspace_fragment>
-}
-`;
 
 /** The colour of the air low down: the sky at the horizon, the fog, the sea at its edge. */
 const HAZE = 0xaebbc4;
@@ -118,8 +58,8 @@ const SCENARIOS = {
   tengo: {
     ships: ['yamato', 'yukikaze', 'yugumo', 'essex'],
     load: () => essexReady().then(() => ({ Battle: Strike, shots: tenGoShots, LOOP })),
-    sun: SUN, top: 0x3e6489, haze: HAZE, sunCol: 0xfff0d6, fog: 0.000085, sea: 3,
-    cover: 0, cloudDark: 0x858f99, cloudLit: 0xf7f5ed,
+    sun: SUN, top: 0x3e6489, haze: HAZE, fog: 0.000085, sea: 3,
+    cloud: 'cloudy',
     light: 0xfff0dc, lightK: 2.1, sky: 0xc4d2dd, ground: 0x3a4852, ambient: 1.45,
     overcast: 0.25, wind: { x: -4, z: 2 },
   },
@@ -129,8 +69,8 @@ const SCENARIOS = {
   denmark: {
     ships: ['hood', 'kgv', 'bismarck', 'hipper'],
     load: () => import('./render/denmark.js'),
-    sun: new THREE.Vector3(0.55, 0.2, 0.81).normalize(), top: 0x56626e, haze: 0x97a2aa, sunCol: 0xd9dde0, fog: 0.00011, sea: 5,
-    cover: 0.3, cloudDark: 0x5d666e, cloudLit: 0xb9c0c5,
+    sun: new THREE.Vector3(0.55, 0.2, 0.81).normalize(), top: 0x56626e, haze: 0x97a2aa, fog: 0.00011, sea: 5,
+    cloud: 'rain',
     light: 0xe2e6ea, lightK: 1.25, sky: 0xaab4bc, ground: 0x2c363d, ambient: 1.7,
     overcast: 0.85, wind: { x: 6, z: -3 },
   },
@@ -139,8 +79,8 @@ const SCENARIOS = {
   midway: {
     ships: ['akagi', 'soryu', 'enterprise', 'hornet', 'yukikaze'],
     load: () => import('./render/midway.js'),
-    sun: new THREE.Vector3(-0.35, 0.72, 0.6).normalize(), top: 0x2f5f91, haze: 0xa9bfcc, sunCol: 0xfff4de, fog: 0.00007, sea: 3,
-    cover: 0.06, cloudDark: 0x8d98a3, cloudLit: 0xfbfaf4,
+    sun: new THREE.Vector3(-0.35, 0.72, 0.6).normalize(), top: 0x2f5f91, haze: 0xa9bfcc, fog: 0.00007, sea: 3,
+    cloud: 'sunny',
     light: 0xfff3e0, lightK: 2.3, sky: 0xc9d8e4, ground: 0x34485a, ambient: 1.4,
     overcast: 0.15, wind: { x: 3, z: 4 },
   },
@@ -163,26 +103,9 @@ export class TitleScene {
     this.camera = new THREE.PerspectiveCamera(50, 1, 1.5, 60000);
 
     // -- sky ---------------------------------------------------------------
-    this.skyMat = new THREE.ShaderMaterial({
-      vertexShader: SKY_VERT,
-      fragmentShader: SKY_FRAG,
-      uniforms: {
-        uTop: { value: new THREE.Color(0x3e6489) },
-        uHaze: { value: new THREE.Color(HAZE) },
-        uSun: { value: SUN.clone() },
-        uSunCol: { value: new THREE.Color(0xfff0d6) },
-        uTime: { value: 0 },
-        uCover: { value: 0 },
-        uCloudDark: { value: new THREE.Color(0x858f99) },
-        uCloudLit: { value: new THREE.Color(0xf7f5ed) },
-      },
-      side: THREE.BackSide,
-      depthWrite: false,
-      fog: false,
-    });
-    this.sky = new THREE.Mesh(new THREE.SphereGeometry(30000, 40, 24), this.skyMat);
-    this.sky.renderOrder = -1;
-    this.sky.frustumCulled = false;
+    // The battles' own: real cloud, worked out once for each of the title's (see
+    // cloudsky.js), hung in weather().
+    this.sky = skyDome('day', 30000);
     this.scene.add(this.sky);
 
     // -- the sea -------------------------------------------------------------
@@ -213,6 +136,7 @@ export class TitleScene {
 
     // -- the battle's effects ------------------------------------------------
     this.effects = new Effects(this.scene, q.particles);
+    this.halos = new Halos(this.scene, 0.75);
     this.effects.pieces.ocean = this.ocean;
     this.bursts = new ExplosionSystem(this.scene, { film: filmScale(q) });
     this.effects.bursts = this.bursts;
@@ -270,18 +194,9 @@ export class TitleScene {
       this.ultraMode = mode;
       fx.sunShow = this.sunShow ?? 1;
       fx.boostAdditive(this.scene, 2.2);
-      for (const m of this.smokeMats()) fx.litSmoke(m);
       const om = this.ocean.material;
       om.defines.ULTRA = '';
       om.uniforms.uUltraSun.value = 0.75 * (this.sunShow ?? 1);
-      this.skyCube = new THREE.WebGLCubeRenderTarget(lite ? 128 : 256, { type: THREE.HalfFloatType });
-      this.skyCubeCam = new THREE.CubeCamera(1, 1e6, this.skyCube);
-      this.skyCubeScene = new THREE.Scene();
-      const dome = new THREE.Mesh(this.sky.geometry, this.skyMat);
-      dome.frustumCulled = false;
-      this.skyCubeScene.add(dome);
-      this.skyCubeClock = 0;
-      om.uniforms.uSkyCube.value = this.skyCube.texture;
       om.needsUpdate = true;
     } catch (e) {
       this.dropUltra();
@@ -297,18 +212,11 @@ export class TitleScene {
       this.ultra = null;
     }
     UltraFX.unboostAdditive(this.scene);
-    for (const m of this.smokeMats()) UltraFX.unlitSmoke(m);
     const om = this.ocean.material;
     if ('ULTRA' in om.defines) {
       delete om.defines.ULTRA;
-      om.uniforms.uSkyCube.value = null;
       om.needsUpdate = true;
     }
-    if (this.skyCube) { this.skyCube.dispose(); this.skyCube = null; this.skyCubeCam = null; }
-  }
-
-  smokeMats() {
-    return [this.effects?.trails?.mat, this.effects?.air?.mat];
   }
 
   /** What throws a shadow: everything on the water but the sea and the sky. */
@@ -343,14 +251,21 @@ export class TitleScene {
 
   /** The sky, the sea and the light for a battle. */
   weather(sc) {
-    const u = this.skyMat.uniforms;
-    u.uTop.value.set(sc.top);
-    u.uHaze.value.set(sc.haze);
-    u.uSun.value.copy(sc.sun);
-    u.uSunCol.value.set(sc.sunCol);
-    u.uCover.value = sc.cover;
-    u.uCloudDark.value.set(sc.cloudDark);
-    u.uCloudLit.value.set(sc.cloudLit);
+    {
+      const u = this.sky.material.uniforms;
+      u.top.value.set(sc.top);
+      u.bottom.value.set(sc.haze);
+      u.haze.value.set(sc.haze);
+      this.clouds?.dispose();
+      const { mat, clouds } = dressSky(this.sky, {
+        preset: 'day', weather: sc.cloud, lightDir: sc.sun, overcast: sc.overcast, grade: skyGrade(this.quality),
+      });
+      this.skyMat = mat;
+      this.clouds = clouds;
+      this.skyFrames = 0;
+      Object.assign(this.ocean.material.uniforms, clouds.uniforms);
+      this.ocean.material.needsUpdate = true;
+    }
     this.scene.fog.color.set(sc.haze);
     this.scene.fog.density = sc.fog;
     this.ocean.setSeaState(sc.sea);
@@ -411,7 +326,7 @@ export class TitleScene {
     dt = Math.min(dt, 0.1);
     this.time += dt;
     this.ultraDt = dt;
-    this.skyMat.uniforms.uTime.value = this.time;
+    this.clouds?.update(dt);
     const c = this.cam;
     let fade = 0;
 
@@ -479,12 +394,10 @@ export class TitleScene {
     this.wakes.render(this.renderer, this.camera);
     this.wakes.bind(this.ocean.material.uniforms);
     this.ocean.prepare(this.renderer);
+    this.ocean.lightBy(this.effects.lights, this.camera);
+    this.halos.update(this.effects.lights, this.camera, !!this.ultra);
+    this.clouds?.prepare(this.renderer, (this.skyFrames = (this.skyFrames || 0) + 1) < 24 ? 8 : 2);
     if (this.ultra) {
-      if (this.skyCubeCam && (this.skyCubeClock -= this.ultraDt || 0) <= 0) {
-        this.skyCubeClock = this.ultraMode === 'lite' ? 1 : 0.5;
-        this.skyCubeCam.position.set(0, 0, 0);
-        try { this.skyCubeCam.update(this.renderer, this.skyCubeScene); } catch { /* the last one stands */ }
-      }
       this.ultra.update(this.ultraDt || 0, this.ultraRoots());
       this.ultra.render();
       return;
@@ -494,6 +407,7 @@ export class TitleScene {
 
   dispose() {
     this.dropUltra();
+    this.clouds?.dispose();
     this.strike?.dispose();
     this.scene.traverse((o) => {
       if (o.geometry) o.geometry.dispose();

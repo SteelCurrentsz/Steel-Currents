@@ -15,6 +15,8 @@ import { Seakeeping } from './render/seakeeping.js';
 import { buildShip, shipReady } from './render/ships.js';
 import { RUDDER_MAX } from './render/sternGear.js';
 import { skyDome } from './render/scene.js';
+import { dressSky, skyGrade } from './render/cloudsky.js';
+import { currentQuality } from './settings.js';
 import { SHIP_CLASSES } from '../../shared/ships.js';
 import { MONSTER } from '../../shared/monster.js';
 
@@ -50,6 +52,7 @@ export class ShipyardScene {
 
     this.sky = skyDome('day');
     this.scene.add(this.sky);
+    this.clouds = null;
 
     this.ocean = new Ocean('day', 12000, 180);
     this.ocean.reach = 19700;
@@ -74,6 +77,14 @@ export class ShipyardScene {
     this.breakers = new Breakers(this.scene, this.ocean, { intensity: 0.6 });
     this.hullView = null;
     this.scene.add(this.ocean.mesh);
+    // Real cloud overhead, and in the water (see cloudsky.js).
+    {
+      this.clouds = dressSky(this.sky, {
+        preset: 'day', weather: 'cloudy', lightDir: ou.uLightDir.value, overcast: 0.45, grade: skyGrade(currentQuality()),
+      }).clouds;
+      Object.assign(ou, this.clouds.uniforms);
+      this.ocean.material.needsUpdate = true;
+    }
 
     this.hemi = new THREE.HemisphereLight(0xa6b2bb, 0x252e35, 1.0);
     this.scene.add(this.hemi);
@@ -429,6 +440,7 @@ export class ShipyardScene {
     this.wakes.render(this.renderer, this.camera);
     this.wakes.bind(this.ocean.material.uniforms);
     this.ocean.prepare(this.renderer);
+    this.clouds.prepare(this.renderer, 3);
     this.water.begin();
     this.renderer.render(this.scene, this.camera);
     this.water.end();

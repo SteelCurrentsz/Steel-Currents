@@ -47,6 +47,8 @@ export const MIST = 2;    // what blows off the top of it
 const MIST_CARDS = false;
 
 /** How far off the eye a hull is still described to the sea, in metres. */
+// Nearer than this, her wake is kept to where her stem meets the sea.
+const MEET_RANGE = 2500;
 const HULL_RANGE = 9000;
 /** And how far off spray off her is still worth throwing. */
 const SPRAY_RANGE = 2600;
@@ -109,9 +111,17 @@ function leastOver(zs, vs, a, b, outside) {
  *
  * Returns the height at each of `bins` lengths of her between z0 and z1, or
  * null if she has nothing to measure.
+ *
+ * And while it is going through all of her, into `ends` if it is given: how far
+ * forward and how far aft her steel reaches on her middle line at each of
+ * END_LEVELS about her waterline, which is the line of her stem and her counter
+ * as they are drawn. (Her lines say nothing of either: they are read a foot or
+ * two inside her, and out at her ends there is no such place.)
  */
-export function sideTops(group, z0, z1, bins, yTop) {
+export const END_LEVELS = [-3, -2, -1, 0, 1, 2, 3, 4, 5].map((d) => 1 + d);
+export function sideTops(group, z0, z1, bins, yTop, ends = null) {
   if (!group) return null;
+  if (ends) { ends.fore = END_LEVELS.map(() => -Infinity); ends.aft = END_LEVELS.map(() => Infinity); }
   group.updateMatrixWorld(true);
   const inv = group.matrixWorld.clone().invert();
   const m = new THREE.Matrix4();
@@ -170,6 +180,20 @@ export function sideTops(group, z0, z1, bins, yTop) {
           }
           const ya = Math.min(P[1], P[4], P[7]);
           const yb = Math.max(P[1], P[4], P[7]);
+          if (ends && yb - ya > 1e-4 && yb > END_LEVELS[0] && ya < 6 && Math.min(Math.abs(P[0]), Math.abs(P[3]), Math.abs(P[6])) < 1.2) {
+            for (let j = 0; j < END_LEVELS.length; j++) {
+              const y = END_LEVELS[j] + 0.01;
+              if (y <= ya || y >= yb) continue;
+              for (let e = 0; e < 3; e++) {
+                const a = e * 3, b = ((e + 1) % 3) * 3;
+                if ((P[a + 1] - y) * (P[b + 1] - y) >= 0) continue;
+                cut(P[a], P[a + 1], P[a + 2], P[b], P[b + 1], P[b + 2], y, seg, 0);
+                if (Math.abs(seg[0]) > 1.2) continue;
+                if (seg[1] > ends.fore[j]) ends.fore[j] = seg[1];
+                if (seg[1] < ends.aft[j]) ends.aft[j] = seg[1];
+              }
+            }
+          }
           if (yb - ya < 1e-4 || yb < y0 || ya > yTop) continue;
           const j0 = Math.max(0, Math.ceil((ya - y0) / DY));
           const j1 = Math.min(ny - 1, Math.floor((yb - y0) / DY));
@@ -318,6 +342,7 @@ export function hullPlan(lines, group = null) {
     zw[i] = zAt(t, FLOAT_Y);
     zd[i] = zAt(t, deck[i]);
   }
+  const ends = {};
   // And where her plating is drawn to, which is lower than her lines in
   // places and is the deck edge a sea actually meets.
   if (group) {
@@ -330,7 +355,12 @@ export function hullPlan(lines, group = null) {
     lo -= 1;
     hi += 1;
     const bins = Math.min(1000, Math.max(16, Math.ceil((hi - lo) / 0.5)));
-    const tops = sideTops(group, lo, hi, bins, highest + 1);
+    const tops = sideTops(group, lo, hi, bins, highest + 1, ends);
+    // Neither end draws in as it goes up: a level read short there missed her.
+    if (ends.fore) for (let j = 4; j < END_LEVELS.length; j++) {
+      ends.fore[j] = Math.max(ends.fore[j], ends.fore[j - 1]);
+      ends.aft[j] = Math.min(ends.aft[j], ends.aft[j - 1]);
+    }
     if (tops) {
       for (let i = 0; i < n; i++) {
         if (!inBody[i]) continue;
@@ -395,6 +425,7 @@ export function hullPlan(lines, group = null) {
   }
   return {
     z0, z1, span: z1 - z0, rows, beam, deckMid: mid, freeboard: mid - FLOAT_Y,
+    ends: ends.fore && ends.fore.every((z, j) => Number.isFinite(z) && z - ends.aft[j] > (z1 - z0) * 0.6) ? ends : null,
     wetRows, wetBeam: wetBeam || beam, wz0: Math.min(zw[0], zw[n - 1]), wz1: Math.max(zw[0], zw[n - 1]),
   };
 }
@@ -657,7 +688,9 @@ void main() {
   // half out of its colour first: a low sun puts a warm cast on spray, not a
   // pink one, because so much of what a drop sends back is the sky.
   vec3 sun = mix(uSunCol, vec3(dot(uSunCol, vec3(0.333))), 0.5);
-  vec3 col = uTint * (uSkyCol * 1.2 + sun * (0.62 + 0.38 * clamp(uSunDir.y, 0.0, 1.0))) * lit * 1.1;
+  // As grey a white as the foam it falls into: lit by all the sky, not its blue.
+  vec3 air = mix(uSkyCol, vec3(dot(uSkyCol, vec3(0.333))), 0.55);
+  vec3 col = 0.80 * uTint * (air * 1.2 + sun * (0.62 + 0.38 * clamp(uSunDir.y, 0.0, 1.0))) * lit * 1.1;
   // Water rather than foam: the sea's own grey-green, darker, and glassy --
   // seen through, so it is drawn thinner too.
   col *= mix(vec3(0.50, 0.66, 0.66), vec3(1.0), foamy);
@@ -673,6 +706,22 @@ void main() {
 // ------------------------------------------------------------ breakers --
 
 const _eye = new THREE.Vector3();
+
+/**
+ * Where her screws are, in her own frame: the outer pair, which are the
+ * foremost and whose wash breaks out along her side. Null for a ship with none.
+ */
+function screwsOf(view) {
+  if (!view.screws?.length || !view.group) return null;
+  view.group.updateWorldMatrix(true, true);
+  const inv = view.group.matrixWorld.clone().invert(), v = new THREE.Vector3();
+  let best = null;
+  for (const o of view.screws) {
+    v.setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv);
+    if (!best || v.z > best.z + 0.5) best = { z: v.z, x: Math.abs(v.x), r: 2 };
+  }
+  return best && Number.isFinite(best.z) && best.z < 0 ? best : null;
+}
 
 /** The sea against every ship near the eye: held off her, and thrown up her side. */
 export class Breakers {
@@ -803,7 +852,12 @@ export class Breakers {
         px: 0, pz: 0, vx: 0, vz: 0, strength: 0, dist: 0,
       };
       // And her wake is told where her cutwater is, which it springs from.
-      view.wake?.fit?.(plan.wz0, plan.wz1, plan.wetBeam);
+      st.screws = screwsOf(view);
+      st.sideAt = (z) => {
+        const f = Math.min(HULL_STATIONS - 1.001, Math.max(0, ((z - plan.z0) / plan.span) * (HULL_STATIONS - 1))), k = Math.floor(f);
+        return plan.wetRows[k * 4] + (plan.wetRows[k * 4 + 4] - plan.wetRows[k * 4]) * (f - k);
+      };
+      view.wake?.fit?.(plan.wz0, plan.wz1, plan.wetBeam, st.sideAt, st.screws);
     }
     this.watched.set(view, st);
     return st;
@@ -843,7 +897,7 @@ export class Breakers {
       }
       if (dt > 0 || !st.wayAt) st.wayAt = { x: e[12], z: e[14] };
       if (!(st.way >= 0)) st.way = 0;
-      if (st.dist < HULL_RANGE) live.push(st);
+      if (st.dist < HULL_RANGE) { live.push(st); if (view.wake?.fit && st.dist < MEET_RANGE) this.meet(st, dt); }
     }
     live.sort((a, b) => a.dist - b.dist);
     this.bind(live.length > MAX_HULLS ? live.slice(0, MAX_HULLS) : live);
@@ -853,6 +907,33 @@ export class Breakers {
       }
     }
     this.step(dt, camera);
+  }
+
+  /**
+   * Where her stem goes into the sea just now and where she comes out of it
+   * aft, for her wake to spring from. A stem is raked, and so is a counter: as
+   * she pitches, or a crest runs up her, both places move by metres. Taken from
+   * her lines at rest, there was a stretch of bare sea between her steel and
+   * where the white began.
+   */
+  meet(st, dt) {
+    const { plan, view } = st, e = st.m.elements, L = END_LEVELS, n = L.length;
+    if (!plan.ends || typeof this.ocean?.heightAt !== 'function') return;
+    const up = Math.max(0.3, e[5]);
+    // The end of her where the sea stands: `line` is z at each of the levels.
+    const where = (line, z) => {
+      const sea = (this.ocean.heightAt(e[12] + e[8] * z, e[14] + e[10] * z) - e[13] - e[9] * z) / up;
+      const f = Math.min(n - 1.001, Math.max(1, (sea - L[0]) / (L[n - 1] - L[0]) * (n - 1)));
+      const j = Math.floor(f);
+      return line[j] + (line[j + 1] - line[j]) * (f - j);
+    };
+    const fore = where(plan.ends.fore, st.fore ?? plan.ends.fore[3]);
+    const aft = where(plan.ends.aft, st.aft ?? plan.ends.aft[3]);
+    if (!Number.isFinite(fore + aft)) return;
+    const k = st.fore == null || !(dt > 0) ? 1 : 1 - Math.exp(-dt / 0.1);
+    st.fore = (st.fore ?? fore) + (fore - (st.fore ?? fore)) * k;
+    st.aft = (st.aft ?? aft) + (aft - (st.aft ?? aft)) * k;
+    view.wake.fit(st.aft, st.fore, plan.wetBeam, st.sideAt, st.screws);
   }
 
   /** Describe the nearest hulls to the sea, so it keeps out of them. */
@@ -872,7 +953,7 @@ export class Breakers {
       const reach = Math.hypot(plan.span / 2, plan.beam / 2) + holdReach(plan) + 2;
       u.uHullAt.value[i].set(e[12] + e[8] * zc, e[14] + e[10] * zc, reach * reach, st.strength);
       u.uHullDim.value[i].set(plan.z0, plan.span, holdReach(plan), holdSoftness(plan));
-      if (u.uHullWay) u.uHullWay.value[i].set(plan.wz0, plan.wz1, st.way || 0, plan.wetBeam);
+      if (u.uHullWay) u.uHullWay.value[i].set(st.aft ?? plan.wz0, st.fore ?? plan.wz1, st.way || 0, plan.wetBeam);
       if (tex && this.slots[i] !== plan) {
         const row = tex.image.data;
         // Two rows a hull: her plan, and her waterline as the sea meets her.
@@ -1052,8 +1133,9 @@ export class Breakers {
     const f = Math.min(1, smooth(0.6, 2.6, st.bowRate) * (0.5 + 0.5 * smooth(0.25, 1.6, st.bowDry))
       * (0.6 + 0.4 * smooth(2, 12, speed)) * 1.3) * st.strength
       // A ship lying still in an ordinary sea only nods in it, and throws
-      // nothing. It takes way on her, or a storm to drop her into it.
-      * Math.max(smooth(1, 5, speed), smooth(3, 6, st.bowRate));
+      // nothing. It takes way on her, or a gale to drop her into it: read off a
+      // few slow frames, any sea at all looked like one.
+      * Math.max(smooth(1, 5, speed), (this.ocean.material?.uniforms?.uBreak?.value ?? 1) > 0 ? smooth(3, 6, st.bowRate) : 0);
     st.bowDry = 0;
     st.bowCool = 1.0;
     if (f > 0.08) this.slam(st, f);

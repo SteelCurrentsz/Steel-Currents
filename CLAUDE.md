@@ -89,6 +89,21 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   `/sw.js` becomes one that clears the store once the event is over.
 - The old models (War Thunder, World of Warships) are out of the game but kept: `docs/OLD-MODELS.md`.
 
+## The look of the screens (27 Dec 2026, owner's asking: "like the already in game UI just more refined, ultra realistic")
+
+- The chart room's own layout and colours, made of real things. Two other looks (a joined rail of keys, navy War on the Sea
+  panels) were rejected: don't bring them back, and never join the keys along the foot together.
+- `build/ui/`: `icons.mjs` draws the shapes, `materials.py` lights them as heights and metals and writes them into style.css
+  between its MATERIALS marks (paper, brass frames, keys, icons, gauges, bars). Change them there, never by hand.
+- "THE REAL THING", the last part of style.css, lays them on the screens. The frames are border images: a later `border:`
+  takes one off, so set `border-color` or give `border-image` after it.
+- The keys along the foot are icons alone (`.ki`), each apart. A name is `.key-name`: shown under a mouse, in the MORE tray and on
+  the tutorial's arrow. A new key needs a casting in `icons.mjs`.
+- **No filler text** (owner's asking: "it makes the game feel ai and random"): nothing says all is well ("sound", "no fires",
+  "unoccupied"), repeats its heading or explains how to tap. A line appears only when it tells him something.
+- The key that turns the captains off is **AI**, not Bots.
+- A panel's compass heading runs the other way from `heading` (`CHART_X`): use `wrapAngle(-h)`.
+
 ## Artifact (public web page)
 
 - The claude.ai artifact "Steel Currents" (slug `c087b66a-2ba3-4e48-ad48-12209e464bf2`,
@@ -125,16 +140,14 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   built on three.js passes bundled into `vendor/postfx.module.js`
   (`node build/vendor-postfx.mjs build/vendor-postfx-entry.js vendor/postfx.module.js`).
   `boostAdditive` lets additive fire and flash shaders go past white.
-- `render/ultrasky.js`: sun or moon disc and glow, cloud decks driven by the
-  weather, lightning bolts. `ULTRA` define and `uUltraSun` in `ocean.js` give
+- `render/ultrasky.js`: only the lightning bolts are left in it, and every mode has them. The sky is
+  `cloudsky.js` in every mode (below). `ULTRA` define and `uUltraSun` in `ocean.js` give
   the sun's glitter; `HDR` define in `muzzleblast.js`; `flashGain` and a bigger
   flash-light pool in `effects.js`. Everything is wired in `BattleScene`
   (`render/scene.js`, search `ultra`).
 - `render/smokelight.js` (`SMOKE_SUN`, `smokeShade`): smoke lit by the sun,
   switched on per material by `UltraFX.litSmoke` (fire smoke in flames.js,
-  burning trails, smoke screens; explosions light their own film). The sea reflects the
-  Ultra sky through a 256 cube (`skyCube` in scene.js, `uSkyCube` in
-  ocean.js); Ultra also gives sunlit foam and a brighter glitter
+  burning trails, smoke screens; explosions light their own film). Ultra also gives sunlit foam and a brighter glitter
   (`#ifdef ULTRA` in ocean.js).
 - Off on a GPU that has already dropped the page (`GPU.level > 0`).
 - Ultra Graphics Lite (`ultraLite` setting, checkbox under Ultra's): the
@@ -156,6 +169,19 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   "Device Unable To Handle Graphics" (`#ultra-note` under the boxes,
   `#gfx-note` over the battle). Battles are checked from their first frame
   too. `UltraFX.unboostAdditive`/`unlitSmoke` undo its shader changes.
+
+## Sky, weather and light, every mode (27 Dec 2026, owner's asking: cinematic in all of them, and smooth)
+
+- **No sun or moon is ever drawn, in any mode, only its rays and glow** (owner's asking).
+- `render/cloudsky.js` (`dressSky` over `skyDome`): real cloud marched once into a picture of the whole sky, some of it a
+  frame, by the hour and the weather, with sunbeams through it; then it is one look a pixel (`cloudAt`, asin and atan the
+  short way). The title, battle, shipyard and gun park wear it; the bomber yard has the plain dome. The sky is drawn **after**
+  everything solid (`renderOrder` 50), so none is worked out behind the sea. The sea mirrors the same picture; the sky cube is gone.
+- `Ocean.lightBy(lights, camera)`: fires, bursts and guns light the sea and lay a road on it in every mode (four at once).
+  `render/halos.js`: the glow round them where there is no bloom.
+- `weather.js`: rain is streaks with a breadth, snow soft flakes, both in three boxes one in another; rings on the sea (`uRain`),
+  lightning on it (`uFlash`).
+- `build/skyshot.html`, `build/titleshot.html?scene=&q=` (`__title(seconds)`) and `build/seashot.html` (`__shot` takes `fires`, `bang`, `bolt`) photograph them.
 
 ## Sea (all modes)
 
@@ -207,6 +233,14 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   (`dash` in ocean.js: gales only). Don't bring them back. `Wake.fit` tells it
   her real waterline's ends and breadth (from breakers.js). A ship with no way
   on throws no bow spray in an ordinary sea (`watchBow`).
+- **The wake is joined to her** (27 Dec 2026, owner's asking: "stick to the hull", "branch out from where the propellers are"):
+  the arms spring from where her stem meets the sea at that moment (`Breakers.meet`, off her plating's own ends, `END_LEVELS`), and lie
+  to her real waterline (`uSide`); the trail and the quarter V break out **against her side abreast of her outer screws** (`uScrew`, off
+  her screw nodes) and fill all she leaves as she narrows aft. No bare sea between steel and white: a test.
+- The ship looked at has a fine map of the wake to herself (`WakeField.fine`, `watch`): two sizes, the half one when the screen
+  could not show more or frames come slowly (`fineness`). It is the dearest part of the sea; time it before adding to it.
+  Low and Potato draw one of her two patches a frame (`thrift`); Potato's sea mirrors no cloud, Low's only far off (`SEA_LIGHT`).
+  Timed in a software renderer against the game before this pass: Potato +6%, Low +14%, Medium +17%, Ultra Lite +15%, High +34%.
 - Wakes (`render/wakefield.js`) always die by age, piece by piece: a ship
   stopped, going astern, sinking or lifted lays no new track and what she laid
   goes on ageing (`Wake.stop`); the white and the mound round her hull fade
@@ -307,6 +341,27 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `build/blastshot.html?what=ship|hit|magazine|air|flak|impact|armed|deck&t=`
   (static server on :8765; `ship=`, `scale`, `dist`, `el`, `az`, `night`) lays
   the moments of one side by side.
+
+## Debris, guns' magazines, towns and windows (27 Dec 2026, owner's asking: "realistic", "not just disappearing")
+
+- **Planes' fires are the film too** (`PlaneFires` in airfx.js, `build/planefireshot.html`): the old shader skin is gone.
+- **What is thrown floats or sinks** by what it is made of: `render/afloat.js` (`afloat`, `swim`). Planking, boards, crates,
+  drums and rafts (the last five shapes in debris.js) ride the sea, fill and go down in a minute or two; steel goes at once. A
+  foundering ship lets `flotsam` go. Capped (`most`); the one longest afloat fills first.
+- **A gun never just disappears.** Its deck shot away, it drops into the hole canted and burnt out and stays (`dropMount`, `settle`).
+  Only its own magazine takes it off (`toss` with `how: 'mag'`): the gunhouse goes up whole and burning on `effects.gunMagazine`, and
+  the empty barbette burns (`openBarbette`). In a ship's magazine the three biggest guns over it go up whole (rupture.js).
+- **Towns** (`collapse.js`, `works.js`): every kind of damage throws pieces, by `bw` (how hard), `by` (how high) and `bs`
+  (a shove, not a burst) on the `ruin` event; a building hurt but standing sheds bays and roof (`shed`), a sea wall its blocks (`breach`),
+  bullets chip (`chip`). `at.soft` is a bullet: it never flattens a heap. An atomic shock's buildings wait their turn (`stepWaiting`, 4 ms a frame).
+- **Windows** (`render/shatter.js`): looks only. A bomb of 200 mm or more, a shell of 280 mm or more and an atomic front break the glass
+  out to `glassReach`; a map of what is broken (256 square, kept a world) is read by townskin.js, splinters are `shards.js` with `heft` -1.
+- **An atomic front** (`render/nukeblast.js`, `scene.nukeBlast`): a low wall of dust or spray at the foot of the shock (its cards' width
+  grows with the ring: fixed, they came apart as cotton balls), a gust on `effects.wind` out and then back in, trees laid flat (`Flora.gale`), street
+  things and floating debris driven on. Its lamp has no halo (`userData.bare`): it stood before the cloud like a sun.
+- Any pool that adds to `updateRanges` must send all of itself when frames went undrawn (shards.js): else what was thrown meanwhile is never seen.
+- Shots: `build/blastshot.html?what=turret|drop|apart|flotsam`, `build/landshot.html?town=1` then `__ruin({ how, nk, cal, bomb, glass, before })`
+  and `__run(s)`, `build/nukeshot.html` then `__blow({ t, land, dist })`.
 
 ## Splashes (24 Dec 2026, owner's asking: real life, WW2)
 
@@ -1671,6 +1726,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   "a gun shoots between its own stops...", "a heavy's turrets fire at the fighters...", "a fighter cannot reach a formation...",
   "every aeroplane goes up and down her own ship's lift..." (the Enterprise's Dauntless, 1.85 m over the edge of her lift), and
   "a squadron always comes back..." (by which checks ran before it).
+- 27 Dec 2026, after the debris, magazines, towns and windows: the checks these touch were run in pieces, not the full suite;
+  nothing fails that is not listed above. "every blow in a battle..." had failed by its dice: a second shell in the tick a gun ashore was
+  silenced was written down in full (`bat.left` in `silenceGun`). A test process needs the whole 6144 MB: at 5000 it dies as it loads.
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.

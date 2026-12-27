@@ -44,6 +44,9 @@ export function setTossHulls(views, onHit = null) {
   ON_HIT = onHit;
 }
 
+/** The hulls about, for what floats to be pushed aside by (afloat.js). */
+export const tossHulls = () => HULLS;
+
 /**
  * Something in the air meeting a hull: it does not pass through her. Coming
  * down onto her it lands on her deck and bounces off it, losing most of its
@@ -131,7 +134,7 @@ export class Tossed {
    * `v` is { vx, vy, vz } in the world, `spin` radians a second, `sink` how
    * fast it goes down once it is in the water. Returns how big it is.
    */
-  add(obj, world, { vx = 0, vy = 0, vz = 0, spin = 1, axis = null, sink = 3, own = false } = {}) {
+  add(obj, world, { vx = 0, vy = 0, vz = 0, spin = 1, axis = null, sink = 3, own = false, hot = 0 } = {}) {
     obj.updateWorldMatrix(true, true);
     BOX.setFromObject(obj);
     if (BOX.isEmpty()) obj.getWorldPosition(C); else BOX.getCenter(C);
@@ -143,6 +146,8 @@ export class Tossed {
     pivot.attach(obj);
     this.live.push({
       obj: pivot, inner: obj, own, state: 'air',
+      // How long it goes on burning, seconds (BattleScene.trailThrown).
+      hot,
       vx, vy, vz,
       axis: (axis || new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5)).normalize(),
       spin,

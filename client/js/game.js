@@ -26,7 +26,7 @@ import { waterTrim, unstickSpeed } from '../../shared/alight.js';
 import { startManeuver, pathOf, upOf, AGILITY } from '../../shared/pilot.js';
 import { VIC, vicAt } from '../../shared/formation.js';
 import {
-  ROLE_TYPE, typeOf, slotAt, gunsOf, unpackHoles, CUT, storeOf, rearGunOf, rearSeatOf,
+  ROLE_TYPE, typeOf, slotAt, gunsOf, unpackHoles, CUT, segGone, storeOf, rearGunOf, rearSeatOf,
 } from './render/planes.js';
 import { breakCut, piecesOf, Pieces } from './render/breakup.js';
 import { stepFall, fallFromWire } from '../../shared/crash.js';
@@ -1020,6 +1020,7 @@ export class Battle {
     this.names = new Map(this.roster.map((r) => [r.id, r.name]));
 
     this.scene = new BattleScene(renderer, world, qualityName());
+    if (this.scene.worksView) this.scene.worksView.shatter.heard = (at, k) => audio.glass(at, k);
     // A bomb arrives where the scene flew it to, so the scene is what says
     // when. See bombThrough.
     this.scene.bombs.onHit = (x, y, z) => this.bombThrough(x, y, z);
@@ -1306,6 +1307,7 @@ export class Battle {
     // The same for the heavies: a tail, a wing, half a tailplane coming off
     // a bomber is a piece thirty metres of aeroplane has to show.
     this.heavyPieces = new Pieces(36);
+    this.heavyPieces.big = true;
     // What each machine had lost the last time she was drawn, by
     // `${id}/${station}`: what is new since is thrown off her.
     this.cutSeen = new Map();
@@ -1413,7 +1415,7 @@ export class Battle {
     this.hud.bindTimeWarp?.(() => this.cycleWarp());
     // And the slow key beside that: three quarters, half and a quarter of life.
     this.hud.bindTimeSlow?.(() => this.cycleSlow());
-    // And Bot Control: off, the captain has both lines to himself. Only in a
+    // And AI Control: off, the captain has both lines to himself. Only in a
     // battle of his own -- not a multiplayer one, a director's or a replay --
     // and the battle service has the last word (see 'aiCtl' in room.js).
     this.aiMode = 'on';
@@ -1628,7 +1630,7 @@ export class Battle {
   }
 
   /**
-   * Press the Bot Control key: round from on, to off for the ships only (they
+   * Press the AI Control key: round from on, to off for the ships only (they
    * go where they are sent; everything else fights itself), to off completely
    * (nothing acts unless it is ordered), and back on.
    */
@@ -1640,7 +1642,7 @@ export class Battle {
     audio.click();
   }
 
-  /** The battle service saying which Bot Control setting the battle is on. */
+  /** The battle service saying which AI Control setting the battle is on. */
   onAiControl(on, mode) {
     const was = this.aiMode;
     this.aiMode = mode === 'ships' || mode === 'all' ? mode : on === 0 || on === false ? 'ships' : 'on';
@@ -1649,11 +1651,11 @@ export class Battle {
     this.hud.setAiControl?.(this.aiMode, this.aiShown);
     // Answered for somebody else's battle: nobody here asked.
     if (asked === undefined || !this.aiShown) return;
-    if (asked !== 'on' && this.aiMode === 'on') this.hud.alert('Bot Control cannot be turned off in this battle');
+    if (asked !== 'on' && this.aiMode === 'on') this.hud.alert('AI Control cannot be turned off in this battle');
     else if (was !== this.aiMode) {
-      this.hud.alert(this.aiMode === 'on' ? 'Bot Control on: everything fights itself again'
-        : this.aiMode === 'ships' ? 'Bot Control off for ships: every ship goes only where you send her'
-          : 'Bot Control off completely: nothing acts unless you order it');
+      this.hud.alert(this.aiMode === 'on' ? 'AI Control on: everything fights itself again'
+        : this.aiMode === 'ships' ? 'AI Control off for ships: every ship goes only where you send her'
+          : 'AI Control off completely: nothing acts unless you order it');
     }
   }
 
@@ -4174,6 +4176,8 @@ export class Battle {
           380 + (t.size || 1) * 200, { kind: 'shell' });
         audio.slam({ x: wx, y: 0, z: wz }, t.size || 1);
         this.shake = Math.max(this.shake, s.i === this.shipId ? 0.7 : 0.25 * near);
+      } else if (t.kind === 'flotsam') {
+        this.scene.debris.flotsam(s.x, s.z, view.cls.hull.length * 0.8, s.h || 0, t.n);
       } else if (t.kind === 'oil') {
         this.scene.oil.spill(wx, wz, t.volume || 30, !!t.burning);
       }
@@ -4590,6 +4594,7 @@ export class Battle {
           // sea in sight.
           const kv = Math.min(k, 2.5);
           this.scene.nukes.add(ev.x, ev.y, ev.z, !!ev.land, t0, kv);
+          this.scene.nukeBlast.add(ev.x, ev.z, !!ev.land, k);
           // Its wave is the sea from here on (see burstSwell).
           if (!ev.land && t0 != null) this.scene.ocean.addBurst(ev.x, ev.z, t0, k);
           (this.nukeAt || (this.nukeAt = new Map())).set(ev.i, { x: ev.x, z: ev.z, k, land: !!ev.land });
@@ -4909,7 +4914,7 @@ export class Battle {
           fx.debris(ev.x, g + 3, ev.z, Math.max(6, ev.cal / 12));
           audio.explosion(Math.min(ev.bomb ? 1 : 0.6, 0.12 + ev.cal / (ev.bomb ? 400 : 700)), { x: ev.x, y: g + 3, z: ev.z });
           // In the town: lamp-posts and trees knocked flat, cars thrown over.
-          this.scene.worksView?.blast(ev.x, ev.z, ev.cal);
+          this.scene.worksView?.blast(ev.x, ev.z, ev.cal, g, !!ev.bomb);
           break;
         }
         case 'bldghit':
@@ -5553,10 +5558,12 @@ export class Battle {
           break;
         }
         case 'fall': {
-          // A mounting with the deck under it shot away: down through the hole.
+          // A mounting with the deck under it shot away: down into the hole, and
+          // still there, wrecked.
           const view = this.scene.shipViews.get(ev.ship);
           if (view && view.dropMount(ev.k, ev.i)) {
-            this.scene.debris.burst(ev.x, ev.y, ev.z, ev.k === 'main' ? 3.5 : 1.6, 0.4);
+            this.scene.debris.burst(ev.x, ev.y, ev.z, ev.k === 'main' ? 2 : 1, 0.4, 0.2);
+            fx.bursts?.smoke(ev.x, ev.y, ev.z, ev.k === 'main' ? 7 : 3, { n: 2, life: 6, tone: 0.2, over: 0.6 });
             audio.hit('pen', ev.k === 'main' ? 406 : 127, { x: ev.x, y: ev.y, z: ev.z });
           }
           if (ev.ship === this.shipId) {
@@ -5576,17 +5583,11 @@ export class Battle {
           if (mrig && ev.how === 'bite') mrig.mouthFull = 2.6;
           if (view && (view.tossMount(ev.k, ev.i, ev.how, ev.dx || 0, ev.dz || 0, ev.sd || 0, ev.pw ?? 0.6, mrig)
             || view.tossWelded(ev.x, ev.y, ev.z, ev.how, ev.dx || 0, ev.dz || 0))) {
-            if (ev.how === 'mag' && (ev.pw ?? 0.6) < 0.35) {
-              // Charges burning in its hoist rather than a magazine going off:
-              // a gout of flame and smoke, and the mounting shifted off its ring.
-              const size = ev.k === 'main' ? 1.6 : ev.k === 'sec' ? 1.1 : 0.8;
-              fx.explosion(ev.x, ev.y + 1, ev.z, size);
-              this.scene.debris.burst(ev.x, ev.y + 2, ev.z, 1 + size, 0.4);
-              audio.explosion(Math.min(1.2, size * 0.5), { x: ev.x, y: ev.y + 2, z: ev.z });
-            } else if (ev.how === 'mag') {
-              const size = ev.k === 'main' ? 2.6 : ev.k === 'sec' ? 1.8 : 1.2;
-              fx.explosion(ev.x, ev.y + 2, ev.z, size);
-              this.scene.debris.burst(ev.x, ev.y + 3, ev.z, 3 + size * 2, 0.7 + size * 0.2);
+            if (ev.how === 'mag') {
+              // The magazine under it: a jet of burning cordite up the empty
+              // barbette with the gunhouse riding on top of it.
+              const size = (ev.k === 'main' ? 2.4 : ev.k === 'sec' ? 1.3 : 0.7) * (0.75 + 0.5 * (ev.pw ?? 0.6));
+              fx.gunMagazine(ev.x, ev.y, ev.z, size);
               audio.explosion(Math.min(1.6, size * 0.6), { x: ev.x, y: ev.y + 2, z: ev.z });
             } else {
               this.scene.debris.burst(ev.x, ev.y + 2, ev.z, ev.k === 'main' ? 4 : 2, 0.5);
@@ -5629,8 +5630,11 @@ export class Battle {
           // Her ready-use ammunition going off round a mounting: a burst on
           // her deck, a hole where it was, and the fire it starts.
           const size = 1.2 + (ev.cal || 40) / 1000 * 3.5;
-          fx.explosion(ev.x, ev.y + 1.5, ev.z, size);
-          this.scene.debris.burst(ev.x, ev.y + 2, ev.z, 2 + size * 1.6, 0.6 + size * 0.15);
+          // (Its magazine, which has just taken the gun off her, is drawn already.)
+          if (!ev.mag) {
+            fx.explosion(ev.x, ev.y + 1.5, ev.z, size);
+            this.scene.debris.burst(ev.x, ev.y + 2, ev.z, 2 + size * 1.6, 0.6 + size * 0.15);
+          }
           audio.explosion(size, { x: ev.x, y: ev.y + 1.5, z: ev.z });
           const view = this.scene.shipViews.get(ev.ship);
           if (view && view.plating && !view.rupture) {
@@ -5643,7 +5647,7 @@ export class Battle {
             if (l) this.scene.logDamage(ev.ship, ['hole', [l.x, ev.y, l.z, ev.rad || 1.5, null, null, 'out', 1]]);
           }
           this.shake = Math.max(this.shake, ev.ship === this.shipId ? 0.8 : 0.3);
-          if (ev.ship === this.shipId) this.hud.alert('Ready-use ammunition exploded');
+          if (ev.ship === this.shipId && !ev.mag) this.hud.alert('Ready-use ammunition exploded');
           break;
         }
         case 'bombFlood': {
@@ -6113,6 +6117,7 @@ export class Battle {
           // Rung off her armour: a bright spray of sparks and nothing more.
           else if (ev.ar) fx.hit(ev.x, ev.y, ev.z, 'air', 4);
           else fx.hit(ev.x, ev.y, ev.z, ev.air ? 'air' : 'splash', ev.air ? 8 : 13);
+          if (ev.land) this.scene.worksView?.chip(ev.x, ev.y, ev.z);
           break;
         case 'flakOut':
           if (ev.ship === this.shipId) {
@@ -11680,6 +11685,7 @@ export class Battle {
       view.stepCut(dt, this.scene.shipViews);
       // What her magazine threw into the air, coming down into the sea.
       const fell = view.stepRupture(dt);
+      if (view.tossed || view.rupture) this.scene.trailThrown(view, dt);
       if (fell) {
         for (const w of fell) {
           const big = w.hull ? 1 : 0.45;
@@ -11736,6 +11742,17 @@ export class Battle {
       // stand on: a wreck still on the surface burns, and the instant the last
       // of her goes down the flames go with her rather than being left alight
       // on the open sea.
+      if (view.barbettes && view.barbettes.length && view.group.visible) {
+        // The empty barbettes of the guns their magazines have blown off her.
+        view.group.updateMatrix();
+        view.barbettes = view.barbettes.filter((q, k) => {
+          q.t += dt;
+          if (view.onHer(FIRE_AT.set(q.x, q.y, q.z))) {
+            this.scene.flames.at(`${s.i}:mag${k}`, FIRE_AT.x, FIRE_AT.y, FIRE_AT.z, Math.min(1, 1.3 * (1 - q.t / q.life)) * (0.5 + 0.5 * q.s), 5 + 9 * q.s, { v: speed, h });
+          }
+          return q.t < q.life;
+        });
+      }
       if (s.fr && (s.a || view.group.visible)) {
         const cls = getClass(s.c);
         // Where on her each burning compartment's fire stands, found once on
@@ -12159,7 +12176,7 @@ export class Battle {
     this.scene.flights.begin(this.scene.camera, this.scene.renderer.domElement.height);
     this.scene.gunFlashes.begin();
     try { this.scene.moorings.update(this.lying, dt); } catch (e) { this.fault('the moorings', e); }
-    this.scene.planeFires.begin();
+    this.scene.planeFires.begin(this.scene.camera.position);
     // The moment the snapshot these were drawn from was taken (`a` is taken
     // for each flight's wing below).
     const drawnAt = a.st;
@@ -12632,6 +12649,20 @@ export class Battle {
     return w;
   }
 
+  /**
+   * What the sea leaves of a machine that has gone into it: she breaks up as
+   * she strikes, and her wings, her tail and what is left of her fuselage lie
+   * on the water till they fill (see breakup.js).
+   */
+  strewn(w, sea) {
+    const had = w.cut || 0;
+    const groups = [['wingInL', 'wingOutL', 'gearL'], ['wingInR', 'wingOutR', 'gearR'], ['tail', 'tailL', 'tailR'], ['body', 'aft']]
+      .map((g) => g.filter((n) => !segGone(n, had))).filter((g) => g.length);
+    // The way she went in, less what the water took off her at once.
+    (w.heavy ? this.heavyPieces : this.pieces).spawn(w.heavy ? this.scene.heavies : this.scene.flights, w.kind, groups,
+      planeMatrix(w.x, sea + 1.5, w.z, w.heading, w.bank, w.pitch), { x: w.vx * 0.15, y: 3, z: w.vz * 0.15 }, { seed: w.f || 1, fire: 0.5 });
+  }
+
   /** A machine blown apart in the air: every piece of her, outwards. */
   blowApart(kind, x, y, z, heading, speed, pitch = 0, bank = 0) {
     const m = planeMatrix(x, y, z, heading, bank, pitch);
@@ -13102,6 +13133,7 @@ export class Battle {
         // of water up, and then there is nothing there at all.
         fx.splash(w.x, w.z, w.heavy ? 420 : 260);
         fx.explosion(w.x, g + 3, w.z, w.heavy ? 1.1 : 0.6);
+        this.strewn(w, g);
         this.wrecks.splice(i, 1);
       } else if (w.age > 240) {
         // One the simulation has stopped telling us about.

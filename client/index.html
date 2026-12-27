@@ -191,7 +191,6 @@
     <div class="mod-dock" id="mod-dock" hidden>
       <canvas id="md-dock" aria-label="Your design in 3D"></canvas>
       <p class="mod-dock-status" id="md-dock-status"></p>
-      <p class="mod-dock-hint">Drag to turn · pinch or scroll to zoom</p>
     </div>
     <div class="panel-body mod-body" id="modding-body"></div>
     <footer class="panel-foot">
@@ -763,6 +762,7 @@
     </div>
     <div class="ship-plate">
       <div class="name" id="own-name">-</div>
+      <div class="ship-way" id="ship-way"></div>
       <!-- Her integrity in three: her hull and upperworks, the sea in her,
            and what is inside her and working. -->
       <div class="integrity" id="integrity" title="Any one bar destroyed she survives; two destroyed and she sinks">
@@ -782,7 +782,6 @@
           <div class="integrity-track"><div class="integrity-fill"></div></div>
         </div>
       </div>
-      <div class="cond-row" id="cond-row"></div>
       <div class="status-row" id="status-row"></div>
     </div>
   </div>
@@ -843,7 +842,6 @@
         </svg>
       </button>
     </div>
-    <p class="minimap-hint">Tap a ship, then the sea &middot; M for the big chart</p>
     <!-- Fleets and squadrons. The key puts the plot into picking your own
          ships or flights; the bar forms what was picked into one, or splits it
          out of the one it is in. A course given to one ship of a fleet is
@@ -1016,7 +1014,7 @@
       <button class="fly-salvo" id="fly-salvo" type="button" aria-label="Single or ripple release"><i></i><span>RIPPLE</span></button>
     </div>
     <button class="fly-leave" id="fly-leave" type="button">LEAVE THE COCKPIT</button>
-    <p class="fly-hint" id="fly-hint"><span class="for-keys">Drag to steer, right-drag to look around · Q/E roll · X dive brakes · T/1-9 weapon · G release · Y single/ripple · R lock · F missile · V chaff</span><span class="for-touch">Drag to steer · hold a gun button to fire · two fingers to look around</span></p>
+    <p class="fly-hint" id="fly-hint"><span class="for-keys">Drag to steer, right-drag to look around · Q/E roll · X dive brakes · T/1-9 weapon · G release · Y single/ripple · R lock · F missile · V chaff</span></p>
     <!-- Her name, and her condition along the bottom: which aeroplane this is
          and how much of her is left. -->
     <div class="fly-ident" id="fly-ident">
@@ -1032,57 +1030,30 @@
   <div class="conn-keys" id="conn-keys">
     <button class="conn-key" id="key-helm" type="button" data-panel="helm"
             aria-label="Engine room telegraph">
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <circle cx="16" cy="16" r="6.4" fill="none" stroke="currentColor" stroke-width="2"/>
-        <circle cx="16" cy="16" r="12.4" fill="none" stroke="currentColor" stroke-width="2"/>
-        <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <path d="M16 3.6v6M16 22.4v6M3.6 16h6M22.4 16h6"/>
-          <path d="M7.2 7.2l4.2 4.2M20.6 20.6l4.2 4.2M24.8 7.2l-4.2 4.2M11.4 20.6l-4.2 4.2"/>
-        </g>
-      </svg>
-      <span>HELM</span>
+      <i class="ki ki-helm" aria-hidden="true"></i>
+      <span class="key-name">Helm</span>
     </button>
     <button class="conn-key" id="key-dmg" type="button" data-panel="dmg"
             aria-label="Damage board">
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M22.6 4.4a7.4 7.4 0 0 0-8.9 9.4L4.6 22.9a2.9 2.9 0 0 0 4.1 4.1l9.1-9.1a7.4 7.4 0 0 0 9.4-8.9l-4.3 4.3-3.8-1-1-3.8z"
-              fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
-      </svg>
-      <span>DAMAGE</span>
+      <i class="ki ki-dmg" aria-hidden="true"></i>
+      <span class="key-name">Damage</span>
     </button>
     <button class="conn-key" id="key-arms" type="button" data-panel="arms"
             aria-label="Arsenal">
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M16 2.6c2.6 2.4 4 5.6 4 9v10.6h-8V11.6c0-3.4 1.4-6.6 4-9z"
-              fill="currentColor"/>
-        <path d="M12 22.2h8v3.1a1.4 1.4 0 0 1-1.4 1.4h-5.2a1.4 1.4 0 0 1-1.4-1.4z"
-              fill="none" stroke="currentColor" stroke-width="1.9"/>
-        <path d="M12.2 15.4h7.6" stroke="currentColor" stroke-width="1.7"/>
-        <path d="M14 29.4h4" stroke="currentColor" stroke-width="1.9"
-              stroke-linecap="round"/>
-      </svg>
-      <span>ARSENAL</span>
+      <i class="ki ki-arms" aria-hidden="true"></i>
+      <span class="key-name">Arsenal</span>
     </button>
     <button class="conn-key" id="key-air" type="button" data-panel="air"
             aria-label="Air group">
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M16 3.5c1.3 0 2 1.4 2 3.2v4.1l10.5 5.6v2.7L18 16.4v5.4l3.4 2.3v2.3L16 25l-5.4 1.4v-2.3l3.4-2.3v-5.4L3.5 19.1v-2.7L14 10.8V6.7c0-1.8.7-3.2 2-3.2z"
-              fill="currentColor"/>
-      </svg>
-      <span>AIR</span>
+      <i class="ki ki-air" aria-hidden="true"></i>
+      <span class="key-name">Air</span>
     </button>
     <!-- The one key nothing but a submarine has. It takes her down and brings
          her up, and the ring round it is the air she has left. -->
     <button class="conn-key dive-key" id="key-dive" type="button" data-panel="dive"
             aria-label="Dive and surface" hidden>
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M3 11.5c2.6 0 2.6 2 5.2 2s2.6-2 5.2-2 2.6 2 5.2 2 2.6-2 5.2-2 2.6 2 5.2 2"
-              fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-        <path d="M6.5 21.5h14a4 4 0 0 0 0-7h-14a3.5 3.5 0 0 0 0 7z" fill="currentColor"/>
-        <rect x="12" y="9.5" width="4.5" height="5.5" rx="1" fill="currentColor"/>
-        <path d="M22 18l5 2.5-5 2.5z" fill="currentColor"/>
-      </svg>
-      <span id="dive-label">DIVE</span>
+      <i class="ki ki-dive" aria-hidden="true"></i>
+      <span class="key-name" id="dive-label">DIVE</span>
       <i class="air-bar" aria-hidden="true"><b id="air-fill"></b></i>
       <!-- Her air, over the key: a gauge with the figure on it, where a
            captain can read it at a glance without the key under his thumb. -->
@@ -1094,48 +1065,28 @@
     </button>
     <button class="conn-key" id="key-ship" type="button" data-panel="ship"
             aria-label="Damage control">
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M16 3l11 4v8.2c0 6.7-4.4 11.9-11 13.8-6.6-1.9-11-7.1-11-13.8V7z"
-              fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
-        <path d="M16 10.5v9M11.5 15h9" stroke="currentColor" stroke-width="2.4"
-              stroke-linecap="round"/>
-      </svg>
-      <span>SHIP</span>
+      <i class="ki ki-ship" aria-hidden="true"></i>
+      <span class="key-name">Ship</span>
     </button>
     <!-- Targeting. Only the key for now; nothing behind it yet. -->
     <button class="conn-key" id="key-targeting" type="button" data-panel="targeting"
             aria-label="Targeting">
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <circle cx="16" cy="16" r="9.6" fill="none" stroke="currentColor" stroke-width="2.2"/>
-        <path d="M16 2.6v8M16 21.4v8M2.6 16h8M21.4 16h8" stroke="currentColor"
-              stroke-width="2.2" stroke-linecap="round"/>
-        <circle cx="16" cy="16" r="1.8" fill="currentColor"/>
-      </svg>
-      <span>TARGETING</span>
+      <i class="ki ki-targeting" aria-hidden="true"></i>
+      <span class="key-name">Targeting</span>
     </button>
     <!-- Her searchlights: a plan of her from overhead with the lamps on it,
          and a tap on one puts you behind it. -->
     <button class="conn-key" id="key-lamps" type="button" data-panel="lamps"
             aria-label="Search lights">
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M12.2 12.5h7.6l1.9 15.5H10.3z" fill="currentColor"/>
-        <path d="M11.5 9h9v3.5h-9z" fill="none" stroke="currentColor" stroke-width="1.8"/>
-        <path d="M13 9V6.6L16 4.6l3 2V9" fill="currentColor"/>
-        <path d="M8.6 28.8h14.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        <path d="M23.2 8.4l5.4-2.2M23.2 12.2l5.4 2.2M8.8 8.4L3.4 6.2M8.8 12.2l-5.4 2.2"
-              stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-      </svg>
-      <span>SEARCH<br>LIGHTS</span>
+      <i class="ki ki-lamps" aria-hidden="true"></i>
+      <span class="key-name">Search lights</span>
     </button>
     <!-- Go and stand on her: a plan of her from overhead to put a pin in, and
          Deploy puts you there, on your own two feet. -->
     <button class="conn-key" id="key-human" type="button" data-panel="human"
             aria-label="Human view">
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <circle cx="13.5" cy="13.5" r="8.2" fill="none" stroke="currentColor" stroke-width="2.6"/>
-        <path d="M19.6 19.6L28 28" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
-      </svg>
-      <span>HUMAN<br>VIEW</span>
+      <i class="ki ki-human" aria-hidden="true"></i>
+      <span class="key-name">Human view</span>
     </button>
     <!-- What the bridge you are standing on is shooting at. Beside the keys
          rather than in a panel behind one of them, because it is the thing
@@ -1148,48 +1099,39 @@
     <!-- Ride the salvo. Beside the target plate because it is the same
          question: that is what she is shooting at, and this is the shot. -->
     <button class="conn-key" id="shell-cam" type="button" hidden>
-      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <!-- A shell in flight, nose up along its own arc, with the arc under
-             it: a camera icon here would say "camera", and what this does is
-             follow the round. -->
-        <path d="M3 25c6-13 15-19 25-20" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-dasharray="3 3"/>
-        <path d="M20.5 15.5c1.8-2 3-4.2 3.4-6.6-2.4.4-4.6 1.6-6.6 3.4l-2.6 2.4
-                 2.4 2.4z" fill="currentColor"/>
-        <path d="M14.2 17.5l-2.6 2.6 2.4 2.4 2.6-2.6" stroke="currentColor"
-              stroke-width="2" stroke-linejoin="round"/>
-      </svg>
-      <span>SHELL</span>
+      <i class="ki ki-shell" aria-hidden="true"></i>
+      <span class="key-name">Shell</span>
     </button>
     <!-- How fast the battle runs: pressed round from one to five times. The
          whole action goes faster -- ships, shells, aircraft, the deck and the
          smoke -- not only the picture of it. -->
     <button class="conn-key" id="time-warp" type="button" aria-label="Speed up time">
+      <i class="ki ki-speed" aria-hidden="true"></i>
       <b class="warp-n" id="time-warp-n">1&times;</b>
-      <span>SPEED</span>
+      <span class="key-name">Speed</span>
     </button>
     <!-- And slower: pressed round from three quarters to half to a quarter of
          life, and back to life. The whole action, as with the speed key. -->
     <button class="conn-key" id="time-slow" type="button" aria-label="Slow motion">
+      <i class="ki ki-slow" aria-hidden="true"></i>
       <b class="warp-n" id="time-slow-n">1&times;</b>
-      <span>SLOW</span>
+      <span class="key-name">Slow</span>
     </button>
     <!-- AI Control: on, off for the ships (no captain on either side
          undoes what is ordered off the plot; their guns are still worked),
          or off completely (nothing acts unless ordered). Pressed round.
          Not in a multiplayer or campaign battle. -->
     <button class="conn-key" id="ai-ctl" type="button" aria-pressed="true"
-            aria-label="Bot Control: on" title="Bot Control is on: press to take both sides yourself" hidden>
-      <b class="warp-n">BOTS</b>
-      <span id="ai-ctl-s">ON</span>
+            aria-label="AI Control: on" title="AI Control is on: press to take both sides yourself" hidden>
+      <i class="ki ki-bots" aria-hidden="true"></i>
+      <span class="key-name">AI <em id="ai-ctl-s">on</em></span>
     </button>
     <!-- On a phone: what is not wanted from moment to moment is put in the
          tray this raises. See js/phonehud.js. -->
     <button class="more-key" id="key-more" type="button" aria-label="More orders"
             aria-expanded="false" aria-controls="more-tray">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><g fill="currentColor">
-        <circle cx="7" cy="16" r="3"/><circle cx="16" cy="16" r="3"/><circle cx="25" cy="16" r="3"/></g></svg>
-      <span>MORE</span>
+      <i class="ki ki-more" aria-hidden="true"></i>
+      <span class="key-name">More</span>
     </button>
     <div class="more-tray" id="more-tray" hidden></div>
   </div>
@@ -1207,7 +1149,6 @@
           <button id="plot-fit" type="button" aria-label="Whole battlefield"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.500 2.500 H13.5 V13.5 H2.500 Z M4.300 4.300 V11.700 H11.700 V4.300 Z" /></svg></button>
         </div>
       </div>
-      <p class="plot-table-hint">Drag to pan &middot; scroll or pinch to zoom &middot; tap a contact to watch it</p>
     </div>
   </div>
 
@@ -1661,7 +1602,7 @@
   <!-- Aboard her: the camera at a man's eye on her floor. -->
   <button class="btn ghost yard-extra yard-walk" id="bomber-walk" type="button"
           aria-pressed="false">Walk aboard</button>
-  <p class="yard-walk-hint" id="bomber-walk-hint"><span class="for-keys">WASD to walk, Shift to hurry, drag to look.</span><span class="for-touch">Left side walks, right side looks.</span></p>
+  <p class="yard-walk-hint" id="bomber-walk-hint"><span class="for-keys">WASD to walk, Shift to hurry, drag to look.</span></p>
 </section>
 
 <section id="screen-fleet" class="screen panel-screen">

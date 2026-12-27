@@ -2687,7 +2687,7 @@ export function blastWorks(world, x, y, z, charge, filler, events, rng, direct =
         if (d > reach) continue;
         dmg = (hit * 2.4) / (1 + (d / (reach * 0.3)) ** 2);
       }
-      hurtBuilding(world, b, dmg, events, rng, { x, z, he: filler >= 0.6 });
+      hurtBuilding(world, b, dmg, events, rng, { x, y, z, he: filler >= 0.6 });
     }
   }
   let hard = false;
@@ -2728,9 +2728,9 @@ export function hurtBuilding(world, b, dmg, events, rng, at = null) {
   if (r.d >= 1) {
     // Already a heap. Bursts in it go on breaking it up and throwing it about
     // until there is nothing on the plot higher than a kerb: flattened. Only
-    // something that went off (`at`) does that -- bullets and a tank's nose
-    // pushing at it do not. `p` is the share of the heap gone.
-    if (!at) return;
+    // something that went off (`at`) does that -- bullets (`soft`) and a tank's
+    // nose pushing at it do not. `p` is the share of the heap gone.
+    if (!at || at.soft) return;
     r.p = Math.min(1, Math.round(((r.p || 0) + dmg / (b.hp * RUBBLE_HP)) * 1000) / 1000);
     if (r.p >= 1) {
       r.c = 1;
@@ -2752,6 +2752,10 @@ export function hurtBuilding(world, b, dmg, events, rng, at = null) {
   // nought to one; at full strength nothing is left standing on the ground.
   if (at?.nk >= 0.99 && r.d >= 1) r.c = 1;
   const now = stageOf(r.d, !!r.c);
+  // How hard it was struck, whatever struck it, for how far the pieces of it
+  // are thrown: a burst most, a wall leant on by a tank or a house next door
+  // coming down on it less, and a burst of machine-gun fire least.
+  if (at && !at.nk) at.w = clamp(dmg / b.hp + (at.he ? 0.12 : at.soft ? 0.02 : 0.2), 0.02, 1);
   if (now !== was || r.f !== wasF) ruinEvent(events, b, r, at);
   // Coming down, it comes down on whatever stands next to it.
   if (now >= STAGE.falling && was < STAGE.falling && !at?.nk) fallOnNeighbours(world, b, r, events, rng, at);
@@ -2801,7 +2805,7 @@ function fallOnNeighbours(world, b, r, events, rng, at) {
       const dmg = b.hp * 0.16 * toward * (1 - g / reach) * (0.75 + rng() * 0.5);
       if (dmg <= 0) continue;
       // The weight lands on the side of it that faces the fall.
-      hurtBuilding(world, o, dmg, events, rng, { x: b.x, z: b.z, he: false });
+      hurtBuilding(world, o, dmg, events, rng, { x: b.x, y: b.level + Math.min(b.h, o.h) * 0.6, z: b.z, he: false });
     }
   } finally {
     cascade--;
@@ -2820,6 +2824,7 @@ function ruinRecord(b, r, at) {
     x: Math.round(b.x), z: Math.round(b.z),
     ...(at ? { bx: Math.round(at.x), bz: Math.round(at.z) } : {}),
     ...(at?.nk ? { nk: Math.round(at.nk * 100) / 100 } : {}),
+    ...(at?.w > 0 ? { bw: Math.round(at.w * 100) / 100, by: Math.round(at.y ?? b.level + 3), ...(at.he ? {} : { bs: 1 }) } : {}),
   };
 }
 

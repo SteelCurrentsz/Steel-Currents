@@ -25,12 +25,13 @@ uniform float uPix;
 attribute vec3 origin;
 attribute vec3 vel;
 attribute vec4 born;   // x: when, y: how long, z: size in metres, w: seed
-attribute vec3 what;   // hot: 0 cold, 1 burning; heft: 0 a scrap of skin, 1 a lump of steel; the height of the ground under it, 0 at sea
+attribute vec3 what;   // hot: 0 cold, 1 burning; heft: 0 a scrap of skin, 1 a lump of steel, -1 window glass; the height of the ground under it, 0 at sea
 varying float vAge;
 varying float vSeed;
 varying float vHot;
 varying float vEdge;
 varying float vThin;
+varying float vGlass;
 varying vec3 vPos;
 varying vec3 vOwn;
 #include <common>
@@ -42,19 +43,20 @@ void main() {
   vAge = age;
   vSeed = born.w;
   vHot = what.x;
-  float heft = what.y, ground = what.z;
+  vGlass = step(what.y, -0.5);
+  float heft = max(0.0, what.y), ground = what.z;
   gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   if (age < 0.0 || age > 1.0) return;
   float t = age * born.y;
   // Drag that goes as the speed, and a sheet of skin has a lot of it: what it
   // was thrown with is spent in a second or two, and after that it falls at a
   // few metres a second, fluttering. A lump keeps it, and comes down like one.
-  float k = mix(1.4 + born.w * 1.2, 0.28, heft);
+  float k = mix(mix(1.4 + born.w * 1.2, 0.28, heft), 0.55 + born.w * 0.5, vGlass);
   float e = 1.0 - exp(-k * t);
   vec3 at = origin + vel * e / k;
   at.y -= 9.81 * (t / k - e / (k * k));
   // A light sheet slides about on the air as it comes down.
-  float loose = (1.0 - heft) * smoothstep(0.4, 2.0, t);
+  float loose = (1.0 - heft) * (1.0 - vGlass) * smoothstep(0.4, 2.0, t);
   at.xz += loose * 0.9 * vec2(sin(t * (1.7 + born.w * 2.0) + born.w * 50.0), cos(t * (1.3 + born.w * 2.3) + born.w * 31.0));
   bool down = false;
   // A scrap that has come down ashore lies where it fell; one that has
@@ -72,6 +74,7 @@ void main() {
   float a1 = hs(103.0) * 3.14159;
   float cr = abs(dot(g, vec2(cos(a1), sin(a1))) - 0.4 * (hs(104.0) - 0.5));
   float z = (0.25 * hs(105.0) + 0.05) * g.x * g.x + (0.12 + 0.45 * hs(106.0)) * cr * slim + 0.10 * (hs(n + 60.0) - 0.5);
+  z *= 1.0 - vGlass;
   vec3 p = vec3(q, z + position.z * mix(0.012, 0.07, heft));
   vEdge = rim;
   vOwn = vec3(g, position.z);
@@ -105,6 +108,7 @@ varying float vSeed;
 varying float vHot;
 varying float vEdge;
 varying float vThin;
+varying float vGlass;
 varying vec3 vPos;
 varying vec3 vOwn;
 #include <common>
@@ -127,7 +131,17 @@ void main() {
   float t = vHot * (1.0 - smoothstep(0.05, 0.45, vAge));
   float glow = t * (0.25 + 0.75 * vEdge * vEdge) * (0.5 + 0.5 * mottle);
   col += vec3(1.6, 0.34, 0.05) * glow * glow;
-  gl_FragColor = vec4(col, vThin * (1.0 - smoothstep(0.85, 1.0, vAge)));
+  float solid = 1.0;
+  if (vGlass > 0.5) {
+    // Window glass: next to nothing square on, the sky in it edge on, green
+    // along the break, and a hard flash as a face of it comes round to the sun.
+    float skim = pow(1.0 - abs(dot(n, normalize(vPos))), 3.0);
+    float glint = pow(max(0.0, abs(dot(n, normalize(L - normalize(vPos))))), 16.0);
+    col = uSky * (1.7 + 2.6 * skim) * vec3(0.92, 1.0, 0.98) + uSun * glint * 2.6;
+    col = mix(col, vec3(0.42, 0.62, 0.57) * (uSky * 2.0 + uSun * 0.4), smoothstep(0.86, 1.0, vEdge) * 0.7);
+    solid = clamp(0.55 + 0.4 * skim + glint + 0.35 * smoothstep(0.86, 1.0, vEdge), 0.0, 1.0);
+  }
+  gl_FragColor = vec4(col, solid * vThin * (1.0 - smoothstep(0.85, 1.0, vAge)));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
   #include <fog_fragment>
@@ -226,11 +240,18 @@ export class Shards {
     if (this.hi < 0) return;
     for (const k of ['origin', 'vel', 'born', 'what']) {
       const a = this.geo.attributes[k];
-      a.clearUpdateRanges();
+      // (What an undrawn frame left is still to go up; a long run of those, and all of it goes.)
+      if (a.updateRanges.length > 6) { a.clearUpdateRanges(); a.addUpdateRange(0, a.array.length); a.needsUpdate = true; continue; }
       a.addUpdateRange(this.lo * a.itemSize, (this.hi - this.lo + 1) * a.itemSize);
       a.needsUpdate = true;
     }
     this.lo = Infinity;
     this.hi = -1;
+  }
+
+  dispose() {
+    this.scene.remove(this.points);
+    this.geo.dispose();
+    this.mat.dispose();
   }
 }
