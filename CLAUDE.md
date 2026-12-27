@@ -11,10 +11,13 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   Render dashboard, not in the repo).
 - **Render's download of that branch timed out** (25 Dec 2026: 1.9 GB packed, "Operation too slow", "Unable to
   clone"). `.github/workflows/render-branch.yml` (`build/render-branch.sh`) keeps `render-live`, only what the
-  server needs (~530 MB), in step with it on every push. Once the owner has set it in the dashboard (Settings >
+  server needs, in step with it on every push. Once the owner has set it in the dashboard (Settings >
   Build & Deploy > Branch) Render deploys from `render-live`. Never push to `render-live` by hand; go on pushing
   to the branch above. A new top folder the server reads goes in `KEEP` in the script.
   Render builds with the `Dockerfile`, so it and `.dockerignore` must be in `KEEP` too.
+  Both services' slim branches (`render-live`, `christmas-live`) still timed out at 760 MB (28 Dec 2026), so they leave the
+  ships' data off and are 3 MB: `*.data.js` goes on `<branch>-data`, listed with its git names in `server/data-files.txt`
+  (made by the script), and `server/fetch-data.js` brings each file in, checked and asked for again, as the image is built.
 - **Push every change to the Render branch, every time** (the owner's standing
   instruction). The owner's other accounts push there too, so first bring
   their work in, then push to both branches:
