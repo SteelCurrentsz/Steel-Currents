@@ -239,6 +239,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   her screw nodes) and fill all she leaves as she narrows aft. No bare sea between steel and white: a test.
 - The ship looked at has a fine map of the wake to herself (`WakeField.fine`, `watch`): two sizes, the half one when the screen
   could not show more or frames come slowly (`fineness`). It is the dearest part of the sea; time it before adding to it.
+  Low and Potato draw one of her two patches a frame (`thrift`); Potato's sea mirrors no cloud, Low's only far off (`SEA_LIGHT`).
+  Timed in a software renderer against the game before this pass: Potato +6%, Low +14%, Medium +17%, Ultra Lite +15%, High +34%.
 - Wakes (`render/wakefield.js`) always die by age, piece by piece: a ship
   stopped, going astern, sinking or lifted lays no new track and what she laid
   goes on ageing (`Wake.stop`); the white and the mound round her hull fade

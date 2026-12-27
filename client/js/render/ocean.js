@@ -1157,11 +1157,23 @@ void main() {
   vec3 sky = mix(uFogColor, uSkyTint, clamp(el * 4.0, 0.0, 1.0));
   sky = mix(sky, uZenith, smoothstep(0.08, 0.85, el));
   // And the cloud that is up there, as sharp as this piece of water is smooth.
-  // (Looked straight down at it hardly mirrors at all, and is not asked.)
-  if (uCloudK.x > 0.0 && fres > 0.035) {
-    vec4 cl = cloudAt(normalize(vec3(r.x, max(el, 0.02), r.z)), clamp(log2(sig * 700.0 + 7.0), 3.0, 8.0));
-    sky = mix(sky, sky * (1.0 - cl.a) + cl.rgb, smoothstep(0.02, 0.12, el) * smoothstep(0.035, 0.055, fres));
+  // (Looked straight down at it hardly mirrors at all, and is not asked. Low
+  // asks only where it mirrors well, and Potato not at all.)
+#ifndef OCEAN_LITE
+#ifdef SEA_LIGHT
+  const float ASK = 0.09;
+#else
+  const float ASK = 0.035;
+#endif
+  if (uCloudK.x > 0.0 && fres > ASK) {
+    float lod = clamp(log2(sig * 700.0 + 7.0), 3.0, 8.0);
+#ifdef SEA_LIGHT
+    lod = floor(lod + 0.5);
+#endif
+    vec4 cl = cloudAt(normalize(vec3(r.x, max(el, 0.02), r.z)), lod);
+    sky = mix(sky, sky * (1.0 - cl.a) + cl.rgb, smoothstep(0.02, 0.12, el) * smoothstep(ASK, ASK * 1.6, fres));
   }
+#endif
 #ifdef ULTRA
   // The sky's glow round the sun is in the water too, so the sea under the sun
   // is a sheet of light rather than the same grey-blue.
@@ -1543,7 +1555,7 @@ export class Ocean {
       vertexShader: VERT,
       fragmentShader: FRAG,
       defines: lite ? { SEA_PATCHES: 2, OCEAN_LITE: '' }
-        : detail >= 500 ? { SEA_PATCHES: 3, SEA_CRISP: '' } : { SEA_PATCHES: 3 },
+        : detail >= 500 ? { SEA_PATCHES: 3, SEA_CRISP: '' } : detail <= 150 ? { SEA_PATCHES: 3, SEA_LIGHT: '' } : { SEA_PATCHES: 3 },
       uniforms: {
         // The hulls the sea has to keep out of. None until something says
         // there are; see breakers.js.

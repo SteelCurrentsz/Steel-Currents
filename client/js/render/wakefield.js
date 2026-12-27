@@ -994,7 +994,9 @@ export class WakeField {
   constructor({ size = 1024 } = {}) {
     this.size = size;
     // The fine patch never has fewer than keep a metre to a texel or better.
-    this.fineSize = size < 64 ? size : Math.min(2048, Math.max(512, size <= 512 ? size * 1.25 : size));
+    this.fineSize = size < 64 ? size : Math.min(2048, Math.max(384, size <= 512 ? size * 1.25 : size));
+    // The light presets draw one of the two patches she is in a frame, always.
+    this.thrift = size <= 512;
     this.scene = new THREE.Scene();
     this.wakes = new Set();
     // Straight down, orthographic: what is rendered is a plan of the sea.
@@ -1134,7 +1136,7 @@ export class WakeField {
     const f = this.fine, w = this.watch(camera, fwd);
     if (w !== f.of) { f.of = w; f.drawn = false; }
     if (!w) f.span = 0;
-    else if (!f.drawn || !quick || (this.tick & 1)) {
+    else if (!f.drawn || !(quick || this.thrift) || (this.tick & 1)) {
       f.drawn = true;
       f.span = Math.min(FINE_M[1], Math.max(FINE_M[0], w.length * 2.5));
       // From a little ahead of her stem back over as much of her track as it holds.
