@@ -5,7 +5,8 @@ Outer shapes for a game, read by eye off photographs of the ships; nothing insid
 from kitship import *
 from common import *
 from usn_fine import lid
-from fine import put, stud, louvre, knee, cage, bend, steam, grating
+from usn_walls import Wall, THINGS, side
+from fine import put, strap, stud, louvre, knee, cage, bend, steam, grating
 import fine
 from pt import surf
 
@@ -180,4 +181,171 @@ def helo_marks(p, x, MD, z, r=5.6, w=.16):
     p.add([(x+R0*c, v(x+R0*c, z+R0*s), z+R0*s) for c, s in pts]+[(x+R1*c, v(x+R1*c, z+R1*s), z+R1*s) for c, s in pts], [(i, (i+1) % n, n+(i+1) % n, n+i) for i in range(n)], 'white')
 
 
-KINDS = {'cwp': (phalanx, 6), 'abl': (abl, 0)}
+# ---- walls that lean ----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+class Face(Wall):
+    """One flat plate of a house whose sides lean: its foot aft and forward, its head aft and forward, on her port side; dressed as a Wall is, everything set square to the slope, and the same to starboard."""
+    def __init__(s, p, a0, b0, a1, b1, sides=(1, -1)):
+        s.p = p; s.q = [Vector(v) for v in (a0, b0, a1, b1)]; a0, b0, a1, b1 = s.q; s.L = type('Run', (), {})(); s.L.L = (b0-a0).length; s.y0 = 0.0; d = (b0-a0).normalized(); m = ((a1+b1)-(a0+b0))/2; s.up = (m-d*m.dot(d)).normalized(); s.y1 = s.H = m.dot(s.up); s.n = s.up.cross(d).normalized(); s.took = []; s.sides = sides
+    def frame(s, t, h, sg=1, off=0.0):
+        a0, b0, a1, b1 = s.q; u = t/s.L.L; f = a0.lerp(b0, u); o = f.lerp(a1.lerp(b1, u), h/s.H)+s.n*off; r = lambda v: Vector((sg*v.x, v.y, v.z)); o, n, u = r(o), r(s.n), r(s.up); x = u.cross(n); return Matrix(((x.x, u.x, n.x, o.x), (x.y, u.y, n.y, o.y), (x.z, u.z, n.z, o.z), (0, 0, 0, 1)))
+    def free(s, t, w): return .08 < t-w/2 and t+w/2 < s.L.L-.08 and not any(abs(t-a) < (w+b)/2 for a, b in s.took)
+    def put(s, t, y, fn, *a, w=.8, sides=None, off=.0, **k):
+        s.took.append((t, w))
+        for sg in sides or s.sides:
+            with s.p.at(s.frame(t, y, sg, off)): fn(s.p, *a, **k)
+    def z(s, z): a, b = s.q[0].z, s.q[1].z; return s.L.L*(z-a)/(b-a)
+    def door(s, *ts, w=.7, h=1.6, sill=.15, sides=None):
+        for t in ts: s.put(t*s.L.L if isinstance(t, float) and t <= 1 else t, sill, lambda p: p.door(0, 0, 0, 'z+', w, h), w=1.05, sides=sides)
+    def ladder(s, t, up=.0): s.put(t, 0, lambda p: p.rungs(0, .35, s.H+up, 0, 'z+', .42, .33, .11), w=.55)
+    def plates(s, every=2.3, laps=(), rivet=.55, foot=True):
+        n = max(1, round(s.L.L/every))
+        for sg in s.sides:
+            for i in range(1, n):
+                t = s.L.L*i/n
+                if any(abs(t-a) < b/2+.08 for a, b in s.took): continue
+                with s.p.at(s.frame(t, s.H/2, sg)): strap(s.p, .11, s.H-.08, 0, 0, -.004, .016)
+            for h, r in [(h, .014) for h in laps]+([(.05, .035)] if foot else [])+[(s.H-.03, .028)]: s.p.tube([tuple(s.frame(t, h, sg, .008).to_translation()) for t in (0, s.L.L)], r, 4, 'grey')
+
+
+def lean(p, lo, hi, y0, y1, steps=1, both=True, mat='grey'):
+    """A house whose walls lean from outline `lo` at y0 to `hi` at y1 (port halves, aft to forward, unless not `both`), open at its foot and head. Returns the plates of it as corners for `Face`."""
+    f = (lambda o: o+[(-x, z) for x, z in reversed(o)]) if both else (lambda o: o); lv = lambda i: y0+(y1-y0)*i/steps if not callable(y0) else None
+    p.loft([[(lerp(a[0], b[0], i/steps), lerp(y0(a[0], a[1]) if callable(y0) else y0, y1, i/steps), lerp(a[1], b[1], i/steps)) for a, b in zip(f(lo), f(hi))] for i in range(steps+1)], mat, caps=False)
+    g = lambda q: y0(*q) if callable(y0) else y0
+    return [((a[0], g(a), a[1]), (b[0], g(b), b[1]), (c[0], y1, c[1]), (d[0], y1, d[1])) for a, b, c, d in zip(lo, lo[1:], hi, hi[1:])]
+
+
+# ---- more of her fittings -----------------------------------------------------------------------------------------------------------------------------------------------------------------------
+def spy(p, r=1.95):
+    """An eight-sided flat face of the SPY-1, its frame and its bolts, at +z."""
+    o = lambda R, z: [(R*math.cos(a)/math.cos(pi/8), R*math.sin(a)/math.cos(pi/8), z) for a in [pi/8+pi/4*k for k in range(8)]]
+    p.loft([o(r, -.03), o(r, .07), o(r-.05, .1), o(r-.17, .1), o(r-.2, .05)], 'grey', caps=False); p.add(o(r-.2, .052), [tuple(range(8))], 'grey'); p.tube(o(r+.05, .015), .03, 5, 'grey', closed=True); q = o(r-.1, .1)
+    for a, b in zip(q, q[1:]+q[:1]): [stud(p, lerp(a[0], b[0], k/5), lerp(a[1], b[1], k/5), .02, .012, .1) for k in range(5)]
+
+
+def spg62(p, x, y, z, yaw=0.0, r=1.15, el=.35):
+    """The SPG-62 that lights a target for her missiles: a round dish between two arms on a turning post, its feed held out on a spar and two stays."""
+    p.lathe([(.62, 0), (.62, .07), (.5, .12), (.44, .62), (.56, .7), (.56, .86), (0, .86)], x, y, z, 'y', 30, 'grey'); p.bolts(18, .56, x, y+.07, z, r=.015)
+    with p.at(T(x, y+.86, z) @ RY(yaw)):
+        p.box(1.0, .16, .8, 0, .06, -.05, .03, 'grey'); p.box(.6, .5, .4, 0, .3, -.5, .04, 'grey')
+        for q in (-1, 1): p.side([(-.34, .1), (.3, .1), (.16, .9), (.02, 1.12), (-.16, 1.12), (-.28, .9)], .12, q*.44, mat='grey'); p.lathe([(.17, 0), (.17, .07), (0, .09)], q*.5, .92, -.05, 'x' if q > 0 else '-x', 16, 'grey'); p.tube(bend([(q*.52, .14, -.3), (q*.56, .6, -.3), (q*.5, .88, -.12)], .08, 3), .022, 5, 'dark')
+        with p.at(T(0, .94, -.05) @ RX(-el)):
+            p.box(.7, .44, .6, 0, 0, -.02, .05, 'grey'); p.box(.4, .3, .4, 0, .02, -.44, .04, 'grey'); d = lambda t: .3+.36*t*t; p.lathe([(0, d(0)-.05)]+[(r*t, d(t)-.05) for t in (.25, .5, .75, .97)]+[(r+.025, d(1)-.04), (r+.025, d(1)+.03)]+[(r*t, d(t)) for t in (1, .75, .5, .25)]+[(0, d(0))], seg=36, mat='grey')
+            for a in [pi/5*k for k in range(10)]: p.tube([(r*t*math.cos(a), r*t*math.sin(a), d(t)-.065) for t in (.25, .5, .75, .96)], .016, 4, 'grey')
+            p.beam((0, -r*.96, d(1)), (0, -.12, 1.5), .06, .09, 'grey'); [p.rod((q*r*.8, r*.5, d(.95)), (0, 0, 1.5), .016, 4, 'rail') for q in (-1, 1)]; p.lathe([(0, 1.34), (.08, 1.34), (.11, 1.46), (.06, 1.62), (0, 1.63)], seg=14, mat='dark')
+
+
+def rhib(p, x, y, z, yaw=0.0, L=7.0, B=2.5):
+    """Her rigid inflatable: a vee of hull under a fat grey collar that sheers up to a blunt bow, console, seats, engine box, radar arch, on two chocks."""
+    with p.at(T(x, y, z) @ RY(yaw)):
+        n = 12; sh = lambda t: .95+.5*max(0, t-.35)**2/.42; hb = lambda t: (B/2-.24)*(1 if t < .55 else math.cos((t-.55)/.45*pi/2)**.55); zz = lambda t: lerp(-L/2, L/2-.24, t); ts = [i/n for i in range(n+1)]; kl = lambda t: .3+.75*max(0, t-.6)**2/.16
+        o = [(hb(t), sh(t), zz(t)) for t in ts]; o[-1] = (0, o[-1][1], o[-1][2]); full = o+[(-x_, y_, z_) for x_, y_, z_ in reversed(o[:-1])]; p.tube(full, .24, 10, 'grey'); [p.lathe([(.24, 0), (.2, .1), (0, .16)], q*hb(0), sh(0), -L/2, '-z', 10, 'grey') for q in (-1, 1)]
+        for t in (.12, .3, .48, .66, .84): i = t*n; k = int(i); [p.ring(.25, .012, q*lerp(o[k][0], o[k+1][0], i-k), sh(t), zz(t), 'z', 12, 4, 'dark') for q in (-1, 1)]
+        p.loft([[(hb(t)+.02, sh(t)-.1, zz(t)), (hb(t)*.72, lerp(kl(t), sh(t), .32), zz(t)), (0, kl(t), zz(t)), (-hb(t)*.72, lerp(kl(t), sh(t), .32), zz(t)), (-hb(t)-.02, sh(t)-.1, zz(t))] for t in ts[:-1]]+[[(.02, sh(1)-.1, zz(1)), (.012, sh(1)-.14, zz(1)), (0, sh(1)-.18, zz(1)), (-.012, sh(1)-.14, zz(1)), (-.02, sh(1)-.1, zz(1))]], 'grey')
+        p.add([(q*hb(t)*.96, .86, zz(t)) for t in ts[:9] for q in (1, -1)], [(2*i, 2*i+1, 2*i+3, 2*i+2) for i in range(8)], 'dark'); p.box(B-.4, .5, .12, 0, .78, -L/2+.06, .02, 'grey'); p.box(1.0, .5, 1.1, 0, 1.12, -L/2+.8, .05, 'grey')
+        p.side([(-.5, .86), (.1, .86), (.22, 1.4), (-.02, 1.75), (-.36, 1.8), (-.5, 1.5)], .9, 0, mat='grey', c=.03); p.cube(.7, .3, .02, 0, 1.92, .1, 'glass', RX(-.4)); p.handwheel(.17, 0, 1.55, -.44, ax='z', mat='dark', knob=False); [p.box(.46, .5, .42, q*.4, 1.12, -1.15, .06, 'dark') for q in (-1, 1)]; [p.box(.46, .4, .1, q*.4, 1.5, -1.36, .04, 'dark') for q in (-1, 1)]
+        p.tube(bend([(.8, .95, -1.9), (.8, 2.2, -2.1), (-.8, 2.2, -2.1), (-.8, .95, -1.9)], .25, 4), .035, 7, 'rail'); p.lathe([(.2, 0), (.2, .1), (0, .14)], 0, 2.23, -2.1, 'y', 14, 'grey'); p.box(1.2, .24, .6, 0, 1.0, 1.4, .05, 'canvas')
+        for zc in (-L*.27, L*.2): p.beam((-B*.36, .06, zc), (B*.36, .06, zc), .14, .12, 'grey'); [p.side([(zc-.05, .06), (zc+.05, .06), (zc+.05, .62), (zc-.05, .62)], .12, q*.62, mat='grey') for q in (-1, 1)]; p.box(1.2, .06, .1, 0, .4, zc, .01, 'dark')
+
+
+def mk41(p, zs, y, xs, skip=lambda x, z: False, hw=.35, hl=.37):
+    """The lids of a vertical launcher: every cell's hatch in its frame, its hinge and its two dogs, the long uptake door between each two rows; the plate they lie on is .1 under `y`."""
+    zs = sorted(zs)
+    for i, z in enumerate(zs):
+        s = 1 if i % 2 else -1
+        for x in xs:
+            if skip(x, z): p.box(.72, .05, .76, x, y-.08, z+s*.04, .01, 'grey'); continue
+            p.box(2*hw, .07, 2*hl, x, y-.055, z+s*.04, .02, 'grey'); p.box(2*hw-.16, .02, 2*hl-.16, x, y-.015, z+s*.04, .01, 'grey'); [p.cube(.1, .05, .07, x+q*.2, y-.05, z+s*(.04+hl+.02), 'dark') for q in (-1, 1)]; p.cube(.12, .04, .06, x, y-.055, z+s*.04-s*(hl+.02), 'dark')
+    for a, b in zip(zs[::2], zs[1::2]):
+        for g in (xs[:4], xs[4:]): m = (min(g)+max(g))/2; p.box(max(g)-min(g)+.6, .05, .1, m, y-.075, (a+b)/2, .01, 'dark')
+
+
+# ---- guns ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+def pod(b, lv, nw, e=.55, n=8, mat='grey'):
+    """A shell closed right round on rounded-square plans, slit up its face `nw` either side by its gun. lv: (y, half-breadth, front, middle, back, how deep the slit)."""
+    R = []; sp = lambda v: math.copysign(abs(v)**e, v)
+    for y, w, zf, zm, zb, d in lv:
+        a0 = math.asin(min(.98, nw/w)**(1/e)); h = [(w*sp(math.sin(a)), zm+(zf-zm)*sp(math.cos(a))) for a in [lerp(a0, pi/2, i/n) for i in range(n+1)]]+[(w*sp(math.sin(a)), zm+(zm-zb)*sp(math.cos(a))) for a in [pi/2+pi/2*i/n for i in range(1, n+1)]]; h[-1] = (0, h[-1][1]); q = [(h[0][0], h[0][1]-d)]+h; R.append([(x, y, z) for x, z in q]+[(-x, y, z) for x, z in reversed(q[:-1])])
+    b.loft(R, mat); return R
+
+
+def mk45(b, g):
+    """The 5-inch/54 Mk 45: a smooth light shield, its face sloped back and slit by the gun, its sides drawn in to a rounded roof, on a low ring; hatches, louvres and hoops on it, a long slim barrel."""
+    ty, tz = 2.1, .25; b.lathe([(1.86, -.14), (1.92, -.1), (1.92, .04), (1.8, .1), (1.7, .12), (1.7, .26), (0, .26)], ax='y', seg=48, mat='grey'); b.bolts(32, 1.86, 0, .04, 0, r=.022)
+    pod(b, [(.26, 1.5, 1.62, -.4, -2.28, .02), (.34, 1.56, 1.7, -.4, -2.36, .02), (1.0, 1.58, 1.72, -.4, -2.4, .02), (1.04, 1.58, 1.72, -.4, -2.4, .9), (1.9, 1.48, 1.42, -.42, -2.34, .8), (2.7, 1.3, .92, -.45, -2.16, .6), (3.1, 1.1, .56, -.5, -1.94, .4), (3.28, .84, .2, -.5, -1.66, .2), (3.34, .5, -.1, -.5, -1.3, .1)], .3)
+    b.box(.62, 1.5, .1, 0, 1.75, .62, .02, 'dark', RX(-.42))
+    for q in (-1, 1):
+        with b.at(T(q*1.53, .5, -1.0) @ RY(q*pi/2) @ RX(-.0)): b.door(0, 0, 0, 'z+', .66, 1.1)
+        with b.at(T(q*1.475, 1.2, .3) @ RY(q*(pi/2-.06)) @ RX(-.08)): louvre(b, .7, .5, 5)
+        with b.at(T(q*1.36, 2.1, -1.3) @ RY(q*(pi/2+.12)) @ RX(-.2)): b.box(.8, .5, .04, 0, 0, .03, .02, 'grey'); [stud(b, e*.32, f*.18, .05, .016, .012) for e in (-1, 1) for f in (-1, 1)]
+        b.tube([(q*.7, 3.26, -.2), (q*.7, 3.42, -.2), (q*.7, 3.42, -1.4), (q*.7, 3.24, -1.45)], .018, 4, 'rail'); b.lathe([(.07, 0), (.07, .06), (.03, .09), (0, .09)], q*.95, 3.18, -.1, 'y', 10, 'dark')
+    [b.rungs(0, .5, 2.7, -2.34, 'z-', .42, .33, .11)]; b.box(.8, .05, .8, .0, 3.33, -.9, .02, 'grey'); b.lathe([(.17, 0), (.17, .12), (.1, .2), (0, .22)], .35, 3.33, -.3, 'y', 14, 'grey')
+    g.lathe([(0, -.29), (.62, -.29), (.62, .29), (0, .29)], 0, ty, tz, 'x', 30, 'grey'); g.box(.5, .5, 1.1, 0, ty, tz+.75, .07, 'grey'); g.tube([(0, ty+.27, tz+.5), (0, ty+.27, tz+1.36)], .06, 8, 'grey'); g.lathe([(0, 1.25), (.22, 1.25), (.22, 1.5), (.19, 1.56), (.17, 2.5), (.15, 2.56), (.125, 4.0), (.115, 4.05), (.092, 6.45), (.1, 6.5), (.1, 6.68), (.064, 6.68), (.064, 6.3), (0, 6.3)], 0, ty, tz, 'z', 22, 'gun'); g.ring(.222, .016, 0, ty, tz+1.4, 'z', 22, 5, 'dark')
+    return ty, tz
+
+
+def mk38(b, g):
+    """The 25 mm Mk 38: a chain gun in a cradle on a post, its gunner's shoulder rests and sight, its ammunition can and chute."""
+    ty, tz = 1.42, .1; b.lathe([(.56, 0), (.56, .05), (.46, .1), (.3, .3), (.24, .5), (.22, .96), (.3, 1.0), (.3, 1.1), (0, 1.1)], ax='y', seg=28, mat='grey'); b.bolts(12, .5, 0, .06, 0, r=.018); [b.beam((q*.26, 1.08, tz), (q*.3, 1.5, tz), .2, .06, 'grey') for q in (-1, 1)]; [b.lathe([(.1, 0), (.1, .05), (0, .07)], q*.32, ty, tz, 'x' if q > 0 else '-x', 14, 'grey') for q in (-1, 1)]; b.box(.7, .06, .4, 0, 1.12, tz, .02, 'grey')
+    b.box(.32, .44, .62, -.52, 1.26, tz, .03, 'grey'); b.box(.36, .04, .66, -.52, 1.5, tz, .01, 'grey')
+    g.box(.24, .26, .9, 0, ty, tz+.1, .03, 'gun'); g.box(.16, .16, .4, 0, ty+.2, tz-.1, .03, 'grey'); g.beam((-.16, ty-.02, tz-.5), (.16, ty-.02, tz-.5), .06, .06, 'grey'); g.tube(bend([(-.36, 1.46, tz), (-.3, ty+.22, tz), (-.1, ty+.12, tz+.05)], .08, 3), .07, 7, 'dark')
+    for q in (-1, 1): g.tube(bend([(q*.14, ty, tz-.4), (q*.26, ty-.02, tz-.85), (q*.24, ty+.16, tz-1.12), (q*.16, ty+.26, tz-1.1)], .1, 4), .03, 6, 'dark'); g.tube([(q*.05, ty-.1, tz-.35), (q*.17, ty-.2, tz-.62)], .024, 5, 'dark')
+    g.lathe([(0, .5), (.06, .5), (.06, .62), (.034, .66), (.03, 2.1), (.055, 2.14), (.055, 2.5), (.02, 2.5), (.02, 2.3), (0, 2.3)], 0, ty, tz, 'z', 12, 'gun'); g.beam((0, ty+.12, tz+.4), (0, ty+.3, tz+.4), .03, .03, 'dark'); g.ring(.07, .008, 0, ty+.36, tz+.4, 'z', 14, 4, 'dark')
+    return ty, tz
+
+
+def mk32(b, g):
+    """The Mk 32 triple tubes: two short tubes side by side and a third over them, banded, their breeches' flasks at the back, on a turntable."""
+    ty, tz = .98, 0.0; b.lathe([(.74, -.02), (.74, .06), (.62, .1), (.56, .32), (.66, .38), (.66, .46), (0, .46)], ax='y', seg=34, mat='grey'); b.bolts(18, .68, 0, .06, 0, r=.018); b.box(1.02, .12, 1.7, 0, .5, 0, .03, 'grey'); b.side([(-.3, .5), (.3, .5), (.22, 1.3), (-.22, 1.3)], .1, 0, mat='grey')
+    for x, y in ((-.352, ty-.18), (.352, ty-.18), (0, ty+.4)):
+        b.lathe([(0, -1.5), (.19, -1.5), (.215, -1.44), (.215, -1.3), (.195, -1.26), (.195, 1.66), (.225, 1.7), (.225, 1.86), (.2, 1.9), (.165, 1.9), (.165, 1.6), (0, 1.6)], x, y, 0, 'z', 24, 'grey'); [b.ring(.2, .02, x, y, z, 'z', 24, 5, 'grey') for z in (-.9, -.2, .5, 1.2)]; b.lathe([(0, -1.86), (.09, -1.84), (.11, -1.74), (.11, -1.54), (0, -1.5)], x, y, 0, 'z', 14, 'grey'); b.tube(bend([(x, y+.11, -1.7), (x, y+.27, -1.66), (x, y+.27, -1.0)], .06, 3), .02, 5, 'dark')
+    for z in (-.7, .7): b.side([(z-.05, .5), (z+.05, .5), (z+.05, ty+.1), (z-.05, ty+.1)], .5, 0, mat='grey'); b.tube(bend([(-.57, ty-.18, z), (-.5, ty+.06, z), (-.2, ty+.5, z), (0, ty+.62, z), (.2, ty+.5, z), (.5, ty+.06, z), (.57, ty-.18, z)], .1, 3), .03, 5, 'grey')
+    b.box(.3, .44, .5, .62, .78, -.75, .03, 'grey'); b.handwheel(.16, .78, .9, -.6, ax='x', mat='dark'); b.box(.46, .06, .5, .7, .32, -.95, .02, 'dark')
+    return ty, tz
+
+
+def mk29(b, g):
+    """The Mk 29: eight Sea Sparrow cells in one box, four over four, hung between two arms on a turning post; the lids of its cells, its ribs, the blast plate behind."""
+    ty, tz = 2.25, 0.0; b.lathe([(1.3, -.02), (1.36, .02), (1.36, .16), (1.22, .22), (1.08, .5), (1.08, .62), (1.2, .68), (1.2, .8), (0, .8)], ax='y', seg=44, mat='grey'); b.bolts(28, 1.28, 0, .16, 0, r=.02); b.box(2.3, .26, 1.5, 0, .92, 0, .05, 'grey')
+    for q in (-1, 1):
+        b.side([(-.72, .85), (.72, .85), (.5, 1.7), (.26, 2.44), (.08, 2.56), (-.16, 2.56), (-.34, 2.44), (-.62, 1.7)], .2, q*1.33, mat='grey', c=.02); b.side([(-.42, 1.05), (.42, 1.05), (.2, 1.9), (-.24, 1.9)], .02, q*1.44, mat='dark'); b.lathe([(.3, 0), (.3, .08), (.22, .13), (0, .13)], q*1.43, ty, tz, 'x' if q > 0 else '-x', 24, 'grey')
+        b.box(.34, .9, .9, q*1.1, 1.3, -.95, .04, 'grey'); b.tube(bend([(q*1.0, 1.7, -1.2), (q*1.0, 2.0, -1.2), (q*.8, 2.1, -.9)], .1, 3), .04, 6, 'dark'); b.box(.2, .5, .5, q*1.5, 1.25, .1, .03, 'grey')
+    b.box(1.5, .5, .5, 0, 1.2, -.7, .05, 'grey'); W, H, z0, z1 = 2.36, 1.24, -1.9, 1.95; g.box(W, H, z1-z0-.1, 0, ty, tz+(z0+z1)/2, .05, 'grey'); [g.tube([(x, ty+y, tz+z) for x, y in ((-W/2, -H/2), (W/2, -H/2), (W/2, H/2), (-W/2, H/2))], .035, 5, 'grey', closed=True) for z in (z0+.08, -1.1, -.3, .5, 1.3, z1-.06)]
+    for i in range(4):
+        for j in range(2):
+            x, y = (i-1.5)*.57, ty+(j-.5)*.59; g.box(.52, .54, .06, x, y, tz+z1, .03, 'grey'); g.box(.42, .44, .02, x, y, tz+z1+.035, .02, 'dark'); g.beam((x-.2, y-.21, tz+z1+.05), (x+.2, y+.21, tz+z1+.05), .02, .015, 'grey'); g.beam((x-.2, y+.21, tz+z1+.05), (x+.2, y-.21, tz+z1+.05), .02, .015, 'grey'); g.box(.5, .52, .06, x, y, tz+z0-.02, .03, 'grey'); [g.cube(.05, .1, .05, x+q*.24, y, tz+z1+.03, 'dark') for q in (-1, 1)]
+    for q in (-1, 1): g.box(.06, .34, 3.2, q*(W/2+.02), ty+.3, tz, .02, 'grey'); g.box(.06, .34, 3.2, q*(W/2+.02), ty-.3, tz, .02, 'grey'); [g.tube([(q*.5, ty+H/2, tz+z), (q*.5, ty+H/2+.12, tz+z), (q*.5, ty+H/2+.12, tz+z+.4), (q*.5, ty+H/2, tz+z+.4)], .016, 4, 'rail') for z in (-1.4, .9)]
+    return ty, tz
+
+
+def mk49(b, g):
+    """The Mk 49 of the Rolling Airframe Missile: twenty-one round cells in a six-cornered box between the cheeks of a Phalanx's mount."""
+    ty, tz = 2.3, 0.0; b.box(2.0, .14, 2.0, 0, .07, 0, .02, 'grey'); b.box(1.72, .62, 1.72, 0, .44, 0, .04, 'grey'); [b.box(.7, .46, .03, q*.4, .44, .87*s, .02, 'grey') for q in (-1, 1) for s in (-1, 1)]; b.lathe([(.92, .74), (.92, .8), (.84, .84), (.84, .96), (.92, .98), (.92, 1.08), (0, 1.08)], ax='y', seg=44, mat='grey'); b.bolts(28, .88, 0, .8, 0, r=.018); b.box(2.1, .16, 1.4, 0, 1.14, 0, .03, 'grey')
+    for q in (-1, 1): b.side([(-.62, 1.18), (.56, 1.18), (.44, 1.8), (.24, 2.4), (.1, 2.54), (-.16, 2.54), (-.3, 2.4), (-.56, 1.7)], .16, q*1.02, mat='grey', c=.02); b.side([(-.34, 1.32), (.3, 1.32), (.18, 1.86), (-.26, 1.86)], .02, q*1.11, mat='dark'); b.lathe([(.25, 0), (.25, .07), (.18, .11), (0, .11)], q*1.1, ty, tz, 'x' if q > 0 else '-x', 22, 'grey'); b.box(.2, .5, .8, q*1.2, 1.5, -.2, .03, 'grey')
+    b.box(1.6, .4, .34, 0, 1.42, -.6, .03, 'grey'); o = [(-.86, -.42), (-.5, -.78), (.5, -.78), (.86, -.42), (.86, .42), (.5, .78), (-.5, .78), (-.86, .42)]; r = lambda z, k=1.0: [(x*k, ty+y*k, tz+z) for x, y in o]; g.loft([r(-1.35, .96), r(-1.3), r(1.46), r(1.5, .97)], 'grey'); [g.tube([(x, y, z) for x, y, z in r(z, 1.01)], .035, 5, 'grey', closed=True) for z in (-1.2, -.5, .3, 1.0, 1.42)]
+    for j, n in ((-2, 3), (-1, 5), (0, 5), (1, 5), (2, 3)):
+        for i in range(n): x, y = (i-(n-1)/2)*.31, ty+j*.29; g.lathe([(.135, 0), (.135, .03), (.11, .045), (0, .045)], x, y, tz+1.5, 'z', 14, 'dark'); g.lathe([(.12, 0), (.12, .03), (0, .03)], x, y, tz-1.35, '-z', 12, 'grey')
+    g.box(.5, .3, .8, .0, ty+.92, tz-.3, .05, 'grey'); g.lathe([(.16, 0), (.16, .3), (.1, .4), (0, .42)], .0, ty+.95, tz+.1, 'z', 14, 'dark')
+    return ty, tz
+
+
+def sps48(p, x, y, z, yaw=0.0, W=5.4, H=5.4):
+    """The SPS-48E: a square face of slotted bars leaning back on its frame, its feed's trunk up one edge, on its turning head."""
+    p.lathe([(.8, 0), (.8, .1), (.62, .18), (.55, 1.3), (.75, 1.4), (.75, 1.7), (.5, 1.76), (0, 1.76)], x, y, z, 'y', 30, 'grey')
+    with p.at(T(x, y+1.7, z) @ RY(yaw) @ T(0, .1, .25) @ RX(-.26)):
+        p.box(W, H, .1, 0, H/2, 0, .03, 'grey'); n = 26; [p.cube(W-.1, H/n*.52, .07, 0, H*(k+.5)/n, .08, 'grey') for k in range(n)]; [p.cube(.06, H, .16, sx*W/2, H/2, .02, 'grey') for sx in (-1, 1)]; [p.cube(W+.1, .07, .16, 0, h, .02, 'grey') for h in (0, H)]
+        for sx in (-1.6, 0, 1.6): p.beam((sx, .1, -.3), (sx, H-.1, -.14), .12, .24, 'grey')
+        for h in (.8, 2.4, 4.0): p.beam((-W/2+.1, h, -.2), (W/2-.1, h, -.2), .12, .2, 'grey')
+        p.box(.3, H-.3, .3, W/2-.35, H/2, -.26, .04, 'grey'); p.box(1.6, 1.1, .8, 0, .6, -.6, .06, 'grey'); [p.beam((q*.5, .1, -.9), (q*1.4, 3.6, -.28), .1, .1, 'grey') for q in (-1, 1)]
+
+
+def flat_number(p, m, text, h=4.6, w=.42, gap=.5, mat='white'):
+    """A ship's number in rounded strokes on a flat wall, at +z about the middle of it."""
+    G = {'6': [[(1, .82), (.8, 1), (.2, 1), (0, .82), (0, .18), (.2, 0), (.8, 0), (1, .18), (1, .38), (.8, .54), (0, .54)]], '8': [[(.2, .52), (0, .68), (0, .84), (.2, 1), (.8, 1), (1, .84), (1, .68), (.8, .52), (.2, .52), (0, .36), (0, .16), (.2, 0), (.8, 0), (1, .16), (1, .36), (.8, .52)]], '7': [[(0, 1), (1, 1), (.35, 0)]]}
+    W = h*.5; n = len(text); x0 = -(n*W+(n-1)*gap*h*.4)/2
+    with p.at(m):
+        for i, c in enumerate(text):
+            for q in G[c]: p.tube([(x0+i*(W+gap*h*.4)+u*W, (v-.5)*h, .012) for u, v in q], 1, mat=mat, sq=(w, .03))
+
+
+KINDS = {'cwp': (phalanx, 6), 'abl': (abl, 0), 'mk45': (mk45, 1), 'mk38': (mk38, 1), 'tt3': (mk32, 3), 'nssm': (mk29, 8), 'ramm': (mk49, 21)}

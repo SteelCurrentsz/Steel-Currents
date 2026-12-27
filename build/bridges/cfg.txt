@@ -137,3 +137,4 @@ newmexico F 18.42 Z 17.05 o D 6
 texas F 17.52 Z 28.35 o D 6
 lexington F 24.20 Z 41.75 o D 6
 ticonderoga F 15.47 Z 26.45 o D 6
+burke F 17.37 Z 25.95 o D 6

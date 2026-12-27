@@ -16,7 +16,7 @@ SH = Ship(L, f_); MD, ME, F_ = SH.MD, SH.ME, SH.F
 S0, S1, S2, S3, S4, S5 = 6.72, 8.1, 14.05, 16.4, 20.0, 9.78                          # the long trunk's roof; her superstructure deck; her bridge's; the walk round the house on it; that house's roof; the gallery round her fore funnel
 A1, A2, A3 = 11.15, 13.7, 15.85                                                     # aft: three steps up to the deck her after directors stand on
 TT = [(59.11, 6.95, 0), (46.01, 9.2, 0), (35.69, 11.5, 0), (-34.91, 9.55, pi), (-44.96, 7.3, pi), (-56.65, 5.2, pi)]
-DP = [(4.72, 28.6, 7.3, 0), (5.72, 14.52, 6.95, 0), (4.85, -23.69, 6.5, pi)]
+DP = [(4.72, 28.6, 7.3, 0), (5.72, 14.52, 6.95, .22), (4.85, -23.69, 6.5, pi)]
 
 
 # ---- her guns ------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -72,7 +72,7 @@ def quint(b, g): return old.quint(b, g)
 KINDS = {'g203': (mk71, 1), 'o76': (oto76, 1), 'cwp': um.KINDS['cwp'], 'tt5': (old.quint, 5)}
 SEATS = [('g203', f'Turret_{i+1}', 0, v, z, a) for i, (z, v, a) in enumerate(TT)]
 for sg, s in ((1, 'P'), (-1, 'S')):
-    for i, (x, z, v, a) in enumerate(DP): SEATS.append(('o76', f'Gun76_{s}{i+1}', sg*x, v, z, a))
+    for i, (x, z, v, a) in enumerate(DP): SEATS.append(('o76', f'Gun76_{s}{i+1}', sg*x, v, z, sg*a if a < 3 else a))
     SEATS.append(('tt5', f'Tubes_{s}', sg*6.35, MD(6.35, -15.4)+.12, -15.4, 0))
 SEATS.append(('cwp', 'Phalanx', 0, 13.06, 29.3, 0))
 SHEET = {'more': {'cwp': 'ciws: true'}, 'main': ['g203'], 'sec': ['o76'], 'names': ['A', 'B', 'C', 'X', 'Y', 'Z'], 'aa': [('cwp', 'Phalanx CIWS', 20, .02, 1800, 'ciws', (-.44, 1.4), ['Her one Phalanx Mk 15, on her centreline before her bridge.'])]}
@@ -126,8 +126,8 @@ def trunk(out):
     for k in range(12): put(A, T(0, 0, 35.69) @ RY(2*pi*k/12+.26), lambda p: (strap(p, .1, 2.8, 0, 9.55, 2.56, .018),))
     o = [(3.3*math.cos(a), 35.69+3.3*math.sin(a)) for a in [2*pi*i/36 for i in range(36)]]; deck_plate(A, o, 10.4, .07, 'dark'); lines_on(A, [(x*.98, 35.69+(z-35.69)*.98) for x, z in o if z > 32.6], 10.4, every=1.3); [put(A, T(0, 0, 35.69) @ RY(a), lambda p: web(p, [(2.5, 10.33), (3.24, 10.33), (3.24, 10.2), (2.5, 9.6)][::-1], .05)) for a in [2*pi*k/12 for k in range(12)]]
     for sg in (1, -1):
-        rails(A, side([(x*.985, z) for x, z in d[1:7]], sg), S1, closed=False, holes=[(sg*4.72, 28.6, 3.0), (sg*5.72, 14.52, 3.0)], every=1.6)
-        um.lifeboat(A, sg*3.7, S1, 40.6, sg*.2, 1); mushroom(A, sg*3.3, S1, 38.4, .36, .9); mushroom(A, sg*3.2, S1, 24.6, .34, .85); ready_box(A, sg*3.5, S1, 22.4, 1.2, .85, .5, sg*pi/2); ready_box(A, sg*3.4, S1, 19.4, 1.2, .85, .5, sg*pi/2); hosereel(A, sg*3.6, S1, 33.0, sg*pi/2, .4, .6); stair(A, (sg*6.6, MD(6.6, 21), 22.4), (sg*5.2, S1, 22.4), .66) if 0 else A.stairs((sg*4.9, MD(4.9, 9), 9.3), (sg*4.9, S1, 11.3), .66)
+        rails(A, side([(x*.985, z) for x, z in d[1:7]], sg), S1, closed=False, holes=[(sg*4.72, 28.6, 5.6), (sg*5.72, 14.52, 5.6)], every=1.6)
+        um.lifeboat(A, sg*3.7, S1, 40.6, sg*.2, 1); mushroom(A, sg*3.3, S1, 38.4, .36, .9); mushroom(A, sg*3.0, S1, 21.0, .34, .6); ready_box(A, sg*2.9, S1, 22.6, 1.2, .6, .5, sg*pi/2); ready_box(A, sg*2.9, S1, 19.4, 1.2, .6, .5, sg*pi/2); hosereel(A, sg*3.6, S1, 36.6, sg*pi/2, .4, .6); stair(A, (sg*6.6, MD(6.6, 21), 22.4), (sg*5.2, S1, 22.4), .66) if 0 else A.stairs((sg*4.9, MD(4.9, 9), 9.3), (sg*4.9, S1, 11.3), .66)
         A.beam((sg*(H1[3][0]-.02), 5.9, 39.6), (sg*(H1[3][0]+.36), 7.5, 33.2), .14, .14, 'wood')                       # a boom housed along her side
     # the trunk her funnels and her after house rise from
     T_ = P('Trunk'); out.append(T_); sc = [(3.75*math.sin(a), -34.91+3.75*math.cos(a)) for a in [lerp(.66, pi-.66, i/10) for i in range(11)]]; t = [(2.28, -44.2)]+[q for q in reversed(sc)]+[(2.28, 11.3)]; T_.prism(M(t), lo, S0-.08, 'grey', top=False, bottom=False); deck_plate(T_, M([(x+.06, z) for x, z in t]), S0, .09)
