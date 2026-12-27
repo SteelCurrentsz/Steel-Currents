@@ -220,19 +220,6 @@ export function buildHornet() {
     body, prop, props: body.userData.props || (prop ? [prop] : []), wings: null,
     fold: null, gear: body.userData.gear || null, blur: propBlur(prop), exhaust: KIT.mitchell.exhaust,
   };
-  make('torpedo', tbd(plane, 0, 0, 0, 0, true, false, {}), KIT.devastator.exhaust);
-  make('fighter', hellcat(plane, 0, 0, 0, 0, false, {}), KIT.hellcat.exhaust);
-  make('dive', sbd(plane, 0, 0, 0, 0, false, {}), KIT.dauntless.exhaust);
-  const b25 = mitchell(plane, 0, 0, 0, 0, false, {});
-  make('mitchell', b25, KIT.mitchell.exhaust);
-  const out = { group: plane, kinds, role: 'torpedo' };
-  out.pick = (role) => {
-    const r = kinds[role] ? role : 'torpedo';
-    for (const [k, v] of Object.entries(kinds)) v.body.visible = k === r;
-    const k = kinds[r];
-    out.role = r;
-    out.prop = k.prop; out.props = k.props; out.wings = k.wings; out.fold = k.fold; out.gear = k.gear;
-    out.blur = k.blur; out.exhaust = k.exhaust;
   body.visible = false;
   const b25s = deckload(g);
   mergeMoving(g);
