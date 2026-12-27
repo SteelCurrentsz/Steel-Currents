@@ -1722,6 +1722,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - 27 Dec 2026, after the debris, magazines, towns and windows: the checks these touch were run in pieces, not the full suite;
   nothing fails that is not listed above. "every blow in a battle..." had failed by its dice: a second shell in the tick a gun ashore was
   silenced was written down in full (`bat.left` in `silenceGun`). A test process needs the whole 6144 MB: at 5000 it dies as it loads.
+- 27 Dec 2026, after the last aircraft were modelled and the live branch merged: some 500 checks run (all to do with aircraft,
+  carriers, battles, yards and files), not the ships' own. Two fail that are not listed above, both the same without that work: "the
+  arsenal lists every weapon aboard..." (the Fubuki's 13 mm) and "the bridge a shell opens is her own..." (the Takao's wheel).
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
