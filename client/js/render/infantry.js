@@ -1,23 +1,14 @@
 // The soldiers ashore, drawn: the men themselves, the dead, the blood.
 //
-// Every man is drawn from the owner's model of an American soldier of the
-// war (see build/prepare-infantry.mjs):
-//
-//   "American Soldier WW2" (https://skfb.ly/pI7S8) by Diplomattheftgun1945,
-//
-// with "M1 Garand Asset" (https://skfb.ly/oPwXw) by lennur in his hands, both
-// under Creative Commons Attribution 4.0 and credited on the Credits screen.
-//
-// There can be hundreds of them, so a man is not a scene graph of his own:
-// he is ten pieces -- head, body, each upper arm, forearm, thigh and shin --
-// and every piece of every man on the field is one instance of one mesh,
-// placed each frame by working out his pose. Close to, the pieces are the
-// detailed ones; further off, a few dozen faces each. The pose is worked out
+// Modelled for this game (build/people/): a rifleman of 1944, a man and a woman
+// of the town, and the M1 rifle. There can be hundreds of them, so a man is not
+// a scene graph of his own: he is one skin on fifteen bones, and all the men
+// drawn at one fineness are one draw call (people.js). The pose is worked out
 // from what the simulation says he is doing: walking, running, sprinting,
 // crouched, in the air, with his rifle up at his shoulder or carried across
 // him, reloading. His arms reach for the rifle wherever it is (two-bone
 // reach, elbows down and out), so whatever his body is doing his hands are on
-// his weapon.
+// his weapon, and his feet lie flat on the ground when they are on it.
 //
 // The dead stay where they fell, for as long as there is room for them. A man
 // hit bleeds from where the round went in; a man killed bleeds into the
@@ -27,10 +18,7 @@
 // Local frame, as everywhere else: +Z forward, +Y up.
 
 import * as THREE from '../../../vendor/three.module.js';
-import { decode } from './vehicles.js';
-import {
-  SOLDIER_NEAR, SOLDIER_FAR, SOLDIER_JOINTS as J, SOLDIER_PIVOTS as PV, GARAND_NEAR, GARAND_FAR,
-} from './infantry.data.js';
+import { Crowd, Rifles, loadPeople, peopleReady, personData, JOINTS } from './people.js';
 import { footing as bareFooting } from '../../../shared/infantry.js';
 import { worksFloor } from '../../../shared/works.js';
 
@@ -47,11 +35,8 @@ export function footing(world, x, z) {
   return g + (f.rise || 0);
 }
 
-const PARTS = ['torso', 'head', 'uarmL', 'uarmR', 'farmL', 'farmR', 'thighL', 'thighR', 'shinL', 'shinR', 'rifle'];
-const NEAR_CAP = 700;
-const FAR_CAP = 1800;
-/** Within this many metres a man is drawn in full detail; past FAR_OUT not at all. */
-const NEAR_OUT = 75;
+/** How many men can be on the field at once, and how far off he is drawn. */
+const ROOM = 1800;
 const FAR_OUT = 2200;
 const MAX_DEAD = 260;
 
@@ -59,23 +44,44 @@ const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const lerp = (a, b, t) => a + (b - a) * t;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
-// The rest pose, off the model: where each joint is, and the way each limb
-// points standing as he was modelled.
-const REST = {};
-for (const sd of ['L', 'R']) {
-  const S = v3(J[`shoulder${sd}`]), E = v3(J[`elbow${sd}`]), H = v3(J[`hand${sd}`]);
-  const Hp = v3(J[`hip${sd}`]), K = v3(J[`knee${sd}`]), A = v3(J[`ankle${sd}`]);
-  REST[sd] = {
-    S, E, H, Hp, K, A,
-    up: E.clone().sub(S).normalize(), fore: H.clone().sub(E).normalize(),
-    L1: E.distanceTo(S), L2: H.distanceTo(E),
-    thigh: K.clone().sub(Hp), shin: A.clone().sub(K),
-  };
+const B = Object.fromEntries(JOINTS.map((n, i) => [n, i]));
+const SIDES = ['L', 'R'];
+
+/**
+ * How one of them stands as he was modelled, off his own joints: where each is,
+ * the way each limb points, and the way his palms look.
+ */
+export function restOf(who) {
+  const J = personData(who).joints;
+  const rest = { who };
+  for (const sd of SIDES) {
+    const s = sd === 'L' ? 'l' : 'r';
+    const S = v3(J[`upperarm_${s}`]), E = v3(J[`lowerarm_${s}`]), H = v3(J[`hand_${s}`]);
+    const Hp = v3(J[`thigh_${s}`]), K = v3(J[`calf_${s}`]), A = v3(J[`foot_${s}`]);
+    const mid = v3(J[`middle_01_${s}`]).add(v3(J[`ring_01_${s}`])).multiplyScalar(0.5);
+    const along = mid.clone().sub(H).normalize();
+    // Across the knuckles toward the thumb, and out of the palm.
+    const across = v3(J[`index_01_${s}`]).sub(v3(J[`pinky_01_${s}`]));
+    across.addScaledVector(along, -across.dot(along)).normalize();
+    const palm = new THREE.Vector3().crossVectors(across, along).multiplyScalar(sd === 'L' ? -1 : 1);
+    const third = new THREE.Vector3().crossVectors(along, across);
+    rest[sd] = {
+      S, E, H, Hp, K, A,
+      up: E.clone().sub(S).normalize(), fore: H.clone().sub(E).normalize(),
+      L1: E.distanceTo(S), L2: H.distanceTo(E),
+      thigh: K.clone().sub(Hp), shin: A.clone().sub(K), palm,
+      reach: mid.distanceTo(H),
+      hand: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(along, across, third)).invert(),
+    };
+  }
+  rest.waist = v3(J.spine_01);
+  rest.neck = v3(J.neck_01).lerp(v3(J.head), 0.35);
+  rest.pelvis = v3(J.pelvis);
+  // Where the butt of his rifle goes when it is up: the pocket of his right shoulder.
+  rest.pocket = new THREE.Vector3(-0.125, rest.R.S.y + 0.045, rest.R.S.z + 0.115);
+  rest.at = [rest.pelvis, rest.waist, rest.neck, rest.L.S, rest.R.S, rest.L.E, rest.R.E, rest.L.H, rest.R.H, rest.L.Hp, rest.R.Hp, rest.L.K, rest.R.K, rest.L.A, rest.R.A];
+  return rest;
 }
-const WAIST = v3(PV.torso);
-const NECK = v3(PV.head);
-// Where the butt of his rifle goes when it is up: the pocket of his right shoulder.
-const POCKET = new THREE.Vector3(-0.14, REST.R.S.y - 0.05, REST.R.S.z + 0.16);
 
 // Scratch, reused every frame.
 const _m = new THREE.Matrix4();
@@ -89,20 +95,52 @@ const _b = new THREE.Vector3();
 const _c = new THREE.Vector3();
 const _s1 = new THREE.Vector3(1, 1, 1);
 const _zero = new THREE.Vector3(0, 0, 0);
-const ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
 const Y = new THREE.Vector3(0, 1, 0);
 const X = new THREE.Vector3(1, 0, 0);
 // The pose's own scratch: a few hundred men a frame, and nothing allocated
 // for any of them.
-const SIDES = ['L', 'R'];
 const LEG_TH = [0, 0];
 const LEG_BEND = [0, 0];
 const KNEE = [new THREE.Vector3(), new THREE.Vector3()];
-const V = Array.from({ length: 14 }, () => new THREE.Vector3());
+const BONE = JOINTS.map(() => new THREE.Matrix4());
+const RIFLE = new THREE.Matrix4();
+const HAND_Q = new THREE.Quaternion();
+const PELVIS_Q = new THREE.Quaternion();
+const V = Array.from({ length: 18 }, () => new THREE.Vector3());
 const TORSO_Q = new THREE.Quaternion();
 const HEAD_Q = new THREE.Quaternion();
 const RIFLE_Q = new THREE.Quaternion();
 const ARM_Q = new THREE.Quaternion();
+const _none = new THREE.Vector3(0, 0, 0);
+// How the rifle is held: the point his palm is on, the way his knuckles lie from his
+// wrist, and the way his thumb's side looks, in the rifle's frame (+Z the muzzle, +Y up).
+const grip = (at, along, across) => ({ at: v3(at), along: v3(along).normalize(), across: v3(across).normalize() });
+export const GRIP = {
+  stock: grip([-0.031, -0.02, 0.272], [0.22, -0.46, 0.86], [0.1, 0.86, 0.5]),
+  fore: grip([-0.004, -0.012, 0.545], [-0.62, 0.12, 0.78], [0.74, 0.06, 0.62]),
+  load: grip([0.0, 0.135, 0.44], [-0.5, -0.55, 0.45], [0.5, 0.1, 0.8]),
+};
+// What comes away with each piece that is thrown.
+const SCRAP = {
+  head: ['head'],
+  uarmL: ['uarmL', 'farmL', 'handL'], uarmR: ['uarmR', 'farmR', 'handR'],
+  thighL: ['thighL', 'shinL', 'footL'], thighR: ['thighR', 'shinR', 'footR'],
+};
+const _fr = new THREE.Frustum(), _ball = new THREE.Sphere(new THREE.Vector3(), 1.6);
+/** Whether a man standing about a point is in the picture. */
+function sight(camera) {
+  if (!camera.isCamera) return () => true;
+  camera.updateMatrixWorld();
+  _fr.setFromProjectionMatrix(_m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse.copy(camera.matrixWorld).invert()));
+  return (x, y, z) => { _ball.center.set(x, y, z); return _fr.intersectsSphere(_ball); };
+}
+/** How far `from` must be turned about `axis` to look the way `to` does. */
+const _t1 = new THREE.Vector3(), _t2 = new THREE.Vector3();
+export function twistOf(from, to, axis) {
+  _t1.copy(from).addScaledVector(axis, -from.dot(axis)).normalize();
+  _t2.copy(to).addScaledVector(axis, -to.dot(axis)).normalize();
+  return Math.atan2(_a.crossVectors(_t1, _t2).dot(axis), _t1.dot(_t2));
+}
 const WAIST_AT = new THREE.Vector3();
 
 /** A rotation turning +Z to `dir`, keeping +Y as near up as it can. */
@@ -118,7 +156,7 @@ function aimQuat(dir, out) {
  * Where his elbow goes, reaching from shoulder `S` to put his hand at `H`
  * with an upper arm of `L1` and a forearm of `L2`: bent away from `pole`.
  */
-function reach(S, H, L1, L2, pole, out) {
+export function reach(S, H, L1, L2, pole, out) {
   _a.subVectors(H, S);
   let d = _a.length();
   d = clamp(d, Math.abs(L1 - L2) + 1e-3, L1 + L2 - 1e-3);
@@ -131,104 +169,29 @@ function reach(S, H, L1, L2, pole, out) {
   return d;
 }
 
-// ---------------------------------------------------------------------------
-// Materials and meshes
-// ---------------------------------------------------------------------------
-
-function bodyMaterial() {
-  // A little of the uniform's own colour in the shade, so a man against the
-  // light is olive drab and not a black cut-out.
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: 0x15140f });
-  m.userData.painted = true;
-  return m;
+/** A turn that lays a man's hand with its fingers along `along`, its thumb's side toward `across`. */
+const _x = new THREE.Vector3(), _y = new THREE.Vector3(), _z = new THREE.Vector3();
+export function handQuat(R, along, across, out) {
+  // Leaves the way his knuckles lie in _x: see `knuckles`.
+  _x.copy(along).normalize();
+  _y.copy(across).addScaledVector(_x, -across.dot(_x)).normalize();
+  _z.crossVectors(_x, _y);
+  return out.setFromRotationMatrix(_m2.makeBasis(_x, _y, _z)).multiply(R.hand);
 }
 
-/**
- * A civilian's head: bare, a face and a head of hair, in the frame the
- * soldier's helmeted head is modelled in (its origin at the neck).
- */
-function civilHead() {
-  const skin = new THREE.SphereGeometry(0.105, 10, 8).scale(0.92, 1.08, 1).translate(0, 0.16, 0.01);
-  const hair = new THREE.SphereGeometry(0.112, 10, 6, 0, Math.PI * 2, 0, Math.PI * 0.55)
-    .scale(0.95, 1.0, 1.05).translate(0, 0.175, -0.008);
-  const neck = new THREE.CylinderGeometry(0.05, 0.055, 0.1, 6).translate(0, 0.04, 0);
-  const paint = (g, c) => {
-    const n = g.attributes.position.count;
-    const a = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) a.set(c, i * 3);
-    g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-    return g.toNonIndexed();
-  };
-  const parts = [paint(skin, [1, 1, 1]), paint(hair, [0.22, 0.15, 0.1]), paint(neck, [0.95, 0.95, 0.95])];
-  const g = new THREE.BufferGeometry();
-  for (const k of ['position', 'color']) {
-    const len = parts.reduce((t, q) => t + q.attributes[k].array.length, 0);
-    const arr = new Float32Array(len);
-    let o = 0;
-    for (const q of parts) { arr.set(q.attributes[k].array, o); o += q.attributes[k].array.length; }
-    g.setAttribute(k, new THREE.BufferAttribute(arr, 3));
-  }
-  g.computeVertexNormals();
-  return g;
-}
-
-/**
- * The soldier's own pieces with the olive drab taken out of them: the
- * shading kept, the colour left to the instance, so each civilian can be
- * dressed in his own coat and trousers.
- */
-function undyed(geo) {
-  const c = geo.attributes.color;
-  if (!c) return geo;
-  let top = 1e-6;
-  for (let i = 0; i < c.count; i++) top = Math.max(top, c.getX(i) * 0.3 + c.getY(i) * 0.59 + c.getZ(i) * 0.11);
-  for (let i = 0; i < c.count; i++) {
-    const l = (c.getX(i) * 0.3 + c.getY(i) * 0.59 + c.getZ(i) * 0.11) / top;
-    const v = 0.5 + 0.5 * l;
-    c.setXYZ(i, v, v, v);
-  }
-  c.needsUpdate = true;
-  return geo;
-}
-
-function partSet(scene, data, rifle, cap, civil = false) {
-  const mat = bodyMaterial();
-  const gun = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 30, specular: 0x222222 });
-  gun.userData.painted = true;
-  const set = {};
-  for (const k of PARTS) {
-    let geo = k === 'rifle' ? decode(rifle) : decode(data[k]);
-    if (civil && k === 'head') geo = civilHead();
-    else if (civil && k !== 'rifle') geo = undyed(geo);
-    const mesh = new THREE.InstancedMesh(geo, k === 'rifle' ? gun : mat, cap);
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    mesh.count = 0;
-    mesh.frustumCulled = false;
-    mesh.castShadow = !civil && cap <= NEAR_CAP;
-    mesh.receiveShadow = false;
-    // Instance colours, so each side's uniform can be told apart.
-    mesh.setColorAt(0, new THREE.Color(1, 1, 1));
-    scene.add(mesh);
-    set[k] = mesh;
-  }
-  return set;
-}
-
-// The model's paint is dark, and under the battle's light it read as black:
-// each side's men are lifted, ours in their own olive drab and the enemy's
+// Whose man he is, told by his cloth: ours in his own olive drab, the enemy's
 // toward a cold field grey, so the two can be told apart at a glance.
-const TINT = [new THREE.Color(2.0, 1.95, 1.75), new THREE.Color(1.45, 1.55, 1.85)];
-const DEAD_TINT = [new THREE.Color(1.6, 1.5, 1.4), new THREE.Color(1.2, 1.25, 1.45)];
-
-const DRESS = new THREE.Color();
-/** The colour of one piece of a civilian: `col` is { coat, legs, skin }, each a THREE.Color. */
-function partColour(col, part, k = 1) {
-  const c = part === 'head' ? col.skin
-    : part.startsWith('thigh') || part.startsWith('shin') ? col.legs : col.coat;
-  return DRESS.copy(c).multiplyScalar(k);
-}
-function dress(set, n, col, k) {
-  for (const part of PARTS) set[part].setColorAt(n, partColour(col, part, k));
+const WHITE = new THREE.Color(1, 1, 1);
+const TINT = [WHITE, new THREE.Color(0.80, 0.93, 1.28)];
+const DEAD_TINT = [new THREE.Color(0.8, 0.76, 0.72), new THREE.Color(0.66, 0.72, 0.92)];
+const PALE = new THREE.Color(0.82, 0.8, 0.8);
+const DYE = [new THREE.Color(), new THREE.Color(), new THREE.Color()];
+/** A civilian's colours: `col` is { coat, legs, skin }; the skins are given against the lightest of them. */
+function dyes(col, k = 1) {
+  DYE[0].copy(col.coat).multiplyScalar(k);
+  DYE[1].copy(col.legs).multiplyScalar(k);
+  DYE[2].setRGB((col.skin.r / 1.05) * k, (col.skin.g / 0.86) * k, (col.skin.b / 0.72) * k);
+  return DYE;
 }
 
 // ---------------------------------------------------------------------------
@@ -545,14 +508,14 @@ export class InfantryView {
    * heads, arms swinging as they walk or thrown up as they run, and each in
    * the colours his own entry carries (`col`: coat, trousers, skin).
    */
-  constructor(scene, world, { civil = false, nearCap = NEAR_CAP, farCap = FAR_CAP } = {}) {
+  constructor(scene, world, { civil = false, room = ROOM } = {}) {
     this.scene = scene;
     this.world = world;
     this.civil = civil;
-    this.nearCap = nearCap;
-    this.farCap = farCap;
-    this.near = partSet(scene, SOLDIER_NEAR, GARAND_NEAR, nearCap, civil);
-    this.far = partSet(scene, SOLDIER_FAR, GARAND_FAR, farCap, civil);
+    this.room = room;
+    this.crowds = null;
+    this.who = civil ? ['man', 'woman'] : ['soldier'];
+    loadPeople(civil ? this.who : [...this.who, 'garand']).then(() => this.muster(), (e) => console.warn('the men could not be fetched:', e.message));
     this.gore = new Gore(scene);
     this.rounds = new Rounds(scene);
     // Each man's own animation state, by his id.
@@ -565,11 +528,22 @@ export class InfantryView {
   }
 
   /**
-   * Each man's pose, as the matrices of his ten pieces and his rifle,
-   * written into the sets at `n` (near or far). `p` is what the simulation
-   * says of him; `a` is his animation state.
+   * His model is in: the crowds he is drawn in. Asked for again every so often
+   * by sync() until it is, if it could not be fetched.
    */
-  pose(p, a, set, n) {
+  muster() {
+    if (this.crowds || this.gone || !peopleReady(this.who) || (!this.civil && !peopleReady(['garand']))) return;
+    this.rest = this.who.map(restOf);
+    this.crowds = this.who.map((w) => new Crowd(this.scene, w, this.room, { shadow: !this.civil }));
+    this.rifles = this.civil ? null : new Rifles(this.scene, this.room);
+  }
+
+  /**
+   * One man's pose, as the matrices of his fifteen bones (BONE) and his rifle
+   * (RIFLE; answers whether he has one). `p` is what the simulation says of him;
+   * `a` is his animation state.
+   */
+  pose(p, a, rest) {
     const crouch = a.crouch, run = a.run, air = a.air, aim = a.aim;
     // His legs: a stride whose length and lift go with his pace.
     const amp = lerp(lerp(0.42, 0.85, run), 0.32, crouch) * a.moving;
@@ -597,84 +571,141 @@ export class InfantryView {
     // on the ground.
     let low = Infinity;
     for (let k = 0; k < 2; k++) {
-      const R = REST[SIDES[k]];
+      const R = rest[SIDES[k]];
       _q.setFromAxisAngle(X, LEG_TH[k]);
       KNEE[k].copy(R.thigh).applyQuaternion(_q).add(R.Hp);
       _q2.setFromAxisAngle(X, LEG_TH[k] + LEG_BEND[k]);
       _b.copy(R.shin).applyQuaternion(_q2).add(KNEE[k]);
-      low = Math.min(low, _b.y - 0.09, KNEE[k].y - 0.07);
+      low = Math.min(low, _b.y - R.A.y, KNEE[k].y - 0.075);
     }
     const drop = air > 0 ? lerp(-low, 0.1, air) : -low;
     // His body: leaning into a run, over his rifle crouched, and turned at
     // the waist toward where he is looking.
     const lean = lerp(lerp(0.04, lerp(0.16, 0.32, a.sprint), run), 0.28, crouch * (1 - aim * 0.5)) - aim * 0.04;
     const twist = clamp(a.twist, -0.9, 0.9);
-    const torsoQ = TORSO_Q.setFromEuler(_e.set(lean, twist, 0, 'YXZ'));
-    const waist = WAIST_AT.copy(WAIST);
+    // Shooting he stands half sideways to it, his left shoulder toward the enemy.
+    const blade = this.civil ? 0 : -0.55 * aim;
+    const torsoQ = TORSO_Q.setFromEuler(_e.set(lean, twist + blade, 0, 'YXZ'));
+    const waist = WAIST_AT.copy(rest.waist);
     waist.y += drop + (a.moving > 0.1 ? Math.abs(Math.sin(a.phase)) * 0.03 * run : 0);
     // A point on his body, carried with his waist as it leans and turns.
-    const T = (pt, out) => out.copy(pt).sub(WAIST).applyQuaternion(torsoQ).add(waist);
-    const B = a.matrix;
-    const put = (part, pos, q) => {
-      _m.compose(pos, q, _s1);
-      _m.premultiply(B);
-      set[part].setMatrixAt(n, _m);
+    const T = (pt, out) => out.copy(pt).sub(rest.waist).applyQuaternion(torsoQ).add(waist);
+    // A bone turned by `q` about its joint, that joint now at `pos`; or gone, and
+    // all that hung on it drawn in to there.
+    const put = (bone, pos, q, gone) => {
+      const i = B[bone], m = BONE[i], at = rest.at[i];
+      m.compose(pos, q, gone ? _none : _s1);
+      if (!gone) {
+        const e = m.elements;
+        e[12] -= e[0] * at.x + e[4] * at.y + e[8] * at.z;
+        e[13] -= e[1] * at.x + e[5] * at.y + e[9] * at.z;
+        e[14] -= e[2] * at.x + e[6] * at.y + e[10] * at.z;
+      }
+      m.premultiply(a.matrix);
     };
     put('torso', waist, torsoQ);
+    // His hips go a third of the way with his body, about his waist.
+    PELVIS_Q.setFromEuler(_e.set(lean * 0.35, twist * 0.2 + blade * 0.35, 0, 'YXZ'));
+    put('pelvis', _v.copy(rest.pelvis).sub(rest.waist).applyQuaternion(PELVIS_Q).add(waist), PELVIS_Q);
     // His head follows his eyes up and down, a little.
     HEAD_Q.copy(torsoQ).multiply(_q2.setFromAxisAngle(X, clamp(-a.pitch * 0.6 - lean * 0.6, -0.6, 0.5)));
-    if (a.noHead) set.head.setMatrixAt(n, ZERO); else put('head', T(NECK, V[0]), HEAD_Q);
+    // Aiming, it comes round to the sights and down onto the stock.
+    if (aim > 0 && !this.civil) HEAD_Q.slerp(_q2.setFromEuler(_e.set(0.2 - a.pitch, twist - 0.06, 0.2, 'YXZ')), aim);
+    put('head', T(rest.neck, V[0]), HEAD_Q, a.noHead);
     // The legs.
     for (let k = 0; k < 2; k++) {
-      const sd = SIDES[k];
-      if (a.noLeg === sd) { set[`thigh${sd}`].setMatrixAt(n, ZERO); set[`shin${sd}`].setMatrixAt(n, ZERO); continue; }
-      const hip = V[1].copy(REST[sd].Hp);
+      const sd = SIDES[k], off = a.noLeg === sd;
+      const hip = V[1].copy(rest[sd].Hp);
       hip.y += drop;
-      put(`thigh${sd}`, hip, _q2.setFromAxisAngle(X, LEG_TH[k]));
-      const knee = V[2].copy(KNEE[k]);
-      knee.y += drop;
-      put(`shin${sd}`, knee, _q2.setFromAxisAngle(X, LEG_TH[k] + LEG_BEND[k]));
+      put(`thigh${sd}`, hip, _q2.setFromAxisAngle(X, LEG_TH[k]), off);
+      const knee = off ? hip : V[2].copy(KNEE[k]).setY(KNEE[k].y + drop);
+      const leg = LEG_TH[k] + LEG_BEND[k];
+      put(`shin${sd}`, knee, _q2.setFromAxisAngle(X, leg), off);
+      const ankle = off ? hip : V[16].copy(rest[sd].shin).applyQuaternion(_q2).add(knee);
+      // His foot: flat when it is on the ground, trailing after his shin as it comes up.
+      const lift = off ? 0 : clamp((ankle.y - rest[sd].A.y) / 0.16, 0, 1);
+      const foot = Math.max(-0.35, leg * lerp(lift * 0.8, 1, a.splay ? 1 : 0)) - 0.25 * a.moving * (1 - lift) * Math.max(0, -LEG_TH[k] - base) + 0.3 * air;
+      put(`foot${sd}`, ankle, _q2.setFromAxisAngle(X, foot), off);
     }
     // The rifle: up at his right shoulder along his line of sight when he is
     // aiming, carried across his chest otherwise.
     const pitch = a.pitch;
     const aimDir = V[3].set(Math.sin(twist) * Math.cos(pitch), Math.sin(pitch), Math.cos(twist) * Math.cos(pitch));
-    const pocket = T(POCKET, V[4]);
+    const pocket = T(rest.pocket, V[4]);
     const portDir = V[5].set(0.42, lerp(0.62, 0.5, a.reload), 0.66).normalize().applyQuaternion(torsoQ);
     const portButt = T(V[6].set(-0.17, lerp(0.98, 1.05, a.reload), 0.24), V[6]);
     const dir = portDir.lerp(aimDir, aim).normalize();
     const butt = portButt.lerp(pocket, aim);
-    const gripR = V[7].copy(butt).addScaledVector(dir, 0.3);
-    gripR.y -= 0.07;
-    const gripL = V[8].copy(butt).addScaledVector(dir, a.reload > 0.5 ? 0.42 : 0.63);
-    gripL.y -= a.reload > 0.5 ? -0.05 : 0.045;
-    if (a.dropped || this.civil) set.rifle.setMatrixAt(n, ZERO);
-    else put('rifle', butt, aimQuat(dir, RIFLE_Q));
+    // Its middle line at the butt is a hand's breadth under his shoulder's pocket.
+    const armed = !this.civil && !a.dropped;
+    aimQuat(dir, RIFLE_Q);
+    if (armed) RIFLE.compose(butt, RIFLE_Q, _s1).premultiply(a.matrix);
     // And his arms, reaching for it.
     for (let k = 0; k < 2; k++) {
       const sd = k ? 'L' : 'R';
       const side = k ? 1 : -1;
-      const R = REST[sd];
-      if (a.noArm === sd) { set[`uarm${sd}`].setMatrixAt(n, ZERO); set[`farm${sd}`].setMatrixAt(n, ZERO); continue; }
+      const R = rest[sd];
+      const off = a.noArm === sd;
       const S = T(R.S, V[9]);
       const pole = V[10].set(side * 0.7, -1, -0.35).applyQuaternion(torsoQ);
-      let target = k ? gripL : gripR;
-      if (this.civil && !a.splay) {
+      const hold = armed && !a.splay;
+      let target = V[7];
+      if (hold) {
+        // Where his wrist goes, and how his hand lies, in the rifle's own frame.
+        const g = k ? (a.reload > 0.5 ? GRIP.load : GRIP.fore) : GRIP.stock;
+        target.copy(g.at).applyQuaternion(RIFLE_Q).add(butt);
+        handQuat(R, V[14].copy(g.along).applyQuaternion(RIFLE_Q), V[15].copy(g.across).applyQuaternion(RIFLE_Q), HAND_Q);
+        target.addScaledVector(_x, -R.reach);
+      } else if (this.civil && !a.splay) {
         // Unarmed: his arms swing against his legs as he walks, and in a
         // panic they are up round his head as he runs.
-        const sw = Math.sin(a.phase + (k ? 0 : Math.PI)) * lerp(0.12, 0.5, run) * a.moving;
-        const hang = V[11].set(side * 0.1, -0.52 * Math.cos(sw), 0.52 * Math.sin(sw) + 0.04);
+        const sw = Math.sin(a.phase + (k ? 0 : Math.PI)) * lerp(0.35, 0.8, run) * a.moving;
+        const L = (R.L1 + R.L2) * lerp(0.975, 0.8, run);
+        const hang = V[11].set(side * 0.09, -L * Math.cos(sw), L * Math.sin(sw) + 0.05);
         const up = V[13].set(side * 0.16, 0.3 + 0.05 * Math.sin(a.phase * 2 + k), 0.12);
         target = hang.lerp(up, a.panic || 0).applyQuaternion(torsoQ).add(S);
-      }
-      if (a.splay) target = V[11].set(side * 0.5, -0.1, 0.25).applyQuaternion(torsoQ).add(S);
+      } else target = V[11].set(side * 0.42, -0.18, 0.12).applyQuaternion(torsoQ).add(S);
       const E = V[12];
       reach(S, target, R.L1, R.L2, pole, E);
       _a.subVectors(E, S).normalize();
-      put(`uarm${sd}`, S, ARM_Q.setFromUnitVectors(R.up, _a));
+      put(`uarm${sd}`, S, ARM_Q.setFromUnitVectors(R.up, _a), off);
       _b.subVectors(target, E).normalize();
-      put(`farm${sd}`, E, ARM_Q.setFromUnitVectors(R.fore, _b));
+      const wrist = V[17].copy(E).addScaledVector(_b, R.L2);
+      ARM_Q.setFromUnitVectors(R.fore, _b);
+      // Unarmed his palms look in at his thighs; armed they lie as they hold.
+      if (!hold) {
+        V[14].copy(R.palm).applyQuaternion(ARM_Q);
+        V[15].set(-side, 0, -0.25).applyQuaternion(torsoQ);
+        HAND_Q.setFromAxisAngle(_b, twistOf(V[14], V[15], _b) * 0.85).multiply(ARM_Q);
+      }
+      // His forearm turns half of what his hand turns about it.
+      V[14].copy(R.palm).applyQuaternion(ARM_Q);
+      V[15].copy(R.palm).applyQuaternion(HAND_Q);
+      _q2.setFromAxisAngle(_b, twistOf(V[14], V[15], _b) * 0.5);
+      put(`farm${sd}`, off ? S : E, ARM_Q.premultiply(_q2), off);
+      put(`hand${sd}`, off ? S : wrist, HAND_Q, off);
     }
+    return armed;
+  }
+
+  /** What was torn off him, as a man all of whose other bones have gone: drawn in to where it parted. */
+  scrap(p, rest) {
+    const whole = SCRAP[p.part], root = rest.at[B[whole[0]]];
+    _m.compose(_v.set(p.x, p.y, p.z), p.q, _s1).multiply(_m2.makeTranslation(-root.x, -root.y, -root.z));
+    _v.copy(root).applyMatrix4(_m);
+    for (let i = 0; i < BONE.length; i++) {
+      if (whole.includes(JOINTS[i])) BONE[i].copy(_m);
+      else BONE[i].makeScale(0, 0, 0).setPosition(_v);
+    }
+  }
+
+  /** Put him in the crowd as posed, `d` metres off. Answers his fineness, or -1. */
+  draw(which, d, armed, coat, legs, skin) {
+    const crowd = this.crowds[which], set = crowd.cut(d);
+    if (!set) return -1;
+    crowd.put(set, BONE, coat, legs, skin);
+    if (armed) this.rifles.put(set.k, RIFLE);
+    return set.k;
   }
 
   /**
@@ -687,7 +718,11 @@ export class InfantryView {
   sync(list, dt, camera, team = 0, own = 0, firstPerson = false) {
     this.time += dt;
     const cam = camera.position;
-    let nn = 0, nf = 0;
+    if (!this.crowds) this.muster();
+    const ready = !!this.crowds;
+    if (ready) { for (const c of this.crowds) c.begin(); this.rifles?.begin(); }
+    // Out of the picture he is not drawn, unless he is near enough to throw a shadow in it.
+    const inView = sight(camera);
     const seen = new Set();
     for (let p of list) {
       seen.add(p.i);
@@ -730,14 +765,12 @@ export class InfantryView {
       if (d > FAR_OUT) continue;
       _q.setFromAxisAngle(Y, p.h);
       a.matrix.compose(_v.set(p.x, p.y, p.z), _q, _s1);
-      const near = d < NEAR_OUT && nn < this.nearCap - 40;
-      const set = near ? this.near : this.far;
-      const n = near ? nn++ : nf++;
-      if (!near && nf >= this.farCap) continue;
       a.panic = (a.panic || 0) + (((f & 256) ? 1 : 0) - (a.panic || 0)) * k;
-      this.pose(p, a, set, n);
-      if (p.col) dress(set, n, p.col, 1);
-      else for (const part of PARTS) set[part].setColorAt(n, TINT[p.tm === team ? 0 : 1]);
+      if (!ready || (d > 25 && !inView(p.x, p.y + 0.9, p.z))) continue;
+      const which = this.civil ? p.i % 2 : 0;
+      const armed = this.pose(p, a, this.rest[which]);
+      if (p.col) this.draw(which, d, false, ...dyes(p.col));
+      else this.draw(which, d, armed, TINT[p.tm === team ? 0 : 1], WHITE, WHITE);
     }
     for (const id of this.anim.keys()) if (!seen.has(id) && !this.dead.some((c) => c.id === id)) this.anim.delete(id);
     // The dead, where they fell.
@@ -756,20 +789,16 @@ export class InfantryView {
       a.matrix.compose(_v.set(c.x, y, c.z), _q, _s1);
       const d = Math.hypot(c.x - cam.x, c.y - cam.y, c.z - cam.z);
       if (d > FAR_OUT) continue;
-      const near = d < NEAR_OUT && nn < this.nearCap - 40;
-      const set = near ? this.near : this.far;
-      const n = near ? nn++ : nf++;
-      if (!near && nf >= this.farCap) continue;
-      this.pose(c, a, set, n);
-      if (c.col) dress(set, n, c.col, 0.8);
-      else for (const part of PARTS) set[part].setColorAt(n, DEAD_TINT[c.tm === team ? 0 : 1]);
+      if (!ready || (d > 25 && !inView(c.x, c.g + 0.5, c.z))) continue;
+      const which = this.civil ? c.id % 2 : 0;
+      this.pose(c, a, this.rest[which]);
+      const fine = c.col ? this.draw(which, d, false, ...dyes(c.col, 0.8)) : this.draw(which, d, false, DEAD_TINT[c.tm === team ? 0 : 1], PALE, PALE);
       // His rifle, on the ground beside him.
-      if (a.dropped) {
+      if (a.dropped && this.rifles && fine >= 0) {
         _q.setFromAxisAngle(Y, c.h + 1.2);
         _q2.setFromAxisAngle(_c.set(0, 0, 1), Math.PI / 2);
         _q.multiply(_q2);
-        _m.compose(_v.set(c.x + Math.sin(c.h + 1.6) * 0.8, c.g + 0.04, c.z + Math.cos(c.h + 1.6) * 0.8), _q, _s1);
-        set.rifle.setMatrixAt(n, _m);
+        this.rifles.put(fine, _m.compose(_v.set(c.x + Math.sin(c.h + 1.6) * 0.8, c.g + 0.04, c.z + Math.cos(c.h + 1.6) * 0.8), _q, _s1));
       }
     }
     // Pieces of men, thrown.
@@ -790,22 +819,15 @@ export class InfantryView {
         }
       }
       const d = Math.hypot(p.x - cam.x, p.z - cam.z);
-      if (d > NEAR_OUT * 3 || nn >= this.nearCap) continue;
-      const n = nn++;
-      for (const part of PARTS) this.near[part].setMatrixAt(n, ZERO);
-      _m.compose(_v.set(p.x, p.y, p.z), p.q, _s1);
-      this.near[p.part].setMatrixAt(n, _m);
-      this.near[p.part].setColorAt(n, p.col ? partColour(p.col, p.part, 0.8) : DEAD_TINT[p.tm === team ? 0 : 1]);
+      if (ready && d < 225 && (d < 10 || inView(p.x, p.y, p.z))) {
+        const which = this.civil ? p.id % 2 : 0;
+        this.scrap(p, this.rest[which]);
+        if (p.col) this.draw(which, d, false, ...dyes(p.col, 0.8));
+        else this.draw(which, d, false, DEAD_TINT[p.tm === team ? 0 : 1], PALE, PALE);
+      }
       if (p.t > 240) this.pieces.splice(i, 1);
     }
-    for (const [s, n] of [[this.near, nn], [this.far, nf]]) {
-      for (const part of PARTS) {
-        const m = s[part];
-        m.count = Math.min(n, m.instanceMatrix.count);
-        m.instanceMatrix.needsUpdate = true;
-        if (m.instanceColor) m.instanceColor.needsUpdate = true;
-      }
-    }
+    if (ready) { for (const c of this.crowds) c.end(); this.rifles?.end(); }
     this.gore.update(dt);
     this.rounds.update(dt);
   }
@@ -881,7 +903,7 @@ export class InfantryView {
       a.noLeg = Math.random() < 0.5 ? (Math.random() < 0.5 ? 'L' : 'R') : null;
       const throwPiece = (part, y) => {
         this.pieces.push({
-          part, tm: ev.tm, col: ev.col, x: ev.x, y: ev.y + y, z: ev.z,
+          part, id: ev.i, tm: ev.tm, col: ev.col, x: ev.x, y: ev.y + y, z: ev.z,
           vx: (dx / hl) * 5 + (Math.random() - 0.5) * 8, vy: 3 + Math.random() * 6, vz: (dz / hl) * 5 + (Math.random() - 0.5) * 8,
           sx: (Math.random() - 0.5) * 14, sy: (Math.random() - 0.5) * 14,
           q: new THREE.Quaternion().setFromEuler(_e.set(Math.random() * 6, Math.random() * 6, 0)), t: 0,
@@ -889,8 +911,8 @@ export class InfantryView {
         if (this.pieces.length > 160) this.pieces.shift();
       };
       throwPiece('head', 1.5);
-      if (a.noArm) { throwPiece(`farm${a.noArm}`, 1.1); throwPiece(`uarm${a.noArm}`, 1.3); }
-      if (a.noLeg) { throwPiece(`shin${a.noLeg}`, 0.3); throwPiece(`thigh${a.noLeg}`, 0.7); }
+      if (a.noArm) throwPiece(`uarm${a.noArm}`, 1.3);
+      if (a.noLeg) throwPiece(`thigh${a.noLeg}`, 0.7);
       this.gore.spurt(ev.x, ev.y + 1.0, ev.z, dx / hl, 0.6, dz / hl, 120, 7, 0.03, this.world);
       this.gore.spill(ev.x, ev.y + 0.9, ev.z, dx / hl, dz / hl, 16, 6, this.world);
       this.gore.puff(ev.x, ev.y + 1, ev.z, 24, 1.1);
@@ -917,12 +939,9 @@ export class InfantryView {
   }
 
   dispose() {
-    for (const s of [this.near, this.far]) {
-      for (const m of Object.values(s)) {
-        this.scene.remove(m);
-        m.geometry.dispose();
-      }
-    }
+    this.gone = true;
+    for (const c of this.crowds || []) c.dispose();
+    this.rifles?.dispose();
     for (const h of this.huts.values()) this.scene.remove(h);
     this.gore.dispose();
     this.rounds.dispose();

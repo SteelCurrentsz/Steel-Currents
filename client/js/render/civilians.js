@@ -12,9 +12,8 @@
 // blood the soldiers ashore bleed (see InfantryView). Those in a building
 // when it comes down are buried with it.
 //
-// They are drawn with the soldiers' own bodies, undressed of their uniform
-// and given a coat, trousers and a bare head each: see InfantryView's civil
-// mode.
+// They are a man in a jacket and cap and a woman in a belted coat and headscarf
+// (people.js), each in colours of his own: see InfantryView's civil mode.
 
 import * as THREE from '../../../vendor/three.module.js';
 import {
@@ -34,21 +33,20 @@ const RUN = [4.2, 6.4];
 /** How long a fright lasts after the last thing that frightened them, seconds. */
 const SCARED_FOR = 14;
 
-// What they wear: coats and dresses, and trousers or skirts. Bright enough to
-// read against the street, as the people of a town did not dress for war.
-const COATS = [
+// What they wear: coats and dresses, and trousers or skirts, in the dyes of the time.
+export const COATS = [
   [0.32, 0.3, 0.3], [0.45, 0.32, 0.2], [0.2, 0.24, 0.38], [0.55, 0.5, 0.42], [0.62, 0.18, 0.15],
   [0.25, 0.32, 0.22], [0.7, 0.66, 0.55], [0.18, 0.18, 0.2], [0.45, 0.42, 0.5], [0.6, 0.45, 0.25],
   [0.3, 0.45, 0.6], [0.75, 0.72, 0.68],
 ];
-const LEGS = [
+export const LEGS = [
   [0.18, 0.18, 0.2], [0.3, 0.27, 0.24], [0.22, 0.22, 0.3], [0.4, 0.36, 0.3], [0.15, 0.14, 0.13],
 ];
 const SKINS = [[1.0, 0.82, 0.68], [0.92, 0.72, 0.56], [0.78, 0.58, 0.42], [0.58, 0.42, 0.3], [0.42, 0.3, 0.22]];
 // Overalls for the dockers and the ground crew.
 const WORK = [[0.2, 0.26, 0.38], [0.36, 0.34, 0.24], [0.5, 0.5, 0.48]];
 
-const colour = (a, lift = 2.2) => new THREE.Color(a[0] * lift, a[1] * lift, a[2] * lift);
+export const colour = (a, lift = 1.05) => new THREE.Color(a[0] * lift, a[1] * lift, a[2] * lift);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
 /** Where a person can be on foot, on each kind of site. */
@@ -65,7 +63,7 @@ export class Civilians {
     if (!this.plans.length) return;
     this.raise();
     if (this.people.length) {
-      this.view = new InfantryView(scene, world, { civil: true, nearCap: 260, farCap: MAX_PEOPLE + 40 });
+      this.view = new InfantryView(scene, world, { civil: true, room: MAX_PEOPLE + 40 });
     }
   }
 

@@ -142,3 +142,11 @@ AC-130 as cut from the owner's model) were replaced the same day. Commit
 `112611a58bf3a9cf246ba6950f36c7462cea1d1e` is the last that has them: their glbs, `client/js/render/heavyModels.js`,
 `b29Model.js`, `b52Model.js` and their data, `crewFits.js`, `build/heavy-source.mjs`,
 `b29-source.mjs`, `b52-source.mjs`, `fit-crew.mjs`, and their credits.
+
+## People and two guns ashore
+
+The soldier, his rifle, the airman, the 8.8 cm Flak 37 and Schwerer Gustav
+were other people's models until 27 Dec 2026. Commit `75fb42a1` is the last
+that has them: their glbs in `assets/models/`, `client/js/render/flak88.js`, `gustav.js`,
+`airmanParts.js` and `infantry.data.js`, `build/prepare-vehicles.mjs`, `prepare-infantry.mjs`
+and `prepare-airman.mjs`, and their credits.

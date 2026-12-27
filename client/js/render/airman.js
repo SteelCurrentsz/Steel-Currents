@@ -1,16 +1,13 @@
 // The men aboard: pilots, gunners, bomb aimers, navigators -- every airman
-// in the game, drawn off the owner's model of one:
+// in the game, modelled for it (build/people/airman.py): leather helmet and
+// goggles, sheepskin jacket, life vest and parachute harness.
 //
-//   "Russian pilot" (https://skfb.ly/osGUs) by Chernov-Egor, under Creative
-//   Commons Attribution 4.0 and credited on the Credits screen.
-//
-// The model is a man standing still. build/prepare-airman.mjs cuts him at his
-// joints; here he is put back together on a skeleton -- hips, spine, neck,
-// shoulders, elbows, hips, knees -- each piece of him hung on the joint it
-// turns about, so a pose is a set of angles and anything between two poses
-// is a blend of them. He breathes, looks about him, works his controls or
-// lays his guns; hit, he bleeds; killed, he slumps where he sat; and caught
-// by a shell burst close enough, he comes apart.
+// He is one skin hung on a skeleton -- hips, spine, neck, shoulders, elbows,
+// hips, knees -- each part of him moving with the joint it turns about, so a
+// pose is a set of angles and anything between two poses is a blend of them.
+// He breathes, looks about him, works his controls or lays his guns; hit, he
+// bleeds; killed, he slumps where he sat; and caught by a shell burst close
+// enough, he comes apart.
 //
 // What comes off him -- the blood in the air, a limb or his head thrown
 // clear, the pool spreading under him -- is kept by a Gore, one to a scene,
@@ -20,27 +17,108 @@
 // hips (seated, prone) or between his feet (standing): see POSE_ROOT.
 
 import * as THREE from '../../../vendor/three.module.js';
-import { decode } from './vehicles.js';
-import { AIRMAN, AIRMAN_JOINTS as J, AIRMAN_PIVOTS as PV } from './airmanParts.js';
+import { loadPeople, peopleReady, personData, personPaint } from './people.js';
 
 const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
-const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 
-let GEO = null;
-/** His pieces, decoded once and shared by every man aboard every aeroplane. */
-function geometries() {
-  if (GEO) return GEO;
-  GEO = {};
-  for (const [k, v] of Object.entries(AIRMAN)) GEO[k] = decode(v);
-  return GEO;
+/**
+ * His joints, standing at attention with his arms at his sides: metres, his feet
+ * on nothing's floor at y 0, his middle line x 0. They are off the skin's own
+ * (peopleAirman.data.js; a test holds the two together), which was modelled
+ * with his arms held out from him: `lie()` below brings it to this.
+ */
+export const J = {
+  waist: [0, 1.0431, -0.0139],
+  neck: [0, 1.6136, 0.0275],
+  crown: [0, 1.8288, 0.0477],
+  shoulderL: [0.2111, 1.4683, 0.0222],
+  elbowL: [0.2111, 1.2133, 0.0222],
+  handL: [0.2111, 0.9467, 0.0222],
+  hipL: [0.1115, 1.0031, -0.0039],
+  kneeL: [0.1115, 0.5643, -0.0039],
+  ankleL: [0.1115, 0.1139, -0.0039],
+  shoulderR: [-0.2111, 1.4683, 0.0222],
+  elbowR: [-0.2111, 1.2133, 0.0222],
+  handR: [-0.2111, 0.9467, 0.0222],
+  hipR: [-0.1115, 1.0031, -0.0039],
+  kneeR: [-0.1115, 0.5643, -0.0039],
+  ankleR: [-0.1115, 0.1139, -0.0039],
+};
+
+/** How much smaller than the model the men aboard are drawn: 1.68 m in a flying helmet. */
+const FIT = 0.92;
+
+let SKIN = null;
+/**
+ * The skin once it is in: its cuts, its paint, and for each of its fifteen
+ * bones the turn that takes it from how he was modelled to how he stands here.
+ */
+function skin() {
+  if (SKIN) return SKIN;
+  if (!peopleReady(['airman'])) return null;
+  const d = personData('airman');
+  const at = (n) => v3(d.joints[n]);
+  const lay = (from, to, down, home) => new THREE.Matrix4().makeTranslation(home.x, home.y, home.z)
+    .multiply(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(to.clone().sub(from).normalize(), down)))
+    .multiply(new THREE.Matrix4().makeTranslation(-from.x, -from.y, -from.z));
+  const off = new THREE.Matrix4().makeTranslation(0, 0, 0);
+  const m = { pelvis: off, torso: off, head: off };
+  for (const [s, k] of [['l', 'L'], ['r', 'R']]) {
+    const down = new THREE.Vector3(0, -1, 0);
+    const S = at(`upperarm_${s}`), E = at(`lowerarm_${s}`), H = at(`hand_${s}`), T = at(`thigh_${s}`), C = at(`calf_${s}`), F = at(`foot_${s}`);
+    m[`uarm${k}`] = lay(S, E, down, v3(J[`shoulder${k}`]));
+    // His forearm hangs with the palm to his thigh, the hand going on straight from it.
+    const fore = lay(E, H, down, v3(J[`elbow${k}`]));
+    const palm = new THREE.Vector3().crossVectors(at(`index_01_${s}`).sub(at(`pinky_01_${s}`)), at(`middle_01_${s}`).sub(H)).multiplyScalar(k === 'L' ? -1 : 1).transformDirection(fore);
+    const a = Math.atan2(palm.x, palm.z), want = k === 'L' ? -1.15 : 1.15;
+    const e = J[`elbow${k}`];
+    m[`farm${k}`] = new THREE.Matrix4().makeTranslation(e[0], e[1], e[2]).multiply(new THREE.Matrix4().makeRotationY(want - a)).multiply(new THREE.Matrix4().makeTranslation(-e[0], -e[1], -e[2])).multiply(fore);
+    m[`hand${k}`] = m[`farm${k}`];
+    m[`thigh${k}`] = lay(T, C, down, v3(J[`hip${k}`]));
+    const shin = lay(C, F, down, v3(J[`knee${k}`]));
+    m[`shin${k}`] = shin;
+    // His boot flat, under where his shin has brought his ankle.
+    const f = F.clone().applyMatrix4(shin);
+    m[`foot${k}`] = new THREE.Matrix4().makeTranslation(f.x - F.x, f.y - F.y, f.z - F.z);
+  }
+  const mat = personPaint('airman', { lift: 1.45 });
+  SKIN = { cuts: d.cuts, bones: d.bones, lay: d.bones.map((n) => m[n]), mat };
+  return SKIN;
+}
+// Which joint of his moves each of the skin's bones.
+const DRIVES = {
+  torso: 'spine', head: 'neck', uarmL: 'shoulderL', farmL: 'elbowL', handL: 'elbowL', uarmR: 'shoulderR', farmR: 'elbowR', handR: 'elbowR',
+  thighL: 'hipL', shinL: 'kneeL', footL: 'kneeL', thighR: 'hipR', shinR: 'kneeR', footR: 'kneeR',
+};
+const ROUND = new THREE.Sphere(new THREE.Vector3(0, 0, 0), 1.5);
+const _p = new THREE.Vector3(), _w = new THREE.Vector3();
+
+/** The skin on these joints: `node(name)` gives what each bone rides, null for one that has gone. */
+function dress(node, gone, cut = 0) {
+  const S = skin();
+  const mesh = new THREE.SkinnedMesh(S.cuts[cut], S.mat);
+  const homes = S.bones.map((n) => v3(J[DRIVES[n]] || J.waist));
+  const inverse = S.lay.map((m, i) => new THREE.Matrix4().makeTranslation(-homes[i].x, -homes[i].y, -homes[i].z).multiply(m));
+  const skeleton = new THREE.Skeleton(S.bones.map((n) => node(n) || gone), inverse);
+  mesh.bind(skeleton, new THREE.Matrix4());
+  mesh.boundingSphere = ROUND;
+  mesh.castShadow = true;
+  mesh.userData.keepUv = true;
+  // The finer or coarser of him by how big he is in the picture, from the next frame on.
+  if (!cut) {
+    mesh.onBeforeRender = (r, sc, cam) => {
+      if (!cam.isPerspectiveCamera) return;
+      const d = _p.setFromMatrixPosition(cam.matrixWorld).distanceTo(_w.setFromMatrixPosition(mesh.matrixWorld)) / cam.projectionMatrix.elements[5];
+      mesh.geometry = S.cuts[d < 1.6 ? 0 : d < 7 ? 1 : 2];
+    };
+  }
+  return mesh;
 }
 
 let MAT = null;
 function materials() {
   if (MAT) return MAT;
   MAT = {
-    // His own paint, at every point: dressPlane leaves it alone.
-    man: new THREE.MeshLambertMaterial({ vertexColors: true }),
     // Blood: wet, dark, and darker as it dries.
     blood: new THREE.MeshPhongMaterial({ color: 0x4a0606, specular: 0x401010, shininess: 60 }),
     // Where it has soaked into his suit: darker and duller than what is wet.
@@ -57,20 +135,20 @@ function materials() {
   return MAT;
 }
 
-// The skeleton: each joint, the joint it hangs from, and the piece of him it
-// carries. The pelvis is the root; the spine carries his torso and, through
+// The skeleton: each joint, the joint it hangs from, and how far and how
+// thick that length of him is. The pelvis is the root; the spine carries his torso and, through
 // it, his neck and his arms.
 const BONES = [
-  { name: 'spine', parent: null, at: J.waist, piece: 'torso' },
-  { name: 'neck', parent: 'spine', at: J.neck, piece: 'head' },
-  { name: 'shoulderL', parent: 'spine', at: J.shoulderL, piece: 'uarmL' },
-  { name: 'elbowL', parent: 'shoulderL', at: J.elbowL, piece: 'farmL' },
-  { name: 'shoulderR', parent: 'spine', at: J.shoulderR, piece: 'uarmR' },
-  { name: 'elbowR', parent: 'shoulderR', at: J.elbowR, piece: 'farmR' },
-  { name: 'hipL', parent: null, at: J.hipL, piece: 'thighL' },
-  { name: 'kneeL', parent: 'hipL', at: J.kneeL, piece: 'shinL' },
-  { name: 'hipR', parent: null, at: J.hipR, piece: 'thighR' },
-  { name: 'kneeR', parent: 'hipR', at: J.kneeR, piece: 'shinR' },
+  { name: 'spine', parent: null, at: J.waist, to: J.neck, r: 0.15 },
+  { name: 'neck', parent: 'spine', at: J.neck, to: J.crown, r: 0.1 },
+  { name: 'shoulderL', parent: 'spine', at: J.shoulderL, to: J.elbowL, r: 0.065 },
+  { name: 'elbowL', parent: 'shoulderL', at: J.elbowL, to: J.handL, r: 0.055 },
+  { name: 'shoulderR', parent: 'spine', at: J.shoulderR, to: J.elbowR, r: 0.065 },
+  { name: 'elbowR', parent: 'shoulderR', at: J.elbowR, to: J.handR, r: 0.055 },
+  { name: 'hipL', parent: null, at: J.hipL, to: J.kneeL, r: 0.085 },
+  { name: 'kneeL', parent: 'hipL', at: J.kneeL, to: J.ankleL, r: 0.065 },
+  { name: 'hipR', parent: null, at: J.hipR, to: J.kneeR, r: 0.085 },
+  { name: 'kneeR', parent: 'hipR', at: J.kneeR, to: J.ankleR, r: 0.065 },
 ];
 // What comes away whole when he is blown apart, and what it takes with it.
 const SEVERABLE = ['neck', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'kneeL', 'kneeR', 'hipL', 'hipR'];
@@ -150,9 +228,9 @@ const ROOT_TURN = { prone: [Math.PI / 2, 0, 0] };
  * he still is.
  */
 export function airman(opts = {}) {
-  const G = geometries();
   const M = materials();
-  const S = opts.scale || 1;
+  // (Heavy bombers' turrets were built for small men, and their crews picked for it.)
+  const S = (opts.scale || 1) * FIT;
   const root = new THREE.Group();
   root.userData.airman = true;
   const body = new THREE.Group();
@@ -164,23 +242,18 @@ export function airman(opts = {}) {
   const bones = {};
   for (const b of BONES) {
     const node = new THREE.Group();
-    const from = b.parent ? BONES.find((q) => q.name === b.parent).at : J.waist;
-    node.position.copy(v3(b.parent ? sub(b.at, from) : sub(b.at, J.waist)));
+    node.position.copy(v3(b.at).sub(v3(b.parent ? BONES.find((q) => q.name === b.parent).at : J.waist)));
     (b.parent ? bones[b.parent].node : pelvis).add(node);
-    const mesh = new THREE.Mesh(G[b.piece], M.man);
-    // The piece's points are about its own pivot, which is this joint.
-    mesh.position.copy(v3(sub(PV[b.piece], b.at)));
-    node.add(mesh);
-    bones[b.name] = { node, mesh, now: [0, 0, 0], want: [0, 0, 0] };
-    // The joint filled: a ball of his suit where the piece meets the one it
-    // hangs from, so bending a knee or sitting down opens no gap in him.
-    if (b.name !== 'spine') {
-      const f = filler(b.piece);
-      const ball = new THREE.Mesh(blob(), f.mat);
-      ball.scale.setScalar(f.r);
-      node.add(ball);
-    }
+    // The length of him that hangs from it, for what strikes him.
+    bones[b.name] = { node, along: v3(b.to).sub(v3(b.at)), r: b.r, now: [0, 0, 0], want: [0, 0, 0] };
   }
+  // His skin, as soon as it is in.
+  const wear = () => {
+    if (root.userData.skin || !skin()) return;
+    const mesh = dress((n) => (st.gone.has(DRIVES[n]) ? null : DRIVES[n] ? bones[DRIVES[n]].node : pelvis), pelvis);
+    root.userData.skin = mesh;
+    body.add(mesh);
+  };
 
   let pose = opts.pose || 'standing';
   const rand = mulberry((opts.seed ?? Math.floor(Math.random() * 1e9)) >>> 0);
@@ -268,18 +341,22 @@ export function airman(opts = {}) {
     }
   };
 
+  /** The point on the line down a length of him nearest `at` (in that joint's own frame). */
+  const near = (b, at) => {
+    b.node.updateMatrixWorld(true);
+    const p = b.node.worldToLocal(at.clone());
+    const k = Math.max(0.1, Math.min(0.9, p.dot(b.along) / b.along.lengthSq()));
+    return { p, on: b.along.clone().multiplyScalar(k) };
+  };
+
   /** A splat of blood on the piece of him nearest `at`, stuck to it. */
   const splat = (b, at, size) => {
-    b.mesh.updateMatrixWorld(true);
-    const local = b.mesh.worldToLocal(at.clone());
-    // Pulled in to the surface of the piece: its own middle, out along the
-    // way the hit came from.
-    b.mesh.geometry.computeBoundingSphere();
-    const bs = b.mesh.geometry.boundingSphere;
-    const dir = local.clone().sub(bs.center);
+    // Pulled in to his surface there, on the side the hit came from.
+    const { p: local, on } = near(b, at);
+    const dir = local.sub(on).addScaledVector(b.along, 0);
     if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1);
     dir.normalize();
-    const p = bs.center.clone().addScaledVector(dir, bs.radius * 0.5);
+    const p = on.addScaledVector(dir, b.r);
     // A stain rather than a lump: a few flat, dark, wet patches run together
     // round where it went in, lying on the cloth.
     const s = new THREE.Group();
@@ -294,20 +371,17 @@ export function airman(opts = {}) {
       d.scale.set(r, r * 0.12, r * (1 + rand() * 0.8));
       s.add(d);
     }
-    b.mesh.add(s);
+    b.node.add(s);
     return s;
   };
 
   /** The piece of him nearest a point in the world. */
   const nearest = (at) => {
     let best = null, bd = Infinity;
-    const w = new THREE.Vector3();
     for (const [name, b] of Object.entries(bones)) {
       if (st.gone.has(name)) continue;
-      b.mesh.updateMatrixWorld(true);
-      b.mesh.geometry.computeBoundingSphere();
-      w.copy(b.mesh.geometry.boundingSphere.center).applyMatrix4(b.mesh.matrixWorld);
-      const d = w.distanceTo(at);
+      const { p, on } = near(b, at);
+      const d = p.distanceTo(on) - b.r;
       if (d < bd) { bd = d; best = name; }
     }
     return best;
@@ -317,6 +391,7 @@ export function airman(opts = {}) {
   const sever = (name, at, gore) => {
     const b = bones[name];
     if (!b || st.gone.has(name)) return;
+    const before = new Set(st.gone);
     const mark = (n) => { st.gone.add(n); for (const q of BONES) if (q.parent === n) mark(q.name); };
     mark(name);
     // The stump: what is left where it came away, on the piece it came off.
@@ -336,6 +411,20 @@ export function airman(opts = {}) {
     const end = new THREE.Mesh(blob(), M.flesh);
     end.scale.set(0.065, 0.045, 0.065);
     b.node.add(end);
+    // His skin where that was is drawn in to the stump, and what came away has a
+    // skin of its own, the rest of it drawn in the same way.
+    const mesh = root.userData.skin;
+    if (mesh) {
+      const none = new THREE.Group();
+      none.scale.setScalar(1e-5);
+      stump.add(none);
+      const off = (n) => DRIVES[n] && st.gone.has(DRIVES[n]) && !before.has(DRIVES[n]);
+      SKIN.bones.forEach((n, i) => { if (off(n)) mesh.skeleton.bones[i] = none; });
+      const gone = new THREE.Group();
+      gone.scale.setScalar(1e-5);
+      b.node.add(gone);
+      b.node.add(dress((n) => (off(n) ? bones[DRIVES[n]].node : null), gone, 1));
+    }
     st.bleeds.push({ mark: stump, gore, next: 0, life: 9, spurt: true });
     if (gore) gore.throw(b.node, at);
   };
@@ -354,7 +443,7 @@ export function airman(opts = {}) {
     const mark = splat(b, at, size);
     if (gore) {
       // What goes into the air: away from the burst, more of it the harder.
-      const out = new THREE.Vector3().setFromMatrixPosition(b.mesh.matrixWorld).sub(at).normalize();
+      const out = new THREE.Vector3().copy(b.along).multiplyScalar(0.5).applyMatrix4(b.node.matrixWorld).sub(at).normalize();
       mark.updateMatrixWorld(true);
       const from = new THREE.Vector3().setFromMatrixPosition(mark.matrixWorld);
       gore.spray(from, out.multiplyScalar(2.5 + power * 2), Math.round(14 + power * 22), 1 + power);
@@ -384,40 +473,18 @@ export function airman(opts = {}) {
   };
 
   setPose(pose, true);
+  if (skin()) wear();
+  else if (typeof document !== 'undefined') loadPeople(['airman']).then(wear, (e) => console.warn('the airmen could not be fetched:', e.message));
   root.userData.update = update;
   root.userData.hit = hit;
   root.userData.setPose = (name) => { if (st.alive) setPose(name); };
   root.userData.bones = bones;
   // What he was made as, so another can be put in his place.
-  root.userData.spec = { pose: opts.pose || 'standing', scale: S, seed: (opts.seed || 0) + 7919 };
+  root.userData.spec = { pose: opts.pose || 'standing', scale: opts.scale || 1, seed: (opts.seed || 0) + 7919 };
   Object.defineProperty(root.userData, 'wounded', { get: () => st.hurt > 0, enumerable: true });
   Object.defineProperty(root.userData, 'alive', { get: () => st.alive, enumerable: true });
   Object.defineProperty(root.userData, 'pose', { get: () => pose, enumerable: true });
   return root;
-}
-
-/**
- * What fills a joint: the colour and the girth of the piece just below it,
- * off its own points within a few centimetres of the pivot.
- */
-const FILL = {};
-function filler(piece) {
-  if (FILL[piece]) return FILL[piece];
-  const g = geometries()[piece];
-  const pos = g.attributes.position, col = g.attributes.color;
-  let r = 0, n = 0;
-  const c = [0, 0, 0];
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    if (Math.abs(y) > 0.07) continue;
-    r += Math.hypot(x, z); n++;
-    c[0] += col.getX(i); c[1] += col.getY(i); c[2] += col.getZ(i);
-  }
-  n = Math.max(1, n);
-  const mat = new THREE.MeshLambertMaterial({ color: new THREE.Color(c[0] / n, c[1] / n, c[2] / n) });
-  mat.userData.painted = true;
-  FILL[piece] = { mat, r: Math.max(0.03, Math.min(0.08, (r / n) * 0.68)) };
-  return FILL[piece];
 }
 
 // A little round blob, for blood, flesh and bone; and a flat disc for a pool.
