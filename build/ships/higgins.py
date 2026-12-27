@@ -30,6 +30,9 @@ TUBS = [(.98, -3.35), (-.98, -3.35)]
 def dk(x, z): return S_(z)+.03*(1-min(1, abs(x)/max(.1, E_(z))))
 
 
+def half(z, y): return lerp(C_(z), E_(z), (y-CY(z))/(S_(z)-CY(z)))
+
+
 def fore(y): return HZ+max(0, y-HY)/math.tan(LEAN)                                                          # the forward edge of her bow frames
 
 
@@ -73,7 +76,7 @@ def hull(out):
     # her after deck, round to where her cockpits stand
     zs = [ZA, -4.6, -4.2, -3.8, -3.4, -2.95]; q = (-1, -.75, -.5, -.25, 0, .25, .5, .75, 1); surf(H, [[(a*E_(ZA), dk(a*E_(ZA), ZA), ZA-VEE*(1-abs(a))) for a in q]]+[[(a*E_(z), dk(a*E_(z), z), z) for a in q] for z in zs[1:]], 'deck', (0, 1, 0))
     for sg in (1, -1):                                                                                                             # skin fittings, her exhaust
-        H.lathe([(.05, 0), (.075, 0), (.075, .05), (.05, .06), (.05, -.04), (0, -.04)], sg*(E_(-4.2)+.015), .52, -4.2, 'x' if sg > 0 else '-x', 16, 'dark'); H.lathe([(.03, 0), (.045, 0), (.045, .02), (.03, .025), (0, .01)], sg*(E_(-1.6)+.02), .4, -1.6, 'x' if sg > 0 else '-x', 12, 'dark')
+        H.lathe([(.05, 0), (.075, 0), (.075, .05), (.05, .06), (.05, -.04), (0, -.04)], sg*(half(-4.2, .52)+.045), .52, -4.2, 'x' if sg > 0 else '-x', 16, 'dark'); H.lathe([(.03, 0), (.045, 0), (.045, .02), (.03, .025), (0, .01)], sg*(half(-1.6, .4)+.045), .4, -1.6, 'x' if sg > 0 else '-x', 12, 'dark')
         for z in (-4.35, -.3, 2.55): cleat(H, sg*(lerp(XP, E_(z), .52)), z, .3)
 
 

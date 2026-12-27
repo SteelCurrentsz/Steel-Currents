@@ -53,7 +53,7 @@ const under = (y) => (q) => q.map(([a, b, c]) => [a, b + y, c]);
 
 // ---- her paint: the Satsuma's, her hull's outside cut along its paint lines ----------------------------------------
 const toLin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-const toByte = (c) => Math.round(255 * Math.min(1, c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055));
+const toByte = (c) => Math.round(255 * Math.min(1, c));
 const hexLin = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255].map((v) => toLin(v / 255));
 const WL = LIFT, BOOT_TOP = LIFT + 0.22;
 /** And welded again where neighbouring faces share a point and a colour. */

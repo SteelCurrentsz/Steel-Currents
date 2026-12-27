@@ -1060,8 +1060,8 @@ function buildModel(classId) {
     };
   }
 
-  // And the Higgins boat: the owner's model of her in its own colours, her
-  // two Brownings aft, and the ramp in her bow that goes down on the beach.
+  // And the Higgins boat: her own model (higgins.js), her two
+  // Brownings aft, and the ramp in her bow that goes down on the beach.
   if (cls.id === 'higgins') {
     const built = buildHiggins();
     Object.assign(built.group.userData, {

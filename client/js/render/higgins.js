@@ -91,7 +91,7 @@ export function higginsMaterials() {
   const plate = SL && SL.steel;
   mats = {
     hull: new THREE.MeshPhongMaterial({
-      vertexColors: true, specular: 0x1c2024, shininess: 14, side: THREE.DoubleSide,
+      vertexColors: true, specular: 0x3a4148, shininess: 30, side: THREE.DoubleSide,
       ...(plate ? { map: plate, specularMap: plate } : {}),
     }),
     gun: new THREE.MeshPhongMaterial({
@@ -228,6 +228,8 @@ export function buildHiggins() {
   mergeMoving(g);
   g.userData.classId = 'higgins';
   g.userData.brand = BRAND;
+  // Her paint is the shade it is meant to be: she is not lifted as a dark ship is (ships.js).
+  g.userData.paintMean = 1;
   // The ramp, laid by the wire's `rp`: falling forward under its own weight
   // when she lets it go, wound back up on its cables when she comes off.
   let f = 0;
