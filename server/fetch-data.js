@@ -1,8 +1,9 @@
 // node server/fetch-data.js: brings in the ships' data that the branch Render deploys from leaves out
 // (build/render-branch.sh). The host fetches a branch in one go and gives up when it stalls: at 760 MB it never got
 // it down (28 Dec 2026). Here each file comes by itself, several at once, is asked for again if it stalls, and is
-// checked against the name git knows it by. Run as the image is built (Dockerfile). Where there is no list the
-// files are all here already, and there is nothing to do.
+// checked against the name git knows it by. Run as the image is built (Dockerfile), and by `npm install` (postinstall in
+// package.json), as the Christmas service has no Dockerfile: Render runs it as plain Node. Where there is no list
+// the files are all here already, and there is nothing to do.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
