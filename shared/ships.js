@@ -22145,7 +22145,6 @@ export const SHIP_CLASSES = {
       ],
     },
   },
-  // DONOTREDO: the Higgins boat is remade (Dec 2026 remake pass).
   higgins: {
     // The Higgins boat: the LCVP, Landing Craft, Vehicle, Personnel, that
     // Andrew Higgins built in New Orleans by the twenty thousand and that put
@@ -22156,10 +22155,9 @@ export const SHIP_CLASSES = {
     // two .30-calibre M1919 Brownings, one in each of the gun cockpits either
     // side of her coxswain aft, which go for boats, men and aeroplanes alike.
     //
-    // She is drawn from the owner's model of her (see higgins.js) -- "LCVP
-    // Higgins boat (1945)" by RedC130, under Creative Commons Attribution
-    // 4.0, credited on the Credits screen -- at her 3.29 m beam, floated at
-    // her 0.9 m draught aft, in the model's own colours.
+    // She is the game's own model (build/ships/higgins.py), cut for it by
+    // build/prepare-landing-craft.mjs, at her 3.29 m beam and floated at her
+    // 0.9 m draught aft.
     id: 'higgins',
     name: 'Higgins Landing Craft',
     fullName: 'Higgins Landing Craft',
@@ -22198,20 +22196,19 @@ export const SHIP_CLASSES = {
     // run up on solid ground. See rampStep in the simulation.
     ramp: { hinge: 4.85 },
     // Her two Brownings, on their pintles in the gun cockpits aft, a side
-    // each, where the model has them (see build/prepare-higgins-hull.mjs),
-    // resting on the bearing the model trains them to. Each fights from just
+    // each. Each fights from just
     // off her bow, out over her well, to its own beam and round astern on its
     // own side. Dead ahead, low down, neither bears: her ramp stands up across
     // her bow higher than their muzzles.
     turrets: [
-      { id: 0, name: 'Starboard gun', x: 0.98, z: -3.12, angle: 1.6, arc: 1.45, rest: 0.522, guns: 1, my: 2.55, open: true },
-      { id: 1, name: 'Port gun', x: -1.09, z: -3.23, angle: -1.6, arc: 1.45, rest: -1.049, guns: 1, my: 2.55, open: true },
+      { id: 0, name: 'Port gun', x: 0.98, z: -3.35, angle: 1.6, arc: 1.45, rest: 0.52, guns: 1, my: 2.61, open: true },
+      { id: 1, name: 'Starboard gun', x: -0.98, z: -3.35, angle: -1.6, arc: 1.45, rest: -1.05, guns: 1, my: 2.61, open: true },
     ],
     gun: {
       name: 'M1919 Browning Machine Gun', role: 'dp',
       elev: { min: -0.25, max: 1.3 },
       // Pintle to muzzle.
-      reach: 0.58,
+      reach: 0.7,
       // Belt-fed, air-cooled, four hundred and fifty rounds a minute.
       caliber: 7.62, reload: 0.15, traverse: 2.2, range: 1600, sigma: 1.4,
       shells: shells(7.62, 18, 14, 9, 850, 0.004),

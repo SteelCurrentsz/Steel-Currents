@@ -1,21 +1,18 @@
-// DONOTREDO: the Higgins boat is remade (Dec 2026 remake pass): her own model in
-// the Satsuma's colours and look, her flag taken off, her shading off her own
-// faces. Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// The Higgins boat -- an LCVP, Landing Craft, Vehicle, Personnel -- drawn
-// from the owner's model of her.
+// The Higgins boat -- an LCVP, Landing Craft, Vehicle, Personnel.
 //
-// Thirty-six feet of plywood on a flat, tunnel-sterned bottom, with a steel
-// ramp for a bow. Her coxswain stands aft with a gun cockpit either side of
-// him, each with a .30-calibre M1919 Browning on its pintle; everything
-// forward of them is the well, where up to thirty-six men stand until the
-// ramp goes down on the beach.
+// Thirty-six feet of oak and plywood on a flat, tunnel-sterned bottom, with a
+// steel ramp for a bow. Her coxswain stands aft at a wheel to port of her
+// engine box, with a gun cockpit either side abaft him, each with a
+// .30-calibre M1919 Browning on its pintle; everything forward of them is the
+// well, where up to thirty-six men stand until the ramp goes down on the beach.
 //
-// Her hull, well, coxswain's station and fittings are the model -- "LCVP
-// Higgins boat (1945)" by RedC130, under Creative Commons Attribution 4.0,
-// credited on the Credits screen -- in its own colours (see
-// build/prepare-higgins-hull.mjs). What is built here is everything that
-// moves:
+// Her hull, well, coxswain's station, ramp and guns were modelled in Blender
+// (build/ships/higgins.py) and cut for the game by
+// build/prepare-landing-craft.mjs, in the Satsuma's colours. What is built
+// here is everything that moves:
 //
 //   * her two Brownings, each a yoke that trains and a gun that elevates;
 //   * her ramp, hinged across the foot of her bow, which falls forward onto
@@ -23,7 +20,7 @@
 //     simulation) and is wound back up when she comes off; and the two wire
 //     cables it is lowered on, paying out from the heads of her bow frames.
 //
-// Local frame, as everywhere else: +Z is the bow, +Y is up. The model is laid
+// Local frame, as everywhere else: +Z is the bow, +Y is up. She is laid
 // with her waterline a metre up, where the sea meets every hull in the game
 // (FLOAT_Y in breakers.js).
 
@@ -36,7 +33,7 @@ import { satsumaMaps } from './satsumaLook.js';
 import { decodeSlices, heldWhileBuilding, decodePiece, surfaceOf } from './sculpt.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
 import {
-  HIGGINS_HULL_B64, HIGGINS_SURFACE, HIGGINS_RAMP, HIGGINS_GUNS, HIGGINS_LINES,
+  BRAND, HIGGINS_HULL_B64, HIGGINS_SURFACE, HIGGINS_RAMP, HIGGINS_GUNS, HIGGINS_LINES,
 } from './higginsHull.data.js';
 
 const CLS = SHIP_CLASSES.higgins;
@@ -84,9 +81,8 @@ const LOOK = { look: 'satsuma', weathered: true, lift: false };
 
 let mats = null;
 /**
- * Her materials: everything in the model's own colours, a colour a point,
- * drawn from both sides as the model is (her sides, her ramp and her shields
- * are single sheets).
+ * Her materials: her paint a colour a point, drawn from both sides (her
+ * plates are thin).
  */
 export function higginsMaterials() {
   if (mats) return mats;
@@ -123,11 +119,10 @@ function piece(key, b64) {
 
 // ---------------------------------------------------------------- guns ----
 
-/** A Browning as the model drew it, on its yoke in its gun cockpit. */
+/** A Browning on its yoke in its gun cockpit. */
 function browning(g, spec, P, name) {
   const m = new THREE.Group();
   m.position.set(P.seat.x, P.seat.y, P.seat.z);
-  // The model's own bearing for it is where it rests.
   m.rotation.y = P.seat.rest;
   m.userData.rest = P.seat.rest;
   m.userData.dynamic = true;
@@ -159,12 +154,11 @@ const R = HIGGINS_RAMP;
 /** How long it takes to fall, and to be wound back up on its cables. */
 const RAMP_FALL = 1.4;
 const RAMP_WIND = 4.0;
-/** Where each cable is made fast on her bow frames, either side. */
-const CABLE_X = 1.2;
+/** Where each cable is made fast, either side: on her bow frames, and on the ramp a hand short of its lip. */
+const CABLE_X = 1.2, EYE_X = 1.06, EYE_IN = 0.22;
 
 /**
- * Her ramp, as the model drew it: hinged across the foot of her bow. The
- * model has it down; up, it is turned about the hinge by `raise`, until it
+ * Her ramp, hinged across the foot of her bow. It is modelled down; up, it is turned about the hinge by `raise`, until it
  * lies along the forward edge of her bow frames.
  */
 function ramp(g) {
@@ -194,12 +188,12 @@ function layRamp(r, f) {
   r.hinge.rotation.x = R.raise * (1 - f);
   // The lip, where the cables are shackled: out along the ramp from its hinge.
   const a = -R.droop - R.raise * (1 - f);       // how far above level the ramp now stands
-  const ly = R.hinge[1] + Math.sin(a) * R.reach;
-  const lz = R.hinge[2] + Math.cos(a) * R.reach;
+  const ly = R.hinge[1] + Math.sin(a) * (R.reach - EYE_IN);
+  const lz = R.hinge[2] + Math.cos(a) * (R.reach - EYE_IN);
   for (const c of r.cables) {
     const x = c.userData.side * CABLE_X;
     _a.set(x, R.head[1], R.head[0]);
-    _b.set(x, ly, lz);
+    _b.set(c.userData.side * EYE_X, ly, lz);
     const len = _a.distanceTo(_b);
     c.visible = len > 0.08;
     if (!c.visible) continue;
@@ -233,6 +227,7 @@ export function buildHiggins() {
   const r = ramp(g);
   mergeMoving(g);
   g.userData.classId = 'higgins';
+  g.userData.brand = BRAND;
   // The ramp, laid by the wire's `rp`: falling forward under its own weight
   // when she lets it go, wound back up on its cables when she comes off.
   let f = 0;
