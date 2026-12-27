@@ -91,7 +91,7 @@ slava 19.1 31.5 c
 chapayev 13.92 40.6 c
 kirov 13.5 45 c
 sovremenny 13.0 20.5 c
-tillman 15.2 45.4 c
+tillman 15.3 45 c
 oregon 16.2 47.5 c
 louisiana 15.2 40.7 c
 maine 17.95 21.65 c
