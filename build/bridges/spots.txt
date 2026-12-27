@@ -97,7 +97,7 @@ louisiana 15.2 40.7 c
 maine 17.95 21.65 c
 montana 15.2 33.3 c
 iowa 14.4 27 c
-missouri 15.4 27.2 c
+missouri 15.55 27 c
 northcarolina 12.57 21.18 c
 massachusetts 15.6 20.6 c
 tennessee 15.95 19 c

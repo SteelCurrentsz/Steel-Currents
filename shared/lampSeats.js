@@ -87,7 +87,7 @@ export const LAMP_SEATS = {
   matsu: [['sl_jpn60',1.45,9.75,17.75,1,'Bridge, port'],['sl_jpn60',-1.45,9.75,17.75,-1,'Bridge, starboard'],['sl_jpn110',0.00,5.38,-17.75,0,'After platform']],
   maya: [['sl_jpn110',7.35,10.87,1.75,1,'Between her uptakes, port'],['sl_jpn110',4.35,12.22,-8.05,1,'Abaft her uptakes, port'],['sl_jpn110',-7.35,10.87,1.75,-1,'Between her uptakes, starboard'],['sl_jpn110',-4.35,12.22,-8.05,-1,'Abaft her uptakes, starboard']],
   midwaycv: [['sl_us36',-15.05,25.34,-3.40,1,'Funnel, port'],['sl_us36',-21.15,25.34,-3.40,-1,'Funnel, starboard']],
-  missouri: [['sl_us12',2.32,19.31,23.31,1,'Bridge, port'],['sl_us12',-2.32,19.31,23.31,-1,'Bridge, starboard'],['sl_us12',7.27,18.44,-20.04,1,'Amidships, port'],['sl_us12',-7.42,18.44,-20.04,-1,'Amidships, starboard']],
+  missouri: [['sl_us12',4.70,16.75,18.80,1,'Bridge port'],['sl_us12',-4.70,16.75,18.80,-1,'Bridge starboard'],['sl_us12',7.30,17.03,-23.10,1,'Amidships port'],['sl_us12',-7.30,17.03,-23.10,-1,'Amidships starboard']],
   mogami: [['sl_jpn110',3.95,13.32,6.90,1,'Abreast her funnel, port'],['sl_jpn110',2.00,12.66,-6.30,1,'Abaft her funnel, port'],['sl_jpn110',-3.95,13.32,6.90,-1,'Abreast her funnel, starboard'],['sl_jpn110',-2.00,12.66,-6.30,-1,'Abaft her funnel, starboard']],
   monsterone: [],
   montana: [['sl_us36',5.3,17.54,15.36,1,'Pilothouse top, port'],['sl_us36',-5.3,17.54,15.36,-1,'Pilothouse top, starboard'],['sl_us36',6.83,17.54,10.18,1,'Searchlight platform, port'],['sl_us36',-6.83,17.54,10.18,-1,'Searchlight platform, starboard'],['sl_us36',3.66,20.43,-11.64,1,'After funnel, port'],['sl_us36',-3.66,20.43,-11.64,-1,'After funnel, starboard']],
