@@ -28,8 +28,17 @@ uniform vec4 uCloudK;          // x how much of it is up, y how far round it has
 // The cloud along d, light and cover (light already by its cover).
 vec4 cloudAt(vec3 d, float lod) {
   if (uCloudK.x <= 0.0 || d.y <= 0.0) return vec4(0.0);
-  float el = asin(min(d.y, 1.0)) * 0.63661977;
-  vec4 c = textureLod(uClouds, vec2(atan(d.x, d.z) * 0.15915494 + uCloudK.y, pow(el, ${LAY.toFixed(2)})), lod);
+  // asin and atan by the short way: right to a tenth of a texel, and this is
+  // asked for nearly every pixel of sky and sea.
+  float y = min(d.y, 1.0);
+  float el = 1.0 - sqrt(1.0 - y) * (1.0 + y * (-0.1350292 + y * (0.0472810 - y * 0.0119244)));
+  vec2 a = abs(d.xz);
+  float t = min(a.x, a.y) / max(max(a.x, a.y), 1e-6), t2 = t * t;
+  float at = t * (0.15912 + t2 * (-0.052186 + t2 * (0.0268 - t2 * 0.0087332)));
+  if (a.x > a.y) at = 0.25 - at;
+  if (d.z < 0.0) at = 0.5 - at;
+  if (d.x < 0.0) at = -at;
+  vec4 c = textureLod(uClouds, vec2(at + uCloudK.y, pow(max(el, 0.0), ${LAY.toFixed(2)})), lod);
   return vec4(c.rgb * c.rgb * uCloudK.z, c.a) * uCloudK.x;
 }
 `;

@@ -705,6 +705,22 @@ void main() {
 
 const _eye = new THREE.Vector3();
 
+/**
+ * Where her screws are, in her own frame: the outer pair, which are the
+ * foremost and whose wash breaks out along her side. Null for a ship with none.
+ */
+function screwsOf(view) {
+  if (!view.screws?.length || !view.group) return null;
+  view.group.updateWorldMatrix(true, true);
+  const inv = view.group.matrixWorld.clone().invert(), v = new THREE.Vector3();
+  let best = null;
+  for (const o of view.screws) {
+    v.setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv);
+    if (!best || v.z > best.z + 0.5) best = { z: v.z, x: Math.abs(v.x), r: 2 };
+  }
+  return best && Number.isFinite(best.z) && best.z < 0 ? best : null;
+}
+
 /** The sea against every ship near the eye: held off her, and thrown up her side. */
 export class Breakers {
   constructor(scene, ocean, { intensity = 1, max } = {}) {
@@ -834,7 +850,12 @@ export class Breakers {
         px: 0, pz: 0, vx: 0, vz: 0, strength: 0, dist: 0,
       };
       // And her wake is told where her cutwater is, which it springs from.
-      view.wake?.fit?.(plan.wz0, plan.wz1, plan.wetBeam);
+      st.screws = screwsOf(view);
+      st.sideAt = (z) => {
+        const f = Math.min(HULL_STATIONS - 1.001, Math.max(0, ((z - plan.z0) / plan.span) * (HULL_STATIONS - 1))), k = Math.floor(f);
+        return plan.wetRows[k * 4] + (plan.wetRows[k * 4 + 4] - plan.wetRows[k * 4]) * (f - k);
+      };
+      view.wake?.fit?.(plan.wz0, plan.wz1, plan.wetBeam, st.sideAt, st.screws);
     }
     this.watched.set(view, st);
     return st;
@@ -910,7 +931,7 @@ export class Breakers {
     const k = st.fore == null || !(dt > 0) ? 1 : 1 - Math.exp(-dt / 0.1);
     st.fore = (st.fore ?? fore) + (fore - (st.fore ?? fore)) * k;
     st.aft = (st.aft ?? aft) + (aft - (st.aft ?? aft)) * k;
-    view.wake.fit(st.aft, st.fore, plan.wetBeam);
+    view.wake.fit(st.aft, st.fore, plan.wetBeam, st.sideAt, st.screws);
   }
 
   /** Describe the nearest hulls to the sea, so it keeps out of them. */

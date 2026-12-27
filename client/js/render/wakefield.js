@@ -142,6 +142,8 @@ precision highp float;
 uniform float uLife;
 uniform float uBeam;
 uniform float uStern;      // her length: stem to transom
+uniform float uSide[16];   // her half breadth at the waterline, stem to transom, at its fullest so far
+uniform vec4 uScrew;       // her screws: how far abaft her stem, her half breadth there, how far out they are, their radius
 uniform float uAhead;      // how far ahead of her stem the strip begins
 uniform float uReach;      // how far astern of her stem her waves have died
 uniform float uScale;      // metres of lift one channel stands for
@@ -216,11 +218,9 @@ void main() {
   // of her side while she is still broadening, and from her shoulder runs on
   // out and aft in a straight line.
   float alongHull = clamp(run / max(uStern, 1.0), 0.0, 1.0);
-  // Her own half beam at this point of her length: a fine entry over the
-  // forward third, parallel middle body, a slight taper into the transom.
-  float entry = clamp(alongHull / 0.34, 0.0, 1.0);
-  float hullHalf = uBeam * 0.5 * (1.0 - (1.0 - entry) * (1.0 - entry))
-                 * (1.0 - 0.12 * smoothstep(0.72, 1.0, alongHull));
+  // Her own half beam at this point of her length, off her own waterline.
+  float sAt = alongHull * 15.0, sLo = floor(sAt);
+  float hullHalf = mix(uSide[int(sLo)], uSide[int(min(sLo + 1.0, 15.0))], sAt - sLo);
   float aft = max(run, 0.0);
   float clearOf = hullHalf + min(aft * 0.17, 0.6 + uBeam * 0.085);
   float spread = 0.5 * (clearOf + aft * ARM_K + sqrt((clearOf - aft * ARM_K) * (clearOf - aft * ARM_K) + aft * 0.12));
@@ -231,6 +231,11 @@ void main() {
   // then hardly at all.
   float openAft = pow(runS, 0.62) * 0.26
                 + min(max(vAge - uStern / max(vSpeed, 2.0), 0.0), 140.0) * 0.07;
+  // And from her screws on, where it leaves her side, it fans out: soon as wide
+  // as a ship of her beam churns, however fine she is drawn in aft.
+  float runP = run - uScrew.x;
+  openAft += max(uBeam * 0.40 - uScrew.y, 0.0) * smoothstep(0.0, uStern * 0.16, runP)
+           + clamp(runP, 0.0, uStern * 0.22) * 0.055;
   // What the mound and the hollows are measured against. They are shapes in
   // the water rather than marks on it, so they are never a hairline.
   float wide = max(hullHalf, uBeam * 0.32) + uBeam * 0.12;
@@ -357,34 +362,35 @@ void main() {
   float force = smoothstep(2.5, 13.0, vSpeed);
   float spent = 1.0 - smoothstep(uStern * (0.20 + 0.28 * force), uStern * (0.90 + 0.80 * force), run);
   float arm = smoothstep(-1.0, 3.0, run) * spent * (0.25 + 0.75 * force) * drive;
-  float qRun = run - uStern * 0.93;
-  float dQ0 = hullHalf * 0.9 + max(qRun, 0.0) * ARM_K * 0.85 - m;
+  float qRun = runP;
+  float dQ0 = uScrew.y + max(qRun, 0.0) * ARM_K * 0.85 - m;
   float secs = ARM_K * max(vSpeed, 2.0);
   bool onArm = arm > 0.002 && dArm > -5.0 - aft * 0.03 && dArm < secs * 13.0 + 12.0;
   bool onQuarter = qRun > 0.0 && qRun < uStern * (0.50 + 0.40 * force) && dQ0 > -6.0 && dQ0 < secs * 8.0 + 8.0 && force * drive > 0.002;
-  bool onTrail = run > uStern * 0.89 && m < (hullHalf * 0.92 + openAft) * 2.0 + 3.0;
+  bool onTrail = runP > -1.0 && m < (min(hullHalf, uScrew.y) + openAft) * 2.0 + 3.0;
   float foam = 0.0, aer = 0.0;
   if (onArm || onQuarter || onTrail) {
   vec4 e1 = tile(wq + stir, 150.0), e2 = tile(wq.yx + 31.0 - stir, 61.0);
   vec2 eddy = vec2(nz(e1.w), nz(e2.w)) * 3.4 + vec2(nz(e2.x), nz(e1.x)) * 1.1;
 
   // ---- the trail ------------------------------------------------------------
-  // The water her screws have been through. It leaves her transom as wide as
-  // the transom is and opens slowly from there, well inside the arms of her
+  // The water her screws have been through. It breaks out against her side
+  // abreast of them, as wide there as she is, and opens from there, well inside the arms of her
   // bow wave, with dark sea between them. Its edges are
   // ragged, because churned water does not stop along a ruled line.
-  float coreW = hullHalf * 0.92 + openAft;
-  // It begins under her counter, not behind it: her screws are forward of her
-  // transom, and the water is white by the time it comes out.
-  float behind = smoothstep(uStern * 0.89, uStern * 0.955, run);
+  float coreW = min(hullHalf, uScrew.y) + openAft;
+  // It begins at her screws, not behind her: she draws in from there, and the
+  // white fills what she leaves, hard up against her plating.
+  float behind = smoothstep(-1.0, 2.0 + uStern * 0.012, runP);
+  float joined = 1.0 - smoothstep(uStern * 0.04, uStern * 0.24, runP);
   // They billow: the churned water rolls out into the sea either side in
   // lobes, big ones and small ones on those, the more so the older it is.
   // Each side has its own, about as long as the trail is wide.
   float lobe = (onTrail ? nz(tile(vec2(sgn * 37.0 + m * 0.10, vOdo), max(coreW, 6.0) * 11.0).w) * 0.42 : 0.0)
              + nz(e2.w) * 0.20 + nz(e1.x) * 0.12;
-  float rag = mix(0.30, 1.0, smoothstep(0.0, 16.0, tSt));
+  float rag = mix(0.30, 1.0, smoothstep(0.0, 16.0, tSt)) * (1.0 - joined * 0.6);
   float mE = m / max(coreW * (1.0 + lobe * rag), 0.5);
-  float inCore = 1.0 - smoothstep(0.66, 1.0, mE);
+  float inCore = 1.0 - smoothstep(mix(0.66, 0.90, joined), mix(1.0, 1.10, joined), mE);
   float inBand = 1.0 - smoothstep(0.86, 1.34, mE);
 
   // The confused water just astern of her is not flat: it is a heap of short
@@ -457,7 +463,7 @@ void main() {
   float phQ = (qRun - m * 1.45) / (gapF * 0.72) + nz(e2.w) * 0.2;
   float intoQ = fract(phQ);
   float plumeQ = mix(smoothstep(0.0, clamp(fw * 1.4, 0.05, 0.5), intoQ) * exp(-intoQ * 3.0), 0.36, smoothstep(0.25, 0.6, px / gapF));
-  float quarter = smoothstep(0.0, uStern * 0.06, qRun) * (1.0 - smoothstep(uStern * 0.12, uStern * (0.50 + 0.40 * force), qRun))
+  float quarter = smoothstep(0.0, uStern * 0.03, qRun) * (1.0 - smoothstep(uStern * 0.12, uStern * (0.50 + 0.40 * force), qRun))
                 * smoothstep(-0.8 - px * 0.6, 0.6 + px * 0.6, dQ - intoQ * 1.2)
                 * (exp(-sinceQ * sinceQ * 1.2) * plumeQ * 1.5 * (0.5 + 0.7 * curd)
                    + smoothstep(1.0 - 0.8 * exp(-sinceQ / 1.8), 1.32 - 0.55 * exp(-sinceQ / 1.8), thread) * exp(-sinceQ / 1.8) * 0.8)
@@ -484,7 +490,7 @@ void main() {
   // have run together; and along either margin, where the churned water shears
   // against the still, the foam is rolled up into a line of its own.
   float twin = 1.0 - smoothstep(uStern * 1.10, uStern * 1.9, run);
-  float jet = exp(-pow((m - hullHalf * 0.42 * twin) / max(coreW * 0.42, 1.0), 2.0));
+  float jet = exp(-pow((m - uScrew.z * twin) / max(coreW * 0.42, 1.0), 2.0));
   float rim = smoothstep(0.60, 0.88, mE) * (1.0 - smoothstep(0.94, 1.14, mE));
   float across = clamp(0.62 + 0.42 * jet + 0.30 * rim * (1.0 - old2) - 0.20 * old1 * (1.0 - rim) * (1.0 - jet), 0.0, 1.15);
   // Against her transom it is a boil with hardly a hole in it.
@@ -495,9 +501,9 @@ void main() {
   float core = max(inCore, rim) * behind * liveF * (torn * 0.86 + thick * thick * 0.24) * smoothstep(0.0, 0.3, thick);
   // Under her counter itself the water is not broken, it is boiling: the
   // screw race heaped up and thrown white, widest just abaft her transom.
-  float race = smoothstep(uStern * 0.91, uStern * 0.965, run)
+  float race = behind
              * (1.0 - smoothstep(uStern * 1.08, uStern * 1.75, run))
-             * (1.0 - smoothstep(coreW * 0.35, coreW * 0.90, m)) * drive;
+             * (1.0 - smoothstep(coreW * mix(0.35, 0.80, joined), coreW * mix(0.90, 1.05, joined), m)) * drive;
 
   // Added up, but never past what broken water is: the more of it there is
   // already, the less another lot of it whitens.
@@ -569,12 +575,31 @@ export class Wake {
    * it is. Her stem rakes: the cutwater is metres abaft the end of her deck, and
    * an arrow that starts at the end of her deck starts in front of her.
    */
-  fit(aft, fore, beam) {
+  fit(aft, fore, beam, side = null, screws = null) {
     if (!(fore - aft > this.length * 0.5) || !(beam > 0)) return;
-    const u = this.mat.uniforms;
+    const u = this.mat.uniforms, long = fore - aft, wide = Math.min(beam, this.beam * 1.15);
     u.uAhead.value = Math.max(0, this.bowOffset - fore);
-    u.uStern.value = fore - aft;
-    u.uBeam.value = Math.min(beam, this.beam * 1.15);
+    u.uStern.value = long;
+    u.uBeam.value = wide;
+    this.shape(long, wide, side && ((t) => side(fore - long * t)), screws && { ...screws, run: fore - screws.z });
+  }
+
+  /**
+   * Her waterline and her screws, for the white to lie against the one and come
+   * from the other: `side(t)` her half breadth from stem (0) to transom (1).
+   * Without them, a ship of ordinary lines.
+   */
+  shape(long, beam, side, screws) {
+    const u = this.mat.uniforms, S = u.uSide.value, n = S.length;
+    const lines = (t) => { const e = 1 - Math.min(1, t / 0.34); return beam * 0.5 * (1 - e * e); };
+    let most = 0;
+    // The widest she has been so far: the sea she has parted does not close
+    // in again on her side as she narrows aft.
+    for (let i = 0; i < n; i++) S[i] = most = Math.max(most, Math.min(side ? side(i / (n - 1)) : lines(i / (n - 1)), beam * 0.55) || 0);
+    if (!(most > beam * 0.25)) for (let i = 0; i < n; i++) S[i] = lines(i / (n - 1));
+    const run = Math.min(long * 0.985, Math.max(long * 0.68, screws ? screws.run : long * 0.9));
+    const there = Math.max(beam * 0.06, Math.min(beam * 0.5, side ? side(run / long) || 0 : beam * 0.42));
+    u.uScrew.value.set(run, there, screws ? screws.x : beam * 0.2, screws ? screws.r : 2);
   }
 
   build() {
@@ -620,6 +645,8 @@ export class Wake {
         uBeam: { value: this.beam },
         // Until she is measured (fit), a stem raked as most are.
         uStern: { value: this.length * 0.96 },
+        uSide: { value: new Float32Array(16) },
+        uScrew: { value: new THREE.Vector4() },
         uAhead: { value: this.ahead + this.length * 0.02 },
         uReach: { value: this.reach },
         uScale: { value: WAKE_H },
@@ -640,6 +667,7 @@ export class Wake {
       side: THREE.DoubleSide,
     });
     this.mesh = new THREE.Mesh(geo, this.mat);
+    this.shape(this.length * 0.96, this.beam);
     this.mesh.frustumCulled = false;
     this.mesh.visible = false;
   }
@@ -980,7 +1008,13 @@ export class WakeField {
     for (const c of this.cascades) c.rt = this.target(size);
     // The ship being watched has one to herself (see watch), with mip levels,
     // because it is looked at from every distance.
-    this.fine = { span: 0, centre: new THREE.Vector2(), rt: this.target(this.fineSize, true), of: null };
+    // And a map of half the size, for when that is all the screen can show of it
+    // or all the card can keep up with: it is four times as cheap to draw.
+    const half = Math.max(512, Math.round(this.fineSize / 2));
+    const full = this.target(this.fineSize, true);
+    this.fine = { span: 0, centre: new THREE.Vector2(), rt: full, size: this.fineSize, of: null, full,
+      half: half < this.fineSize ? this.target(half, true) : null, halfSize: half };
+    this.ms = 16;
     // And the rings the splashes throw, drawn into the same map.
     this.rings = new SplashRings();
     this.scene.add(this.rings.mesh);
@@ -1084,6 +1118,7 @@ export class WakeField {
     // whichever of the maps she is in is drawn every frame.
     const now = performance.now();
     const quick = this.lastAt != null && now - this.lastAt < 25;
+    if (this.lastAt != null) this.ms += (Math.min(now - this.lastAt, 200) - this.ms) * 0.04;
     this.lastAt = now;
     for (const c of this.cascades) {
       if (c.drawn) {
@@ -1104,10 +1139,26 @@ export class WakeField {
       f.span = Math.min(FINE_M[1], Math.max(FINE_M[0], w.length * 2.5));
       // From a little ahead of her stem back over as much of her track as it holds.
       const p = w.pts[0], back = f.span * 0.40;
-      this.draw(renderer, f, this.fineSize, p.x - Math.sin(p.h) * back, p.z - Math.cos(p.h) * back);
+      this.fineness(f, w, renderer, camera);
+      this.draw(renderer, f, f.size, p.x - Math.sin(p.h) * back, p.z - Math.cos(p.h) * back);
     }
     renderer.setRenderTarget(prevTarget);
     renderer.setClearColor(prevClear, prevAlpha);
+  }
+
+  /** Which of the two maps she is drawn in, and not to and fro between them. */
+  fineness(f, w, renderer, camera) {
+    if (!f.half) return;
+    const p = w.pts[0], q = camera.position, tall = renderer.domElement?.height || 1080;
+    // How much sea a pixel of the screen is, at the nearest of her track.
+    let near = Infinity;
+    for (const k of [0, 0.5, 1, 1.5]) near = Math.min(near, Math.hypot(p.x - Math.sin(p.h) * w.length * k - q.x, q.y, p.z - Math.cos(p.h) * w.length * k - q.z));
+    const pixel = 2 * near * Math.tan(((camera.fov || 50) * Math.PI) / 360) / tall;
+    const need = (f.span / f.halfSize) / Math.max(pixel, 1e-4);
+    const was = f.rt === f.full;
+    const full = need > (was ? 0.85 : 1.1) && this.ms < (was ? 27 : 21);
+    f.rt = full ? f.full : f.half;
+    f.size = full ? this.fineSize : f.halfSize;
   }
 
   /** One patch, snapped to its own texels. */
@@ -1214,7 +1265,7 @@ export class WakeField {
     if (uniforms.uWakeFine) {
       const f = this.fine;
       uniforms.uWakeFine.value = f.rt.texture;
-      uniforms.uWakeFineAt.value.set(f.centre.x, f.centre.y, f.span / 2, f.span ? f.span / this.fineSize : 1);
+      uniforms.uWakeFineAt.value.set(f.centre.x, f.centre.y, f.span / 2, f.span ? f.span / f.size : 1);
     }
     uniforms.uWakeScale.value = WAKE_H;
     uniforms.uWakeStep.value = NEAR_M / this.size;
@@ -1222,7 +1273,8 @@ export class WakeField {
 
   dispose() {
     for (const c of this.cascades) c.rt.dispose();
-    this.fine.rt.dispose();
+    this.fine.full.dispose();
+    this.fine.half?.dispose();
     this.fine.of = null;
     this.warmed?.dispose();
     this.warmed = null;
