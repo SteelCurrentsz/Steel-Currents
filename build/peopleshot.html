@@ -1,6 +1,6 @@
 <!doctype html><html><body style="margin:0;background:#8a97a3"><script type="module">
-// The men ashore and the townspeople, as the battle draws them (client/js/render/infantry.js):
-//   ?who=civil&row=stand,aim,walk,run,crouch,kneel,air,reload,dead,apart&dist=&az=&el=&ty=&tx=&t=&n=   (static server on :8765)
+// The men ashore, as the battle draws them (client/js/render/infantry.js):
+//   ?row=stand,aim,walk,run,crouch,kneel,air,reload,dead,apart&dist=&az=&el=&ty=&tx=&t=&n=   (static server on :8765)
 //   n= that many men in ranks instead, to time them.  who=airman&row=pilot,gunner,standing : the aircrew
 try {
   const THREE = await import('/vendor/three.module.js');
@@ -35,19 +35,17 @@ try {
       F.update(cam, { moving: k === 'sprint', speed: k === 'sprint' ? 5.4 : 0, sprint: k === 'sprint', crouch: false, air: false, ads: k === 'ads' || k === 'fire', reloading: k === 'reload', look: { x: 0, y: 0 }, strafe: 0, lean: 0, clip: 8 }, 1 / 60, true);
     }
   } else {
-    const civil = q.get('who') === 'civil', V = new InfantryView(scene, { groundRev: 0, _infH: { rev: 0, map: { size: 0, get: () => 0, set() {} } } }, { civil });
-    await P.loadPeople(civil ? ['man', 'woman'] : ['soldier', 'garand']); await new Promise((f) => setTimeout(f, 50));
-    const FLAG = { stand: [0, 0], aim: [32, 0], walk: [0, 1.4], run: [8, 3.4], sprint: [10, 5.4], crouch: [1, 1.2], kneel: [33, 0], air: [4, 0], reload: [16, 0], panic: [256, 3.4], look: [32, 0] };
+    const V = new InfantryView(scene, { groundRev: 0, _infH: { rev: 0, map: { size: 0, get: () => 0, set() {} } } });
+    await P.loadPeople(['soldier', 'garand']); await new Promise((f) => setTimeout(f, 50));
+    const FLAG = { stand: [0, 0], aim: [32, 0], walk: [0, 1.4], run: [8, 3.4], sprint: [10, 5.4], crouch: [1, 1.2], kneel: [33, 0], air: [4, 0], reload: [16, 0], look: [32, 0] };
     const names = (q.get('row') || 'stand,aim,walk,run,kneel').split(','), many = n('n', 0);
-    const C = await import('/client/js/render/civilians.js'), COL = [1, 2, 5, 9].map((i) => C.colour(C.COATS[i])), LEG = C.LEGS.map((l) => C.colour(l));
     const list = Array.from({ length: many || names.length }, (_, i) => {
       const k = names[i % names.length], [f, sp] = FLAG[k] || [0, 0], h = n('h', 0) * Math.PI / 180;
-      return { i: i + n('id', 0), tm: n('tm', 0), x: many ? ((i % 40) - 20) * 1.4 : -(i - (names.length - 1) / 2) * n('gap', 1.3), y: 0, z: many ? -Math.floor(i / 40) * 1.6 : 0, h, yaw: h + (k === 'look' ? 0.6 : 0), pitch: k === 'look' ? 0.25 : 0, f, sp,
-        col: civil ? { coat: COL[i % 4], legs: LEG[i % 5], skin: new THREE.Color(1.05, 0.86, 0.71) } : undefined };
+      return { i: i + n('id', 0), tm: n('tm', 0), x: many ? ((i % 40) - 20) * 1.4 : -(i - (names.length - 1) / 2) * n('gap', 1.3), y: 0, z: many ? -Math.floor(i / 40) * 1.6 : 0, h, yaw: h + (k === 'look' ? 0.6 : 0), pitch: k === 'look' ? 0.25 : 0, f, sp };
     });
     const live = list.filter((p, i) => many || !/dead|apart/.test(names[i])), T = n('t', 2.1);
     for (let t = 0; t < T; t += 1 / 60) {
-      if (t > 0.5 && !V.shotdown) { V.shotdown = 1; list.forEach((p, i) => { const k = names[i % names.length]; if (!many && /dead|apart/.test(k)) V.kill({ i: p.i, tm: p.tm, x: p.x, y: 0, z: p.z, h: 0, c: 0, dx: 0, dz: -1, p: 1, g: k === 'apart' ? 1 : 0, col: p.col }); }); }
+      if (t > 0.5 && !V.shotdown) { V.shotdown = 1; list.forEach((p, i) => { const k = names[i % names.length]; if (!many && /dead|apart/.test(k)) V.kill({ i: p.i, tm: p.tm, x: p.x, y: 0, z: p.z, h: 0, c: 0, dx: 0, dz: -1, p: 1, g: k === 'apart' ? 1 : 0 }); }); }
       V.sync(live, 1 / 60, cam, 0, 0, false);
     }
     if (many) { const t0 = performance.now(); for (let i = 0; i < 60; i++) V.sync(live, 1 / 60, cam, 0); window.__pose = (performance.now() - t0) / 60; }

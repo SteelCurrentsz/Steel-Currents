@@ -35888,7 +35888,7 @@ check('walking aboard her in the yard keeps to her floor, ducks under her deckhe
 });
 
 const PEOPLE = await import('../client/js/render/people.js');
-await PEOPLE.loadPeople(['soldier', 'man', 'woman', 'airman', 'garand', 'arms']);
+await PEOPLE.loadPeople(['soldier', 'airman', 'garand', 'arms']);
 check('the people, their rifle and the guns ashore are the game\'s own, with nobody else\'s name on them', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
   for (const w of ['Russian pilot', '88mmFlak37', 'American Soldier', 'M1 Garand Asset', 'Arkikon', 'Leafia', 'Chernov']) assert.ok(!html.includes(w), `${w} is still credited`);
@@ -35896,7 +35896,7 @@ check('the people, their rifle and the guns ashore are the game\'s own, with nob
 });
 
 check('everybody is one skin on the same bones, each point held whole, and coarser far off', () => {
-  for (const id of ['soldier', 'man', 'woman', 'airman']) {
+  for (const id of ['soldier', 'airman']) {
     const p = PEOPLE.personData(id);
     assert.equal(p.bones.length, 15, `${id}: ${p.bones.length} bones`);
     const tri = p.cuts.map((c) => c.index.count / 3);

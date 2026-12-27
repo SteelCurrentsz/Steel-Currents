@@ -1,7 +1,7 @@
 // The soldiers ashore, drawn: the men themselves, the dead, the blood.
 //
-// Modelled for this game (build/people/): a rifleman of 1944, a man and a woman
-// of the town, and the M1 rifle. There can be hundreds of them, so a man is not
+// Modelled for this game (build/people/): a rifleman of 1944
+// and the M1 rifle. There can be hundreds of them, so a man is not
 // a scene graph of his own: he is one skin on fifteen bones, and all the men
 // drawn at one fineness are one draw call (people.js). The pose is worked out
 // from what the simulation says he is doing: walking, running, sprinting,
@@ -181,18 +181,8 @@ export function handQuat(R, along, across, out) {
 
 // Whose man he is, told by his cloth: ours in his own olive drab, the enemy's
 // toward a cold field grey, so the two can be told apart at a glance.
-const WHITE = new THREE.Color(1, 1, 1);
-const TINT = [WHITE, new THREE.Color(0.80, 0.93, 1.28)];
+const TINT = [new THREE.Color(1, 1, 1), new THREE.Color(0.80, 0.93, 1.28)];
 const DEAD_TINT = [new THREE.Color(0.8, 0.76, 0.72), new THREE.Color(0.66, 0.72, 0.92)];
-const PALE = new THREE.Color(0.82, 0.8, 0.8);
-const DYE = [new THREE.Color(), new THREE.Color(), new THREE.Color()];
-/** A civilian's colours: `col` is { coat, legs, skin }; the skins are given against the lightest of them. */
-function dyes(col, k = 1) {
-  DYE[0].copy(col.coat).multiplyScalar(k);
-  DYE[1].copy(col.legs).multiplyScalar(k);
-  DYE[2].setRGB((col.skin.r / 1.05) * k, (col.skin.g / 0.86) * k, (col.skin.b / 0.72) * k);
-  return DYE;
-}
 
 // ---------------------------------------------------------------------------
 // Blood
@@ -503,19 +493,11 @@ function buildHut(team) {
 // ---------------------------------------------------------------------------
 
 export class InfantryView {
-  /**
-   * `civil` draws them as townspeople rather than soldiers: no rifle, bare
-   * heads, arms swinging as they walk or thrown up as they run, and each in
-   * the colours his own entry carries (`col`: coat, trousers, skin).
-   */
-  constructor(scene, world, { civil = false, room = ROOM } = {}) {
+  constructor(scene, world) {
     this.scene = scene;
     this.world = world;
-    this.civil = civil;
-    this.room = room;
-    this.crowds = null;
-    this.who = civil ? ['man', 'woman'] : ['soldier'];
-    loadPeople(civil ? this.who : [...this.who, 'garand']).then(() => this.muster(), (e) => console.warn('the men could not be fetched:', e.message));
+    this.crowd = null;
+    loadPeople(['soldier', 'garand']).then(() => this.muster(), (e) => console.warn('the men could not be fetched:', e.message));
     this.gore = new Gore(scene);
     this.rounds = new Rounds(scene);
     // Each man's own animation state, by his id.
@@ -528,14 +510,14 @@ export class InfantryView {
   }
 
   /**
-   * His model is in: the crowds he is drawn in. Asked for again every so often
+   * His model is in: the crowd he is drawn in. Asked for again every so often
    * by sync() until it is, if it could not be fetched.
    */
   muster() {
-    if (this.crowds || this.gone || !peopleReady(this.who) || (!this.civil && !peopleReady(['garand']))) return;
-    this.rest = this.who.map(restOf);
-    this.crowds = this.who.map((w) => new Crowd(this.scene, w, this.room, { shadow: !this.civil }));
-    this.rifles = this.civil ? null : new Rifles(this.scene, this.room);
+    if (this.crowd || this.gone || !peopleReady(['soldier', 'garand'])) return;
+    this.rest = restOf('soldier');
+    this.crowd = new Crowd(this.scene, 'soldier', ROOM);
+    this.rifles = new Rifles(this.scene, ROOM);
   }
 
   /**
@@ -584,7 +566,7 @@ export class InfantryView {
     const lean = lerp(lerp(0.04, lerp(0.16, 0.32, a.sprint), run), 0.28, crouch * (1 - aim * 0.5)) - aim * 0.04;
     const twist = clamp(a.twist, -0.9, 0.9);
     // Shooting he stands half sideways to it, his left shoulder toward the enemy.
-    const blade = this.civil ? 0 : -0.55 * aim;
+    const blade = -0.55 * aim;
     const torsoQ = TORSO_Q.setFromEuler(_e.set(lean, twist + blade, 0, 'YXZ'));
     const waist = WAIST_AT.copy(rest.waist);
     waist.y += drop + (a.moving > 0.1 ? Math.abs(Math.sin(a.phase)) * 0.03 * run : 0);
@@ -610,7 +592,7 @@ export class InfantryView {
     // His head follows his eyes up and down, a little.
     HEAD_Q.copy(torsoQ).multiply(_q2.setFromAxisAngle(X, clamp(-a.pitch * 0.6 - lean * 0.6, -0.6, 0.5)));
     // Aiming, it comes round to the sights and down onto the stock.
-    if (aim > 0 && !this.civil) HEAD_Q.slerp(_q2.setFromEuler(_e.set(0.2 - a.pitch, twist - 0.06, 0.2, 'YXZ')), aim);
+    if (aim > 0) HEAD_Q.slerp(_q2.setFromEuler(_e.set(0.2 - a.pitch, twist - 0.06, 0.2, 'YXZ')), aim);
     put('head', T(rest.neck, V[0]), HEAD_Q, a.noHead);
     // The legs.
     for (let k = 0; k < 2; k++) {
@@ -637,7 +619,7 @@ export class InfantryView {
     const dir = portDir.lerp(aimDir, aim).normalize();
     const butt = portButt.lerp(pocket, aim);
     // Its middle line at the butt is a hand's breadth under his shoulder's pocket.
-    const armed = !this.civil && !a.dropped;
+    const armed = !a.dropped;
     aimQuat(dir, RIFLE_Q);
     if (armed) RIFLE.compose(butt, RIFLE_Q, _s1).premultiply(a.matrix);
     // And his arms, reaching for it.
@@ -656,14 +638,6 @@ export class InfantryView {
         target.copy(g.at).applyQuaternion(RIFLE_Q).add(butt);
         handQuat(R, V[14].copy(g.along).applyQuaternion(RIFLE_Q), V[15].copy(g.across).applyQuaternion(RIFLE_Q), HAND_Q);
         target.addScaledVector(_x, -R.reach);
-      } else if (this.civil && !a.splay) {
-        // Unarmed: his arms swing against his legs as he walks, and in a
-        // panic they are up round his head as he runs.
-        const sw = Math.sin(a.phase + (k ? 0 : Math.PI)) * lerp(0.35, 0.8, run) * a.moving;
-        const L = (R.L1 + R.L2) * lerp(0.975, 0.8, run);
-        const hang = V[11].set(side * 0.09, -L * Math.cos(sw), L * Math.sin(sw) + 0.05);
-        const up = V[13].set(side * 0.16, 0.3 + 0.05 * Math.sin(a.phase * 2 + k), 0.12);
-        target = hang.lerp(up, a.panic || 0).applyQuaternion(torsoQ).add(S);
       } else target = V[11].set(side * 0.42, -0.18, 0.12).applyQuaternion(torsoQ).add(S);
       const E = V[12];
       reach(S, target, R.L1, R.L2, pole, E);
@@ -700,10 +674,10 @@ export class InfantryView {
   }
 
   /** Put him in the crowd as posed, `d` metres off. Answers his fineness, or -1. */
-  draw(which, d, armed, coat, legs, skin) {
-    const crowd = this.crowds[which], set = crowd.cut(d);
+  draw(d, armed, coat) {
+    const set = this.crowd.cut(d);
     if (!set) return -1;
-    crowd.put(set, BONE, coat, legs, skin);
+    this.crowd.put(set, BONE, coat);
     if (armed) this.rifles.put(set.k, RIFLE);
     return set.k;
   }
@@ -718,9 +692,9 @@ export class InfantryView {
   sync(list, dt, camera, team = 0, own = 0, firstPerson = false) {
     this.time += dt;
     const cam = camera.position;
-    if (!this.crowds) this.muster();
-    const ready = !!this.crowds;
-    if (ready) { for (const c of this.crowds) c.begin(); this.rifles?.begin(); }
+    if (!this.crowd) this.muster();
+    const ready = !!this.crowd;
+    if (ready) { this.crowd.begin(); this.rifles.begin(); }
     // Out of the picture he is not drawn, unless he is near enough to throw a shadow in it.
     const inView = sight(camera);
     const seen = new Set();
@@ -765,12 +739,9 @@ export class InfantryView {
       if (d > FAR_OUT) continue;
       _q.setFromAxisAngle(Y, p.h);
       a.matrix.compose(_v.set(p.x, p.y, p.z), _q, _s1);
-      a.panic = (a.panic || 0) + (((f & 256) ? 1 : 0) - (a.panic || 0)) * k;
       if (!ready || (d > 25 && !inView(p.x, p.y + 0.9, p.z))) continue;
-      const which = this.civil ? p.i % 2 : 0;
-      const armed = this.pose(p, a, this.rest[which]);
-      if (p.col) this.draw(which, d, false, ...dyes(p.col));
-      else this.draw(which, d, armed, TINT[p.tm === team ? 0 : 1], WHITE, WHITE);
+      const armed = this.pose(p, a, this.rest);
+      this.draw(d, armed, TINT[p.tm === team ? 0 : 1]);
     }
     for (const id of this.anim.keys()) if (!seen.has(id) && !this.dead.some((c) => c.id === id)) this.anim.delete(id);
     // The dead, where they fell.
@@ -790,11 +761,10 @@ export class InfantryView {
       const d = Math.hypot(c.x - cam.x, c.y - cam.y, c.z - cam.z);
       if (d > FAR_OUT) continue;
       if (!ready || (d > 25 && !inView(c.x, c.g + 0.5, c.z))) continue;
-      const which = this.civil ? c.id % 2 : 0;
-      this.pose(c, a, this.rest[which]);
-      const fine = c.col ? this.draw(which, d, false, ...dyes(c.col, 0.8)) : this.draw(which, d, false, DEAD_TINT[c.tm === team ? 0 : 1], PALE, PALE);
+      this.pose(c, a, this.rest);
+      const fine = this.draw(d, false, DEAD_TINT[c.tm === team ? 0 : 1]);
       // His rifle, on the ground beside him.
-      if (a.dropped && this.rifles && fine >= 0) {
+      if (a.dropped && fine >= 0) {
         _q.setFromAxisAngle(Y, c.h + 1.2);
         _q2.setFromAxisAngle(_c.set(0, 0, 1), Math.PI / 2);
         _q.multiply(_q2);
@@ -820,14 +790,12 @@ export class InfantryView {
       }
       const d = Math.hypot(p.x - cam.x, p.z - cam.z);
       if (ready && d < 225 && (d < 10 || inView(p.x, p.y, p.z))) {
-        const which = this.civil ? p.id % 2 : 0;
-        this.scrap(p, this.rest[which]);
-        if (p.col) this.draw(which, d, false, ...dyes(p.col, 0.8));
-        else this.draw(which, d, false, DEAD_TINT[p.tm === team ? 0 : 1], PALE, PALE);
+        this.scrap(p, this.rest);
+        this.draw(d, false, DEAD_TINT[p.tm === team ? 0 : 1]);
       }
       if (p.t > 240) this.pieces.splice(i, 1);
     }
-    if (ready) { for (const c of this.crowds) c.end(); this.rifles?.end(); }
+    if (ready) { this.crowd.end(); this.rifles.end(); }
     this.gore.update(dt);
     this.rounds.update(dt);
   }
@@ -884,7 +852,7 @@ export class InfantryView {
       phase: 0, crouch: ev.c, kneel: 0, run: 0, sprint: 0, air: 0, aim: 0, reload: 0, moving: 0, twist: 0, pitch: 0, matrix: new THREE.Matrix4(),
     };
     a.dropped = true;
-    const corpse = { id: ev.i, x: ev.x, y: ev.y, z: ev.z, g, h: face, tm: ev.tm, t: 0, c: ev.c, a, way: 1, col: ev.col };
+    const corpse = { id: ev.i, x: ev.x, y: ev.y, z: ev.z, g, h: face, tm: ev.tm, t: 0, c: ev.c, a, way: 1 };
     // Blood: a great deal of it, out of where he was hit, and a pool under him.
     this.gore.spurt(ev.hx ?? ev.x, ev.hy ?? ev.y + 1.2, ev.hz ?? ev.z, dx / hl, 0.4, dz / hl, 34, 4.5, 0.025, this.world);
     this.gore.puff(ev.hx ?? ev.x, ev.hy ?? ev.y + 1.2, ev.hz ?? ev.z, 9, 0.6);
@@ -903,7 +871,7 @@ export class InfantryView {
       a.noLeg = Math.random() < 0.5 ? (Math.random() < 0.5 ? 'L' : 'R') : null;
       const throwPiece = (part, y) => {
         this.pieces.push({
-          part, id: ev.i, tm: ev.tm, col: ev.col, x: ev.x, y: ev.y + y, z: ev.z,
+          part, id: ev.i, tm: ev.tm, x: ev.x, y: ev.y + y, z: ev.z,
           vx: (dx / hl) * 5 + (Math.random() - 0.5) * 8, vy: 3 + Math.random() * 6, vz: (dz / hl) * 5 + (Math.random() - 0.5) * 8,
           sx: (Math.random() - 0.5) * 14, sy: (Math.random() - 0.5) * 14,
           q: new THREE.Quaternion().setFromEuler(_e.set(Math.random() * 6, Math.random() * 6, 0)), t: 0,
@@ -940,7 +908,7 @@ export class InfantryView {
 
   dispose() {
     this.gone = true;
-    for (const c of this.crowds || []) c.dispose();
+    this.crowd?.dispose();
     this.rifles?.dispose();
     for (const h of this.huts.values()) this.scene.remove(h);
     this.gore.dispose();

@@ -29,7 +29,6 @@ import { buildingAt,
   wallSections, sectionSpan, WALL_WIDTH, PARAPET, worksFloor, wallAt,
 } from '../../../shared/works.js';
 import { groundHeight, drawnGround, rawGround } from '../../../shared/world.js';
-import { Civilians } from './civilians.js';
 import { Collapse } from './collapse.js';
 import { sendUsed } from './sent.js';
 import { PROPS } from './townProps.data.js';
@@ -1363,8 +1362,6 @@ export class WorksView {
       this.sites = this.plans.map((plan) => { const o = cityToWorld(plan.city, 0, 0); return { plan, x: o.x, z: o.z, r: Math.hypot(plan.W, plan.D) / 2 }; });
       this.props();
       this.traffic();
-      // The people in its streets. See civilians.js.
-      try { this.civilians = new Civilians(scene, world, this.plans); } catch (e) { this.civilians = null; }
     }
     this.walls = [];
     this.wallDirty = new Set();
@@ -2896,7 +2893,6 @@ export class WorksView {
     // The traffic only drives where there is anybody near enough to see it.
     if (this.trafficOn !== false) this.stepTraffic(dt);
     this.stepDebris(dt);
-    this.civilians?.update(dt, camera);
     if (!this.plans.length) return;
     // Fire, in the burning buildings nearest the eye: flame out of the
     // windows and the roof, and the smoke of a town alight.
@@ -2933,7 +2929,6 @@ export class WorksView {
   dispose() {
     this.collapser?.dispose();
     this.shatter?.dispose();
-    this.civilians?.dispose();
     this.scene.remove(this.group);
     this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
   }

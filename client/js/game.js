@@ -4286,8 +4286,6 @@ export class Battle {
       // Felt, close to the man or the tank in hand: see immersion.js.
       if (!late) this.feelEvent(ev);
       const d = this.distanceFade(ev.x, ev.z);
-      // The people in the towns hear it, and run -- or are caught by it.
-      this.scene.worksView?.civilians?.event(ev);
       switch (ev.e) {
         // The word a second before a weapon goes: nothing is heard of it.
         case 'order': break;

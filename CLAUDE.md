@@ -566,15 +566,16 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 
 ## People and their rifle (27 Dec 2026, owner's asking: "model the remaining stuff ... remove its credits")
 
-- Soldier, Garand, townsman, townswoman, airman and the hands of the first-person view are made for the game: `build/people/`
+- Soldier, Garand, airman and the hands of the first-person view are made for the game: `build/people/`
   (README there), packed by `build/prepare-people.mjs` into `render/people<Who>.data.js`. The body under them is MakeHuman's
   base mesh (CC0, named on the Credits screen); their clothes are dropped on it by Blender's cloth solver.
 - `render/people.js`: a man is one skin on fifteen bones. `Crowd` draws every man of a kind in one call a cut (four cuts, bones in
   a float texture), so **never give a soldier a scene graph or a mesh of his own**. `infantry.js` poses them (`pose`; the hands go where
-  `GRIP` says on the rifle), `civilians.js` shares it. `airman.js` is a `SkinnedMesh` each: his joints `J` are the model's (a test).
+  `GRIP` says on the rifle). `airman.js` is a `SkinnedMesh` each: his joints `J` are the model's (a test).
 - `fps.js`: hands and rifle in the first person are the same Garand and `peopleArms`, her op rod, clip and trigger finger moving.
-- `build/peopleshot.html?row=stand,aim,walk,run,kneel,reload,dead,apart&dist=&az=&el=&ty=` (`who=civil|airman|arms`, `n=` times many)
+- `build/peopleshot.html?row=stand,aim,walk,run,kneel,reload,dead,apart&dist=&az=&el=&ty=` (`who=airman|arms`, `n=` times many)
   photographs them. Look at one close and from all sides after any bake.
+- **There are no townspeople**: the towns, harbours and airfields are empty of them (taken out 27 Dec 2026, owner's asking). Don't bring them back.
 - Monster One is still the owner's model with its credit: the owner asked that she not be remade yet.
 - `figure.py` bakes with no margin of Blender's own (it runs over the pieces baked before: cloth on a cheek); `mend.py` carries the
   edges out and fills what a ray missed. The airmen are drawn at `FIT` (airman.js) so every one is inside his bomber's skin.

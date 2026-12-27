@@ -24,8 +24,6 @@ const [dir, ...only] = process.argv.slice(2);
 // Faces of each cut, the pictures' sides (colour, relief) and their quality.
 const WHO = {
   soldier: { name: 'Soldier', cuts: [1, 2300, 620, 190], colour: 2048, relief: 1024 },
-  man: { name: 'Man', cuts: [1, 1700, 520, 170], colour: 1024, relief: 1024 },
-  woman: { name: 'Woman', cuts: [1, 1700, 520, 170], colour: 1024, relief: 1024 },
   airman: { name: 'Airman', cuts: [1, 5000, 1300], colour: 2048, relief: 2048 },
   arms: { name: 'Arms', cuts: [1], colour: 2048, relief: 2048 },
   garand: { name: 'Garand', cuts: [1, 900, 160, 40], colour: 2048, relief: 1024 },
@@ -56,7 +54,7 @@ function pack(m, idx) {
   remap.forEach((at, i) => {
     if (at === 0xffffffff) return;
     for (let c = 0; c < 3; c++) { q[at * 4 + c] = Math.round((m.pos[i * 3 + c] - lo[c]) / (hi[c] - lo[c]) * 65535); n4[at * 4 + c] = m.nrm[i * 3 + c]; }
-    // The fourth number of a place is its zone: what of a civilian takes which of his colours.
+    // The fourth number of a place is its zone: 1 where his cloth is dyed for his side.
     q[at * 4 + 3] = m.zone ? m.zone[i] : 0;
     for (let c = 0; c < 2; c++) t[at * 2 + c] = Math.round(Math.min(1, Math.max(0, m.uv[i * 2 + c])) * 65535);
     if (!m.bw) return;

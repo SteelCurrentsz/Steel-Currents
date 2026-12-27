@@ -1,4 +1,4 @@
-"""One person, start to finish: python3 figure.py <soldier|airman|man|woman> <triangles> <picture side>
+"""One person, start to finish: python3 figure.py <soldier|airman|arms> <triangles> <picture side>
 Builds him in full, thins every piece, takes off what no eye can reach, lays out one skin, bakes colour, relief and roughness off the full one, hangs it on the
 bones the game moves, and writes $OUT/<who>.fig.json with <who>_{col,nrm}.png. build/prepare-people.mjs packs those."""
 import sys, os, time, json; T0 = time.time()
@@ -13,8 +13,7 @@ from mend import mend
 from cloth import *; from paint import material; from tailor import Under
 if who == 'soldier': build, MATS, ZONE = soldier.build, soldier.MATS, {k: 1 for k in ('jacket', 'wool', 'shirt', 'web', 'webd', 'legging', 'helmet', 'blanket')}
 elif who == 'arms': build, MATS, ZONE = soldier.arms, {**soldier.MATS, 'jacket': {**soldier.MATS['jacket'], 'relief': 90}}, {}
-elif who == 'airman': import airman; build, MATS, ZONE = airman.build, airman.MATS, {}
-else: import civil; build, MATS, ZONE = getattr(civil, who), civil.MATS, civil.ZONE
+else: import airman; build, MATS, ZONE = airman.build, airman.MATS, {}
 OUT = os.environ['OUT']; b, O = build(); body_ = b.o; print('BUILT', len(O), round(time.time()-T0))
 for o in O:
     while o.data.uv_layers: o.data.uv_layers.remove(o.data.uv_layers[0])      # (Blender's own spheres bring one, and it was the one baked to)
@@ -171,8 +170,6 @@ for o in L:
         else:
             h, _, fi, d = bt.find_nearest(v.co); f = faces[fi]; dd = 1/(np.linalg.norm(BVa[f]-np.array(h), axis=1)+1e-4)**1.5; w = (W[f]*dd[:, None]).sum(0)
             if o['mat'] in ('web', 'webd', 'brass') : w = w**1
-        if o['mat'] == 'coat' and who == 'woman' and v.co.z < b.bones['thigh_l'][0].z+.06:
-            q = float(step(np.array(v.co.x), -.11, .11)); dn = float(step(np.array(b.bones['thigh_l'][0].z+.06-v.co.z), 0, .30)); lg = np.zeros(15); lg[names.index('thighL')] = q; lg[names.index('thighR')] = 1-q; pv = np.zeros(15); pv[0] = 1; w = w*(1-step(np.array(b.bones['thigh_l'][0].z+.06-v.co.z), 0, .10))/max(w.sum(), 1e-9)+(pv*(1-dn*.93)+lg*dn*.93)*step(np.array(b.bones['thigh_l'][0].z+.06-v.co.z), 0, .10)
         i = np.argsort(-w)[:4]; q = w[i]; q /= q.sum(); wv.append((i, q))
     for p in m.polygons:
         for l in p.loop_indices:

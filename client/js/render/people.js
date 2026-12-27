@@ -1,5 +1,5 @@
-// Everybody in the game who is drawn by the crowd: the soldiers ashore and the
-// townspeople, and the rifle. Modelled for this game (build/people/) and packed
+// Everybody in the game who is drawn by the crowd: the soldiers ashore
+// and the rifle. Modelled for this game (build/people/) and packed
 // by build/prepare-people.mjs.
 //
 // A man is one skin hung on fifteen bones, so his elbow bends and does not come
@@ -18,8 +18,6 @@ import { GPU } from './gpusafe.js';
 const FETCH = {
   soldier: () => import('./peopleSoldier.data.js'),
   garand: () => import('./peopleGarand.data.js'),
-  man: () => import('./peopleMan.data.js'),
-  woman: () => import('./peopleWoman.data.js'),
   arms: () => import('./peopleArms.data.js'),
   airman: () => import('./peopleAirman.data.js'),
 };
@@ -182,12 +180,12 @@ vGone = skinWeight.x * step(dot(bA[0].xyz, bA[0].xyz), 1e-6) + skinWeight.y * st
 const START = '#include <begin_vertex>';
 function skinShader(s, bones, colours) {
   s.uniforms.uBones = bones;
-  s.vertexShader = `${HEAD}${colours ? 'attribute vec3 aCoat; attribute vec3 aLegs; attribute vec3 aSkin; varying vec3 vDye;\n' : ''}${s.vertexShader}`
+  s.vertexShader = `${HEAD}${colours ? 'attribute vec3 aCoat; varying vec3 vDye;\n' : ''}${s.vertexShader}`
     .replace(colours ? '#include <beginnormal_vertex>' : '#include <no_normals>', `${BONES}
   vec3 objectNormal = mat3(skinned) * normal;`)
     .replace(START, `${colours ? '' : BONES}
   vec3 transformed = (skinned * vec4(position, 1.0)).xyz;
-  ${colours ? 'vDye = zone < 0.5 ? vec3(1.0) : zone < 1.5 ? aCoat : zone < 2.5 ? aLegs : aSkin;' : ''}`);
+  ${colours ? 'vDye = zone < 0.5 ? vec3(1.0) : aCoat;' : ''}`);
   if (colours) {
     s.fragmentShader = `varying vec3 vDye; varying float vGone;\n${s.fragmentShader}`
       .replace('#include <map_fragment>', `#include <map_fragment>
@@ -247,13 +245,11 @@ export class Crowd {
     t.needsUpdate = true;
     set.bones.value = t;
     set.data = bones;
-    for (const k of ['aCoat', 'aLegs', 'aSkin']) {
-      const a = new THREE.InstancedBufferAttribute(new Float32Array(rows * 3), 3);
-      a.setUsage(THREE.DynamicDrawUsage);
-      if (set[k]) a.array.set(set[k].array);
-      set.geo.setAttribute(k, a);
-      set[k] = a;
-    }
+    const a = new THREE.InstancedBufferAttribute(new Float32Array(rows * 3), 3);
+    a.setUsage(THREE.DynamicDrawUsage);
+    if (set.aCoat) a.array.set(set.aCoat.array);
+    set.geo.setAttribute('aCoat', a);
+    set.aCoat = a;
     // Bound to the old arrays by the card: asked for afresh.
     if (set.rows) set.geo.dispose();
     set.rows = rows;
@@ -272,9 +268,9 @@ export class Crowd {
 
   /**
    * One man: `m` his fifteen matrices (THREE.Matrix4, null for one that is gone, its
-   * flesh drawn in to `at[i]`), and his colours.
+   * flesh drawn in to `at[i]`), and what his cloth is dyed.
    */
-  put(set, m, coat, legs, skin) {
+  put(set, m, coat) {
     if (set.n >= set.rows) this.grow(set, Math.min(set.most, set.rows * 2));
     const n = set.n++;
     let o = n * WIDE * 4;
@@ -287,8 +283,6 @@ export class Crowd {
       o += 12;
     }
     set.aCoat.setXYZ(n, coat.r, coat.g, coat.b);
-    set.aLegs.setXYZ(n, legs.r, legs.g, legs.b);
-    set.aSkin.setXYZ(n, skin.r, skin.g, skin.b);
     return n;
   }
 
@@ -298,11 +292,9 @@ export class Crowd {
       s.geo.instanceCount = s.n;
       if (!s.n) continue;
       s.bones.value.needsUpdate = true;
-      for (const k of ['aCoat', 'aLegs', 'aSkin']) {
-        s[k].clearUpdateRanges();
-        s[k].addUpdateRange(0, s.n * 3);
-        s[k].needsUpdate = true;
-      }
+      s.aCoat.clearUpdateRanges();
+      s.aCoat.addUpdateRange(0, s.n * 3);
+      s.aCoat.needsUpdate = true;
     }
   }
 

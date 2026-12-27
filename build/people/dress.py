@@ -6,9 +6,7 @@ OUT = os.environ.get('OUT', '.')
 STAND = {'thigh_l': turn('Y', 4), 'thigh_r': turn('Y', -4), 'lowerarm_l': turn('X', 14) @ turn('Y', 4), 'lowerarm_r': turn('X', 14) @ turn('Y', -4)}
 WHO = dict(
     soldier=dict(tall=1.78, muscle=.62, weight=.42, extra=[('head/head-square', .35), ('cheek/*-cheek-bones-incr', .3)]),
-    airman=dict(tall=1.78, muscle=.55, weight=.45, extra=[('head/head-oval', .4), ('cheek/*-cheek-inner-decr', .3)]),
-    man=dict(tall=1.76, muscle=.42, weight=.5, extra=[('head/head-rectangular', .3), ('head/head-age-incr', .6), ('head/head-fat-incr', .15)]),
-    woman=dict(tall=1.65, sex='female', muscle=.4, weight=.45, extra=[('head/head-oval', .4)]))
+    airman=dict(tall=1.78, muscle=.55, weight=.45, extra=[('head/head-oval', .4), ('cheek/*-cheek-inner-decr', .3)]))
 def body(who): b = Body(**WHO[who]); return b.pose(STAND)
 def limb(b, P, bone):
     """How far along a bone each point is, 0 at its head and 1 at its tail, and how far off its line."""
@@ -32,16 +30,11 @@ def outward(o):
     if ((P-c)*N).sum() < 0: o.data.flip_normals()
     return o
 
-def trousers(b, who, z0=.10, top=1.075, wide=.018, long=1.10, cuff=False, **k):
+def trousers(b, who, z0=.10, top=1.075, wide=.018, long=1.10, **k):
     H = b.bones['calf_l'][1].z; o = outward(cut(b, lambda m, f: z0 < m[2] < top+.03 and not (abs(m[0]) > .23 and m[2] > .8))); fine(o, 2); relax(o, 10)
     P = pts(o); N = norms(o); z = P[:, 2]; leg = 1-step(z, .78, .95); low = 1-step(z, .1, .5)
-    if cuff:                                                      # a civilian's leg hangs straight from the knee
-        for s, n in ((1, 'l'), (-1, 'r')):
-            a, r = limb(b, P, 'calf_'+n); i = (P[:, 0]*s > 0) & (z < .52); h, t = (np.array(q) for q in b.bones['calf_'+n][:2]); ax = h+(t-h)*a[:, None]; d = P-ax; w = np.linalg.norm(d, axis=1, keepdims=True); want = .076
-            g = np.clip((.52-z)/.2, 0, 1)[:, None]; P = np.where(i[:, None], ax+d/np.maximum(w, .01)*(w+(np.maximum(w, want)-w)*g), P)
-        setpts(o, P); N = norms(o)
     setpts(o, P+N*(.005+.014*leg)[:, None]); R = P+N*(.009+wide*2*leg)[:, None]; R[:, 2] = np.where(z < .9, .9-(.9-R[:, 2])*long, R[:, 2])
-    pin = np.maximum(step(z, top-.03, top), 0 if cuff else 1-step(z, z0+.015, z0+.04))
+    pin = np.maximum(step(z, top-.03, top), 1-step(z, z0+.015, z0+.04))
     return hang(o, b.o, rest=R, pin=pin, **{**dict(frames=42, bend=4, stiff=15, mass=.4), **k})
 
 def coat(b, who, hem=.90, waist=1.05, tight=.004, loose=.030, sleeve=.022, arm=1.09, neck=None, flare=1.04, rows=0, wrist=.93, bend=4, pinw=0, frames=42, cinch=.05, **k):
@@ -74,9 +67,7 @@ def coat(b, who, hem=.90, waist=1.05, tight=.004, loose=.030, sleeve=.022, arm=1
 
 JOBS = dict(
     soldier=dict(trousers=lambda b: trousers(b, 'soldier', z0=.27, long=1.16, wide=.024), jacket=lambda b: coat(b, 'soldier', hem=.915, waist=1.045, loose=.034, sleeve=.024, arm=1.13, pinw=.8)),
-    airman=dict(trousers=lambda b: trousers(b, 'airman', z0=.27, long=1.14, wide=.030, bend=6), jacket=lambda b: coat(b, 'airman', hem=.955, waist=.975, loose=.050, sleeve=.034, arm=1.13, bend=7, pinw=.8, cinch=.035)),
-    man=dict(trousers=lambda b: trousers(b, 'man', z0=.06, long=1.015, wide=.015, cuff=True, bend=6), jacket=lambda b: coat(b, 'man', hem=.80, waist=None, loose=.026, sleeve=.020, arm=1.05, bend=9, flare=1.05)),
-    woman=dict(coat=lambda b: coat(b, 'woman', hem=.47, waist=1.02, tight=.004, loose=.018, sleeve=.017, arm=1.05, bend=3, flare=1.45, pinw=.8, frames=48)))
+    airman=dict(trousers=lambda b: trousers(b, 'airman', z0=.27, long=1.14, wide=.030, bend=6), jacket=lambda b: coat(b, 'airman', hem=.955, waist=.975, loose=.050, sleeve=.034, arm=1.13, bend=7, pinw=.8, cinch=.035)))
 def ease(b, o, amp=.0035, seed=0, sleeve=1.):
     """Take out the solver's fine pleats across the chest, and lay in the broad pulls that a worn garment keeps: from the armpits, over the belt, round the elbows."""
     from skin import fbm
