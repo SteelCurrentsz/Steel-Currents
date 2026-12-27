@@ -119,7 +119,7 @@ fargo 14.5 18.42 c
 rodney 23.6 -17.8 c
 nakhimov 22.0 13.4 c
 victory 11.6 6.9 c
-liberty 8.1 5.4 c
+liberty 8.15 5.1 c
 brooklyn 13.35 24.1 c
 ticonderoga 15.4 26.2 c
 atlanta 12.13 27.2 c

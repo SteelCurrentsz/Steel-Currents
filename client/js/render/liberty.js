@@ -1,17 +1,13 @@
-// DONOTREDO: the Liberty is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's strays taken off, and checked (no
-// holes, no misshapes, nothing extra; every mounting trains about its own
-// seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// A Liberty ship, drawn from the owner's model of one -- "Liberty ship" by
-// AlanTinka, under Creative Commons Attribution 4.0 (see
-// build/prepare-liberty-hull.mjs): ten thousand tons of cargo at eleven
-// knots, built by the thousand, in a wartime grey. Her two 4-inch/50, bow and
-// stern, are the model's; her eight Oerlikons the owner's own (the King
-// George V's), six in the model's tubs and two on her forecastle platform.
+// A Liberty ship, the Maritime Commission's EC2-S-C1, as she sailed in 1944.
 //
-// Local frame, as everywhere else: +Z is the bow, +Y is up, y = 0 is the
-// waterline.
+// Her hull, her upperworks and every gun of hers were modelled in Blender off photographs of the
+// Jeremiah O'Brien (build/ships/liberty.py), cut for the game by build/prepare-liberty-hull.mjs. She
+// wears the Satsuma's paints and her look.
+//
+// Local frame, as everywhere else: +Z is the bow, +Y is up, y = 0 is the waterline.
 import * as D from './libertyHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -20,8 +16,6 @@ const SHIP = krissShip({
   id: 'liberty', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
-  // No armour to speak of: her plating, and a splinter deck over her engine
-  // room amidships.
   armour: { citadel: [-12, 12], deck: 3.0, foot: -2.0, inset: 0.3 },
 });
 

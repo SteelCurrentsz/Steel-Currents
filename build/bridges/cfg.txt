@@ -47,7 +47,7 @@ kongo F 18.5 Z 38.6 o D 5.6
 kurfurst F 15.32 Z 33.9 o D 5.5
 leviathan F 20.0 Z 35.9 o D 4.4
 kuznetsov o D 6 W 9
-liberty W 5.4 D 4.4
+liberty F 8.12 Z 5.45 o D 6
 lion F 22.4 Z 24.95 o D 5.2
 lorraine o D 5
 louisiana o D 6
