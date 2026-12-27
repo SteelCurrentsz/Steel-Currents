@@ -16,7 +16,7 @@ SH = Ship(L, f_); MD, ME, F_ = SH.MD, SH.ME, SH.F
 S0, S1, S2, S3, S4, S5 = 6.72, 8.1, 14.05, 16.4, 20.0, 9.78                          # the long trunk's roof; her superstructure deck; her bridge's; the walk round the house on it; that house's roof; the gallery round her fore funnel
 A1, A2, A3 = 11.15, 13.7, 15.85                                                     # aft: three steps up to the deck her after directors stand on
 TT = [(59.11, 6.95, 0), (46.01, 9.2, 0), (35.69, 11.5, 0), (-34.91, 9.55, pi), (-44.96, 7.3, pi), (-56.65, 5.2, pi)]
-DP = [(4.72, 28.6, 7.3, 0), (5.72, 14.52, 6.95, .22), (4.85, -23.69, 6.5, pi)]
+DP = [(4.72, 28.6, 8.3, 0), (5.72, 14.52, 8.3, .22), (4.85, -23.69, 6.5, pi)]
 
 
 # ---- her guns ------------------------------------------------------------------------------------------------------------------------------------------------------------------
