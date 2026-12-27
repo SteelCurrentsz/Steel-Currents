@@ -1413,7 +1413,7 @@ export class Battle {
     this.hud.bindTimeWarp?.(() => this.cycleWarp());
     // And the slow key beside that: three quarters, half and a quarter of life.
     this.hud.bindTimeSlow?.(() => this.cycleSlow());
-    // And Bot Control: off, the captain has both lines to himself. Only in a
+    // And AI Control: off, the captain has both lines to himself. Only in a
     // battle of his own -- not a multiplayer one, a director's or a replay --
     // and the battle service has the last word (see 'aiCtl' in room.js).
     this.aiMode = 'on';
@@ -1628,7 +1628,7 @@ export class Battle {
   }
 
   /**
-   * Press the Bot Control key: round from on, to off for the ships only (they
+   * Press the AI Control key: round from on, to off for the ships only (they
    * go where they are sent; everything else fights itself), to off completely
    * (nothing acts unless it is ordered), and back on.
    */
@@ -1640,7 +1640,7 @@ export class Battle {
     audio.click();
   }
 
-  /** The battle service saying which Bot Control setting the battle is on. */
+  /** The battle service saying which AI Control setting the battle is on. */
   onAiControl(on, mode) {
     const was = this.aiMode;
     this.aiMode = mode === 'ships' || mode === 'all' ? mode : on === 0 || on === false ? 'ships' : 'on';
@@ -1649,11 +1649,11 @@ export class Battle {
     this.hud.setAiControl?.(this.aiMode, this.aiShown);
     // Answered for somebody else's battle: nobody here asked.
     if (asked === undefined || !this.aiShown) return;
-    if (asked !== 'on' && this.aiMode === 'on') this.hud.alert('Bot Control cannot be turned off in this battle');
+    if (asked !== 'on' && this.aiMode === 'on') this.hud.alert('AI Control cannot be turned off in this battle');
     else if (was !== this.aiMode) {
-      this.hud.alert(this.aiMode === 'on' ? 'Bot Control on: everything fights itself again'
-        : this.aiMode === 'ships' ? 'Bot Control off for ships: every ship goes only where you send her'
-          : 'Bot Control off completely: nothing acts unless you order it');
+      this.hud.alert(this.aiMode === 'on' ? 'AI Control on: everything fights itself again'
+        : this.aiMode === 'ships' ? 'AI Control off for ships: every ship goes only where you send her'
+          : 'AI Control off completely: nothing acts unless you order it');
     }
   }
 

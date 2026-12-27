@@ -751,8 +751,7 @@ export class DeployMap {
       this.hint.textContent = this.badTap
         ? 'There is no water near there for ships to fight on.'
         : (ok
-          ? 'Drag the four corners to set the battlefield, on water or land, or '
-            + 'tap the chart to move the whole of it. Scroll or pinch to zoom.'
+          ? ''
           : 'There is no water in here a ship could fit in. Move a corner until '
             + 'the box takes some in.');
       this.hint.classList.toggle('bad', trouble);

@@ -89,6 +89,21 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   `/sw.js` becomes one that clears the store once the event is over.
 - The old models (War Thunder, World of Warships) are out of the game but kept: `docs/OLD-MODELS.md`.
 
+## The look of the screens (27 Dec 2026, owner's asking: "like the already in game UI just more refined, ultra realistic")
+
+- The chart room's own layout and colours, made of real things. Two other looks (a joined rail of keys, navy War on the Sea
+  panels) were rejected: don't bring them back, and never join the keys along the foot together.
+- `build/ui/`: `icons.mjs` draws the shapes, `materials.py` lights them as heights and metals and writes them into style.css
+  between its MATERIALS marks (paper, brass frames, keys, icons, gauges, bars). Change them there, never by hand.
+- "THE REAL THING", the last part of style.css, lays them on the screens. The frames are border images: a later `border:`
+  takes one off, so set `border-color` or give `border-image` after it.
+- The keys along the foot are icons alone (`.ki`), each apart. A name is `.key-name`: shown under a mouse, in the MORE tray and on
+  the tutorial's arrow. A new key needs a casting in `icons.mjs`.
+- **No filler text** (owner's asking: "it makes the game feel ai and random"): nothing says all is well ("sound", "no fires",
+  "unoccupied"), repeats its heading or explains how to tap. A line appears only when it tells him something.
+- The key that turns the captains off is **AI**, not Bots.
+- A panel's compass heading runs the other way from `heading` (`CHART_X`): use `wrapAngle(-h)`.
+
 ## Artifact (public web page)
 
 - The claude.ai artifact "Steel Currents" (slug `c087b66a-2ba3-4e48-ad48-12209e464bf2`,

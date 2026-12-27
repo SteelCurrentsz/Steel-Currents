@@ -27431,7 +27431,7 @@ check("a pilot has the same chart the bridge has", () => {
   const rule = css.slice(css.indexOf('.hud-right.flying'), css.indexOf('.hud-right.flying') + 500);
   assert.ok(/pointer-events: none/.test(rule),
     'the plot still takes the swipe that was meant to fly the aeroplane');
-  for (const gone of ['free-cam-key', 'plot-zoom-key', 'minimap-hint', 'watch-banner']) {
+  for (const gone of ['free-cam-key', 'plot-zoom-key', 'watch-banner']) {
     assert.ok(rule.includes(gone), `the ${gone} is still on the pilot's corner`);
   }
   // And he is on it. A green wing among a dozen green wings does not tell a
