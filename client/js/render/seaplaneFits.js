@@ -99,8 +99,8 @@ export const SEAPLANE_FITS = {
     cut: [[-1.6, 1.6, 5.8, 9.5, -96, -72], [-4.5, 4.5, 6.6, 9.5, -88, -79]],
   },
   brooklyn: {
-    deep: 0.55, aero: 'kingfisher', pair: true, at: [5.974, 8.04, -72.663], base: 0,
-    rest: 0, out: 1.0, back: -10.58, front: 10.58, a: -1,
+    deep: 0.55, aero: 'kingfisher', pair: true, astern: true, at: [5.974, 8.04, -72.663], base: PI,
+    rest: 0.02, out: 1.16, back: -10.58, front: 10.58, a: -1,
   },
   // Hers on her quarterdeck either side of her crane, each turntable at its girder's after end, the girder stowed running
   // forward and a little outboard, and trained out over her quarter (build/ships/massachusetts.py).
@@ -123,10 +123,9 @@ export const SEAPLANE_FITS = {
   // The Alaska's pair amidships, each on its tower abreast the space between her hangars and her funnel
   // (build/ships/alaska.py): stowed pointing ahead and trained out over her side.
   alaska: { deep: 0.61, aero: 'kingfisher', pair: true, at: [11.55, 10.52, -2.3], a: -4, base: 0, back: -10.2, front: 10.4, out: 0.9 },
-  // On the roof of her hangar between her funnels, trained out to starboard.
   indianapolis: {
-    // Hers to port, on her model's own pedestal; to starboard is her crane.
-    deep: 0.908, aero: 'kingfisher', at: [7.7, 11.85, 3.14], base: 0, back: -10.5, front: 10.5, a: -2, out: 1.2,
+    // Her one left, on its tower in her well to port.
+    deep: 0.55, aero: 'kingfisher', at: [7.7, 12.33, 3.14], base: 0, back: -10.5, front: 10.5, a: -1, out: 1.2,
   },
   // Her pair amidships, trained out over either beam.
   pensacola: {

@@ -108,7 +108,7 @@ nevada 17.1 16.4 c
 texas 17.8 29.5 c
 desmoines 16.85 26 c
 baltimore 14.8 24.4 c
-indianapolis 17.4 32.3 c
+indianapolis 17.2 27.6 c
 wichita 15.71 18.49 c
 neworleans 15.1 29.5 c
 pensacola 16.4 36 c

@@ -70,6 +70,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `brooklyn.py` | The Brooklyn in 1945. Written in metres from the middle of her length, on the Wichita's lines. |
 | `usn_late.py` | The American navy's after-war fittings: the rapid-fire 8-inch triple `turret8rf`, the twin 3-inch/50 `three50f`, the Mk 54, 56 and 63 directors, `cone_tower`, `dish`. |
 | `desmoines_lines.py`, `desmoines.py` | The Des Moines in 1948: her lines and her model, in metres from the middle of her length. |
+| `indianapolis_lines.py`, `indianapolis.py` | The Indianapolis in July 1945: her lines with the break in her forecastle, and her model, in metres from the middle of her length. |
 | `catapult.py` | The Kure Type 2 No.5 catapult that every ship's working catapult is drawn as: girder, turntable and car, filed by `build/prepare-catapult.mjs`. |
 | `yodo_lines.py`, `yodo.py` | The Yodo, never built: the Tone's hull drawn out to 221 m and her upperworks, with the Suzuya's turrets at either end; what she shares is read out of `tone.py` and `suzuya.py`. |
 | `oyodo_lines.py`, `oyodo.py` | The Ōyodo in 1943, off the photograph of her at Kure square off her side: her hull the Tone's lines brought to her size, her hangar and one great catapult; her masts and the head of her tower are the Tone's, read out of `tone.py`. |
@@ -672,3 +673,7 @@ Her open 5-inch/25s are `usn_cruiser.py`'s; the ones on her superstructure deck 
 ## USS Des Moines
 
 Her Mk 54 directors stand on `cone_tower`s, not on her masts; both masts are bare poles. The four deck 5-inch overhang her side on plate brackets drawn in `sides`.
+
+## USS Indianapolis
+
+`metre_lines.lines` takes `brk` and `main` for a hull with a broken forecastle; the forward-most section has to stand abaft her stem at every height, or her bow crumples. The plating of her hangar is `plated`, carried up from her main deck over her own lines.

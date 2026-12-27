@@ -112,7 +112,7 @@ def fore_house(out):
         x, z, v = QUAD[0]; quad_pit(A, sg*x, z, v, 2.85, (-pi/2, D(66)), n=6, base=None, knees=(pi/2, pi/2-.55, pi/2+.55)); A.lathe([(2.0, -3.4), (2.05, -.9), (2.8, -.1)], sg*x, v, z, 'y', 40, 'grey')
         w = [(5.9, 25.95), (6.2, 27.0), (6.2, 29.2), (5.7, 29.95), (3.9, 30.1)]; screen(A, side(w, sg), S1-.05, S1+1.2, every=.85); oerlikon_seat(A, sg*OP[3][0], S1, OP[3][1]); [ready_box(A, sg*4.2, S1, zz, .95, .85, .45, 0) for zz in (26.7,)]
         oerlikon_seat(A, sg*OP[4][0], S1, OP[4][1]); screen(A, side([(5.2, 15.7), (6.6, 15.75), (7.28, 16.6), (7.28, 18.2), (6.9, 19.0)], sg), S1-.05, S1+1.15, every=.85)
-    d2 = [(x*.985, z) for x, z in d]; h = [(sg*QUAD[0][0], QUAD[0][1], 3.0) for sg in (1, -1)]+[(sg*6.3, 17.3, 1.9) for sg in (1, -1)]+[(sg*5.4, 28.2, 2.2) for sg in (1, -1)]; rails(A, M(d2[1:]), S1, holes=h+[(0, 42.2, 3.4)], every=1.7)
+    d2 = [(x*.985, z) for x, z in d]; h = [(7.3, 10.9, 3.4)]+[(sg*QUAD[0][0], QUAD[0][1], 3.0) for sg in (1, -1)]+[(sg*6.3, 17.3, 1.9) for sg in (1, -1)]+[(sg*5.4, 28.2, 2.2) for sg in (1, -1)]; rails(A, M(d2[1:]), S1, holes=h+[(0, 42.2, 3.4)], every=1.7)
     lines_on(A, [(-5.1, 8.1), (5.1, 8.1)], S1, every=1.5)
     # the splinter guards the ladder comes up through before B
     [A.stairs((sg*2.6, MD(2.6, 45.4), 45.2), (sg*2.6, S1, 42.4), .66) for sg in (1, -1)]

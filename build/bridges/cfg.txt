@@ -131,3 +131,4 @@ agano F 13.65 Z 26.55 o D 3.4
 tenryu F 11.00 Z 46.55 o D 3.4
 shokaku F 19.18 Z 45.5 o D 5.5
 alaska F 13.32 Z 24.85 o D 6
+indianapolis F 17.17 Z 27.95 o D 6
