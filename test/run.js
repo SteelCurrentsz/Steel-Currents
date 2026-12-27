@@ -6059,10 +6059,10 @@ check('the USS Indianapolis is commissioned just before the RN Cesare Borgia, ar
   assert.equal(cls.fullName, 'USS Indianapolis');
   assert.equal(cls.type, 'CA', 'she is not a heavy cruiser');
   assert.equal(cls.nation, 'usa');
-  // Nine 8 in in three triple turrets, A and B forward, C aft.
+  // Nine 8 in in three triple turrets, No.1 and No.2 forward, No.3 aft.
   assert.equal(cls.gun.caliber, 203);
   assert.ok(cls.turrets.every((t) => t.guns === 3), 'her turrets are not triples');
-  assert.deepEqual(cls.turrets.map((t) => t.name), ['A', 'B', 'C']);
+  assert.deepEqual(cls.turrets.map((t) => t.name), ['No.1', 'No.2', 'No.3']);
   // Eight single 5 in/25, dual-purpose.
   assert.equal(cls.secondary.caliber, 127);
   assert.equal(cls.secondary.role, 'dp');
