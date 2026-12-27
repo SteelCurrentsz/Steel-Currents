@@ -10,5 +10,5 @@ import { cutShip } from './ships/prepare.mjs';
 await cutShip({
   name: 'Essex', id: 'essex', src: 'assets/models/USS-Essex-blender.glb',
   credit: 'USS Essex, made for Steel Currents', loa: 266, draught: 8.66, asMade: true, deckFallback: 8.0,
-  carrier: { deck: 'Flight_Deck', minY: 14.5, profile: [[-133, 16.7], [133, 16.7]], tol: 0.02, island: { x0: -20.5, x1: -8.2, z0: -19.0, z1: 37.4, face: -10.7, snug: true } },
+  carrier: { deck: 'Flight_Deck', minY: 14.5, profile: [[-133, 16.72], [133, 16.72]], tol: 0.04, island: { x0: -20.5, x1: -8.2, z0: -19.0, z1: 37.4, face: -10.7, snug: true } },
 });
