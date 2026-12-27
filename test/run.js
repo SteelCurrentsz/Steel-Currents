@@ -16908,6 +16908,26 @@ check('her white water opens from the cutwater, it does not start full width', (
   assert.ok(Math.abs(wake.mat.uniforms.uAhead.value - (wake.bowOffset - 128)) < 1e-9);
 });
 
+check('the wash breaks out against her side at her propellers, and the white is laid to her own waterline', () => {
+  // The owner's asking, 27 Dec 2026: no bare sea between her and her wake, at
+  // her stem, along her quarter or under her counter.
+  const wake = new Wake({ length: 250, beam: 36 }), u = wake.mat.uniforms;
+  // A ship drawn in fine to her stern, her screws thirty metres ahead of it.
+  const side = (z) => 18 * Math.min(1, (125 - Math.abs(z)) / 45);
+  wake.fit(-124, 124, 36, side, { z: -94, x: 6.2, r: 2 });
+  assert.ok(Math.abs(u.uScrew.value.x - 218) < 1e-6, 'the wash does not begin at her screws');
+  assert.ok(Math.abs(u.uScrew.value.y - side(-94)) < 0.01, 'the wash does not begin against her side');
+  const S = Array.from(u.uSide.value);
+  assert.ok(S.every((v, i) => !i || v >= S[i - 1]), 'the sea closes in on her side again');
+  for (let i = 0; i < 6; i++) assert.ok(Math.abs(S[i] - side(124 - 248 * i / 15)) < 0.05, 'her bow wave is not laid to her own side');
+  const src = wake.mat.fragmentShader;
+  assert.ok(/float runP = run - uScrew\.x;/.test(src) && /float qRun = runP;/.test(src) && /float coreW = min\(hullHalf, uScrew\.y\)/.test(src),
+    'the trail and the quarter waves do not spring from her screws');
+  // One with neither told of is given a ship's ordinary lines, never nothing.
+  const plain = new Wake({ length: 100, beam: 10 }).mat.uniforms;
+  assert.ok(plain.uScrew.value.x > 60 && plain.uScrew.value.y > 2 && plain.uSide.value[15] > 4);
+});
+
 check('a ship lays her wake from her stem, and it ends in nothing', () => {
   // Two things about the strip the wake is written into.
   //

@@ -688,7 +688,9 @@ void main() {
   // half out of its colour first: a low sun puts a warm cast on spray, not a
   // pink one, because so much of what a drop sends back is the sky.
   vec3 sun = mix(uSunCol, vec3(dot(uSunCol, vec3(0.333))), 0.5);
-  vec3 col = uTint * (uSkyCol * 1.2 + sun * (0.62 + 0.38 * clamp(uSunDir.y, 0.0, 1.0))) * lit * 1.1;
+  // As grey a white as the foam it falls into: lit by all the sky, not its blue.
+  vec3 air = mix(uSkyCol, vec3(dot(uSkyCol, vec3(0.333))), 0.55);
+  vec3 col = 0.80 * uTint * (air * 1.2 + sun * (0.62 + 0.38 * clamp(uSunDir.y, 0.0, 1.0))) * lit * 1.1;
   // Water rather than foam: the sea's own grey-green, darker, and glassy --
   // seen through, so it is drawn thinner too.
   col *= mix(vec3(0.50, 0.66, 0.66), vec3(1.0), foamy);
@@ -1131,8 +1133,9 @@ export class Breakers {
     const f = Math.min(1, smooth(0.6, 2.6, st.bowRate) * (0.5 + 0.5 * smooth(0.25, 1.6, st.bowDry))
       * (0.6 + 0.4 * smooth(2, 12, speed)) * 1.3) * st.strength
       // A ship lying still in an ordinary sea only nods in it, and throws
-      // nothing. It takes way on her, or a storm to drop her into it.
-      * Math.max(smooth(1, 5, speed), smooth(3, 6, st.bowRate));
+      // nothing. It takes way on her, or a gale to drop her into it: read off a
+      // few slow frames, any sea at all looked like one.
+      * Math.max(smooth(1, 5, speed), (this.ocean.material?.uniforms?.uBreak?.value ?? 1) > 0 ? smooth(3, 6, st.bowRate) : 0);
     st.bowDry = 0;
     st.bowCool = 1.0;
     if (f > 0.08) this.slam(st, f);

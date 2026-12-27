@@ -140,16 +140,14 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   built on three.js passes bundled into `vendor/postfx.module.js`
   (`node build/vendor-postfx.mjs build/vendor-postfx-entry.js vendor/postfx.module.js`).
   `boostAdditive` lets additive fire and flash shaders go past white.
-- `render/ultrasky.js`: sun or moon disc and glow, cloud decks driven by the
-  weather, lightning bolts. `ULTRA` define and `uUltraSun` in `ocean.js` give
+- `render/ultrasky.js`: only the lightning bolts are left in it, and every mode has them. The sky is
+  `cloudsky.js` in every mode (below). `ULTRA` define and `uUltraSun` in `ocean.js` give
   the sun's glitter; `HDR` define in `muzzleblast.js`; `flashGain` and a bigger
   flash-light pool in `effects.js`. Everything is wired in `BattleScene`
   (`render/scene.js`, search `ultra`).
 - `render/smokelight.js` (`SMOKE_SUN`, `smokeShade`): smoke lit by the sun,
   switched on per material by `UltraFX.litSmoke` (fire smoke in flames.js,
-  burning trails, smoke screens; explosions light their own film). The sea reflects the
-  Ultra sky through a 256 cube (`skyCube` in scene.js, `uSkyCube` in
-  ocean.js); Ultra also gives sunlit foam and a brighter glitter
+  burning trails, smoke screens; explosions light their own film). Ultra also gives sunlit foam and a brighter glitter
   (`#ifdef ULTRA` in ocean.js).
 - Off on a GPU that has already dropped the page (`GPU.level > 0`).
 - Ultra Graphics Lite (`ultraLite` setting, checkbox under Ultra's): the
@@ -171,6 +169,19 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   "Device Unable To Handle Graphics" (`#ultra-note` under the boxes,
   `#gfx-note` over the battle). Battles are checked from their first frame
   too. `UltraFX.unboostAdditive`/`unlitSmoke` undo its shader changes.
+
+## Sky, weather and light, every mode (27 Dec 2026, owner's asking: cinematic in all of them, and smooth)
+
+- **No sun or moon is ever drawn, in any mode, only its rays and glow** (owner's asking).
+- `render/cloudsky.js` (`dressSky` over `skyDome`): real cloud marched once into a picture of the whole sky, some of it a
+  frame, by the hour and the weather, with sunbeams through it; then it is one look a pixel (`cloudAt`, asin and atan the
+  short way). The title, battle, shipyard and gun park wear it; the bomber yard has the plain dome. The sky is drawn **after**
+  everything solid (`renderOrder` 50), so none is worked out behind the sea. The sea mirrors the same picture; the sky cube is gone.
+- `Ocean.lightBy(lights, camera)`: fires, bursts and guns light the sea and lay a road on it in every mode (four at once).
+  `render/halos.js`: the glow round them where there is no bloom.
+- `weather.js`: rain is streaks with a breadth, snow soft flakes, both in three boxes one in another; rings on the sea (`uRain`),
+  lightning on it (`uFlash`).
+- `build/skyshot.html`, `build/titleshot.html?scene=&q=` (`__title(seconds)`) and `build/seashot.html` (`__shot` takes `fires`, `bang`, `bolt`) photograph them.
 
 ## Sea (all modes)
 
@@ -222,6 +233,12 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   (`dash` in ocean.js: gales only). Don't bring them back. `Wake.fit` tells it
   her real waterline's ends and breadth (from breakers.js). A ship with no way
   on throws no bow spray in an ordinary sea (`watchBow`).
+- **The wake is joined to her** (27 Dec 2026, owner's asking: "stick to the hull", "branch out from where the propellers are"):
+  the arms spring from where her stem meets the sea at that moment (`Breakers.meet`, off her plating's own ends, `END_LEVELS`), and lie
+  to her real waterline (`uSide`); the trail and the quarter V break out **against her side abreast of her outer screws** (`uScrew`, off
+  her screw nodes) and fill all she leaves as she narrows aft. No bare sea between steel and white: a test.
+- The ship looked at has a fine map of the wake to herself (`WakeField.fine`, `watch`): two sizes, the half one when the screen
+  could not show more or frames come slowly (`fineness`). It is the dearest part of the sea; time it before adding to it.
 - Wakes (`render/wakefield.js`) always die by age, piece by piece: a ship
   stopped, going astern, sinking or lifted lays no new track and what she laid
   goes on ageing (`Wake.stop`); the white and the mound round her hull fade

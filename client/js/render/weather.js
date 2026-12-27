@@ -26,40 +26,36 @@ uniform vec3 uCam;
 uniform float uBox;
 uniform float uFall;      // metres a second, downward
 uniform vec2 uWind;       // metres a second, across
-uniform float uLen;       // how long a streak is drawn, in seconds of fall
-uniform float uSize;      // how big a flake is drawn, in pixels at ten metres
+uniform float uSize;      // how big a flake is drawn, in pixels at a metre
 uniform float uSway;      // how far it wanders as it comes down, in metres
 attribute vec3 seed;      // three randoms, 0..1
-attribute float tip;      // 0 at the head of a streak, 1 at its tail
 varying float vFade;
 
 void main() {
-  float spread = 0.7 + seed.z * 0.6;
-  float fall = uFall * spread;
-  // Where it is now: started somewhere in the box, blown along, falling.
+  // Packed closer to the eye, as the rain is: three boxes one in another.
+  float box = uBox * (seed.x < 0.34 ? 1.0 : seed.x < 0.67 ? 0.45 : 0.18);
+  float ch = fract(seed.z * 7.3);
+  float fall = uFall * (0.7 + ch * 0.6);
   vec3 p;
-  p.x = (seed.x - 0.5) * uBox + uWind.x * uTime;
-  p.z = (seed.y - 0.5) * uBox + uWind.y * uTime;
-  // Sway, so snow does not come down on rails. Rain has none worth drawing.
-  p.x += sin(uTime * (0.5 + seed.z) + seed.x * 43.0) * uSway;
-  p.z += cos(uTime * (0.4 + seed.x) + seed.y * 31.0) * uSway * 0.7;
-  p.y = -mod(seed.z * uBox + uTime * fall, uBox);
-
-  // Wrapped about the camera rather than carried with it: the drop stays in
+  p.x = fract(seed.x * 3.0) * box + uWind.x * uTime;
+  p.z = seed.y * box + uWind.y * uTime;
+  p.y = seed.z * box - uTime * fall;
+  // Sway, so snow does not come down on rails, and a flutter on that.
+  p.x += (sin(uTime * (0.5 + ch) + seed.x * 43.0) + 0.25 * sin(uTime * (2.1 + ch * 2.0) + seed.y * 57.0)) * uSway;
+  p.z += (cos(uTime * (0.4 + seed.x) + seed.y * 31.0) + 0.25 * cos(uTime * (1.8 + ch * 2.0) + seed.x * 71.0)) * uSway * 0.7;
+  // Wrapped about the camera rather than carried with it: the flake stays in
   // the world and the box slides over it.
-  p.x = uCam.x + mod(p.x - uCam.x + uBox * 0.5, uBox) - uBox * 0.5;
-  p.z = uCam.z + mod(p.z - uCam.z + uBox * 0.5, uBox) - uBox * 0.5;
-  p.y += uCam.y + uBox * 0.5;
-
-  // The tail of a streak is where the drop was a moment ago.
-  p -= tip * vec3(uWind.x, -fall, uWind.y) * uLen;
+  p = uCam + mod(p - uCam + box * 0.5, box) - box * 0.5;
 
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
-  float d = max(1.0, -mv.z);
-  // Fades out at the back of the box, so drops appear out of the murk rather
-  // than switching on at a plane.
-  vFade = (1.0 - smoothstep(uBox * 0.30, uBox * 0.55, d)) * (1.0 - tip * 0.75);
-  gl_PointSize = max(1.0, uSize * 10.0 / d);
+  float d = max(0.5, -mv.z);
+  // A clump of flakes, broader and fainter close by where the eye is looking
+  // past it, and never less than a pixel: fainter instead.
+  float real = uSize * (0.55 + 0.9 * ch * ch) / d + 16.0 * exp(-d * 0.55);
+  float px = max(real, 1.6);
+  float soft = min(1.0, uSize * 1.1 / d / px);
+  vFade = mix(soft, 1.0, 0.18) * pow(min(real / px, 1.0), 0.6) * smoothstep(1.0, 4.0, d) * (1.0 - smoothstep(box * 0.32, box * 0.5, d));
+  gl_PointSize = px;
   gl_Position = projectionMatrix * mv;
 }
 `;
@@ -128,7 +124,7 @@ void main() {
   vec2 d = gl_PointCoord - 0.5;
   float r = dot(d, d);
   if (r > 0.25) discard;
-  float a = (1.0 - smoothstep(0.02, 0.25, r)) * vFade * uOpacity;
+  float a = (exp(-r * 11.0) - 0.064) * vFade * uOpacity;
   if (a < 0.004) discard;
   gl_FragColor = vec4(uColor * a, a);
 }
@@ -169,27 +165,13 @@ export class Weather {
   build(scene, wx, count) {
     const rain = wx.fall === 'rain';
     if (rain) return this.buildRain(scene, wx, count);
-    const per = 1;
-    const n = Math.max(400, Math.round(count * wx.drop * 0.55));
-    const pos = new Float32Array(n * per * 3);
-    const seed = new Float32Array(n * per * 3);
-    const tip = new Float32Array(n * per);
-    for (let i = 0; i < n; i++) {
-      const a = Math.random();
-      const b = Math.random();
-      const c = Math.random();
-      for (let k = 0; k < per; k++) {
-        const j = i * per + k;
-        seed[j * 3] = a;
-        seed[j * 3 + 1] = b;
-        seed[j * 3 + 2] = c;
-        tip[j] = k;
-      }
-    }
+    const n = Math.max(400, Math.round(count * wx.drop * 2.4));
+    const pos = new Float32Array(n * 3);
+    const seed = new Float32Array(n * 3);
+    for (let i = 0; i < seed.length; i++) seed[i] = Math.random();
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('seed', new THREE.BufferAttribute(seed, 3));
-    geo.setAttribute('tip', new THREE.BufferAttribute(tip, 1));
     const box = BOX_SNOW;
     // It is always round the camera, so it is never off-screen.
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), box * 2);
@@ -203,16 +185,15 @@ export class Weather {
         uBox: { value: box },
         uFall: { value: 2.4 },
         uWind: { value: this.across(-2.6, 1.1) },
-        uLen: { value: 0 },
         // A flake is five millimetres across and would be a fraction of a pixel
         // at any range worth drawing it at. What is actually seen in falling
         // snow is not the flake's size but that there is one there, so it is
         // drawn at a size an eye can register and the count is what carries the
         // weight of the fall.
-        uSize: { value: 16.0 },
+        uSize: { value: 44.0 },
         uSway: { value: 1.8 },
         uColor: { value: new THREE.Color(0xeef4fa) },
-        uOpacity: { value: 0.72 },
+        uOpacity: { value: 0.85 },
       },
       transparent: true,
       depthWrite: false,
