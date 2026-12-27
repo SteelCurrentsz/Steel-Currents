@@ -2,12 +2,13 @@
 waterline, at places from the middle of her length, faired into the game's own `Form`
 (hullform.py), which counts in frames and feet. Each ship's lines are in her own `*_lines.py`."""
 from kitship import table, lerp
-from hullform import Form, FT, fair
+from hullform import Form, Broken, FT, fair
 
 
-def lines(S, keel, deck, stem, stern, plan, base, space=1.2192, z0=None, bar=.2, foot=None, folds=(), ease=0.0, hold=()):
+def lines(S, keel, deck, stem, stern, plan, base, space=1.2192, z0=None, bar=.2, foot=None, folds=(), ease=0.0, hold=(), brk=None, main=None, camber=.02):
     """S {z: [(y, half-breadth), ..]} from her bottom up to her deck's edge; keel, deck [(z, y)]: her bottom without what fin stands under it, her deck's edge; stem, stern [(y, z)]; plan: how her stern rounds in,
     [(metres in from her end, share of her last section's breadth)]; folds [(share, height along her)]: lines her side is folded on; `ease`: how far the batten may move a reading.
+    `brk`: where her forecastle deck breaks, `main` [(z, y)]: the deck abaft it; her sections still go up to the upper one.
     Returns her Form and `f`, which gives the frame a place has."""
     z0 = z0 if z0 is not None else max(z for _, z in stem)+1.0; f = lambda z: (z0-z)/space; h = lambda y: (y-base)/FT
     kl, dk = table([(f(z), y) for z, y in keel]), table([(f(z), y) for z, y in deck]); sec = {}
@@ -20,8 +21,10 @@ def lines(S, keel, deck, stem, stern, plan, base, space=1.2192, z0=None, bar=.2,
     K, D = [(f(z), h(y)) for z, y in keel], [(f(z), h(y)) for z, y in deck]
     if ease: sec = fair(sec, K, D, along=ease, up=ease*2, hold=tuple(f(z) for z in hold))
     foot = foot or (min(y for y, _ in stem), min(y for y, _ in stern))
-    L = Form(sec, keel=K, deck=D, stem=[(h(y), f(z)) for y, z in stem], stern=[(h(y), f(z)) for y, z in stern], plan=[(a/space, b) for a, b in plan], space=space, f0=f(0), base=base, k0=(h(foot[0]), h(foot[1])), bar=bar,
-             knots=[(t, [(f(z), h(y)) for z, y in q]) for t, q in folds])
+    kind = Form if brk is None else Broken; more = {} if brk is None else dict(main=[(f(z), h(y)) for z, y in main], brk=f(brk), camber=camber)
+    L = kind(sec, keel=K, deck=D, stem=[(h(y), f(z)) for y, z in stem], stern=[(h(y), f(z)) for y, z in stern], plan=[(a/space, b) for a, b in plan], space=space, f0=f(0), base=base, k0=(h(foot[0]), h(foot[1])), bar=bar,
+             knots=[(t, [(f(z), h(y)) for z, y in q]) for t, q in folds], **more)
+    if brk is not None: L.sheer = L.sheer_at
     return L, f
 
 

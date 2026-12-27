@@ -9,7 +9,6 @@ export const CLEAR = {
   pennsylvania: { take: [[-8.5, 8.5, 5.6, 9, -84, -66]] },
   maryland: { take: [[-7, 6, 5.05, 9, -85, -70.5]] },
   newmexico: { take: [[-7, 9, 5.15, 9, -85, -71.5]] },
-  desmoines: { take: [[4.8, 9.2, 8.6, 13, -97.5, -74.5], [-9.2, -4.8, 8.6, 13, -97.5, -74.5]] },
   // (And the derrick boom that lay across hers.)
   frithjof: { take: [[-4.4, 4.4, 14.05, 18, -36.2, -21.8]] },
   beowulf: { take: [[-2.4, 4.8, 12.3, 16.5, -22, -7]] },

@@ -133,10 +133,11 @@ about their decks `usn_walls.py`.
 - [x] Alaska (27 Dec 2026), as she ran with the fast carriers in 1945, her round-shouldered tower before one tall funnel, her catapults between them (`alaska.py`, `alaska_lines.py`)
 - [x] Cleveland (27 Dec 2026), as she first went to war at the end of 1942, her round closed bridge under the open one, her boats between her two funnels (`cleveland.py`, on the hull of `fargo_lines.py`)
 - [x] Brooklyn (27 Dec 2026), as she was in 1945, her third turret facing aft under her bridge, her wedge-fronted bridge under a flat open one, her searchlights between her two raked funnels (`brooklyn.py`, on the hull of `wichita_lines.py`)
-- [ ] Arleigh Burke, California, Des Moines, Essex, Evarts, Gato, Gerald R. Ford,
-  Higgins, Hornet, Indianapolis, LCM, Lexington, Liberty Ship, Maine, Maryland, Midway,
-  Missouri, New Mexico, Nimitz, Oregon, PT boat, Pennsylvania, Texas, Ticonderoga,
-  Tillman, Victory Ship
+- [x] Des Moines (27 Dec 2026), as her class was completed in 1948, her rapid-fire turrets, her two glazed bridge decks, her two tall director towers (`desmoines.py`, her hull in `desmoines_lines.py`)
+- [ ] Arleigh Burke, California, Essex, Evarts, Gato, Gerald R. Ford, Higgins, Hornet,
+  Indianapolis, LCM, Lexington, Liberty Ship, Maine, Maryland, Midway, Missouri,
+  New Mexico, Nimitz, Oregon, PT boat, Pennsylvania, Texas, Ticonderoga, Tillman,
+  Victory Ship
 
 
 ## Who borrows from the old models

@@ -295,7 +295,10 @@ export const SEAPLANE_FITS = {
   // the Walrus, as the Argentine Navy's cruisers flew.
   // On her turntable on her port quarter (build/ships/sanmartin.py), stowed pointing ahead.
   sanmartin: { deep: 0.55, aero: 'walrus', at: [6.31, 8.49, -78.00], base: 0.041, rest: 0, out: 1.1, back: -9.8, front: 9.6, a: -1.5 },
-  desmoines: { deep: 0.851, aero: 'kingfisher', pair: true, at: [7.18, 9.82, -85.2], base: 0, out: 1.1, back: -10.5, front: 10.4, a: -2 },
+  desmoines: {
+    deep: 0.55, aero: 'kingfisher', pair: true, at: [7.18, 9.4, -85.2], base: 0,
+    rest: 0, out: 1.0, back: -10.5, front: 10.4, a: -1,
+  },
   // On her model's own turntables, toed in as her design sheet draws them (build/ships/puertorico.py).
   puertorico: { deep: 0.55, aero: 'kingfisher', pair: true, at: [7.132, 7.76, -116.92], base: 0, rest: 0.23, out: 1.1, back: -7.1, front: 10.8, a: -1 },
   // Hers on her starboard quarter on its column (build/ships/ise.py), as the Fuso's.
