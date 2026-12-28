@@ -172,7 +172,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Off on a GPU that has already dropped the page (`GPU.level > 0`).
 - Ultra Graphics Lite (`ultraLite` setting, checkbox under Ultra's): the
   `ultraLite` preset (`ultra: 'lite'`) runs every Ultra effect, cheaper:
-  1.25 pixel ratio and never under 1 (0.7 until 28 Dec 2026: ships were all steps on an iPad), 2x MSAA, 2048 shadow map redrawn every
+  1.25 pixel ratio and never under 0.85 (0.7 until 28 Dec 2026: ships were all steps on an iPad; 1 cost a third more a frame), 2x MSAA, 2048 shadow map redrawn every
   other frame, 14-step sun shafts, half-size bloom, 128 sky cube updated each
   second, 8 flash lights (`lite` in `UltraFX`, `lite` in
   `BattleScene`). Made for an A16 iPad that can't carry Ultra. Ultra wins if

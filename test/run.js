@@ -30145,7 +30145,7 @@ await check('graphics lost while a battle loads: the sea still has its waves and
   assert.ok(!sea.dead && !sea.work, 'a card that was only away was taken for one that cannot draw waves');
   assert.ok(!sky.done && sky.at === 0 && !sky.vol, 'the sky was painted on a card that was not there');
   assert.equal(asked.length, 0, 'a lost card was asked what it can do');
-  assert.ok(QUALITY.ultraLite.floor >= 1, 'Ultra Lite may be drawn at less than a pixel a point');
+  assert.ok(QUALITY.ultraLite.floor >= 0.85, 'Ultra Lite may be drawn so coarsely that a ship is all steps');
 });
 
 check('the sea is told about the hulls nearest the eye, and lets go of one that is going down', () => {
