@@ -27,6 +27,7 @@
 // what a tank drives into or a burst goes off beside comes down (fell).
 
 import * as THREE from '../../../vendor/three.module.js';
+import { away } from './seafft.js';
 import { drawnGround } from '../../../shared/world.js';
 import { surfaceAt, wallAt, SURF } from '../../../shared/works.js';
 import { cutLand } from './scars.js';
@@ -471,6 +472,10 @@ export class ShoreMap {
 
   /** Each frame, before the sea is drawn: the near map follows the eye, or what a glass is on. */
   update(renderer, camera, u) {
+    // Gone with the graphics card when it let go of everything: drawn again.
+    if (away(renderer)) return;
+    const card = renderer.properties?.get(this.far.texture)?.__webglTexture;
+    if (card !== this.card) this.dirty = true;
     if (!this.scene.children.length) { u.uShoreFarAt.value.w = 0; return; }
     let x = camera.position.x, z = camera.position.z;
     if (camera.fov < 26 && this.isles.length) {
@@ -490,6 +495,7 @@ export class ShoreMap {
       this.draw(renderer, this.near, this.at.x, this.at.y, this.span);
     }
     this.dirty = false;
+    this.card = renderer.properties?.get(this.far.texture)?.__webglTexture;
     this.farAt.w = 1;
     u.uShoreNear.value = this.near.texture;
     u.uShoreFar.value = this.far.texture;
@@ -708,8 +714,10 @@ export class Flora {
   /**
    * @param q    the graphics preset
    * @param sun  the way to the sun, and `shade` how black its shadows are
+   * @param ground  how high the ground is at (x, z), where it is not the world's own (the gun park's)
    */
-  constructor(scene, world, q, { sun, shade = 0.5, snow = false } = {}) {
+  constructor(scene, world, q, { sun, shade = 0.5, snow = false, ground = null } = {}) {
+    this.ground = ground;
     this.scene = scene;
     this.world = world;
     this.tropic = tropicOf(world);
@@ -853,7 +861,7 @@ export class Flora {
     const burnt = this.near_.filter((c) => c.nuke);
     const A = [], B = [], C = [];
     let lo = 1e9, hi = -1e9;
-    const g = (x, z) => drawnGround(W, x, z);
+    const g = this.ground || ((x, z) => drawnGround(W, x, z));
     const put = (key, x, y, z, size, luck, light, gx = 0, gz = 0) => {
       A.push(x, y, z, size);
       B.push(hash(Math.round(x * 8), Math.round(z * 8), 3) * 6.2832, this.slot[key], light, luck);
@@ -1164,13 +1172,14 @@ export class Flora {
 
   /** Grass underfoot, only ever round the eye. */
   fillGrass(x, z) {
-    const eye = this.scene && drawnGround(this.world, x, z);
+    const high = this.ground || ((a, b) => drawnGround(this.world, a, b));
+    const eye = this.scene && high(x, z);
     if (!(eye > -3)) return;
     const S = 1.55, R = 50, cache = new Map();
     // The ground is flat between the mesh's points: read every six metres and eased between.
     const g = (px, pz) => {
       const G = 6, i = Math.floor(px / G), j = Math.floor(pz / G), u = px / G - i, v = pz / G - j;
-      const at = (a, b) => { const k = `${a},${b}`; let h = cache.get(k); if (h === undefined) cache.set(k, h = drawnGround(this.world, a * G, b * G)); return h; };
+      const at = (a, b) => { const k = `${a},${b}`; let h = cache.get(k); if (h === undefined) cache.set(k, h = high(a * G, b * G)); return h; };
       return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
     };
     this.craters(x, z, R);

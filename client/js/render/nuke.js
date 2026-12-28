@@ -421,11 +421,12 @@ export class Nukes {
     }
     if (L.sunLight) {
       L.dir.copy(L.sunLight.position).sub(L.sunLight.target.position).normalize();
-      L.sun.copy(L.sunLight.color).multiplyScalar(L.sunLight.intensity);
+      L.sun.copy(L.sunLight.color).multiplyScalar(L.sunLight.intensity * (L.sunLight.userData.film || 1));
     }
     if (L.hemi) {
-      L.sky.copy(L.hemi.color).multiplyScalar(L.hemi.intensity);
-      L.ground.copy(L.hemi.groundColor).multiplyScalar(L.hemi.intensity);
+      const k = L.hemi.intensity * (L.hemi.userData.film || 1);
+      L.sky.copy(L.hemi.color).multiplyScalar(k);
+      L.ground.copy(L.hemi.groundColor).multiplyScalar(k);
     }
     return L;
   }

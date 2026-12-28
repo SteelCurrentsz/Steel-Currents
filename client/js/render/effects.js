@@ -1,4 +1,4 @@
-// Pooled effects: shell splashes, explosions, fires, funnel smoke and smoke
+// Pooled effects: shell splashes, explosions, fires and smoke
 // screens. The puffs are drawn as one instanced batch (see puffs.js). A gun's
 // flash and smoke are handed on to muzzleblast.js.
 
@@ -227,6 +227,9 @@ export class Effects {
     // the same boiling heads of fire and soot a hit inside a ship is drawn
     // with, rather than a glowing disc.
     this.bursts = null;
+
+    // The air it all goes off in, and what is in its way: the scene's (see smokeair.js).
+    this.airs = null;
 
     this.lights = [];
     // How bright a gun's flash is thrown over what is round it: Ultra
@@ -814,6 +817,8 @@ export class Effects {
     if (!this.blasts.near(x, y, z)) {
       const L = blastSize(caliber);
       this.gunFlash(x + d.x * 0.35 * L, y + d.y * 0.35 * L + 2, z + d.z * 0.35 * L, caliber);
+      // And its blast clears what smoke hung before the muzzles.
+      if (caliber >= 100) this.airs?.kick(x + d.x * 0.5 * L, y + d.y * 0.5 * L, z + d.z * 0.5 * L, L * 1.1, 8 + caliber * 0.06, { hole: 0.5 });
     }
     this.blasts.bursts = this.bursts;
     this.blasts.fire(x, y, z, d, caliber);
@@ -855,6 +860,7 @@ export class Effects {
     // inside a knot of smoke thrown out every way at once, tight and hard for
     // the first second, that then hangs there, turning over, and is still
     // there as a ragged smudge when the aeroplanes have gone.
+    this.airs?.kick(x, y, z, 14 * scale, 14, { hole: 0 });
     if (this.bursts) {
       this.bursts.flash(x, y, z, 6.5 * scale, { life: 0.09 });
       const rot = Math.random() * 6.283, d = this.sphere(0);
@@ -986,20 +992,6 @@ export class Effects {
     }
     this.air.puff(x, y, z, (Math.random() - 0.5) * 2, 0.5, (Math.random() - 0.5) * 2,
       { life: 1.4, size: 0.7 * k, grow: 2.2 * k, tone: 0.42 });
-  }
-
-  funnelSmoke(x, y, z, load) {
-    // A wisp, carried off on the wind and torn up as it goes, not a ball.
-    const wind = this.wind || WIND;
-    const g = 0.17 + Math.random() * 0.08;
-    this.spawn({
-      x: x + (Math.random() - 0.5) * 1.5, y, z: z + (Math.random() - 0.5) * 1.5,
-      vy: 3 + load * 4, vx: (Math.random() - 0.5) * 1.5 + wind.x, vz: (Math.random() - 0.5) * 1.5 + wind.z,
-      size: 3.5 + Math.random() * 2, grow: 3.5 + Math.random() * 3, ttl: 5 + Math.random() * 2,
-      drag: 0.03, lift: 0.2, spin: (Math.random() - 0.5) * 0.3,
-      color: TMP_COLOR.setRGB(g, g * 1.02, g * 1.06).getHex(),
-      cool: 0x5a5f66, opacity: 0.2 + load * 0.2,
-    });
   }
 
   /**
@@ -1137,6 +1129,7 @@ export class Effects {
       p.x += p.vx * dt;
       p.y = Math.max(0.5, p.y + p.vy * dt);
       p.z += p.vz * dt;
+      if (this.airs && !p.glow && p.lift >= 0) this.airs.feel(p, p.scale * 0.4, dt, p.life);
       p.scale = p.size + p.grow * p.life;
       p.rotation += p.spin * dt;
       // How it goes out. A puff of smoke thins evenly; a lump of burning fuel

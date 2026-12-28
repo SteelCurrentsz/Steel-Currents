@@ -138,13 +138,30 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   uninstall or cleared data. Moving it to Capacitor Preferences or server
   accounts has been offered, not done.
 
+## Light, shadows, steel and presets (28 Dec 2026, owner's asking: "the game's main complaint is its graphics")
+
+- `render/skylight.js` (`SkyLight`): the scene's own sky baked into `scene.environment` (0.7 MB; when the scene is made and once more
+  when its cloud is in, never a frame), and `HOURS`, the light of each hour: change light there. In battle, title, shipyard and gun park.
+  Films (smoke, blasts, splashes, the atomic cloud) were weighed for the old lamps: `filmLight` hands them those, or they burn flat white.
+- `render/sunshadow.js` (`SunShadow`, `SHADOW_GRADES`): one map laid tight round the ship looked at, carried with her between draws. Its
+  pass has its own culling and coarse copies (`castFrustum` in pixelcull.js). None on Low and Potato, in fog or under a black sky. It replaced Ultra's own rig.
+- `render/shipskin.js` patches `ShaderLib.phong` for ships' steel and teak: streaks, rust, bleached teak, the wet band at the waterline, the sky
+  in the steel. Keep the `#include` names shellholes.js and sever.js look for.
+- Presets: Potato and Low no shadows and no finishing chain; Medium 1024 shadows; High 2048 shadows and the chain without sun shafts (`plain` in
+  UltraFX); Ultra all of it. `fxWanted` (settings.js) says which chain. A device High's chain is too much for loses it and nothing
+  is said (`plainHigh`, forgotten when a quality is chosen again).
+- `pictureShare` and `filmScale`: skins and film are opened smaller where the screen could not show the rest.
+- The governor (`govern` in main.js) gives up pixels under 48 fps and stops trying where that buys nothing (a phone held to 30).
+- The hull darkens and mirrors in the water beside her (`gShade`, `gSide` in ocean.js), and the far sea goes into haze by its grazing angle.
+- The red edge of the battlefield is drawn only within 2.6 km of it (`showBorder`): it lay along every horizon.
+- The gun park stands on the battle's own ground and plants (`landMaterial`, `Flora` with `ground`).
+
 ## Ultra Graphics (Options checkbox, `ultraGraphics` setting)
 
 - Picks the `ultra` preset in `QUALITY` (`client/js/settings.js`); Potato mode
   wins over it. Battle only: the title screen and the yards are unchanged.
-- `render/ultrafx.js`: sun shadow map following the camera, and the HDR
-  finishing chain (god rays and lens flare, bloom, grade with grain and fringe)
-  built on three.js passes bundled into `vendor/postfx.module.js`
+- `render/ultrafx.js`: the HDR finishing chain (sun shafts, half-size bloom, a grade
+  with faint grain that does the tone mapping too; no colour fringe: owner's asking) built on three.js passes bundled into `vendor/postfx.module.js`
   (`node build/vendor-postfx.mjs build/vendor-postfx-entry.js vendor/postfx.module.js`).
   `boostAdditive` lets additive fire and flash shaders go past white.
 - `render/ultrasky.js`: only the lightning bolts are left in it, and every mode has them. The sky is
@@ -152,20 +169,18 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   the sun's glitter; `HDR` define in `muzzleblast.js`; `flashGain` and a bigger
   flash-light pool in `effects.js`. Everything is wired in `BattleScene`
   (`render/scene.js`, search `ultra`).
-- `render/smokelight.js` (`SMOKE_SUN`, `smokeShade`): smoke lit by the sun,
-  switched on per material by `UltraFX.litSmoke` (fire smoke in flames.js,
-  burning trails, smoke screens; explosions light their own film). Ultra also gives sunlit foam and a brighter glitter
+- Ultra also gives sunlit foam and a brighter glitter
   (`#ifdef ULTRA` in ocean.js).
 - Off on a GPU that has already dropped the page (`GPU.level > 0`).
 - Ultra Graphics Lite (`ultraLite` setting, checkbox under Ultra's): the
   `ultraLite` preset (`ultra: 'lite'`) runs every Ultra effect, cheaper:
-  1.25 pixel ratio, 2x MSAA, 2048 shadow map over a 300 m box redrawn every
-  other frame, 20-step sun shafts, half-size bloom, 128 sky cube updated each
+  1.25 pixel ratio and never under 0.85 (0.7 until 28 Dec 2026: ships were all steps on an iPad; 1 cost a third more a frame), 2x MSAA, 2048 shadow map redrawn every
+  other frame, 14-step sun shafts, half-size bloom, 128 sky cube updated each
   second, 8 flash lights (`lite` in `UltraFX`, `lite` in
   `BattleScene`). Made for an A16 iPad that can't carry Ultra. Ultra wins if
   both are set (the boxes untick each other); allowed up to `GPU.level 1`.
 - Both go on the moment the box is ticked: `TitleScene.setUltra` (menu.js)
-  puts the chain, shadows, sea shading, lit smoke and HDR fires on the title's
+  puts the chain, shadows, sea shading and HDR fires on the title's
   battle behind Options (its own sky, no ultraSky). Then `ultraCheck` in
   main.js times frames (real interval, not `dt`): frames begun in the first 1.5 s
   don't count, then up to 6 s timed, cut short so the verdict is in by 9.5 s
@@ -175,7 +190,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   `BattleScene.dropUltra()` (keeps ultraSky and bolts), and the small text
   "Device Unable To Handle Graphics" (`#ultra-note` under the boxes,
   `#gfx-note` over the battle). Battles are checked from their first frame
-  too. `UltraFX.unboostAdditive`/`unlitSmoke` undo its shader changes.
+  too. `UltraFX.unboostAdditive` undoes its shader changes.
 
 ## Sky, weather and light, every mode (27 Dec 2026, owner's asking: cinematic in all of them, and smooth)
 
@@ -184,6 +199,14 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   frame, by the hour and the weather, with sunbeams through it; then it is one look a pixel (`cloudAt`, asin and atan the
   short way). The title, battle, shipyard and gun park wear it; the bomber yard has the plain dome. The sky is drawn **after**
   everything solid (`renderOrder` 50), so none is worked out behind the sea. The sea mirrors the same picture; the sky cube is gone.
+- **Many kinds of cloud, never only puffs evenly spaced** (28 Dec 2026, owner's asking): `SKIES` in cloudsky.js, one drawn for each battle out of
+  `SKIES_OF[weather]` (heaps, mares' tails, a mackerel sky, low rolls, bars and veil; greyer ones when cloudy). `field()` says where low cloud stands, read
+  off a map pushed about by miles so the noise's tile never shows. **Great towers were tried and taken out (owner: "looks weird"): don't bring them back.**
+  Warps on the thin sheets must stay gentle for their length, or they read as marbled paper. `FRAY` frays edges a pixel at a time (not on Low or Potato). The
+  bake costs 1.5 to 3 times the old one, once, in 256 tiles. `build/skyshot.html?sky=day:sunny:mackerel,...&q=potato` shows them by name.
+- **Ships and land are mirrored in the sea** under the finishing chain (High, both Ultras): `render/mirror.js` (`SeaMirror`), drawn small before the frame from
+  under the water, every 2nd frame on High and 4th on Lite (it is looked up by the way it was seen from, so it does not slip). High took 19% longer with it
+  in a software renderer. It waits until the shadow map has been drawn once, or every ship's shader reads a map that is not there.
 - `Ocean.lightBy(lights, camera)`: fires, bursts and guns light the sea and lay a road on it in every mode (four at once).
   `render/halos.js`: the glow round them where there is no bloom.
 - `weather.js`: rain is streaks with a breadth, snow soft flakes, both in three boxes one in another; rings on the sea (`uRain`),
@@ -211,6 +234,10 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   even and doesn't shimmer. `Ocean.prepare(renderer)` must be called every
   frame before anything draws the sea. No half-float targets: flat maps, the
   swell alone.
+- **Ask nothing of a lost graphics card, and count nothing as drawn on it** (28 Dec 2026, the owner's iPad: "What happened to all the waves?"). Safari
+  takes the graphics away for a moment while a battle loads; every extension reads as missing then and every draw is dropped. `SeaFFT` took that for a card that
+  cannot do it (no waves but the swell, all battle) and the clouds went on with a sky half painted. `away(renderer)` (seafft.js) is asked first by whatever is
+  made once and kept (sea, clouds, sky light, shore map, atomic and undersea noise); anything new made that way must ask it too. The sea also looks at its own maps once and builds them again if blank.
 - **Stripes from a height** came from the swells: their crest colour and
   slope light, and the mesh too coarse for them. Never colour the water by the
   swell's height; its slope light goes with `aloft`, and `gerstner(p, gap)`
@@ -299,6 +326,32 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   `ground.py`); the rippled sand is `ground.py`'s own.
 - `build/landshot.html?map=&time=&wx=&q=&at=lon,lat` (static server on :8765),
   then `__land({ dist, h, az, ground })` photographs it and `__time(n)` times it.
+
+## Smoke in the air (28 Dec 2026, owner's asking: "proper, realistic ... smoke collision and physics")
+
+- `render/smokeair.js` (`SmokeAir`, `scene.smokeAir`): the one air all smoke goes off in, in every mode. Fires' smoke, gun smoke, blasts and
+  smoke screens each ask `feel(p, r, dt, age)` where it is: round and over ships, hills and houses, slack in their lee, never under
+  the sea. **Looks only**: the simulation's `laySmoke` knows nothing of it, so a drawn screen must stay where the sim's bank is (a test).
+- A ship's field (`topsOf`, `fieldOf`: how far every point is from her steel) comes off the model she is drawn with, a class at a time, 1.2 ms a frame;
+  masts and wires stop nothing. The wind stopped at a wall gets away along it (`press` in `meet`): without that, smoke hung on it for good.
+- `kick` is a blast (heavy guns too): it shoves what hung there, not smoke under a quarter of a second old, which is its own. `through` is a shell of
+  120 mm or more or an aeroplane: a tunnel and a twist behind it. New things that go off or fly call one or the other.
+- `render/softsmoke.js`: what the smoke shaders share (`SMOKE_U`). Soft: with the finishing chain on, the frame's depth is copied just before the first
+  smoke (`SceneDepth`, `renderOrder` 2.5), so no card is cut in a line by steel or sea. Tunnels (`VOIDS`) take the smoke right away and close
+  from their sides: a bank is so thick that one which only faded was never seen.
+- `smokescreen.js` is the fires' film now, stepped here; most puffs live short (`SHARE`), as old ones lie ten deep. It is the dear part: a bank
+  filling the picture made a frame a quarter longer on High and a third on Low, in a software renderer; fires cost no more than before.
+- `build/seashot.html`, then `__smoke({ t, wind, fires, screen, wall, shells, bang, eye, look, air: false })`.
+
+### Funnel smoke and steam (28 Dec 2026, owner's asking: "realistic steam/smoke from the funnels like in real life")
+
+- `render/funnelsmoke.js` (`FunnelSmoke`, `scene.funnelSmoke`, the title's too): a thin grey haze at a cruise, dark and rolling while she works up speed
+  (`forced`) or a burner is badly trimmed (`dirty`), white steam off the valves when way is taken off her (`valves`), white in snow (`cold`). `FUEL` and `BURNS`
+  say what each ship burns: coal, diesels and gas turbines differ. Grey, never brown (`FUNNEL` in flames.js); a `tone` past 1 is steam. Looks only.
+- Where from: `hull.funnels`; a carrier's are `CARRIERS` in funnelsmoke.js, as her datasheet gives none (Japanese ones turned down at the water; nuclear ones none).
+  **A new carrier, or one whose funnel moved, needs her row** (a test). How big each mouth is: `node build/funnel-tops.mjs`, after `prepare-hitboxes.mjs`.
+- Six ships in a real battle on Low: 0.2 ms of script a frame and 3 to 4% more to draw, in a software renderer.
+- `build/seashot.html`, then `__funnel({ t, was, wind, quiet, ...a camera })`: `was` is her speed before `speed`.
 
 ## Under the sea (23 Dec 2026, owner's asking: cloudy, sun rays, never a black void, "how real life works")
 
@@ -395,12 +448,27 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `render/splash.js` (`Splashes`): a splash is one card stood on its foot and one laid on the
   sea (its skirt; seen from overhead it takes over). Its height is `splashSize`; it runs as the
   root of its size, so a great one stands and falls slowly. Never go back to meshes of
-  columns and crowns, or to soft puffs. Only a ship's bow wave and slams still use puffs; loose
+  columns and crowns, or to soft puffs (a ship's own spray: see Water off the hull); loose
   drops are thrown only when a hull is near to catch them.
 - What it leaves on the sea (`RING_FRAG` in wakefield.js) is a small torn patch of foam as broad as its
   foot, gone in about a dozen seconds. No pale discs and no white rings.
 - `build/splashshot.html?time=&wx=&sea=&ships=` (static server on :8765), then
   `__splash({ hits: [{ x, z, cal, kind, at }], t, eye, look })` photographs them.
+
+## Water off the hull (28 Dec 2026, owner's asking: "super realistic water splashes from the hull ... like real life")
+
+- What a ship's bow throws is film too: kinds 4 to 7 in `build/splash-sim.c` (a sheet jetted up a slanting plate, two takes, each
+  from abeam and from ahead), `ONLY=bow node build/prepare-splashes.mjs` -> `render/bowFilm.data.js` (0.8 MB). `render/bowspray.js`
+  (`BowSpray`) plays it, a pool of 340 cards in one draw; the take is chosen by where the eye is, and it runs as the root of its height.
+- `render/breakers.js` says where and how high, off the real sea against her plating: `cut` (her stem at speed: jet from how fast sea and
+  side close; needs 4 m/s), `slam` (her bow coming down), `burst` (a crest at her deck edge). `beside` keeps every sheet outside her side.
+  The rules stand: nothing from a ship lying still in an ordinary sea, nothing off her side or quarter. Never go back to noise sheets or puffs.
+- How fast she goes is `view.speedNow` (`trueWay` in breakers.js), never her movement over the frame's clock: that is held to 0.05 s after a long frame and
+  runs slow in a battle sped up, so she read as thrown about and no spray flew in a real battle.
+- Motor boats (PT, S-100) have a plan marked `low`: they throw spray, no higher than suits them, but the sea is not held off them.
+- `bowwave.js` and `seaSpray` (game.js), the old puffs, are gone.
+- High +5% a frame with two ships throwing all they can, in a software renderer; nothing to be told on Low and Potato.
+- `build/seashot.html`, then `__spray({ t, h, eye, at })`: steams `t` seconds, or till a sheet `h` metres high is up.
 
 ## Cockpit weapons (aircraft flown by hand)
 
@@ -1756,6 +1824,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - 28 Dec 2026, after the heavier flying: the 590 or so checks that touch aircraft, battles, the page or the files changed were
   run, not the ships' own. One fails that is not listed above, not looked into: "the Lancaster, Fortress, Heinkel and Junkers are whole
   and flying" (the Lancaster's insides; no model was touched). Slices of 24 two at a time ran out of memory: a dozen checks a process does not.
+- 28 Dec 2026, after the light, shadows and presets: the 98 checks that touch the page, the scene, the yards and the
+  files changed were run, not the full suite. Three fail, all listed above. One test process at a time on a 15 GB machine: two were killed.
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.

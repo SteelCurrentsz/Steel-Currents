@@ -25,6 +25,7 @@
 
 import { SHORE_LOW, SHORE_SPAN } from './land.js';
 import * as THREE from '../../../vendor/three.module.js';
+import { MIRROR_GLSL } from './mirror.js';
 import { CLOUD_GLSL } from './cloudsky.js';
 import { SEA_VEIL, SEA_UNIFORMS } from './underwater.js';
 import { NUKE, MAX_BURSTS } from '../../../shared/nuke.js';
@@ -498,10 +499,13 @@ void main() {
 
 const FRAG = /* glsl */`
 uniform float uTime;
+${MIRROR_GLSL}
 uniform vec3 uDeep;
 uniform vec3 uShallow;
 uniform vec3 uSkyTint;
-uniform vec3 uZenith;      // the sky overhead, darker than the sky lower down
+uniform vec3 uZenith;
+uniform vec3 uSkySun, uSkyGlow;
+uniform float uSkyLow;      // the sky overhead, darker than the sky lower down
 uniform vec3 uLightDir;
 uniform vec3 uLightColor;
 uniform sampler2D uSlope0;
@@ -739,6 +743,11 @@ uniform vec4 uHullWay[MAX_HULLS];   // her waterline's after and fore ends (z), 
 // There is no white water laid along her side here. There was, a strip of it
 // against her plating from stem to quarter whatever she was doing, and it read
 // as a line drawn round her (taken off at the owner's asking, 23 Dec 2026).
+// And what she does to the light there: how much of the sun she stands before,
+// and how much of the sky her side takes the place of in the water. This is
+// what sets a ship in the sea rather than on it.
+float gShade = 0.0, gSide = 0.0;
+
 vec3 hullWake(vec3 p) {
   vec3 o = vec3(0.0, 0.0, 1.0);
   for (int i = 0; i < MAX_HULLS; i++) {
@@ -751,6 +760,24 @@ vec3 hullWake(vec3 p) {
     vec4 way = uHullWay[i];
     vec4 pl = hullPlan(i, lp.z, dim);
     float off = hullOff(lp, pl, dim);
+#ifndef OCEAN_LITE
+    {
+      // Along the light to her near side: is it over her deck by then, and does it
+      // meet her at all? Then the same for her upperworks, a block amidships.
+      vec3 ld = (uHullInv[i] * vec4(uLightDir, 0.0)).xyz;
+      float sx = ld.x < 0.0 ? -1.0 : 1.0, ax = max(abs(ld.x), 0.02), px = lp.x * sx, Bh = max(way.w, 2.0) * 0.5;
+      float zIn = lp.z + ld.z * max((-Bh - px) / ax, 0.0);
+      vec4 pz = hullPlan(i, zIn, dim);
+      float t = max((-pz.b - px) / ax, 0.0);
+      float shut = smoothstep(pz.g + 1.0, pz.g - 0.6, lp.y + ld.y * t) * step(px, pz.b)
+                 * smoothstep(dim.x, dim.x + 4.0, lp.z + ld.z * t) * smoothstep(dim.x + dim.y, dim.x + dim.y - 4.0, lp.z + ld.z * t);
+      float tw = max((-Bh * 0.55 - px) / ax, 0.0), mid = abs(lp.z + ld.z * tw - dim.x - dim.y * 0.52) / dim.y;
+      float tall = pz.g + dim.y * 0.085 * (1.0 - mid * 1.4);
+      float over = smoothstep(tall + 3.0, tall - 3.0, lp.y + ld.y * tw) * step(px, Bh * 0.55) * smoothstep(0.25, 0.17, mid);
+      gShade = max(gShade, max(shut, over * 0.7) * at.w);
+      gSide = max(gSide, exp(-off / max(pl.g * 0.9, 1.5)) * at.w);
+    }
+#endif
     // Further off than anything below reaches: open sea, and most of it.
     if (off > 4.0 + pl.b * 1.5 + max(way.w, 2.0)) continue;
     vec4 wt = hullWet(i, lp.z, dim);
@@ -1099,6 +1126,8 @@ void main() {
   body += uLightColor * uShallow * (backlit * max(top, 0.0) * 5.0 + max(top, 0.0) * (1.0 - ndv) * 0.18);
   body *= mix(1.06, 0.93, smoothstep(0.3, 0.65, gust));
 
+  body *= 1.0 - 0.38 * gShade - 0.25 * gSide;
+
   // Foam is lit by whatever is lighting the sea, so at night it is grey and by
   // day it is white. Painting it white either way puts snow on a night ocean.
   float day = clamp(uSkyTint.r + uSkyTint.g + uSkyTint.b, 0.0, 1.0);
@@ -1113,10 +1142,11 @@ void main() {
     white *= mix(vec3(0.60, 0.70, 0.78), vec3(1.20, 1.17, 1.11), 0.5 + 0.5 * wkL);
   }
   white *= lit * mix(0.94, 0.62 + 0.46 * clamp(heap, 0.0, 1.0), clamp(1.5 - gPx * 0.6, 0.0, 1.0));
+  white *= mix(vec3(1.0), vec3(0.50, 0.56, 0.63), gShade * day);
 #ifdef ULTRA
   // Foam in the sun is the brightest thing on the sea: a heap of bubbles
   // facing the light throws nearly all of it back.
-  white += uLightColor * clamp(dot(nf, l) * 0.8 + 0.2, 0.0, 1.0) * 0.40 * uUltraSun;
+  white += uLightColor * clamp(dot(nf, l) * 0.8 + 0.2, 0.0, 1.0) * 0.40 * uUltraSun * (1.0 - gShade);
 #endif
   // The water a ship has been through. It is full of fine bubbles, and they
   // throw the light back up out of water that would otherwise swallow it, so
@@ -1180,6 +1210,14 @@ void main() {
   float rs = max(dot(r, l), 0.0);
   sky += uLightColor * (pow(rs, 64.0) * 0.5 + pow(rs, 12.0) * 0.04) * uSpecular * uUltraSun;
 #endif
+#ifdef MIRROR
+  // And whatever stands between that sky and the water: her side, her masts, the hills.
+  vec4 ship = mirrored(vWorld, r, sig, dcam);
+  sky = sky * (1.0 - ship.a) + ship.rgb;
+  sky *= 1.0 - 0.55 * gSide * (1.0 - sig) * (1.0 - ship.a);
+#else
+  sky *= 1.0 - 0.55 * gSide * (1.0 - sig);
+#endif
   // The last inch of it over the sand is a wet shine and no mirror.
   vec3 col = mix(body, sky, fres * 0.94 * smoothstep(-0.02, 0.35, wetD));
 
@@ -1196,7 +1234,7 @@ void main() {
     float f1 = 1.0 - max(dot(h, v), 0.0), f2 = f1 * f1;
     float fh = 0.02 + 0.98 * f2 * f2 * f1;
     float hy2 = h.y * h.y;
-    float glint = p * fh / (4.0 * hy2 * hy2 * max(ndv, 0.12)) * clamp(l.y * 4.0, 0.0, 1.0);
+    float glint = p * fh / (4.0 * hy2 * hy2 * max(ndv, 0.12)) * clamp(l.y * 4.0, 0.0, 1.0) * (1.0 - gShade);
 #ifdef ULTRA
     col += uLightColor * min(glint * 1.6, 30.0) * uSpecular * uUltraSun;
 #else
@@ -1354,7 +1392,16 @@ void main() {
   // And wherever the last of the sea is, it is haze by then: from up among the
   // aeroplanes its rim would stand against the sky as a curve.
   fog = max(fog, smoothstep(0.50, 0.96, dcam / uRim));
-  col = mix(col, uFogColor, clamp(fog, 0.0, 1.0));
+  // From low down the far sea is all in the last hair's breadth under the sky.
+  // There is more air before it the flatter it is looked along, so it pales
+  // into the horizon over half a degree or so and not at a ruled line.
+  float flat01 = max(cameraPosition.y - vWorld.y, 0.0) / dcam;
+  fog = max(fog, 0.72 * exp(-flat01 * 85.0) * smoothstep(900.0, 3500.0, dcam));
+  // What it goes into is what the sky is there: warm under a low sun.
+  float mu = max(dot(-v, uSkySun), 0.0), mu4 = mu * mu * mu * mu;
+  float toward = dot(normalize(-v.xz), normalize(uSkySun.xz + 1e-4)) * 0.5 + 0.5;
+  vec3 far1 = uFogColor + uSkyGlow * (mu4 * mu * (0.05 + 0.30 * uSkyLow) + uSkyLow * toward * toward * toward * 0.30 + pow(mu, 60.0) * 0.22);
+  col = mix(col, far1, clamp(fog, 0.0, 1.0));
 
   // Seen from underneath, the surface is not the opaque sheet it is from above:
   // looking steeply up it is a window onto the sky, and towards the horizontal
@@ -1415,7 +1462,7 @@ export const OCEAN_PRESETS = {
     lightDir: new THREE.Vector3(-0.6, 0.25, -1).normalize(),
   },
   day: {
-    deep: 0x0b1d28, shallow: 0x274851, sky: 0x828f97, zenith: 0x4a5f6c,
+    deep: 0x08222f, shallow: 0x24535c, sky: 0x82949f, zenith: 0x426078,
     light: 0xe9e7e1, specular: 0.7, amp: 2.4, fog: 0.00004, fogColor: 0x848f96,
     lightDir: new THREE.Vector3(0.4, 0.75, -0.5).normalize(),
   },
@@ -1599,6 +1646,10 @@ export class Ocean {
         uShallow: { value: new THREE.Color(p.shallow) },
         uSkyTint: { value: new THREE.Color(p.sky) },
         uZenith: { value: new THREE.Color(p.zenith) },
+        // The sky's glow round the sun along the horizon (dressSky in cloudsky.js hands its own over).
+        uSkySun: { value: new THREE.Vector3(0, 1, 0) },
+        uSkyGlow: { value: new THREE.Color(0, 0, 0) },
+        uSkyLow: { value: 0 },
         uLightDir: { value: p.lightDir.clone() },
         uLightColor: { value: new THREE.Color(p.light) },
         uSpecular: { value: p.specular },
@@ -1615,6 +1666,10 @@ export class Ocean {
         uNukeAt: { value: new THREE.Vector4(0, 0, 0, 0) },
         uNukeTint: { value: new THREE.Color(1, 0.5, 0.2) },
         uFogColor: { value: new THREE.Color(p.fogColor) },
+        // The ships and the land in it, where that is drawn (mirror.js).
+        uMirror: { value: null },
+        uMirrorVP: { value: new THREE.Matrix4() },
+        uMirrorK: { value: 0 },
         uGlare: { value: new THREE.Vector2(300, 1400) },
         uGlareSize: { value: 1600 },
         uStreak: { value: 0 },

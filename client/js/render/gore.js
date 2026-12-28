@@ -115,7 +115,7 @@ function atlas() {
 const SKY = `
 #if NUM_HEMI_LIGHTS > 0
   { float rim = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 4.0);
-    totalEmissiveRadiance += hemisphereLights[0].skyColor * gloss * (0.006 + 0.085 * rim); }
+    totalEmissiveRadiance += hemisphereLights[0].skyColor * gloss * (0.013 + 0.18 * rim); }
 #endif`;
 
 let POOL_MAT = null;

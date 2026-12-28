@@ -22,6 +22,7 @@
 
 import * as THREE from '../../../vendor/three.module.js';
 import { film, filmUniforms, loadFilm, pump, litBy, filmScale, FIRE_LIGHT } from './explosion.js';
+import { SMOKE_U, SMOKE_VERT, SMOKE_FRAG } from './softsmoke.js';
 
 // How many fires can burn at once, how many films each is made of, and how
 // many puffs of smoke and embers can be in the air.
@@ -50,6 +51,7 @@ flat varying vec3 vSun;
 #include <common>
 #include <fog_pars_vertex>
 #include <logdepthbuf_pars_vertex>
+${SMOKE_VERT}
 void main() {
   float kind = abs(iA.z) - 1.0;
   float side = sign(iA.z);
@@ -69,11 +71,14 @@ void main() {
   p.xy += (rt * r.x + up * r.y * (kind < 0.5 ? clamp(ul, 0.35, 1.0) : 1.0)) * ext;
   float h = r.y * 0.5 + 0.5;
   if (kind < 0.5) p += mat3(viewMatrix) * vec3(iC.x, 0.0, iC.y) * h * sqrt(max(h, 0.0));
+  vRay = transpose(mat3(viewMatrix)) * p;
+  vPuff = vec3(-centre.z, ext, ext * (kind < 0.5 ? 0.22 : 0.6));
+  vVoid = kind > 0.5 && kind < 1.5 ? voidsOf(iP.xyz, ext, iC.w) : vec2(-1.0);
   // Brought a little toward the eye, so the plating it stands in does not cut
   // a ruled edge across it -- but only a little: a fire is behind the turret
   // that is in front of it.
   float cd = length(centre.xyz);
-  float pull = kind < 0.5 ? 0.10 : kind < 1.5 ? 0.45 : 0.3;
+  float pull = kind < 0.5 ? mix(0.10, 0.28, uSoft.x) : kind < 1.5 ? mix(0.45, 0.75, uSoft.x) : 0.3;
   p *= 1.0 - min(ext * pull, cd * 0.5) / max(cd, 1e-3);
   // And let go as the eye goes into it, rather than filling the picture.
   float near = kind > 1.5 ? 1.0 : smoothstep(0.10, 0.6, cd / max(ext, 1.0));
@@ -110,6 +115,7 @@ flat varying vec3 vSun;
 #include <fog_pars_fragment>
 #include <logdepthbuf_pars_fragment>
 ${FIRE_LIGHT}
+${SMOKE_FRAG}
 vec2 cell(float f, vec2 uv) {
   float g = uFilm.x, row = floor(f / g + 0.001);
   // Kept half a texel in, so no frame shows the edge of its neighbour.
@@ -148,18 +154,25 @@ void main() {
     // Between one frame and the next, everything is carried along the way it
     // was going rather than one picture being faded into the other.
     vec3 A, B;
-    if (fire) {
-      vec2 mv = (textureGrad(fireM, cell(f0, uv), dx, dy).xy - 0.50196) * 2.0 * uMove;
-      vec2 c0 = cell(f0, uv - mv * k), c1 = cell(f1, uv + mv * (1.0 - k));
-      A = mix(textureGrad(fireA, c0, dx, dy).rgb, textureGrad(fireA, c1, dx, dy).rgb, k);
-      B = mix(textureGrad(fireB, c0, dx, dy).rgb, textureGrad(fireB, c1, dx, dy).rgb, k);
-    } else {
-      vec2 mv = (textureGrad(fuelM, cell(f0, uv), dx, dy).xy - 0.50196) * 2.0 * uMove;
-      vec2 c0 = cell(f0, uv - mv * k), c1 = cell(f1, uv + mv * (1.0 - k));
-      A = mix(textureGrad(fuelA, c0, dx, dy).rgb, textureGrad(fuelA, c1, dx, dy).rgb, k);
-      B = mix(textureGrad(fuelB, c0, dx, dy).rgb, textureGrad(fuelB, c1, dx, dy).rgb, k);
-    }
+    vec2 c0, c1;
+#ifdef THRIFT
+    // One picture of it, carried along till the next takes its place.
+    c0 = cell(f0, uv - (textureGrad(fuelM, cell(f0, uv), dx, dy).xy - 0.50196) * 2.0 * uMove * k);
+    A = textureGrad(fuelA, c0, dx, dy).rgb;
+#else
+    vec2 mv = (fire ? textureGrad(fireM, cell(f0, uv), dx, dy).xy : textureGrad(fuelM, cell(f0, uv), dx, dy).xy) - 0.50196;
+    mv *= 2.0 * uMove;
+    c0 = cell(f0, uv - mv * k); c1 = cell(f1, uv + mv * (1.0 - k));
+    if (fire) A = mix(textureGrad(fireA, c0, dx, dy).rgb, textureGrad(fireA, c1, dx, dy).rgb, k);
+    else A = mix(textureGrad(fuelA, c0, dx, dy).rgb, textureGrad(fuelA, c1, dx, dy).rgb, k);
+#endif
     if (A.r < 0.012 && A.g < 0.02) discard;
+#ifdef THRIFT
+    B = textureGrad(fuelB, c0, dx, dy).rgb;
+#else
+    if (fire) B = mix(textureGrad(fireB, c0, dx, dy).rgb, textureGrad(fireB, c1, dx, dy).rgb, k);
+    else B = mix(textureGrad(fuelB, c0, dx, dy).rgb, textureGrad(fuelB, c1, dx, dy).rgb, k);
+#endif
     B *= B;
     float top = A.b * A.b;
     float n = n1.r * 0.55 + n2.g * 0.45;
@@ -176,6 +189,7 @@ void main() {
       float gone = 1.0 - keep;
       tau *= exp(-2.7 * gone * gone * (0.55 + 0.9 * (1.0 - n1.r))) * smoothstep(0.0, 0.3, keep);
     }
+    tau *= smokeLeft(min(1.0, dot(vQ, vQ)), n1.g);
     a = (1.0 - exp(-tau)) * vA.w;
     float foot = fire ? smoothstep(0.0, 0.05, uv.y - 0.004 - n1.r * 0.03) : 1.0;
     a *= foot;
@@ -190,6 +204,12 @@ void main() {
     vec3 lamp = uSun * lit * relief * relief + uSky * (0.20 + 0.52 * top + 0.28 * B.b) * relief + uGround * (0.25 + 0.3 * B.b) * (1.0 - top);
     float tone = max(0.0, vB.x + (n1.g - 0.5) * 0.10);
     vec3 soot = mix(vec3(0.030, 0.027, 0.025), vec3(0.34, 0.31, 0.275), min(tone, 1.0));
+#ifdef FUNNEL
+    // Off a boiler, not a fire: grey, with hardly any brown in it. Past 1 it is no
+    // soot at all but steam: water in drops, near white.
+    soot = mix(vec3(0.026, 0.026, 0.027), vec3(0.285, 0.298, 0.32), min(tone, 1.0));
+    soot = mix(soot, vec3(0.80, 0.82, 0.84), clamp(vB.x - 1.0, 0.0, 1.0));
+#endif
     // And the fire's own, from underneath: strongest on what faces down at it.
     // -- and it gets in only as far as the smoke is thin, or the billow juts out.
     float under = clamp(0.45 - 0.75 * dot(vQ, vC.xy) + (n1.b - 0.5) * 0.7, 0.0, 1.0);
@@ -220,6 +240,34 @@ void main() {
     gl_FragColor = vec4(gl_FragColor.rgb * a, a);
   }
 }`;
+
+/** What fire and its smoke are drawn with; a ship's smoke screen too (smokescreen.js), at half the looks where
+ * `thrift` is asked: smoke only, no flames. `funnel`: what a ship's boilers make (funnelsmoke.js). */
+export function fireMaterial({ thrift = false, funnel = false } = {}) {
+  const mat = new THREE.ShaderMaterial({
+    defines: { ...(thrift && { THRIFT: '' }), ...(funnel && { FUNNEL: '' }) },
+    vertexShader: VERT, fragmentShader: FRAG,
+    uniforms: {
+      ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
+      uSunDir: { value: new THREE.Vector3(0.4, 0.7, 0.5).normalize() },
+      uSun: { value: new THREE.Color(0.7, 0.65, 0.58) },
+      uSky: { value: new THREE.Color(0.35, 0.39, 0.43) },
+      uGround: { value: new THREE.Color(0.08, 0.10, 0.11) },
+      uFilm: { value: new THREE.Vector4(8, 64, 6, 2.6) },
+      uMove: { value: 0.12 },
+    },
+    fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
+    blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
+  });
+  Object.assign(mat.uniforms, SMOKE_U);
+  if (typeof document !== 'undefined') {
+    const u = filmUniforms();
+    for (const n of ['uCurl', 'fireA', 'fireB', 'fireM', 'fuelA', 'fuelB', 'fuelM']) mat.uniforms[n] = u[n];
+  }
+  return mat;
+}
 
 /** The furthest a flame is leant by the wind: how far over its head is for how high. */
 const LEAN = 0.62;
@@ -259,26 +307,9 @@ export class Flames {
     g.instanceCount = 1;
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
     this.geo = g;
-    this.mat = new THREE.ShaderMaterial({
-      vertexShader: VERT, fragmentShader: FRAG,
-      uniforms: {
-        ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
-        uSunDir: { value: new THREE.Vector3(0.4, 0.7, 0.5).normalize() },
-        uSun: { value: new THREE.Color(0.7, 0.65, 0.58) },
-        uSky: { value: new THREE.Color(0.35, 0.39, 0.43) },
-        uGround: { value: new THREE.Color(0.08, 0.10, 0.11) },
-        uFilm: { value: new THREE.Vector4(8, 64, 6, 2.6) },
-        uMove: { value: 0.12 },
-      },
-      fog: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      blending: THREE.CustomBlending, blendEquation: THREE.AddEquation,
-      blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-      blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
-    });
-    if (typeof document !== 'undefined') {
-      const u = filmUniforms();
-      for (const n of ['uCurl', 'fireA', 'fireB', 'fireM', 'fuelA', 'fuelB', 'fuelM']) this.mat.uniforms[n] = u[n];
-    }
+    this.mat = fireMaterial();
+    // The air it goes off in, and what is in its way (see smokeair.js): the scene's, if it has one.
+    this.air = null;
     this.mesh = new THREE.Mesh(g, this.mat);
     this.mesh.frustumCulled = false;
     this.mesh.matrixAutoUpdate = false;
@@ -471,14 +502,17 @@ export class Flames {
       const slow = 1.6 + 0.5 * Math.sqrt(p.w);
       p.vy = slow + (p.vy - slow) * k;
       const hold = Math.min(1, dt * (0.5 + 0.5 * Math.min(1, p.age / 3)));
-      p.vx += (p.ax - p.vx) * hold;
-      p.vz += (p.az - p.vz) * hold;
+      const up = this.air ? this.air.shear(p.y) : 1;
+      p.vx += (p.ax * up - p.vx) * hold;
+      p.vz += (p.az * up - p.vz) * hold;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
       p.rot += p.turn * dt;
+      if (this.air) this.air.feel(p, p.e || p.r0, dt, p.age);
       if (!F) continue;
       const u = p.age / p.ttl;
       // Air is taken in at about an eighth of the way it has gone.
-      const e = p.r0 * (1.15 + 0.35 * Math.sqrt(p.age)) + 0.16 * (Math.hypot(p.vx, p.vy, p.vz) * p.age) ** 0.88;
+      const e = (p.r0 * (1.15 + 0.35 * Math.sqrt(p.age)) + 0.16 * (Math.hypot(p.vx, p.vy, p.vz) * p.age) ** 0.88) * (p.wide || 1);
+      p.e = e;
       // Its own part of the film, slower and slower: it never stops turning over.
       const at = p.from + (0.98 - p.from) * (1 - Math.exp(-2.2 * u));
       const o = this.next();
@@ -488,7 +522,7 @@ export class Flames {
       // Browner and paler as the air gets into it.
       o.tone = p.tone + 0.16 * u; o.fire = 0; o.seed = p.seed;
       // The same soot through more and more air.
-      o.thick = p.thick * Math.min(1.25, 1.5 * Math.pow(p.r0 / e, 0.75));
+      o.thick = p.thick * Math.min(1.25, 1.5 * Math.pow(p.r0 / e, 0.75)) / (1 + 0.35 * (p.torn || 0));
       o.lx = o.lz = 0; o.under = (9 + 13 * (this.dark || 0)) * p.hot * Math.exp(-p.age / ((0.45 + 0.12 * Math.sqrt(p.w)) * (1 + 1.2 * (this.dark || 0)))); o.age = p.age; o.over = 0;
     }
     this.puffs.length = n;

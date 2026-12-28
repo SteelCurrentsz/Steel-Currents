@@ -32,7 +32,7 @@ import { paintTitleChart } from './worldmap.js';
 import { audio } from './audio.js';
 import { ICON } from './icons.js';
 import * as account from './account.js';
-import { getSettings, setSettings, currentQuality } from './settings.js';
+import { getSettings, setSettings, currentQuality, fxWanted } from './settings.js';
 import { setCullPixels } from './render/pixelcull.js';
 import { setLodPx, forgetLods } from './render/lod.js';
 import { SHIP_CLASSES, SHIP_ORDER, PREMIUM_ORDER, SPECIAL_ORDER, WWI_ORDER, WWII_ORDER, MODERN_ORDER, CIVIL_ORDER } from '../../shared/ships.js';
@@ -491,6 +491,8 @@ function applyQuality() {
   const potato = getSettings().potato === true;
   governor.base = Math.min(window.devicePixelRatio || 1, q.pixelRatio, GPU.level >= 3 ? 1 : Infinity);
   governor.scale = 1;
+  governor.rest = 0;
+  governor.patience = 30;
   // How far the governor may take the resolution down when frames run long.
   governor.floor = q.floor || 0.75;
   // Small pieces left out, and coarser copies of big ones at range.
@@ -515,6 +517,9 @@ const governor = {
   base: 1, scale: 1, ema: 1 / 60, wait: 0, calm: 0,
   // Never fewer than three drawn pixels for every four on the screen.
   floor: 0.75,
+  // How long frames were when it began to give pixels up, and how long to leave
+  // it alone after finding that doing so bought nothing.
+  from: 0, rest: 0, patience: 30,
 };
 // Screens that draw nothing of their own over a 3D scene: the title's battle
 // is drawn behind every one not listed here, and is governed like a battle.
@@ -531,7 +536,18 @@ function govern(interval) {
   g.ema += (Math.min(interval, 0.1) - g.ema) * 0.06;
   if (g.wait > 0) { g.wait -= interval; return; }
   const least = Math.min(1, g.floor / Math.max(0.01, g.base));
+  if (g.rest > 0) { g.rest -= interval; return; }
   if (g.ema > 1 / 48 && g.scale > least + 1e-3) {
+    if (g.scale > 0.999) g.from = g.ema;
+    // Two steps down and no quicker for it: it is not the pixels. The screen gives
+    // no more than thirty a second (a phone saving its battery), or the time goes
+    // on something else. He may as well have the sharp picture.
+    else if (g.scale < 0.82 && g.ema > g.from * 0.95) {
+      setRenderScale(1);
+      g.rest = g.patience;
+      g.patience = Math.min(240, g.patience * 2);
+      return;
+    }
     setRenderScale(Math.max(least, g.scale * 0.9));
     g.wait = 1.0;
     g.calm = 0;
@@ -2472,8 +2488,8 @@ if (optTitle) {
     title?.setScenario(titleSceneId());
   };
 }
-optQuality.onchange = () => { setSettings({ quality: optQuality.value }); applyQuality(); toast('Quality applies to the next battle.'); };
-optShadows.onchange = () => setSettings({ shadows: optShadows.checked });
+optQuality.onchange = () => { setSettings({ quality: optQuality.value, plainHigh: false }); applyQuality(); toast('Quality applies to the next battle.'); };
+optShadows.onchange = () => { setSettings({ shadows: optShadows.checked }); title?.setShadows(); };
 if (optPotato) {
   optPotato.onchange = () => {
     setSettings({ potato: optPotato.checked });
@@ -2569,7 +2585,7 @@ function onJoined(m, link) {
       try {
         b.scene.warmCuts([...b.scene.shipViews.values(), ...(b.scene.parked?.values() || [])]);
       } catch { /* compiled when each is first seen instead */ }
-      const compiled = warmScene(b.scene.scene, b.scene.camera);
+      const compiled = warmScene(b.scene.scene, b.scene.camera, b.scene);
       // The screen stays up until the graphics card has finished them (the
       // compile above only starts them, where the browser can compile in the
       // background) -- otherwise the first frames of the battle wait on each
@@ -2596,15 +2612,20 @@ function onJoined(m, link) {
  * first fire, each a stall of its own just when the battle was busiest. So
  * for the length of the call everything hidden is shown, and put back.
  */
-function warmScene(scene, camera) {
-  const hidden = [];
+function warmScene(scene, camera, from = null) {
+  const hidden = [], into = renderer.getRenderTarget?.() || null;
   scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
   let done = null;
   try {
+    // For the target it will be drawn into: a shader is another one for the
+    // finishing chain's than for the screen, and has shadows in it or not.
+    const target = from?.readyToWarm?.();
+    if (target) renderer.setRenderTarget(target);
     done = renderer.compileAsync ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera);
   } catch { /* compiled as each is first drawn instead */ } finally {
     // The programs are made in the call itself; only their finishing is waited
     // for, so the scene can be put back as it was at once.
+    renderer.setRenderTarget(into);
     for (const o of hidden) o.visible = false;
   }
   return done && typeof done.then === 'function' ? done.then(() => {}, () => {}) : Promise.resolve();
@@ -2646,7 +2667,7 @@ function joinBattle(m, replay = null, link = net) {
   const warm = battle;
   setTimeout(() => {
     if (battle !== warm || !warm.scene) return;
-    warmScene(warm.scene.scene, warm.scene.camera);
+    warmScene(warm.scene.scene, warm.scene.camera, warm.scene);
   }, 600);
   audio.resume();
   if (replay) replay.play();
@@ -2769,13 +2790,8 @@ let ultraCheck = null;
 // would hide a device drawing five frames a second.
 let frameInterval = 1 / 60;
 
-/** 'full', 'lite' or null: what the settings ask for. Potato mode wins. */
-function ultraWanted(s = getSettings()) {
-  if (s.potato) return null;
-  if (s.ultraGraphics) return 'full';
-  if (s.ultraLite) return 'lite';
-  return null;
-}
+/** What the settings ask for (settings.js): Ultra's 'full' or 'lite', High's own chain 'high', or null. */
+const ultraWanted = fxWanted;
 /** Whether a device whose graphics have dropped the page may still try it. */
 function ultraAllowed(mode) { return GPU.level <= (mode === 'lite' ? 1 : 0); }
 
@@ -2787,6 +2803,9 @@ function startUltraCheck(where) {
 function feedUltraCheck(where, interval) {
   const c = ultraCheck;
   if (!c || c.where !== where) return;
+  // Not while the ships are still coming in behind the loading screen: the
+  // frames are slow then for reasons that have nothing to do with the card.
+  if (boot.el && !boot.el.classList.contains('gone')) return;
   // The clock is real time, so the verdict is in within ULTRA_SETTLE +
   // ULTRA_SPAN seconds however slow the frames; a stall of over a second (a
   // tab switch) counts as a second against it.
@@ -2819,6 +2838,13 @@ function ultraNote(on) {
 /** The device could not carry it: off everywhere, and said so. */
 function ultraFailed() {
   ultraCheck = null;
+  // High's: the same quality without the chain, and nothing said about it.
+  if (ultraWanted() === 'high') {
+    setSettings({ plainHigh: true });
+    try { title?.setUltra(null); } catch { /* off is off */ }
+    try { battle?.scene?.dropUltra?.(); } catch { /* off is off */ }
+    return;
+  }
   setSettings({ ultraGraphics: false, ultraLite: false });
   if (optUltraGfx) optUltraGfx.checked = false;
   if (optUltraLite) optUltraLite.checked = false;

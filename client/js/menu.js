@@ -24,10 +24,15 @@ import { Effects } from './render/effects.js';
 import { ExplosionSystem, filmScale } from './render/explosion.js';
 import { Flak, Bombs } from './render/ordnance.js';
 import { Flames } from './render/flames.js';
+import { FunnelSmoke } from './render/funnelsmoke.js';
+import { getClass } from '../../shared/ships.js';
 import { WakeField } from './render/wakefield.js';
 import { skyDome } from './render/scene.js';
 import { dressSky, skyGrade } from './render/cloudsky.js';
 import { Halos } from './render/halos.js';
+import { SeaMirror, MIRROR_GRADES } from './render/mirror.js';
+import { SkyLight, HOURS, filmLight } from './render/skylight.js';
+import { SunShadow, shadowGrade } from './render/sunshadow.js';
 import { UltraFX } from './render/ultrafx.js';
 import { Strike, LOOP, essexReady } from './render/strike.js';
 import { currentQuality, getSettings } from './settings.js';
@@ -60,7 +65,7 @@ const SCENARIOS = {
     load: () => essexReady().then(() => ({ Battle: Strike, shots: tenGoShots, LOOP })),
     sun: SUN, top: 0x3e6489, haze: HAZE, fog: 0.000085, sea: 3,
     cloud: 'cloudy',
-    light: 0xfff0dc, lightK: 2.1, sky: 0xc4d2dd, ground: 0x3a4852, ambient: 1.45,
+    light: 0xfff0dc, sky: 0xc4d2dd, ground: 0x3a4852,
     overcast: 0.25, wind: { x: -4, z: 2 },
   },
   // The Denmark Strait at six in the morning: the Arctic half-light under a
@@ -71,7 +76,7 @@ const SCENARIOS = {
     load: () => import('./render/denmark.js'),
     sun: new THREE.Vector3(0.55, 0.2, 0.81).normalize(), top: 0x56626e, haze: 0x97a2aa, fog: 0.00011, sea: 5,
     cloud: 'rain',
-    light: 0xe2e6ea, lightK: 1.25, sky: 0xaab4bc, ground: 0x2c363d, ambient: 1.7,
+    light: 0xe2e6ea, sky: 0xaab4bc, ground: 0x2c363d,
     overcast: 0.85, wind: { x: 6, z: -3 },
   },
   // The Central Pacific a little after ten in the morning: a high sun, a deep
@@ -81,7 +86,7 @@ const SCENARIOS = {
     load: () => import('./render/midway.js'),
     sun: new THREE.Vector3(-0.35, 0.72, 0.6).normalize(), top: 0x2f5f91, haze: 0xa9bfcc, fog: 0.00007, sea: 3,
     cloud: 'sunny',
-    light: 0xfff3e0, lightK: 2.3, sky: 0xc9d8e4, ground: 0x34485a, ambient: 1.4,
+    light: 0xfff3e0, sky: 0xc9d8e4, ground: 0x34485a,
     overcast: 0.15, wind: { x: 3, z: 4 },
   },
 };
@@ -127,12 +132,16 @@ export class TitleScene {
     this.wakes = new WakeField({ size: q.wakeMap || 1024 });
 
     // -- light -------------------------------------------------------------
-    const sun = new THREE.DirectionalLight(0xfff0dc, 2.1);
+    const sun = new THREE.DirectionalLight(0xfff0dc, HOURS.day.sun);
     sun.position.copy(SUN).multiplyScalar(4000);
     this.scene.add(sun);
     this.sun = sun;
-    this.hemi = new THREE.HemisphereLight(0xc4d2dd, 0x3a4852, 1.45);
+    this.hemi = new THREE.HemisphereLight(0xc4d2dd, 0x3a4852, HOURS.day.fill);
     this.scene.add(this.hemi);
+    // The sky's own light, and the sun's shadows (made with each battle's weather).
+    filmLight(sun, this.hemi);
+    this.skyLight = new SkyLight(renderer, this.scene);
+    this.shadow = null;
 
     // -- the battle's effects ------------------------------------------------
     this.effects = new Effects(this.scene, q.particles);
@@ -147,6 +156,9 @@ export class TitleScene {
     this.effects.blasts.setAtmosphere({ preset: 'day', overcast: 0.25, sunDir: SUN, wind: { x: -4, z: 2 } });
     this.flames = new Flames(this.scene, q.particles);
     this.flames.effects = this.effects;
+    // What their funnels make as they steam.
+    this.funnelSmoke = new FunnelSmoke(this.scene, 900, { thrift: q.particles < 0.8 });
+    this.funnelSmoke.wind = this.flames.wind;
     this.flames.wind.x = -4;
     this.flames.wind.z = 2;
     this.flak = new Flak(this.scene, 1400);
@@ -177,8 +189,8 @@ export class TitleScene {
   /**
    * Ultra Graphics on the title's battle, put on or taken off there and then,
    * so a captain who ticks the box in Options sees it at once behind the
-   * panel: 'full', 'lite' or null. The finishing chain, the sun's shadows,
-   * the sea's Ultra shading (its glitter, and the sky in it through a small
+   * panel: 'full', 'lite', 'high' (the finishing chain alone, for the High
+   * quality) or null. The finishing chain, the sea's Ultra shading (its glitter, and the sky in it through a small
    * cube), smoke lit by the sun and fires past white. Throws if the device
    * cannot build it; whatever was built is taken off again first.
    */
@@ -189,11 +201,13 @@ export class TitleScene {
     if (!mode) return;
     const lite = mode === 'lite';
     try {
-      const fx = new UltraFX(this.renderer, this.scene, this.camera, this.sun, { lite });
+      const fx = new UltraFX(this.renderer, this.scene, this.camera, this.sun, { lite, plain: mode === 'high' });
       this.ultra = fx;
       this.ultraMode = mode;
       fx.sunShow = this.sunShow ?? 1;
       fx.boostAdditive(this.scene, 2.2);
+      this.mirror = new SeaMirror(this.renderer, this.scene, this.ocean, MIRROR_GRADES[mode] || MIRROR_GRADES.ultra);
+      if (mode === 'high') return;
       const om = this.ocean.material;
       om.defines.ULTRA = '';
       om.uniforms.uUltraSun.value = 0.75 * (this.sunShow ?? 1);
@@ -211,6 +225,8 @@ export class TitleScene {
       try { this.ultra.dispose(); } catch { /* half built */ }
       this.ultra = null;
     }
+    this.mirror?.dispose();
+    this.mirror = null;
     UltraFX.unboostAdditive(this.scene);
     const om = this.ocean.material;
     if ('ULTRA' in om.defines) {
@@ -219,9 +235,19 @@ export class TitleScene {
     }
   }
 
-  /** What throws a shadow: everything on the water but the sea and the sky. */
+  /** What throws a shadow: the ships, as each is drawn just now. */
   ultraRoots() {
-    return this.scene.children.filter((o) => o !== this.ocean.mesh && o !== this.sky && o !== this.camera);
+    const out = [];
+    for (const s of this.strike?.ships || []) out.push(s.proxy?.visible ? s.proxy : s.group);
+    return out;
+  }
+
+  /** The sun's shadows as the settings have them now. */
+  setShadows() {
+    this.shadow?.dispose();
+    this.shadow = null;
+    const grade = shadowGrade(this.quality);
+    if (grade && this.sunShow > 0.15) this.shadow = new SunShadow(this.renderer, this.scene, this.camera, this.sun, grade);
   }
 
   /**
@@ -276,11 +302,16 @@ export class TitleScene {
     o.uFogDensity.value = sc.fog;
     this.ocean.setGlare(sc.sun.x * 5200, sc.sun.z * 5200, 3600);
     this.sun.color.set(sc.light);
-    this.sun.intensity = sc.lightK;
+    // Under cloud the light is the sky's, not the sun's.
+    this.sun.intensity = HOURS.day.sun * (1 - 0.72 * sc.overcast);
     this.sun.position.copy(sc.sun).multiplyScalar(4000);
     this.hemi.color.set(sc.sky);
     this.hemi.groundColor.set(sc.ground);
-    this.hemi.intensity = sc.ambient;
+    this.hemi.intensity = HOURS.day.fill;
+    this.skyLight.set({
+      sky: this.skyMat, clouds: this.clouds, haze: o.uFogColor.value,
+      sea: o.uDeep.value.clone().lerp(o.uSkyTint.value, 0.16), strength: HOURS.day.env * (1 + 0.35 * sc.overcast),
+    });
     const atm = { preset: 'day', overcast: sc.overcast, sunDir: sc.sun };
     this.effects.splashes.setAtmosphere(atm);
     this.effects.blasts.setAtmosphere({ ...atm, wind: sc.wind });
@@ -294,6 +325,7 @@ export class TitleScene {
       this.ultra.sunShow = this.sunShow;
       this.ocean.material.uniforms.uUltraSun.value = 0.75 * this.sunShow;
     }
+    this.setShadows();
   }
 
   begin(mod) {
@@ -339,6 +371,7 @@ export class TitleScene {
         // Round again: everything put back as it was at the start.
         this.clock = 0;
         this.strike.reset();
+        this.funnelSmoke.clear();
         this.shotIx = -1;
       }
       const t = this.clock;
@@ -386,6 +419,10 @@ export class TitleScene {
     this.effects.update(dt, this.camera);
     this.bursts.update(dt, this.camera);
     this.flames.update(dt, this.camera);
+    for (const s of this.strike?.ships || []) {
+      if (!s.gone && s.sink < 2 && Math.abs(s.list) < 0.5) this.funnelSmoke.steam(s.id, getClass(s.cls), s.group, s.pose.speed || 0, s.pose.h || 0, dt, eye);
+    }
+    this.funnelSmoke.update(dt, this.camera);
     this.flak.update(dt, this.camera);
     this.bombs.update(dt, this.camera);
   }
@@ -397,9 +434,12 @@ export class TitleScene {
     this.ocean.lightBy(this.effects.lights, this.camera);
     this.halos.update(this.effects.lights, this.camera, !!this.ultra);
     this.clouds?.prepare(this.renderer, (this.skyFrames = (this.skyFrames || 0) + 1) < 24 ? 8 : 2);
+    this.skyLight.update();
+    this.shadow?.update(this.ultraDt || 1 / 60, this.ultraRoots());
     if (this.ultra) {
-      this.ultra.update(this.ultraDt || 0, this.ultraRoots());
-      this.ultra.render();
+      const set = this.mirror?.render(this.camera, this.ultraRoots(), [], { shadow: this.shadow });
+      this.scene.matrixWorldAutoUpdate = !set;
+      try { this.ultra.render(); } finally { this.scene.matrixWorldAutoUpdate = true; }
       return;
     }
     this.renderer.render(this.scene, this.camera);
@@ -407,6 +447,8 @@ export class TitleScene {
 
   dispose() {
     this.dropUltra();
+    this.shadow?.dispose();
+    this.skyLight.dispose();
     this.clouds?.dispose();
     this.strike?.dispose();
     this.scene.traverse((o) => {

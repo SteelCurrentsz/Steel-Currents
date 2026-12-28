@@ -11,7 +11,7 @@
 // about their hinge). Shells are one long, whatever their bore.
 
 import * as THREE from '../../../vendor/three.module.js';
-import { currentQuality } from '../settings.js';
+import { pictureShare } from '../settings.js';
 import { GPU } from './gpusafe.js';
 
 const FETCH = {
@@ -184,7 +184,7 @@ async function picture(t, uri, by) {
 function open(group) {
   const s = sheets.get(group), pack = packs.get(group);
   if (!s || s.opening || !pack || typeof Image === 'undefined') return;
-  const by = GPU.level > 0 || currentQuality().floor === 0.9 ? 2 : 1;
+  const by = GPU.level > 0 ? 2 : pictureShare();
   s.opening = Promise.all([picture(s.mat.map, pack.COLOUR, by), picture(s.mat.specularMap, pack.SURFACE, by)])
     .catch(() => { s.opening = null; });
 }
@@ -231,7 +231,7 @@ export function roundMaterial(group) {
     float up = dot(back, hemisphereLights[0].direction);
     float edge = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 4.0);
     float blur = mix(0.12, 0.9, 1.0 - smoothness);
-    vec3 round_ = mix(hemisphereLights[0].groundColor * 0.7, hemisphereLights[0].skyColor, smoothstep(-blur, blur, up));
+    vec3 round_ = 2.0 * mix(hemisphereLights[0].groundColor * 0.7, hemisphereLights[0].skyColor, smoothstep(-blur, blur, up));
     float give = mix(0.035 + 0.35 * edge * smoothness, 0.42 + 0.3 * smoothness, worn.b);
     reflectedLight.indirectSpecular += round_ * give * mix(vec3(1.0), diffuseColor.rgb * 1.3 + 0.1, worn.b);
     reflectedLight.indirectDiffuse *= 1.0 - 0.45 * worn.b;

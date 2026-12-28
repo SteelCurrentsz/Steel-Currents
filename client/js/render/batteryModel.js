@@ -13,7 +13,7 @@
 
 import * as THREE from '../../../vendor/three.module.js';
 import { MeshoptDecoder } from '../../../vendor/meshopt_decoder.module.js';
-import { currentQuality } from '../settings.js';
+import { pictureShare } from '../settings.js';
 import { GPU } from './gpusafe.js';
 
 const FETCH = {
@@ -135,7 +135,7 @@ const LIFT = 1.6;
  * weathered paint hardly at all.
  */
 function paint([colour, surface], relief = 0, lift = LIFT) {
-  const by = GPU.level > 0 || currentQuality().floor === 0.9 ? 2 : 1;
+  const by = GPU.level > 0 ? 2 : pictureShare();
   const mat = new THREE.MeshPhongMaterial({
     map: picture(colour, true, by),
     specularMap: picture(surface, false, by),

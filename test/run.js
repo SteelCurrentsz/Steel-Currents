@@ -1,4 +1,8 @@
 // Headless checks for the simulation: ballistics, armour, torpedoes, bots.
+import { SmokeAir, fieldOf, sampleField } from '../client/js/render/smokeair.js';
+import { SMOKE_U, VOIDS } from '../client/js/render/softsmoke.js';
+import { FunnelSmoke, mouthsOf, CARRIERS } from '../client/js/render/funnelsmoke.js';
+import { SmokeScreens } from '../client/js/render/smokescreen.js';
 import { walkStep } from '../client/js/render/bomberInterior.js';
 import { mbText } from '../client/js/loadgate.js';
 import { FD as SUPER_N } from '../client/js/render/nimitz.js';
@@ -66,7 +70,7 @@ import { troopsFor, BREAK_TRIM } from '../shared/sim.js';
 import { holeDeck } from '../shared/sim.js';
 import { EventLog } from '../client/js/eventlog.js';
 import { detonate } from '../shared/sim.js';
-import { setHitboxes, shapeOf, lineIntoShape } from '../shared/hitbox.js';
+import { setHitboxes, shapeOf, lineIntoShape, solidAt as steelAt } from '../shared/hitbox.js';
 import { HITBOXES } from '../client/js/render/hitboxes.data.js';
 import {
   addBarracks, addSoldier, dryLand, footing, woundSoldier, blastInfantry, shootRifle, clearLine, orderSquads,
@@ -525,7 +529,7 @@ import { batteryModel, loadBatteries } from '../client/js/render/batteryModel.js
 import {
   Ocean, AMP_SCALE, WAKE_GLSL as OCEAN_WAKE_GLSL, heldTo, MAX_HULLS, HOLD_MARGIN, fanOf,
 } from '../client/js/render/ocean.js';
-import { cascadesFor, startingWaves, windOf } from '../client/js/render/seafft.js';
+import { cascadesFor, startingWaves, windOf, SeaFFT } from '../client/js/render/seafft.js';
 import {
   Breakers, hullPlan, planAt, planOf, holdStrength, FLOAT_Y, SHEET, DROP,
 } from '../client/js/render/breakers.js';
@@ -11819,6 +11823,38 @@ check("a ship's funnels are on her datasheet where her model has them", () => {
   }
 });
 
+check("every funnel smokes from its own mouth: haze at a cruise, dark when she is forced, white steam when way is taken off her", () => {
+  // The mouths stand on her own steel, a carrier's too, which her datasheet does not give.
+  const nuclear = ['nimitz', 'ford', 'cdg'];
+  for (const [id, cls] of Object.entries(SHIP_CLASSES)) {
+    const m = mouthsOf(cls);
+    if (cls.type === 'CV') assert.equal(m.length > 0, !nuclear.includes(id), `${id}: a carrier with ${m.length} funnels`);
+    const S = CARRIERS[id] && shapeOf(cls);
+    for (const [x, z, y, hw, hl] of m) {
+      assert.ok(hw > 0.1 && hw <= 4 && hl > 0.1 && hl <= 14, `${id}: a funnel ${hw} by ${hl}`);
+      if (!CARRIERS[id]) continue;
+      let near = Infinity;
+      for (let a = -2; a <= 2; a += 0.25) for (let b = -2; b <= 2; b += 0.25) for (let c = -2; c <= 2; c += 0.25) if (steelAt(S.hull, x + a, y + c, z + b)) near = Math.min(near, Math.hypot(a, b, c));
+      assert.ok(near < 1.8, `${id}: no funnel of hers within ${near} m of ${x}, ${y}, ${z}`);
+    }
+  }
+  const run = (id, was, now, secs = 6) => {
+    const U = new FunnelSmoke(new THREE.Scene(), 1500), g = new THREE.Group(), cls = SHIP_CLASSES[id];
+    const dt = 1 / 30; let z = 0;
+    const go = (v, T) => { for (let t = 0; t < T; t += dt) { z += v * dt; g.position.z = z; U.steam('s', cls, g, v, 0, dt, g.position); U.boilers.get('s').gout = 99; U.update(dt); } };
+    go(was, 60); go(now, secs);
+    for (const p of U.puffs) assert.ok(Number.isFinite(p.x + p.y + p.z + p.thick + p.e), `${id}: a puff at no place`);
+    const smoke = U.puffs.filter((p) => p.tone < 1 && p.age < 3), sum = (f) => smoke.reduce((a, p) => a + f(p), 0) / smoke.length;
+    return { tone: sum((p) => p.tone), thick: sum((p) => p.thick), steam: U.puffs.length - U.puffs.filter((p) => p.tone < 1).length, n: U.puffs.length };
+  };
+  const top = SHIP_CLASSES.fletcher.maxSpeed, cruise = run('fletcher', top * 0.6, top * 0.6), forced = run('fletcher', 2, top), eased = run('fletcher', top, 3);
+  assert.ok(forced.thick > cruise.thick * 3 && forced.tone < cruise.tone * 0.7, `forced ${JSON.stringify(forced)}, cruising ${JSON.stringify(cruise)}`);
+  assert.ok(eased.steam > 25, `only ${eased.steam} puffs of steam as she slowed`);
+  assert.ok(run('spee', 14, 2).steam === 0, 'a ship on diesels blew off steam');
+  assert.ok(run('ironduke', 6, 6).thick > cruise.thick * 2, 'coal burns as clean as oil');
+  assert.ok(run('iowa', 12, 12).n < 260, 'one ship at a cruise fills the air');
+});
+
 check("no funnel can be looked straight down through", () => {
   // Most models draw a funnel as its outside plating alone: from above, the
   // eye went down past the rim and found her deck, or the backs of her plates.
@@ -22964,6 +23000,57 @@ check('the word is given a second before every salvo', () => {
   assert.equal(orderGiven(plain, s2, 'main'), true);
 });
 
+const { QUALITY: GRADES_OF, fxWanted } = await import('../client/js/settings.js');
+const { SHADOW_GRADES } = await import('../client/js/render/sunshadow.js');
+const { HOURS: LIGHT_OF, filmLight } = await import('../client/js/render/skylight.js');
+check('each graphics preset has the shadows, the pixels and the finishing chain it says, and films keep the light they were made for', () => {
+  const at = (o) => fxWanted({ quality: 'medium', ...o });
+  assert(at({ quality: 'low' }) === null && at({}) === null, 'a light preset has a finishing chain');
+  assert(at({ quality: 'high' }) === 'high' && at({ quality: 'high', plainHigh: true }) === null, 'High\'s chain cannot be put on and left off');
+  assert(at({ ultraGraphics: true }) === 'full' && at({ ultraLite: true }) === 'lite', 'Ultra has lost its chain');
+  assert(at({ ultraGraphics: true, quality: 'high', potato: true }) === null, 'potato mode does not win over Ultra');
+  for (const q of ['low', 'potato']) assert(!GRADES_OF[q].shadows, `${q} draws a shadow map`);
+  for (const [q, size, px] of [['medium', 1024, 1.25], ['high', 2048, 1.5], ['ultra', 2048, 2]]) {
+    const g = SHADOW_GRADES[GRADES_OF[q].shadows];
+    assert(g && g.size === size, `${q}'s shadow map is not ${size}`);
+    assert(GRADES_OF[q].pixelRatio <= px, `${q} draws more than ${px} pixels a point`);
+  }
+  // Whatever the sun on the steel is, a film is lit by the lamps it was weighed for.
+  for (const h of Object.keys(LIGHT_OF)) {
+    const sun = { userData: {} }, hemi = { userData: {} };
+    filmLight(sun, hemi, h);
+    const s = sun.userData.film * LIGHT_OF[h].sun, f = hemi.userData.film * LIGHT_OF[h].fill;
+    assert(s > 0.5 && s <= 2.5 && f > 0.5 && f <= 1.25, `by ${h} a film gets ${s.toFixed(2)} of sun and ${f.toFixed(2)} of sky`);
+  }
+});
+
+const { SKIES, SKIES_OF } = await import('../client/js/render/cloudsky.js');
+check('every weather has its kinds of sky, and a fair day more than one', () => {
+  for (const [w, list] of Object.entries(SKIES_OF)) assert(list.length && list.every((k) => SKIES[k]), `${w} asks for a sky there is none of`);
+  assert(SKIES_OF.sunny.length >= 5 && SKIES_OF.cloudy.length >= 3, 'the same sky every battle');
+});
+const { mirrorCamera, SeaMirror, MIRROR_GRADES } = await import('../client/js/render/mirror.js');
+check('the sea mirrors what stands over it: from under the water, cut off at it, and only the nearest ships', () => {
+  const eye = new THREE.PerspectiveCamera(50, 16 / 9, 0.5, 30000);
+  eye.position.set(120, 24, -60);
+  eye.lookAt(0, 8, 0);
+  eye.updateMatrixWorld();
+  const cam = mirrorCamera(new THREE.PerspectiveCamera(), eye);
+  const see = (c, x, y, z) => new THREE.Vector3(x, y, z).project(c);
+  assert(Math.abs(cam.position.y + 24) < 1e-6, 'the mirror\'s eye is not as far under the sea as his is over it');
+  // Where the sea is, both see the same thing, left for right as a mirror has it.
+  for (const [x, z] of [[0, 0], [30, 20], [-40, 60]]) {
+    const a = see(eye, x, 0, z), b = see(cam, x, 0, z);
+    assert(Math.abs(a.x + b.x) < 1e-4 && Math.abs(a.y - b.y) < 1e-4, `the picture does not meet the sea at ${x}, ${z}`);
+  }
+  assert(see(cam, 0, 12, 0).z > -1 && see(cam, 0, 12, 0).z < 1, 'a mast is not in the mirror');
+  assert(see(cam, 0, -4, 0).z < -1, 'her bottom is in the mirror');
+  const box = (x) => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(200, 30, 25))); g.position.x = x; g.updateMatrixWorld(true); return g; };
+  const m = Object.assign(Object.create(SeaMirror.prototype), { sizes: new WeakMap(), grade: MIRROR_GRADES.lite });
+  const ships = [9000, 500, 2000, 1200, 300].map(box), got = m.choose(ships, eye.position, 400);
+  assert.deepEqual(got.map((g) => g.position.x), [300, 500, 1200], 'the nearest ships are not the ones in it');
+});
+
 check('a piece smaller than a pixel is not drawn, and nothing that can be seen is lost', () => {
   // A 40 mm mounting, a metre across, at the far side of a fleet action is
   // well under half a pixel on a phone; a battleship there is not.
@@ -24309,6 +24396,115 @@ const withFilm = (fn) => () => {
 };
 /** Whether a card is a gun's smoke. */
 const GUN = (c) => c.kind === 3;
+
+// A box of a deckhouse, 12 m across, 40 long and 20 high, with the air round it.
+const smokeHouse = () => {
+  const nx = 20, nz = 40, cell = 2, top = new Float32Array(nx * nz).fill(-Infinity);
+  for (let k = 10; k < 30; k++) for (let i = 7; i < 13; i++) top[k * nx + i] = 20;
+  const run = fieldOf(top, nx, nz, cell, -nx * cell / 2, -nz * cell / 2, 0);
+  let r; do r = run.next(); while (!r.done);
+  return r.value;
+};
+const smokeShip = (cls = { id: 'x', hull: { length: 40, beam: 12 } }) => {
+  const group = new THREE.Group();
+  const air = new SmokeAir({ ships: () => [{ group, cls }] });
+  air.fields.set('x', smokeHouse());
+  return { air, group };
+};
+
+check('smoke goes round and over what is solid, and is never left inside it', () => {
+  const F = smokeHouse(), out = [0, 0, 0, 0];
+  assert.ok(sampleField(F, 0, 10, 0, out)[0] < -4, 'the middle of the house is well inside it');
+  sampleField(F, 10, 8, 0, out);
+  assert.ok(Math.abs(out[0] - 4) < 1.2 && out[1] > 0.9, `four metres off her side, and outward is outward (${[...out]})`);
+  assert.ok(sampleField(F, 0, 24, 0, out)[0] > 2 && out[2] > 0.9, 'over the roof the way out is up');
+  assert.equal(sampleField(F, 500, 5, 0, out), null, 'nothing far off');
+  // Blown at her side from twenty places: all of it gets past, none through her.
+  const { air } = smokeShip(), wind = { x: 9, z: 1 };
+  let past = 0, moved = 0;
+  for (let n = 0; n < 20; n++) {
+    const p = { x: -45, y: 3 + n * 1.1, z: -18 + n * 1.9, vx: wind.x, vy: 0, vz: wind.z }, z0 = p.z, y0 = p.y;
+    let deep = 0;
+    for (let t = 0; t < 22; t += 1 / 30) {
+      air.begin(1 / 30, null, wind);
+      p.vx += (wind.x - p.vx) / 30; p.vz += (wind.z - p.vz) / 30; p.vy *= 1 - 0.3 / 30;
+      p.x += p.vx / 30; p.y += p.vy / 30; p.z += p.vz / 30;
+      air.feel(p, 5, 1 / 30, 3 + t);
+      const d = sampleField(F, p.x, p.y, p.z, out);
+      if (d) deep = Math.min(deep, d[0]);
+      assert.ok(p.y > -1, 'and never under the sea');
+      assert.ok(Math.hypot(p.vx, p.vy, p.vz) < 25, `nothing is flung (${Math.hypot(p.vx, p.vy, p.vz)})`);
+    }
+    assert.ok(deep > -1.2, `puff ${n} went ${(-deep).toFixed(1)} m into the house`);
+    if (p.x > 12) past++;
+    moved += Math.abs(p.y - y0) + Math.abs(p.z - z0 - 22);
+  }
+  assert.ok(past >= 17, `${past} of 20 got by`);
+  assert.ok(moved / 20 > 4, 'by going round it');
+});
+
+check('a blast shoves the smoke that hung there and not its own, and a shell leaves a tunnel that closes', () => {
+  const air = new SmokeAir({}), dt = 1 / 30, still = { x: 0, z: 0 };
+  const old = { x: 10, y: 20, z: 0, vx: 0, vy: 0, vz: 0 }, own = { ...old }, far = { ...old, x: 200 };
+  const all = (t) => { air.begin(dt, null, still); air.feel(old, 6, dt, 5 + t); air.feel(own, 6, dt, 0.05 + t); air.feel(far, 6, dt, 5); };
+  all(0); all(0);
+  air.kick(0, 20, 0, 40, 20);
+  assert.ok(air.voids.length === 1, 'a hole where it went off');
+  all(dt); all(2 * dt);
+  assert.ok(old.vx > 4, `shoved off (${old.vx})`);
+  assert.ok(own.vx < 0.5 && Math.abs(far.vx) < 0.5, 'and not what the blast is made of, nor what is out of its reach');
+  // A shell through the bank; one where there is no smoke leaves nothing.
+  air.voids.length = 0;
+  for (let i = 0; i < 6; i++) { air.through('a', -60 + i * 24, 20, 4, 2.6, 5); air.through('b', -60 + i * 24, 20, 3000, 2.6, 5); all(1); }
+  assert.equal(air.voids.length, 1, 'one length of tunnel, and none out over the empty sea');
+  const w = air.voids[0];
+  assert.ok(w.bx - w.ax > 60, 'as long as the way it went');
+  assert.equal(SMOKE_U.uVoidN.value, 1);
+  const wide = SMOKE_U.uVoidA.value[0].w;
+  for (let t = 0; t < 1; t += dt) all(1);
+  assert.ok(SMOKE_U.uVoidA.value[0].w > wide, 'it widens');
+  for (let t = 0; t < 4; t += dt) all(1);
+  assert.equal(air.voids.length, 0, 'and closes');
+  for (let i = 0; i < 60; i++) air.void({ ax: 0, ay: 0, az: 0, bx: 9, by: 0, bz: 0, r0: 2, grow: 1, life: 3, k: 1, twist: 0 });
+  assert.ok(air.voids.length <= VOIDS);
+  air.dispose();
+  assert.equal(SMOKE_U.uVoidN.value, 0, 'a battle that is over leaves no holes in the next one');
+});
+
+check('the air round a ship is worked out off the plate she is drawn with, a slice at a time', () => {
+  const group = new THREE.Group();
+  const box = (w, h, l, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), new THREE.MeshPhongMaterial()); m.position.y = y; group.add(m); };
+  box(14, 6, 110, 3); box(8, 12, 20, 12); box(0.15, 30, 0.15, 30);
+  group.updateMatrixWorld(true);
+  const cls = { id: 'boxed', hull: { length: 110, beam: 14 } };
+  const air = new SmokeAir({ ships: () => [{ group, cls }] });
+  let frames = 0;
+  while (!air.fields.get('boxed') && frames++ < 4000) air.begin(1 / 60, { x: 0, z: 0 });
+  const F = air.fields.get('boxed'), o = [0, 0, 0, 0];
+  assert.ok(F, 'it is done');
+  assert.ok(frames > 1, 'and not in one frame');
+  assert.ok(sampleField(F, 0, 14, 0, o)[0] < 0 && sampleField(F, 0, 14, 35, o)[0] > 0, 'her bridge is solid, and over her forecastle is not');
+  assert.ok(F.high < 21, `a mast stops nothing (${F.high})`);
+  air.begin(1 / 60, { x: 0, z: 0 });
+  assert.equal(air.hulls.length, 1);
+});
+
+check('a smoke screen is drawn where the simulation has it, thins out and is let go of', withFilm(() => {
+  const scene = new THREE.Scene(), S = new SmokeScreens(scene, 400), camera = new THREE.PerspectiveCamera();
+  S.air = new SmokeAir({});
+  camera.position.set(0, 40, 300); camera.updateMatrixWorld(true);
+  for (let i = 0; i < 60; i++) S.puff(0, 15, 0, 0, 0, 1, 2, 0);
+  for (let t = 0; t < 30; t += 1 / 20) { S.air.begin(1 / 20, null, { x: 6, z: 0 }); S.update(1 / 20, camera); }
+  const mean = S.puffs.reduce((a, p) => a + p.x, 0) / S.puffs.length;
+  assert.ok(Math.abs(mean - 60) < 12, `thirty seconds down a 2 m/s drift (${mean.toFixed(1)} m)`);
+  assert.ok(S.puffs.every((p) => p.y > 0 && p.y < 60), 'on the water');
+  assert.equal(S.geo.instanceCount, S.puffs.length);
+  for (let i = 0; i < 1000; i++) S.puff(0, 15, 0, 0, 0);
+  assert.ok(S.puffs.length <= 400, 'never more than its room');
+  for (let t = 0; t < 62; t += 1 / 4) S.update(1 / 4, camera);
+  assert.equal(S.puffs.length, 0);
+  assert.equal(S.mesh.visible, false);
+}));
 
 check('a gun goes off in a flash, and its smoke hangs on long after', withFilm(() => {
   // What makes it a gun rather than a lamp is the order things happen in and
@@ -29893,6 +30089,64 @@ check('only her bow driven into a sea throws spray; a sea striking her side or q
     assert.ok(p.z > plan.z0 + plan.span * 0.55, `spray was thrown ${p.z.toFixed(1)} m along her, abaft her bow`);
   }
 }));
+
+await check('a bow driven through the sea throws film of water: at speed, off both bows, never inside her, none lying still', async () => {
+  const { film } = await import('../client/js/render/bowspray.js');
+  const { FILM, SHEETS } = await import('../client/js/render/bowFilm.data.js');
+  assert.deepEqual(Object.keys(FILM.kinds).sort(), ['abeamA', 'abeamB', 'aheadA', 'aheadB']);
+  assert.ok(FILM.frames === 48 && SHEETS.a && SHEETS.b && SHEETS.m, 'the bow film is short of a sheet');
+  const was = { meta: film.meta, ready: film.ready };
+  film.meta = FILM; film.ready = true;
+  try {
+    const DT = 1 / 30, eye = new THREE.PerspectiveCamera(), at = {};
+    // A flat calm: all that is thrown is what her own way drives up.
+    const run = (id, speed, slow = 1) => {
+      const view = seaView(id), ocean = new Ocean('day'), b = new Breakers(new THREE.Scene(), ocean), plan = planOf(view);
+      ocean.heightAt = () => 0;
+      const out = { most: 0, top: 0, port: 0, stbd: 0, low: plan.low, held: 0 };
+      for (let i = 0; i < 8 * 30; i++) {
+        const z = speed * i * DT * slow;
+        view.group.position.set(0, -FLOAT_Y, z);
+        if (slow !== 1) view.speedNow = speed;
+        eye.position.set(150, 30, z + 40); eye.lookAt(0, 0, z); eye.updateMatrixWorld();
+        b.update(DT, eye, [view]);
+        out.held = ocean.material.uniforms.uHullCount.value;
+        out.most = Math.max(out.most, b.film.live.length);
+        for (const c of b.film.live) {
+          assert.ok(Number.isFinite(c.x + c.y + c.z + c.h), 'a sheet of spray is nowhere');
+          out.top = Math.max(out.top, c.h);
+          if (c.x > 0) out.port++; else out.stbd++;
+          planAt(plan, c.z - z, at);
+          if (c.life > 0.6) assert.ok(Math.abs(c.x) > Math.min(at.mask, at.side) * 0.75, `${id}: spray ${Math.abs(c.x).toFixed(2)} m off her keel stands inside her`);
+        }
+      }
+      return out;
+    };
+    const fast = run('fletcher', 17), slow = run('fletcher', 8), still = run('fletcher', 0), boat = run('pt', 18);
+    assert.equal(still.most, 0, 'a ship lying still in a calm threw spray');
+    assert.ok(fast.most > 15 && fast.port > 0 && fast.stbd > 0, `a Fletcher at 33 knots threw ${fast.most} sheets`);
+    assert.ok(fast.top > slow.top * 1.5 && fast.top > 1.5 && fast.top < 18, `spray ${fast.top.toFixed(1)} m high at 33 knots and ${slow.top.toFixed(1)} at 16`);
+    // A battle run at five times its pace, or frames longer than the clock allows them, is not a ship thrown about.
+    const quick = run('fletcher', 17, 5);
+    assert.ok(quick.most > 15 && quick.top < fast.top * 1.6, `five times as fast as life she threw ${quick.most} sheets, ${quick.top.toFixed(1)} m high`);
+    // A motor boat's deck is too low for the sea to be held off, but she throws it too, and not over her own mast.
+    assert.ok(boat.low && boat.held === 0, 'the sea is being held off a motor boat');
+    assert.ok(boat.most > 5 && boat.top < 4, `a PT boat threw ${boat.most} sheets, ${boat.top.toFixed(1)} m high`);
+  } finally { Object.assign(film, was); }
+});
+
+await check('graphics lost while a battle loads: the sea still has its waves and the sky its cloud once they are back', async () => {
+  const { CloudSky } = await import('../client/js/render/cloudsky.js');
+  const { QUALITY } = await import('../client/js/settings.js');
+  const asked = [];
+  const away = { getContext: () => ({ isContextLost: () => true, getExtension: (e) => { asked.push(e); return null; } }), properties: { get: () => ({}) } };
+  const sea = new SeaFFT(), sky = new CloudSky().set({});
+  for (let i = 0; i < 60; i++) { sea.update(away, i / 60); sky.prepare(away, 8); }
+  assert.ok(!sea.dead && !sea.work, 'a card that was only away was taken for one that cannot draw waves');
+  assert.ok(!sky.done && sky.at === 0 && !sky.vol, 'the sky was painted on a card that was not there');
+  assert.equal(asked.length, 0, 'a lost card was asked what it can do');
+  assert.ok(QUALITY.ultraLite.floor >= 0.85, 'Ultra Lite may be drawn so coarsely that a ship is all steps');
+});
 
 check('the sea is told about the hulls nearest the eye, and lets go of one that is going down', () => {
   const built = buildShip('fletcher');
