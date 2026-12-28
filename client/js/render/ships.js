@@ -49,8 +49,8 @@ const SCULPTED = {
   // are too -- and they come first, ahead of the ships, when everything is
   // fetched behind the title screen.
   planes: () => Promise.all([loadSuisei(), loadKitPlanes(), loadHeavies(), loadOrdnance()]),
-  // The Admiral Scheer and her sister the Graf Spee, both off the model of the Scheer.
-  scheer: () => import('./scheer.js').then((m) => { KRISS.spee = m.buildSpee; KRISS.scheer = m.buildScheer; }),
+  spee: () => import('./spee.js').then((m) => { KRISS.spee = m.buildSpee; }),
+  scheer: () => import('./scheer.js').then((m) => { KRISS.scheer = m.buildScheer; }),
   // The Takao and her sister the Maya, both off the model of the Atago.
   takao: () => import('./takao.js').then((m) => { KRISS.takao = m.buildTakao; }),
   maya: () => import('./maya.js').then((m) => { KRISS.maya = m.buildMaya; }),
@@ -194,7 +194,7 @@ const SCULPTED = {
   baltimore: () => import('./baltimore.js').then((m) => { KRISS.baltimore = m.buildBaltimore; }),
   richelieu: () => import('./richelieu.js').then((m) => { KRISS.richelieu = m.buildRichelieu; }),
   hipper: () => import('./hipper.js').then((m) => { KRISS.hipper = m.buildHipper; }),
-  grafzeppelin: () => import('./grafzeppelin2.js').then((m) => { CARRIERS.grafzeppelin = m.buildGrafZeppelin; }),
+  grafzeppelin: () => import('./grafzeppelin.js').then((m) => { CARRIERS.grafzeppelin = m.buildGrafZeppelin; }),
   shokaku: () => import('./shokaku.js').then((m) => { CARRIERS.shokaku = m.buildShokaku; }),
   hornet: () => import('./hornet.js').then((m) => { buildHornet = m.buildHornet; }),
   nimitz: () => import('./nimitz.js').then((m) => { buildNimitz = m.buildNimitz; }),
@@ -225,7 +225,7 @@ const SCULPTED = {
   lcm: () => import('./lcm.js').then((m) => { buildLcm = m.buildLcm; }),
 };
 // The module each class is drawn by, where it is not her own name.
-const SCULPT_OF = { spee: 'scheer' };
+const SCULPT_OF = {};
 const fetched = new Map();
 const ready = new Set();
 // When each fetch last failed. With no signal every ask fails at once, and

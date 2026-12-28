@@ -1,17 +1,13 @@
-// DONOTREDO: the Frithjof is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// KMS Frithjof, drawn from the owner's model of her.
+// KMS Frithjof, a large cruiser that was only ever talked of: three triple 28 cm, a twin 5.5 cm in a tub on the
+// roofs of Bruno and Caesar, a tall flat-fronted bridge block with the Scharnhorst's tower behind it, one raked
+// funnel in a gun platform, a long hangar with her catapult on its roof, and a tripod mainmast.
 //
-// A large cruiser of the Kriegsmarine's last plans: nine 28.3 cm in three
-// triple turrets, the Scharnhorst's guns, with her 15 cm in seven twins.
-//
-// Her hull, her upperworks and her mountings are the model -- "The Third Reich Navy large cruiser FRITHJOF" by 全斗焕,
-// under Creative Commons Attribution 4.0 -- cut by build/prepare-frithjof-hull.mjs
-// (see build/kriss-hull.mjs), and put together by krissShip.js with her
-// armour and her insides.
+// Her hull, her upperworks and every gun of hers were modelled in Blender (build/ships/frithjof.py), cut for the
+// game by build/prepare-frithjof-hull.mjs and put together by krissShip.js. Her Arado is thrown off her catapult
+// (seaplaneFits.js).
 import * as D from './frithjofHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -20,9 +16,7 @@ const SHIP = krissShip({
   id: 'frithjof', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
-  // Her belt over her machinery and her magazines, her armour deck over it,
-  // and her barbettes.
-  armour: { citadel: [-75, 70], deck: 4.2, foot: -3.8, inset: 0.5, barbette: 6.0 },
+  armour: { citadel: [-76, 70], deck: 2.8, foot: -2.6, inset: 0.5, barbette: 4.9 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;

@@ -232,15 +232,15 @@ export const SEAPLANE_FITS = {
     deep: 1, aero: 'kor1', at: [0, 10.6, -1], base: 0, back: -9.5, front: 9.5, out: 1.2,
     cut: [[-1.4, 1.4, 9.9, 13, -11, 10]],
   },
-  // Her catapult on its turntable abaft her funnel, stowed over her port
-  // bow and trained out to eighty-one degrees off it to shoot. The model's
-  // own is left off her at build time (build/prepare-scheer-hull.mjs).
+  // On her turntable abaft her funnel (build/ships/panzer.py), stowed over her port bow and trained out over
+  // her port side to shoot.
   scheer: {
-    deep: 0.71, aero: 'arado', at: [-0.13, 11.167, -13.696], base: 0.8901, out: 0.53, back: -6.269, front: 7.341, a: 1.2,
+    deep: 0.55, aero: 'arado', at: [0, 11.98, -13.7], base: 1.3, out: 0.12, back: -7.0, front: 7.4, a: 1.2,
   },
-  // Her sister the Graf Spee's, off the same model.
+  // On her turntable abaft her funnel (build/ships/panzer.py), stowed over her port bow and trained out over
+  // her port side to shoot.
   spee: {
-    deep: 0.71, aero: 'arado', at: [-0.13, 11.167, -13.696], base: 0.8901, out: 0.53, back: -6.269, front: 7.341, a: 1.2,
+    deep: 0.55, aero: 'arado', at: [0, 11.98, -13.7], base: 1.3, out: 0.12, back: -7.0, front: 7.4, a: 1.2,
   },
   // Her fixed double catapult athwart her abaft her funnel, from side to side of her,
   // built into her model (build/ships/bismarck.py), throwing an Arado off either beam: her
@@ -297,12 +297,24 @@ export const SEAPLANE_FITS = {
   nagato: { deep: 0.55, aero: 'jake', at: [5.5, 9.90, -32.4], base: 0, out: 1.45, back: -5.6, front: 10.4, a: -1 },
   // On the turntable on her hangar's roof (build/ships/scharnhorst.py).
   scharnhorst: { deep: 0.55, aero: 'arado', at: [0, 15.25, -28.5], base: 0, out: 1.45, back: -7.0, front: 7.4, a: 0.5 },
-  frithjof: { deep: 0.72, aero: 'arado', at: [0, 15.8, -29.3], base: 0, out: 1.45, back: -6.5, front: 7.2, a: 0.5 },
-  beowulf: { deep: 0.87, aero: 'arado', at: [1.2, 13.79, -14.25], base: 0, out: 1.45, back: -7.4, front: 6.95, a: -3 },
-  hipper: { deep: 0.993, aero: 'arado', at: [0, 14.5, -9], base: 0, out: 1.45, back: -6.4, front: 7.05, a: 0 },
-  // Flush across her between her funnels, under the boat deck's bridge.
-  hagen: { aero: 'arado', cross: true, at: [0, 6.17, -17.93], gauge: 1.29, front: 11.7, a: 6.9, high: 0.6, draw: false },
-  hildebrand: { aero: 'arado', cross: true, at: [0, 4.38, -10.13], gauge: 1.2, front: 11.7, a: 6.9, high: 0.25, draw: false },
+  // On her hangar's roof (build/ships/frithjof.py), as the Scharnhorst's.
+  frithjof: {
+    deep: 0.55, aero: 'arado', at: [0, 15.25, -28.5], base: 0, out: 1.45, back: -7.0, front: 7.4, a: 0.5,
+  },
+  // On her turntable beside her boats (build/ships/beowulf.py), stowed fore and aft and trained out over her
+  // port side to shoot.
+  beowulf: {
+    deep: 0.55, aero: 'arado', at: [1.9, 13.93, -14.2], base: 0, out: 1.45, back: -7.0, front: 7.0, a: -3,
+  },
+  // On her turntable abaft her hangar (build/ships/hipper.py), stowed along its roof and trained out over
+  // her port side to shoot.
+  hipper: {
+    deep: 0.55, aero: 'arado', at: [0, 14.48, -9], base: 0, out: 1.45, back: -6.4, front: 7.05, a: 0,
+  },
+  // Laid across her waist, low on her deck between her funnels (build/ships/hagen.py).
+  hagen: { aero: 'arado', cross: true, at: [0, 6.9, -17.9], gauge: 1.29, front: 11.7, a: 6.9, high: 0.6, draw: false },
+  // Laid across her waist, low on her deck between her funnels (build/ships/hildebrand.py).
+  hildebrand: { aero: 'arado', cross: true, at: [0, 5.05, -12], gauge: 1.2, front: 11.3, a: 6.9, high: 0.25, draw: false },
   // On her turntable abaft Dora, where the design of 1939 has it (build/ships/kurfurst.py): athwart her, trained out to shoot.
   kurfurst: { deep: 0.55, aero: 'arado', at: [0, 8.40, -109], base: PI / 2, out: 0.2, back: -7.0, front: 7.4, a: 0.5 },
   // On the turntable on its house between her funnels (build/ships/sevastopol.py).
