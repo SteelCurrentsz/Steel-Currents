@@ -442,12 +442,25 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `render/splash.js` (`Splashes`): a splash is one card stood on its foot and one laid on the
   sea (its skirt; seen from overhead it takes over). Its height is `splashSize`; it runs as the
   root of its size, so a great one stands and falls slowly. Never go back to meshes of
-  columns and crowns, or to soft puffs. Only a ship's bow wave and slams still use puffs; loose
+  columns and crowns, or to soft puffs (a ship's own spray: see Water off the hull); loose
   drops are thrown only when a hull is near to catch them.
 - What it leaves on the sea (`RING_FRAG` in wakefield.js) is a small torn patch of foam as broad as its
   foot, gone in about a dozen seconds. No pale discs and no white rings.
 - `build/splashshot.html?time=&wx=&sea=&ships=` (static server on :8765), then
   `__splash({ hits: [{ x, z, cal, kind, at }], t, eye, look })` photographs them.
+
+## Water off the hull (28 Dec 2026, owner's asking: "super realistic water splashes from the hull ... like real life")
+
+- What a ship's bow throws is film too: kinds 4 to 7 in `build/splash-sim.c` (a sheet jetted up a slanting plate, two takes, each
+  from abeam and from ahead), `ONLY=bow node build/prepare-splashes.mjs` -> `render/bowFilm.data.js` (0.8 MB). `render/bowspray.js`
+  (`BowSpray`) plays it, a pool of 340 cards in one draw; the take is chosen by where the eye is, and it runs as the root of its height.
+- `render/breakers.js` says where and how high, off the real sea against her plating: `cut` (her stem at speed: jet from how fast sea and
+  side close; needs 4 m/s), `slam` (her bow coming down), `burst` (a crest at her deck edge). `beside` keeps every sheet outside her side.
+  The rules stand: nothing from a ship lying still in an ordinary sea, nothing off her side or quarter. Never go back to noise sheets or puffs.
+- Motor boats (PT, S-100) have a plan marked `low`: they throw spray, no higher than suits them, but the sea is not held off them.
+- `bowwave.js` and `seaSpray` (game.js), the old puffs, are gone.
+- High +5% a frame with two ships throwing all they can, in a software renderer; nothing to be told on Low and Potato.
+- `build/seashot.html`, then `__spray({ t, h, eye, at })`: steams `t` seconds, or till a sheet `h` metres high is up.
 
 ## Cockpit weapons (aircraft flown by hand)
 

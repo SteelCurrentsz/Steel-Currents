@@ -474,9 +474,6 @@ const KINDS = {
   // side rather than up, with no column in the middle of it. It goes up as
   // torn sheets of white water (see sheet).
   bow: { tall: 0.5, wide: 1.6, drops: 0, maxH: 22, ring: 0, sheets: 14 },
-  // Her bow coming down out of the air onto the back of a sea: a slab of
-  // water flung out on both sides of her, wider than it is high.
-  slam: { tall: 0.42, wide: 2.1, drops: 0, maxH: 18, ring: 0, sheets: 18 },
 };
 
 const rnd = (a, b) => a + Math.random() * (b - a);

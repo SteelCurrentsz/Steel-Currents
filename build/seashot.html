@@ -11,6 +11,8 @@
 // camera stands `dist` metres off the first ship's middle, `az` degrees round
 // from her bow and `el` up. { eye: [x,y,z], at: [x,y,z] } puts it by hand, in
 // metres from her. window.__time(n) times n frames.
+// window.__spray({ t, h, ...a camera }) steams t seconds and photographs her bow; with `h` it waits, up to t, for the highest
+//   sheet of the sea thrown off it to be that many metres high and well up (bowspray.js).
 // window.__uw({ kg, at: [x,y,z], t, eye, look }) sets a charge off under the
 // water and photographs it t seconds on; without `kg` the last one goes on to t.
 // window.__smoke({ t, wind: [x,z], fires, screen: true, wall: [x,y,z,w,h], shells: [{ from, to, at, v, r }], bang: [x,y,z,size,at],
@@ -26,6 +28,7 @@ try {
   const ships = await import('/client/js/render/ships.js');
   const { generateWorld } = await import('/shared/world.js');
   const { SHIP_CLASSES } = await import('/shared/ships.js');
+  const { rideOf } = await import('/shared/sea.js');
   const ids = (q.get('ships') || 'fletcher').split(',').filter((s) => s && s !== 'none');
   if (ships.loadShips) await ships.loadShips(ids);
   const world = generateWorld(4242, 'open_ocean', q.get('time') || 'day', 16000, null);
@@ -50,12 +53,16 @@ try {
   });
   window.__sc = sc; for (const l of list) if (l.v.marker) l.v.marker.visible = false; window.__list = list; window.__THREE = THREE;
   let clock = parseFloat(q.get('t0') || '100');
-  const pose = (s) => {
+  // As the battle rides her on the sea (syncEntities in game.js).
+  const ride = rideOf(world);
+  const pose = (s, dt) => {
     const a = sc.ocean.attitude(s.x, s.z, s.h, s.cls.hull.length, s.cls.hull.beam);
     const g = s.v.group;
-    g.position.set(s.x, a.heave - 1, s.z);
+    s.v.sea.ride = ride; s.v.sea.load = 0; s.v.sea.speed = speed;
+    const m = s.v.sea.step(a, dt, 0);
+    g.position.set(s.x, m.heave - 1 - (m.squat || 0), s.z);
     g.rotation.order = 'YXZ';
-    g.rotation.set(a.pitch * 0.5, s.h, a.roll * 0.4);
+    g.rotation.set(m.pitch + (m.runTrim || 0), s.h, m.roll);
   };
   const step = (dt, full) => {
     clock += dt;
@@ -66,7 +73,7 @@ try {
       if (speed > 0.5) s.v.wake.update(dt, s.x, s.z, s.h, speed); else s.v.wake.stop(dt);
       s.v.speed = speed;
     }
-    if (full) { sc.ocean.setTime(clock); for (const s of list) pose(s); sc.update(dt); }
+    if (full) { sc.ocean.setTime(clock); for (const s of list) pose(s, dt); sc.update(dt); }
   };
   window.__step = step;
   window.__sc = sc;
@@ -108,6 +115,22 @@ try {
     if (o.bolt && sc.bolts) { sc.weather.nextBolt = 0; }
     for (let i = 0; i < (o.warm ?? 3); i++) { burn(); step(1 / 60, true); place(o); wet(); sc.render(); }
     return true;
+  };
+  window.__spray = async (o) => {
+    const { film: bow } = await import('/client/js/render/bowspray.js');
+    for (let i = 0; i < 300 && !bow.ready; i++) sc.update(0), await new Promise((r) => setTimeout(r, 50));
+    const F = sc.breakers.film;
+    let most = 0, high = 0, t = 0;
+    for (; t < (o.t ?? 6); t += 1 / 30) {
+      place(o); step(1 / 30, true);
+      most = Math.max(most, F.live.length);
+      for (const c of F.live) high = Math.max(high, c.h);
+      if (o.h && F.live.some((c) => c.h >= o.h && c.life > 0.22 && c.life < 0.4)) break;
+    }
+    place(o); sc.breakers.update(0, sc.camera, sc.shipViews.values());
+    if (sc.clouds) window.__sky();
+    for (let i = 0; i < 2; i++) sc.render();
+    return { t: +t.toFixed(1), sheets: F.live.length, most, high: +high.toFixed(1), drops: sc.breakers.parts.length };
   };
   let since = 0;
   window.__uw = (o) => {

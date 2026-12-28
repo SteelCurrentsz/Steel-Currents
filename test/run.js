@@ -30090,6 +30090,47 @@ check('only her bow driven into a sea throws spray; a sea striking her side or q
   }
 }));
 
+await check('a bow driven through the sea throws film of water: at speed, off both bows, never inside her, none lying still', async () => {
+  const { film } = await import('../client/js/render/bowspray.js');
+  const { FILM, SHEETS } = await import('../client/js/render/bowFilm.data.js');
+  assert.deepEqual(Object.keys(FILM.kinds).sort(), ['abeamA', 'abeamB', 'aheadA', 'aheadB']);
+  assert.ok(FILM.frames === 48 && SHEETS.a && SHEETS.b && SHEETS.m, 'the bow film is short of a sheet');
+  const was = { meta: film.meta, ready: film.ready };
+  film.meta = FILM; film.ready = true;
+  try {
+    const DT = 1 / 30, eye = new THREE.PerspectiveCamera(), at = {};
+    // A flat calm: all that is thrown is what her own way drives up.
+    const run = (id, speed) => {
+      const view = seaView(id), ocean = new Ocean('day'), b = new Breakers(new THREE.Scene(), ocean), plan = planOf(view);
+      ocean.heightAt = () => 0;
+      const out = { most: 0, top: 0, port: 0, stbd: 0, low: plan.low, held: 0 };
+      for (let i = 0; i < 8 * 30; i++) {
+        const z = speed * i * DT;
+        view.group.position.set(0, -FLOAT_Y, z);
+        eye.position.set(150, 30, z + 40); eye.lookAt(0, 0, z); eye.updateMatrixWorld();
+        b.update(DT, eye, [view]);
+        out.held = ocean.material.uniforms.uHullCount.value;
+        out.most = Math.max(out.most, b.film.live.length);
+        for (const c of b.film.live) {
+          assert.ok(Number.isFinite(c.x + c.y + c.z + c.h), 'a sheet of spray is nowhere');
+          out.top = Math.max(out.top, c.h);
+          if (c.x > 0) out.port++; else out.stbd++;
+          planAt(plan, c.z - z, at);
+          if (c.life > 0.6) assert.ok(Math.abs(c.x) > Math.min(at.mask, at.side) * 0.75, `${id}: spray ${Math.abs(c.x).toFixed(2)} m off her keel stands inside her`);
+        }
+      }
+      return out;
+    };
+    const fast = run('fletcher', 17), slow = run('fletcher', 8), still = run('fletcher', 0), boat = run('pt', 18);
+    assert.equal(still.most, 0, 'a ship lying still in a calm threw spray');
+    assert.ok(fast.most > 15 && fast.port > 0 && fast.stbd > 0, `a Fletcher at 33 knots threw ${fast.most} sheets`);
+    assert.ok(fast.top > slow.top * 1.5 && fast.top > 1.5 && fast.top < 18, `spray ${fast.top.toFixed(1)} m high at 33 knots and ${slow.top.toFixed(1)} at 16`);
+    // A motor boat's deck is too low for the sea to be held off, but she throws it too, and not over her own mast.
+    assert.ok(boat.low && boat.held === 0, 'the sea is being held off a motor boat');
+    assert.ok(boat.most > 5 && boat.top < 4, `a PT boat threw ${boat.most} sheets, ${boat.top.toFixed(1)} m high`);
+  } finally { Object.assign(film, was); }
+});
+
 check('the sea is told about the hulls nearest the eye, and lets go of one that is going down', () => {
   const built = buildShip('fletcher');
   const ocean = new Ocean('day');
