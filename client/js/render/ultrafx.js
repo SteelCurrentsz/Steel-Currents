@@ -154,7 +154,7 @@ export class UltraFX {
     // What is solid in the frame, for the smoke to lie against.
     this.depth = new SceneDepth(scene, this.composer.renderTarget2);
     this.composer.addPass(new RenderPass(scene, camera));
-    this.rays = new ShaderPass({ ...RAYS, defines: { RAY_STEPS: lite ? 20 : 48 } });
+    this.rays = new ShaderPass({ ...RAYS, defines: { RAY_STEPS: lite ? 14 : 48 } });
     this.rays.uniforms.uStrength.value = night ? 0.12 : 0.6;
     this.rays.uniforms.uThresh.value = night ? 2.0 : 1.6;
     if (!plain) this.composer.addPass(this.rays);

@@ -27,6 +27,7 @@
 // what a tank drives into or a burst goes off beside comes down (fell).
 
 import * as THREE from '../../../vendor/three.module.js';
+import { away } from './seafft.js';
 import { drawnGround } from '../../../shared/world.js';
 import { surfaceAt, wallAt, SURF } from '../../../shared/works.js';
 import { cutLand } from './scars.js';
@@ -471,6 +472,10 @@ export class ShoreMap {
 
   /** Each frame, before the sea is drawn: the near map follows the eye, or what a glass is on. */
   update(renderer, camera, u) {
+    // Gone with the graphics card when it let go of everything: drawn again.
+    if (away(renderer)) return;
+    const card = renderer.properties?.get(this.far.texture)?.__webglTexture;
+    if (card !== this.card) this.dirty = true;
     if (!this.scene.children.length) { u.uShoreFarAt.value.w = 0; return; }
     let x = camera.position.x, z = camera.position.z;
     if (camera.fov < 26 && this.isles.length) {
@@ -490,6 +495,7 @@ export class ShoreMap {
       this.draw(renderer, this.near, this.at.x, this.at.y, this.span);
     }
     this.dirty = false;
+    this.card = renderer.properties?.get(this.far.texture)?.__webglTexture;
     this.farAt.w = 1;
     u.uShoreNear.value = this.near.texture;
     u.uShoreFar.value = this.far.texture;

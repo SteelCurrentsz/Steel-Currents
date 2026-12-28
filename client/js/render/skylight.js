@@ -13,6 +13,7 @@
 // start, and once more when the sky's cloud has all been worked out. After that
 // it costs a pixel one look; nothing is done a frame. 336 x 256, 0.7 MB.
 import * as THREE from '../../../vendor/three.module.js';
+import { away } from './seafft.js';
 
 /** A face of the cube it is made from. A sky has nothing in it finer than its light shows. */
 const SIZE = 64;
@@ -126,8 +127,9 @@ export class SkyLight {
 
   /** Each frame, before drawing. Nothing, but when the cloud comes in or the card has let go of it all. */
   update() {
-    if (!this.rt) return;
-    const lost = this.onCard() !== this.card;
+    if (!this.rt || away(this.renderer)) return;
+    // (None at all, if it was taken while the card was away.)
+    const lost = !this.card || this.onCard() !== this.card;
     if (lost || (this.waiting && this.clouds.done)) {
       // Let go of by the card, there is nothing left of the old one to give back.
       if (lost) this.rt = null; else this.waiting = false;

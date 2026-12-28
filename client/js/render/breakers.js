@@ -469,6 +469,24 @@ export function planOf(view) {
 }
 
 /**
+ * How fast she goes through the water, by how far she has moved since the last
+ * frame. The clock a frame is drawn by is not always the one she has moved by --
+ * it is held short after a long frame, and a battle can be run at several times
+ * its pace -- and off that alone a battleship did a hundred knots, was taken for
+ * one put somewhere new, and threw nothing off her bow. So where the battle has
+ * said how fast she goes (`speedNow`), it is her way that tells how fast, and her
+ * movement only which way. More than eighty metres in a frame is still a jump.
+ */
+const _way = { x: 0, z: 0 };
+function trueWay(view, dx, dz, dt) {
+  const gone = Math.hypot(dx, dz), said = Math.abs(view.speedNow);
+  const k = said >= 0 && gone > 1e-4 && gone < 80 ? said / gone : 1 / dt;
+  _way.x = dx * k;
+  _way.z = dz * k;
+  return _way;
+}
+
+/**
  * How much of her the sea still has to keep off, nought to one.
  *
  * All of it while she floats. As she settles the sea is let in over her --
@@ -787,8 +805,8 @@ export class Breakers {
       // (see hullWake in ocean.js): off where she was last frame, along her
       // own fore-and-aft line, so a ship backing or lying stopped has none.
       if (dt > 0 && st.wayAt) {
-        const vx = (e[12] - st.wayAt.x) / dt;
-        const vz = (e[14] - st.wayAt.z) / dt;
+        const v = trueWay(st.view, e[12] - st.wayAt.x, e[14] - st.wayAt.z, dt);
+        const vx = v.x, vz = v.z;
         const fl = Math.hypot(e[8], e[10]) || 1;
         const ahead = (vx * e[8] + vz * e[10]) / fl;
         // A jump is her being put somewhere, not way.
@@ -882,8 +900,7 @@ export class Breakers {
     // Her way through the water, off where she was a frame ago. A jump of
     // more than a ship's speed is not way, it is her being put somewhere.
     if (st.primed) {
-      const vx = (e[12] - st.px) / dt;
-      const vz = (e[14] - st.pz) / dt;
+      const { x: vx, z: vz } = trueWay(st.view, e[12] - st.px, e[14] - st.pz, dt);
       if (Math.hypot(vx, vz) > 40) st.primed = false;
       else {
         const k = 1 - Math.exp(-dt / 0.25);

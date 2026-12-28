@@ -122,9 +122,11 @@ export const QUALITY = {
   // ordinary computer can carry. What makes Ultra too heavy for one is mostly
   // memory and pixels. Lite draws the HDR frame at 1.25 pixels a point, with the
   // shadows redrawn every other frame and a shorter march for the sun's shafts,
-  // and a sea and plating between Medium and High.
+  // and a sea and plating between Medium and High. Never fewer than a pixel a point:
+  // at 0.7 a ship on an iPad was all steps (28 Dec 2026). The shafts' shorter march and
+  // the mirror drawn one frame in four pay toward it.
   ultraLite: { oceanSegments: 320, oceanSize: 30000, pixelRatio: 1.25, shadows: 2048, particles: 1.3, drawDistance: 32000, plating: 2.5, wakeMap: 1024,
-    floor: 0.7, ultra: 'lite' },
+    floor: 1, ultra: 'lite' },
 };
 
 /** The name of the preset in force: potato mode over the chosen quality. */

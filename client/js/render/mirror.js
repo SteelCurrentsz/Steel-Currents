@@ -21,7 +21,7 @@ import { renderCulled } from './pixelcull.js';
 export const MIRROR_GRADES = {
   ultra: { scale: 0.45, ships: 5, every: 1 },
   high: { scale: 0.36, ships: 3, every: 2 },
-  lite: { scale: 0.3, ships: 3, every: 3 },
+  lite: { scale: 0.3, ships: 3, every: 4 },
 };
 /** How far below the still water the picture is cut off: the sea is a wave's height out, and must not show a gap. */
 const UNDER = 0.6;

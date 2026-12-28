@@ -529,7 +529,7 @@ import { batteryModel, loadBatteries } from '../client/js/render/batteryModel.js
 import {
   Ocean, AMP_SCALE, WAKE_GLSL as OCEAN_WAKE_GLSL, heldTo, MAX_HULLS, HOLD_MARGIN, fanOf,
 } from '../client/js/render/ocean.js';
-import { cascadesFor, startingWaves, windOf } from '../client/js/render/seafft.js';
+import { cascadesFor, startingWaves, windOf, SeaFFT } from '../client/js/render/seafft.js';
 import {
   Breakers, hullPlan, planAt, planOf, holdStrength, FLOAT_Y, SHEET, DROP,
 } from '../client/js/render/breakers.js';
@@ -30100,13 +30100,14 @@ await check('a bow driven through the sea throws film of water: at speed, off bo
   try {
     const DT = 1 / 30, eye = new THREE.PerspectiveCamera(), at = {};
     // A flat calm: all that is thrown is what her own way drives up.
-    const run = (id, speed) => {
+    const run = (id, speed, slow = 1) => {
       const view = seaView(id), ocean = new Ocean('day'), b = new Breakers(new THREE.Scene(), ocean), plan = planOf(view);
       ocean.heightAt = () => 0;
       const out = { most: 0, top: 0, port: 0, stbd: 0, low: plan.low, held: 0 };
       for (let i = 0; i < 8 * 30; i++) {
-        const z = speed * i * DT;
+        const z = speed * i * DT * slow;
         view.group.position.set(0, -FLOAT_Y, z);
+        if (slow !== 1) view.speedNow = speed;
         eye.position.set(150, 30, z + 40); eye.lookAt(0, 0, z); eye.updateMatrixWorld();
         b.update(DT, eye, [view]);
         out.held = ocean.material.uniforms.uHullCount.value;
@@ -30125,10 +30126,26 @@ await check('a bow driven through the sea throws film of water: at speed, off bo
     assert.equal(still.most, 0, 'a ship lying still in a calm threw spray');
     assert.ok(fast.most > 15 && fast.port > 0 && fast.stbd > 0, `a Fletcher at 33 knots threw ${fast.most} sheets`);
     assert.ok(fast.top > slow.top * 1.5 && fast.top > 1.5 && fast.top < 18, `spray ${fast.top.toFixed(1)} m high at 33 knots and ${slow.top.toFixed(1)} at 16`);
+    // A battle run at five times its pace, or frames longer than the clock allows them, is not a ship thrown about.
+    const quick = run('fletcher', 17, 5);
+    assert.ok(quick.most > 15 && quick.top < fast.top * 1.6, `five times as fast as life she threw ${quick.most} sheets, ${quick.top.toFixed(1)} m high`);
     // A motor boat's deck is too low for the sea to be held off, but she throws it too, and not over her own mast.
     assert.ok(boat.low && boat.held === 0, 'the sea is being held off a motor boat');
     assert.ok(boat.most > 5 && boat.top < 4, `a PT boat threw ${boat.most} sheets, ${boat.top.toFixed(1)} m high`);
   } finally { Object.assign(film, was); }
+});
+
+await check('graphics lost while a battle loads: the sea still has its waves and the sky its cloud once they are back', async () => {
+  const { CloudSky } = await import('../client/js/render/cloudsky.js');
+  const { QUALITY } = await import('../client/js/settings.js');
+  const asked = [];
+  const away = { getContext: () => ({ isContextLost: () => true, getExtension: (e) => { asked.push(e); return null; } }), properties: { get: () => ({}) } };
+  const sea = new SeaFFT(), sky = new CloudSky().set({});
+  for (let i = 0; i < 60; i++) { sea.update(away, i / 60); sky.prepare(away, 8); }
+  assert.ok(!sea.dead && !sea.work, 'a card that was only away was taken for one that cannot draw waves');
+  assert.ok(!sky.done && sky.at === 0 && !sky.vol, 'the sky was painted on a card that was not there');
+  assert.equal(asked.length, 0, 'a lost card was asked what it can do');
+  assert.ok(QUALITY.ultraLite.floor >= 1, 'Ultra Lite may be drawn at less than a pixel a point');
 });
 
 check('the sea is told about the hulls nearest the eye, and lets go of one that is going down', () => {

@@ -17,6 +17,7 @@
 // It turns a very little with time, as a sky that is drifting does.
 import * as THREE from '../../../vendor/three.module.js';
 import { NOISE_FRAG } from './nukevolume.js';
+import { away } from './seafft.js';
 
 /** How the picture is laid out: right round across it, and up it by a curve that favours the horizon. */
 const LAY = 0.6;
@@ -466,7 +467,7 @@ export class CloudSky {
    * it is done.
    */
   prepare(renderer, much = 3) {
-    if (this.dead || !this.look) return;
+    if (this.dead || !this.look || away(renderer)) return;
     // A card that has let go of everything has let go of this too.
     if (this.out && this.at < 0) {
       if (onCard(renderer, this.out.texture) === this.card) {
@@ -478,6 +479,9 @@ export class CloudSky {
       this.free();
     }
     if (this.at < 0) return;
+    // Let go of half way through, what was drawn of it is gone: from the beginning, or
+    // the rest of it is marched through noise that is not there and the sky is bare.
+    if (this.march && this.vol && onCard(renderer, this.cube.texture) !== this.half) { this.shed(); this.at = 0; }
     this.build(renderer);
     if (this.dead) return;
     const target = renderer.getRenderTarget(), auto = renderer.autoClear, alpha = renderer.getClearAlpha();
@@ -498,6 +502,7 @@ export class CloudSky {
           renderer.setRenderTarget(this.cube, this.vol);
           renderer.render(this.slice.scene, CAM);
         }
+        this.half = onCard(renderer, this.cube.texture);
         return;
       }
       if (this.at === 0) this.aim();

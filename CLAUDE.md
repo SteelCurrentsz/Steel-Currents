@@ -172,8 +172,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Off on a GPU that has already dropped the page (`GPU.level > 0`).
 - Ultra Graphics Lite (`ultraLite` setting, checkbox under Ultra's): the
   `ultraLite` preset (`ultra: 'lite'`) runs every Ultra effect, cheaper:
-  1.25 pixel ratio, 2x MSAA, 2048 shadow map redrawn every
-  other frame, 20-step sun shafts, half-size bloom, 128 sky cube updated each
+  1.25 pixel ratio and never under 1 (0.7 until 28 Dec 2026: ships were all steps on an iPad), 2x MSAA, 2048 shadow map redrawn every
+  other frame, 14-step sun shafts, half-size bloom, 128 sky cube updated each
   second, 8 flash lights (`lite` in `UltraFX`, `lite` in
   `BattleScene`). Made for an A16 iPad that can't carry Ultra. Ultra wins if
   both are set (the boxes untick each other); allowed up to `GPU.level 1`.
@@ -203,7 +203,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   Warps on the thin sheets must stay gentle for their length, or they read as marbled paper. `FRAY` frays edges a pixel at a time (not on Low or Potato). The
   bake costs 1.5 to 3 times the old one, once, in 256 tiles. `build/skyshot.html?sky=day:sunny:mackerel,...&q=potato` shows them by name.
 - **Ships and land are mirrored in the sea** under the finishing chain (High, both Ultras): `render/mirror.js` (`SeaMirror`), drawn small before the frame from
-  under the water, every 2nd frame on High and 3rd on Lite (it is looked up by the way it was seen from, so it does not slip). High took 19% longer with it
+  under the water, every 2nd frame on High and 4th on Lite (it is looked up by the way it was seen from, so it does not slip). High took 19% longer with it
   in a software renderer. It waits until the shadow map has been drawn once, or every ship's shader reads a map that is not there.
 - `Ocean.lightBy(lights, camera)`: fires, bursts and guns light the sea and lay a road on it in every mode (four at once).
   `render/halos.js`: the glow round them where there is no bloom.
@@ -232,6 +232,10 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   even and doesn't shimmer. `Ocean.prepare(renderer)` must be called every
   frame before anything draws the sea. No half-float targets: flat maps, the
   swell alone.
+- **Ask nothing of a lost graphics card, and count nothing as drawn on it** (28 Dec 2026, the owner's iPad: "What happened to all the waves?"). Safari
+  takes the graphics away for a moment while a battle loads; every extension reads as missing then and every draw is dropped. `SeaFFT` took that for a card that
+  cannot do it (no waves but the swell, all battle) and the clouds went on with a sky half painted. `away(renderer)` (seafft.js) is asked first by whatever is
+  made once and kept (sea, clouds, sky light, shore map, atomic and undersea noise); anything new made that way must ask it too. The sea also looks at its own maps once and builds them again if blank.
 - **Stripes from a height** came from the swells: their crest colour and
   slope light, and the mesh too coarse for them. Never colour the water by the
   swell's height; its slope light goes with `aloft`, and `gerstner(p, gap)`
@@ -457,6 +461,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `render/breakers.js` says where and how high, off the real sea against her plating: `cut` (her stem at speed: jet from how fast sea and
   side close; needs 4 m/s), `slam` (her bow coming down), `burst` (a crest at her deck edge). `beside` keeps every sheet outside her side.
   The rules stand: nothing from a ship lying still in an ordinary sea, nothing off her side or quarter. Never go back to noise sheets or puffs.
+- How fast she goes is `view.speedNow` (`trueWay` in breakers.js), never her movement over the frame's clock: that is held to 0.05 s after a long frame and
+  runs slow in a battle sped up, so she read as thrown about and no spray flew in a real battle.
 - Motor boats (PT, S-100) have a plan marked `low`: they throw spray, no higher than suits them, but the sea is not held off them.
 - `bowwave.js` and `seaSpray` (game.js), the old puffs, are gone.
 - High +5% a frame with two ships throwing all they can, in a software renderer; nothing to be told on Low and Potato.
