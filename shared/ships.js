@@ -5170,12 +5170,9 @@ export const SHIP_CLASSES = {
     // centimetres for a bigger control room and the active sonar, the same
     // four bow tubes and one stern tube, and seven and a half knots under the
     // sea.
-    //
-    // She is drawn from the owner's model of her -- "Type VIIC U-boat" by
-    // kriss50, under Creative Commons Attribution 4.0, credited on the Credits
-    // screen (see type7c.js and build/prepare-type7c-hull.mjs) -- at her
-    // 67.1 m over all, as the model has her late in the war: her deck gun
-    // landed, a single 2 cm on her Wintergarten.
+    // 
+    // She is the game's own model (build/ships/type7c.py), at her 67.1 m over all, as she went
+    // to sea late in the war: her deck gun landed, a single 2 cm on her Wintergarten.
     id: 'type7c',
     name: 'Type VIIC',
     fullName: 'KMS Type VIIC',
@@ -5223,9 +5220,9 @@ export const SHIP_CLASSES = {
     },
     torpedoes: {
       mounts: [
-        { id: 0, x: 0, z: 28.4, angle: 0, arc: 0.30, tubes: 4, my: -0.78,
-          bores: [[-0.53, -0.3, 2.4], [0.53, -0.3, 2.4], [-0.53, -1.25, 2.4], [0.53, -1.25, 2.4]],
-          launch: { eject: 9, stagger: 0.6, lanes: [-0.53, 0.53, -0.53, 0.53], lie: -3.11, muzzle: 2.4, wet: true, clear: 4.2,
+        { id: 0, x: 0, z: 28.4, angle: 0, arc: 0.30, tubes: 4, my: -0.93,
+          bores: [[-0.48, -0.5, 2.4], [0.48, -0.5, 2.4], [-0.4, -1.35, 2.4], [0.4, -1.35, 2.4]],
+          launch: { eject: 9, stagger: 0.6, lanes: [-0.48, 0.48, -0.4, 0.4], lie: -3.11, muzzle: 2.4, wet: true, clear: 4.2,
             fish: { len: 7.16, r: 0.267, kind: 'g7e' } } },
         { id: 1, x: 0, z: -29.0, angle: Math.PI, arc: 0.30, tubes: 1, my: -0.9,
           bores: [[0, -0.9, 0.8]],
@@ -5249,10 +5246,13 @@ export const SHIP_CLASSES = {
     aa: {
       range: 2200, dps: 9,
       guns: [
-        { name: '2 cm C/30', caliber: 20, role: 'aa', reload: 0.30, range: 2200, piece: 'aa',
+        // Her 2 cm on the platform abaft her bridge, which drowns with the boat.
+        { name: '2 cm C/30', caliber: 20, role: 'aa', reload: 0.3, range: 2200, piece: 'aa1',
+          elev: { min: -0.17, max: 1.48 },
           mounts: [
-            { x: 0, z: -1.64, angle: Math.PI, arc: 3.1, rest: Math.PI, guns: 1, my: 5.03,
-          mask: [[0.01,0.5,0.04], [-0.5,-0.06,0.04], [-0.06,0.01,0.06]] },
+            { x: 0, z: -1.62, angle: -0.45, arc: 3.1, rest: Math.PI, guns: 1, my: 5.2,
+              lift: [[2.71, 2.81, 0.35]],
+              mask: [[2.71, 2.79, 0.35], [-0.48, -0.44, -0.026], [-0.45, -0.42, 0.009], [-0.43, -0.32, 0.027], [-0.33, -0.23, 0.044], [-0.24, -0.06, 0.027], [-0.07, 0.07, 0.07], [0.06, 0.24, 0.027], [0.23, 0.33, 0.044], [0.32, 0.43, 0.027], [0.42, 0.45, 0.009], [0.44, 0.48, -0.026]] },
           ] },
       ],
     },
@@ -5278,13 +5278,9 @@ export const SHIP_CLASSES = {
     // thicker steel, good for a hundred and twenty metres where the VIIC was
     // good for a hundred, lighter machinery to pay for it, and the bigger
     // flak the air war over the Biscay had taught the U-boats they needed.
-    //
-    // She is drawn from the owner's model of her -- "Type VIIC41 U-boat 3D
-    // Model" by kriss50, under Creative Commons Attribution 4.0, credited on
-    // the Credits screen (see type7c41.js and build/prepare-type7c41-hull.mjs)
-    // -- at her 67.2 m over all, armed as the model arms her: the 8.8 cm on
-    // her casing forward of the tower, a 2 cm either side of her upper
-    // Wintergarten and a 3.7 cm on her lower one.
+    // 
+    // She is the game's own model (build/ships/type7c41.py): the 8.8 cm on her casing forward of
+    // the tower, a 2 cm either side of her upper Wintergarten and a 3.7 cm on her lower one.
     id: 'type7c41',
     name: 'Type VIIC/41',
     fullName: 'KMS Type VIIC41',
@@ -5322,22 +5318,24 @@ export const SHIP_CLASSES = {
     // on a wet deck, worked by men standing in the sea's way. It cannot be
     // fought with the boat under.
     turrets: [
-      { id: 0, name: 'Deck gun', x: 0.05, z: 7.95, angle: 0, arc: 2.79, rest: 0, guns: 1, my: 2.53, open: true },
+      { id: 0, name: 'Deck gun', x: 0, z: 8, angle: 0, arc: 2.87, rest: 0, guns: 1, my: 2.72,
+        lift: [[-2.54, -2.45, 0.035], [-2.13, -2.01, 0.044], [-1.65, -1.56, 0.044], [-1.18, -1.09, 0.044], [-0.75, -0.65, 0.044], [0.63, 0.66, 0.027], [0.65, 0.75, 0.044], [1.09, 1.2, 0.044], [1.56, 1.65, 0.044], [2.01, 2.13, 0.044], [2.45, 2.54, 0.035]],
+        mask: [[-0.06, 0.06, 0.12], [-2.53, -2.46, 0.035], [-2.11, -2.03, 0.044], [-1.64, -1.57, 0.044], [-1.17, -1.1, 0.044], [-0.73, -0.67, 0.044], [-0.1, -0.06, -0.017], [-0.07, -0.02, -0.008], [-0.03, 0.07, 0], [0.06, 0.1, -0.017], [0.65, 0.68, 0.027], [0.67, 0.73, 0.044], [1.1, 1.18, 0.044], [1.57, 1.64, 0.044], [2.03, 2.11, 0.044], [2.46, 2.53, 0.035]] },
     ],
     gun: {
       name: '8.8 cm SK C/35', role: 'surface',
-      reach: 2.69,
+      reach: 2.66,
       caliber: 88, reload: 4.4, traverse: 0.46, range: 11000, sigma: 1.30,
       shells: shells(88, 950, 820, 9, 700, 0.05),
     },
     torpedoes: {
       mounts: [
-        { id: 0, x: 0, z: 28.4, angle: 0, arc: 0.30, tubes: 4, my: -1.65,
-          bores: [[-0.47, -1.15, 2.4], [0.47, -1.15, 2.4], [-0.47, -2.15, 2.4], [0.47, -2.15, 2.4]],
-          launch: { eject: 9, stagger: 0.6, lanes: [-0.47, 0.47, -0.47, 0.47], lie: -3.11, muzzle: 2.4, wet: true, clear: 4.2,
+        { id: 0, x: 0, z: 28.4, angle: 0, arc: 0.30, tubes: 4, my: -0.93,
+          bores: [[-0.48, -0.5, 2.4], [0.48, -0.5, 2.4], [-0.4, -1.35, 2.4], [0.4, -1.35, 2.4]],
+          launch: { eject: 9, stagger: 0.6, lanes: [-0.48, 0.48, -0.4, 0.4], lie: -3.11, muzzle: 2.4, wet: true, clear: 4.2,
             fish: { len: 7.16, r: 0.267, kind: 'g7e' } } },
-        { id: 1, x: 0, z: -29.0, angle: Math.PI, arc: 0.30, tubes: 1, my: -0.42,
-          bores: [[0, -0.42, 0.8]],
+        { id: 1, x: 0, z: -29.0, angle: Math.PI, arc: 0.30, tubes: 1, my: -0.9,
+          bores: [[0, -0.9, 0.8]],
           launch: { eject: 9, stagger: 0, lanes: [0], lie: -3.11, muzzle: 0.8, wet: true, clear: 4.2,
             fish: { len: 7.16, r: 0.267, kind: 'g7e' } } },
       ],
@@ -5356,16 +5354,24 @@ export const SHIP_CLASSES = {
     aa: {
       range: 4200, dps: 26,
       guns: [
-        // Her two 2 cm C/38, one either side of her upper Wintergarten.
-        { name: '2 cm C/38', caliber: 20, role: 'aa', reload: 0.27, range: 2200, piece: 'aa',
+        // Her two 2 cm, one either side of her upper platform.
+        { name: '2 cm C/38', caliber: 20, role: 'aa', reload: 0.27, range: 2200, piece: 'aa1',
+          elev: { min: -0.17, max: 1.48 },
           mounts: [
-            { x: -1.02, z: -0.6, angle: -2.2, arc: 1.9, rest: Math.PI, guns: 1, my: 5.26 },
-            { x: 1.02, z: -0.6, angle: 2.2, arc: 1.9, rest: Math.PI, guns: 1, my: 5.26 },
+            { x: 1.02, z: -0.75, angle: 3.12, arc: 3.1, rest: Math.PI, guns: 1, my: 5.19,
+              lift: [[0, 0.12, 0.027], [0.11, 0.15, -0.008]],
+              mask: [[0, 0.1, 0.044], [0.09, 0.14, -0.008], [-0.99, -0.96, -0.026], [-0.97, -0.93, -0.008], [-0.94, -0.91, 0.009], [-0.92, -0.67, 0.027], [-0.68, -0.44, 0.044], [-0.45, -0.3, 0.088], [-0.31, -0.14, 0.044], [-0.15, -0.13, 0.35], [-0.14, -0.07, 0.611], [-0.08, -0.04, 0.524]] },
+            { x: -1.02, z: -0.75, angle: -2.81, arc: 3.1, rest: Math.PI, guns: 1, my: 5.19,
+              lift: [[-0.15, -0.11, -0.008], [-0.12, 0.03, 0.027], [0.02, 0.07, -0.008]],
+              mask: [[0.35, 0.45, 0.088], [0.44, 0.68, 0.044], [0.67, 0.92, 0.027], [0.91, 0.94, 0.009], [0.93, 0.97, -0.008], [0.96, 0.99, -0.026], [-0.14, -0.09, -0.008], [-0.1, 0.31, 0.044]] },
           ] },
-        // And her 3.7 cm Flak M42 on the lower one, over her after casing.
+        // And her 3.7 cm on the lower one, over her after casing.
         { name: '3.7 cm Flak M42', caliber: 37, role: 'aa', reload: 0.36, range: 4200, piece: 'aa37',
+          elev: { min: -0.17, max: 1.48 },
           mounts: [
-            { x: 0, z: -4.1, angle: Math.PI, arc: 2.4, rest: Math.PI, guns: 1, my: 4.24 },
+            { x: 0, z: -4.1, angle: -2.97, arc: 3.1, rest: Math.PI, guns: 1, my: 4.19,
+              lift: [[0.2, 0.28, 0.175], [0.47, 0.52, 0.044], [0.51, 0.64, 0.07], [0.63, 0.66, 0.009], [-0.66, -0.63, 0.009], [-0.64, -0.54, 0.07], [-0.55, -0.51, 0.027], [-0.52, -0.47, -0.026], [-0.28, -0.23, 0.14], [-0.24, -0.11, 0.262]],
+              mask: [[-0.64, -0.61, 0.009], [-0.62, -0.6, 0.088], [-0.61, -0.54, 0.437], [-0.55, -0.53, 0.027], [-0.55, -0.39, 0.262], [-0.54, -0.49, -0.026], [-0.42, -0.39, -0.026], [-0.4, -0.35, 0.262], [-0.36, -0.3, 0.35], [-0.31, -0.27, 0.437], [-0.28, -0.21, 0.524], [-0.22, -0.14, 0.437], [-0.15, -0.13, 0.262], [-0.14, -0.04, 0.175], [-0.05, 0.05, 0.262], [0.04, 0.15, 0.175], [0.14, 0.21, 0.175], [0.2, 0.22, 0.437], [0.21, 0.31, 0.524], [0.3, 0.36, 0.35], [0.35, 0.4, 0.088], [0.35, 0.55, 0.35], [0.49, 0.54, 0.044], [0.53, 0.55, 0.07], [0.54, 0.61, 0.437], [0.6, 0.62, 0.088], [0.61, 0.64, 0.009]] },
           ] },
       ],
     },

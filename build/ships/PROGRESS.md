@@ -162,6 +162,19 @@ about their decks `usn_walls.py`.
 
 
 
+## The next German ships
+
+The owner's list of 27 December 2026.
+
+- [x] Admiral Graf Spee, Admiral Scheer (`raiders.py`, `spee.py`, `scheer.py`)
+- [x] Admiral Hipper, as she was in 1942 and 1943 (`hipper.py`)
+- [x] Beowulf, Frithjof, as they might have been finished (`beowulf.py`, `frithjof.py`)
+- [x] Hagen, Hildebrand, as they might have been finished (`hagen.py`, `hildebrand.py`)
+- [x] Graf Zeppelin, as she might have been commissioned (`grafzeppelin.py`, her hull in `grafzeppelin_lines.py`)
+- [x] Z1 Leberecht Maass (`z1.py`, her hull in `z1_lines.py`, with `zerstoerer.py`)
+- [x] Z-57, the Type 1944 that was never finished (`z57.py`, her hull in `z57_lines.py`, with `zerstoerer.py`)
+- [x] Type VIIC and Type VIIC/41 (`type7c.py`, `type7c41.py`, their hull and tower in `type7.py`)
+
 ## Who borrows from the old models
 
 An old model may only go once nothing else is drawn off it.

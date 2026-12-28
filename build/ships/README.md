@@ -92,6 +92,13 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `merchant.py` | What the two merchantmen have alike: hatches, winches, booms, masts, boats. |
 | `liberty_lines.py`, `liberty.py` | The Liberty ship in 1944: her lines and her model. |
 | `victory_lines.py`, `victory.py` | The Victory ship in 1945: her lines and her model. |
+| `raiders.py`, `spee.py`, `scheer.py` | What the two panzerschiffe share, and each. |
+| `hipper.py` | The Admiral Hipper in 1942-43. |
+| `beowulf.py`, `frithjof.py`, `hagen.py`, `hildebrand.py` | Four ships the Kriegsmarine drew or talked of and never built. |
+| `grafzeppelin_lines.py`, `grafzeppelin.py` | The Graf Zeppelin: her lines and her model. |
+| `zerstoerer.py` | What the German destroyers have in common: the 12.7 cm behind its shield, funnels, davits, charge rails, mine rails, screw guards, a director, `Ship` (scuttles, strakes, anchor gear). |
+| `z1_lines.py`, `z1.py`; `z57_lines.py`, `z57.py` | The Z1 and the Z-57: their lines and their models. |
+| `type7.py`, `type7c.py`, `type7c41.py` | The Type VII boats: one skin from `half(z, y)`, planes, casing, tower; then what is each boat's own. |
 | `superbb_lines.py`, `superbb.py` | What the Tillman and the Oregon share: their lines, the Iowas' tower and funnels on them, their 24-inch and 18-inch turrets. |
 | `tillman.py` | The Tillman: what is hers alone. |
 | `oregon.py` | The Oregon: what is hers alone, her lattice mast and raked tripod. |
@@ -805,3 +812,9 @@ Her upper deck breaks to a lower one aft: `Ship(L, f_, None)`, or every deck is 
 ## USS Gerald R. Ford
 
 Her island's walls lean and carry her radars' flat faces (`array_`, `walls_`).
+
+## The German ships of December 2026
+
+*Worked out*: the shapes of the Hagen, the Hildebrand, the Beowulf, the Frithjof and the Z-57 above their published figures, since none was
+finished; the Graf Zeppelin's fittings that were never fitted. *Off published plans and figures*: lengths, breadths, draughts, guns and where
+they stood. The older models of them in the game, and pictures of others, were looked at for arrangement; nothing of theirs is in these files.
