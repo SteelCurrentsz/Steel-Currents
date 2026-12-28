@@ -17,71 +17,74 @@ import {
 import { isSeaplane, alightFault, stepAfloat, waterTrim } from './alight.js';
 
 /**
- * How much livelier an aeroplane is than her book figures: her roll and her
- * elevator, and how quickly she answers them. The player's and the
- * simulation's fighter pilots fly on the same figure (see dogfight.js).
+ * Heavy, and by the book (28 Dec 2026, the owner's asking: "heavy, inspired by
+ * War Thunder and real life"). She used to be given two and a half times her
+ * real roll and elevator and twelve g at any speed whatever, so nothing she
+ * did cost her anything and every type flew alike. Now what she can do is what
+ * her own wing, spar, ailerons and engine will do, and a hard turn is paid for
+ * in speed. The player's and the simulation's pilots fly on the same figures.
+ *
+ * `AGILITY` is how much quicker than her book rates she rolls and answers.
  */
-export const AGILITY = 2.5;
+export const AGILITY = 1;
 
-/**
- * And how much harder her wing and her spar can be pulled than the book has
- * them: the most g at any speed, so she comes round tighter. Both are scaled
- * alike, so a slow machine still runs out of wing before spar and a fast one
- * the other way. One figure for everybody, the player and the simulation's
- * pilots, so neither out-turns the other in the same aeroplane.
- */
-export const PULL = 1.3;
-
-/**
- * The game's pull for this machine: a heavy bomber, stressed to three g or
- * less, is held to her book. Thirty tonnes is not thrown about.
- */
-function pullOf(a) {
-  return (a.gLimit ?? 5.5) > 3.2 ? PULL : 1;
-}
-
-/**
- * Turning without limit (the owner's asking, 13 Dec 2026): every aeroplane
- * but a heavy bomber -- the player's and the simulation's alike -- may pull
- * this many g whatever her speed and whatever her book says, so she comes
- * round as sharp as she is asked to. Her wing no longer runs out before it
- * (no buffet, no departure off a hard pull) and her elevator swings her
- * nose at up to `SHARP_RATE` radians a second. A heavy stressed to 3.2 g or
- * less is flown to her book, as before.
- */
-export const SHARP_G = 12;
-export const SHARP_RATE = 3.2;
-
-/** Whether this machine turns without limit (anything but a heavy bomber). */
-export function sharp(a) {
-  return (a.gLimit ?? 5.5) > 3.2;
-}
-
-/** What the wing will give at this speed, in g, by her book at the game's pull. */
-export function bookWing(a, v) {
-  const vs = stallSpeed(a);
-  return (pullOf(a) * v * v) / (vs * vs);
-}
-
-/**
- * The wing and spar a pilot is flying to, as `substep` has them: her book
- * just off the sea or a deck while she is still slow, else without limit.
- */
-function wingFor(p, v) {
-  const a = p.a;
-  if (p.y < 25 && (p.v ?? v) < stallSpeed(a) * 1.6) return [bookWing(a, v), (a.gLimit ?? 5.5) * pullOf(a)];
-  return [wingPull(a, v), sparPull(a)];
-}
-
-/** What the wing will give at this speed, in g, at the game's pull. */
+/** What the wing will give at this speed, in g: speed over stall, squared. */
 export function wingPull(a, v) {
-  return sharp(a) ? Math.max(SHARP_G, bookWing(a, v)) : bookWing(a, v);
+  const vs = stallSpeed(a);
+  return (v * v) / (vs * vs);
 }
 
-/** And the most the spar will stand, at the game's pull. */
-export function sparPull(a) {
-  return sharp(a) ? Math.max(SHARP_G, (a.gLimit ?? 5.5) * pullOf(a)) : (a.gLimit ?? 5.5) * pullOf(a);
+/**
+ * How heavy her controls have gone, 1 for not at all.
+ *
+ * An aileron worked by a man's arm takes more of him the faster the air goes
+ * by, and past `stiff` (a share of her top speed) he can no longer put it
+ * hard over: the Zero and the 109 all but locked solid in a dive, and a
+ * Corsair or a Mustang still rolled. A jet with powered controls has none.
+ */
+export function stickWeight(a, v) {
+  if (a.jet) return 1;
+  const from = (a.stiff ?? 0.92) * a.vMax;
+  return v <= from ? 1 : (from / v) ** 2;
 }
+
+/** The roll she can really be given at this speed: book, less what his arm can't hold. */
+export function rollNow(a, v) { return rollRate(a, v) * stickWeight(a, v); }
+
+/**
+ * What the man himself will stand. Past `tolerance` g the blood leaves his
+ * head: he greys out in a few seconds, sooner the harder she is pulled, and
+ * can hold no more than that until he has let up. A G suit is worth two.
+ */
+export function tolerance(a) { return a.jet ? 7 : 4.8; }
+const GREY_RATE = 0.14;
+const GREY_BACK = 0.3;
+
+/**
+ * The wing and spar a pilot is flying to at this speed: her wing, and the
+ * least of her spar, his arm on the elevator and his own head.
+ */
+function reach(p, v) {
+  const a = p.a;
+  let limit = a.gLimit ?? 5.5;
+  limit = Math.max(Math.min(limit, 2.5), limit * Math.sqrt(stickWeight(a, v)));
+  const dim = smooth(0.55, 1, p.grey || 0);
+  const soft = Math.min(limit, tolerance(a) - 0.6);
+  return [wingPull(a, v), limit + (soft - limit) * dim];
+}
+
+/**
+ * The air breaking away from a wing pulled near its limit, which is a great
+ * deal more drag than the lift alone would cost: what a turn on the edge of
+ * the buffet is paid for with. On her own wing area.
+ */
+function burble(a, cl) {
+  const k = Math.max(0, cl / a.clMax - 0.62) / 0.38;
+  return 0.055 * k * k;
+}
+
+/** How far round her engine's torque rolls her, slow and wide open (rad/s). */
+const TORQUE = 0.16;
 
 /**
  * Past the stall on purpose: how fast her nose can be thrown up off her path
@@ -157,11 +160,7 @@ export class Pilot {
     // What she did wrong, if she went into the sea when she could have put
     // down on it: the pilot is told.
     this.fault = null;
-    // How much livelier than her book figures she is under a player's hands.
-    // A dogfight on a touch screen is fought at arm's length through an
-    // instructor, and an aeroplane that answers at exactly her real roll and
-    // pitch rates feels like a barge through that much indirection: she is
-    // given twice her book rates on both, and answers the controls quicker.
+    // How much livelier than her book figures she is (see AGILITY).
     this.agility = agility;
     this.x = x; this.y = y; this.z = z;
     this.heading = heading;
@@ -204,6 +203,11 @@ export class Pilot {
     // degrees in a frame whenever the stick was thrown from a pull to a push.
     this.gSeen = 1;
     this.stall = 0;
+    // The shaking a wing gives as it nears its limit, 0 to 1, which comes
+    // before the stall and is the pilot's warning of it; and how far gone his
+    // sight is with the g he has been pulling.
+    this.buffet = 0;
+    this.grey = 0;
     this.alive = true;
     // The gale she is flying in, when there is one: {x, z} of wind in metres a
     // second and `rough`, how hard it throws her about. Set from outside every
@@ -489,17 +493,15 @@ export class Pilot {
     // the wing is what runs out, and a modern fighter's nose goes on up off
     // her path -- a cobra, and held on, a kulbit -- while anything else
     // buffets, and held there departs.
-    // Turning without limit, only a modern fighter's nose goes up past the
-    // stall like that, and it is read against her book wing: anything else
-    // hauled round simply comes round.
-    const wing0 = Math.max(0.15, bookWing(a, this.v));
-    const spar0 = (a.gLimit ?? 5.5) * pullOf(a);
+    const wing0 = Math.max(0.15, wingPull(a, this.v));
+    const spar0 = a.gLimit ?? 5.5;
     const ask0 = holdG(Math.cos(this.bank)) + this.stickPitch * (spar0 - 1);
     const over = this.manual && this.psWant === null && !(this.depart > 0) && !this.slide && !this.man
-      && this.stickPitch > 0.8 && ask0 > wing0 * 1.05 && wing0 < spar0 && (able || !sharp(a));
-    if (over && !able) {
+      && this.stickPitch > 0.8 && ask0 > wing0 * 1.05 && wing0 < spar0;
+    // (Only near the stall itself. Any faster she shakes, and mushes round.)
+    if (over && !able && this.v < vs * 1.3) {
       this.overT += s;
-      if (this.overT > 0.8) this.departNow();
+      if (this.overT > 1.1) this.departNow();
     } else this.overT = 0;
     // Stood on her tail with no way left: she slides back down it, and a
     // modern fighter's nose falls through forward -- the Kvochur bell. Any
@@ -547,14 +549,17 @@ export class Pilot {
     // start turning, and the air has to damp her into a steady roll.
     const held = Math.abs(this.stickRoll) > 0.03;
     const want = held
-      ? this.stickRoll * rollRate(a, this.v) * this.agility
+      ? this.stickRoll * rollNow(a, this.v) * this.agility
       // Hands off she rolls level on her own dihedral, and slowly -- and only
       // from the right way up. An aeroplane on her back does not right
       // herself: she hangs there until the pilot rolls her out.
       : (Math.abs(this.bank) < Math.PI * 0.55
         ? Math.max(-0.16, Math.min(0.16, -this.bank * 0.6)) : 0);
     const kr = 1 - Math.exp(-s / (rollTau(a, this.v) / this.agility));
-    this.roll += (want - this.roll) * kr;
+    // Slow and wide open, a big airscrew tries to turn the aeroplane round
+    // itself instead: a pilot holds it off, and hands off he does not.
+    const slow = a.jet || a.gLimit <= 3.2 ? 0 : 1 - smooth(1.15, 1.7, this.v / vs);
+    this.roll += (want - TORQUE * slow * Math.min(1, this.throttle) - this.roll) * kr;
     // Positive roll is positive bank: her lift swung round toward the wing
     // she turns with, about her own flight path.
     rotate(U, F, -this.roll * s);
@@ -568,15 +573,11 @@ export class Pilot {
     // there is pull as hard as he is going to and accept going downhill.
     const hold = holdG(Math.cos(this.bank));
     // Full back stick asks for everything the structure was stressed to.
-    // Turning without limit, except just off the sea or a deck and still
-    // slow: a seaplane at unstick, or a machine just off the deck, flies her
-    // book there, or she leapt off the water.
-    const book = this.y < 25 && this.v < vs * 1.6;
-    const limit = book ? (a.gLimit ?? 5.5) * pullOf(a) : sparPull(a);
+    const [wing, limit] = reach(this, this.v);
     let askG = hold + this.stickPitch * (limit - 1);
     // The most this wing can pull at this speed, which is a different question
     // from the most the structure will stand.
-    const wingG = Math.max(0.15, book ? bookWing(a, this.v) : wingPull(a, this.v));
+    const wingG = Math.max(0.15, wing);
     let maxG = Math.min(wingG, limit);
     // And the most it will take the other way: a wing is built to be loaded
     // one way up.
@@ -601,6 +602,11 @@ export class Pilot {
       ? (able ? 0.25 : 1)
       : Math.max(0, Math.min(1, (askG - wingG) / Math.max(1, wingG * 0.5)));
     if (this.depart > 0) this.stall = 1;
+    this.buffet = Math.max(this.stall, wingG < limit * 1.4 ? smooth(0.82, 1, Math.abs(this.g) / wingG) : 0);
+    // And what the g is doing to the man in her.
+    const tol = tolerance(a);
+    this.grey = Math.max(0, Math.min(1, this.grey
+      + (this.g > tol ? (this.g - tol) * GREY_RATE : -GREY_BACK * Math.min(1, tol - this.g)) * s));
 
     // Where she is being pulled: her lift along her way up, the rudder's skid
     // along her wing, and gravity -- and the part of that square to her path
@@ -622,7 +628,7 @@ export class Pilot {
     } else if (acc > 1e-6) {
       // Rate-limited, because an aeroplane has mass and a tailplane: she
       // swings her nose as fast as her elevator will move it and no faster.
-      const w = Math.min(acc / v, sharp(a) && !book ? Math.max(rate, SHARP_RATE) : Math.max(rate, 0.35));
+      const w = Math.min(acc / v, Math.max(rate, 0.35));
       const axis = cross(F, { x: ax / acc, y: ay / acc, z: az / acc });
       rotate(F, axis, w * s);
       rotate(U, axis, w * s);
@@ -639,6 +645,7 @@ export class Pilot {
       this.brakes += Math.max(-s / BRAKE_RUN, Math.min(s / BRAKE_RUN, want - this.brakes));
     } else this.brakes = 0;
     const D = drag(a, this.v, cl) * (1 + this.stall * 2.2 + Math.abs(this.stickYaw) * 0.25)
+      + 0.5 * RHO * this.v * this.v * a.wing * burble(a, cl)
       + brakeDrag(a, this.v, this.brakes)
       // And her whole wing broadside on, past the stall: the cobra's brake.
       + (this.ps ? 0.5 * RHO * this.v * this.v * a.wing * PS_CD * Math.sin(this.ps) ** 2 : 0);
@@ -888,10 +895,10 @@ export function instruct(p, aim) {
 
   const a = p.a;
   const v = Math.max(20, p.v);
-  const [wingG, limit] = wingFor(p, v);
+  const [wingG, limit] = reach(p, v);
   const span = Math.max(1, limit - 1);
   const agility = p.agility || 1;
-  const rmax = Math.max(0.1, rollRate(a, p.v) * agility);
+  const rmax = Math.max(0.1, rollNow(a, p.v) * agility);
   // How long she takes to answer the ailerons and the elevator. The stick is
   // worked against where she will be once she has answered, not where she is:
   // she has a roll on and a pull on, and a pilot who waits until the wing is
@@ -917,17 +924,33 @@ export function instruct(p, aim) {
   // a great deal less of a turn, and flown as though it were not she banked
   // hard for a mark only a few degrees off her nose and swung past it.
   const side = yawErr * Math.cos(aimGamma);
-  const most = Math.min(1.45, wingG * 0.95 > 1.02 ? Math.acos(1 / (wingG * 0.95)) : 0.2);
+  // Slow, he stays further off the edge of it, where the turn costs least:
+  // held on the buffet she winds down until she falls out of the sky.
+  // A heavy bomber is flown further off it still: she answers so slowly that
+  // the wing had let go before her pilot could ease her out of the turn.
+  const big = (a.gLimit ?? 5.5) <= 3.2;
+  const can = Math.min(limit * (big ? 0.8 : 1),
+    wingG * ((big ? 0.82 : 0.95) - 0.2 * (1 - smooth(1.3, 1.9, v / stallSpeed(a)))));
   // What she has to do to get there, as a push across her flight path: round
   // toward the mark along the horizon, and up or down onto it -- with the
   // nose worked against where it will be once the pull she has on has taken
   // effect, not where it is.
   const climbing = (G * (p.g * cb - Math.cos(p.pitch))) / v;
   const gErr = aimGamma - p.pitch - climbing * tauP;
-  const across = Math.sign(side) * Math.max(
+  // And no more bank than she can take off again before she is round: a torpedo
+  // bomber takes three seconds over it and goes on turning all the while, so
+  // she has to begin well before a fighter does, or she swings past the mark.
+  const out = Math.min(1.45, Math.acos(Math.exp((-Math.abs(side) * v * rmax * 0.5) / G)));
+  const across = Math.sign(side) * Math.min(G * Math.tan(out) * 1.5, Math.max(
     G * Math.tan(Math.min(1.45, Math.abs(side) * 4.0)),
-    3.2 * v * Math.max(0, Math.abs(side) - 0.08));
+    3.2 * v * Math.max(0, Math.abs(side) - 0.08)));
   const upward = G * Math.cos(p.pitch) + gErr * 3.2 * v;
+  // The steepest she may be banked: as far as still leaves enough of the pull
+  // she can make to hold the climb or the dive she is asked for. Round a flat
+  // turn that is what keeps her level; without it she wound up out of it, on
+  // her side and hauling, till she had no way left.
+  const rise = Math.cos(p.pitch) + Math.max(big ? -0.15 : -0.6, Math.min(0.6, (gErr * v) / G));
+  const most = Math.min(1.45, Math.acos(Math.max(0.12, Math.min(0.9, rise / can))));
   // Her lift is the only thing that can give her that push, so she is banked
   // to point it there and pulled for as much of it as lies along her lift.
   //
@@ -951,7 +974,7 @@ export function instruct(p, aim) {
   // Square to that and to her path: the way positive bank turns her.
   const Hx = Vy * F.z - Vz * F.y, Hy = Vz * F.x - Vx * F.z, Hz = Vx * F.y - Vy * F.x;
   const wantG = (across * (Hx * U.x + Hy * U.y + Hz * U.z) + upward * (Vx * U.x + Vy * U.y + Vz * U.z)) / G;
-  const pitchT = (wantG - hold) / span;
+  const pitchT = (Math.min(wantG, Math.max(can, 1)) - hold) / span;
   // Rudder, for the last few degrees: a skid onto the mark instead of a roll.
   const yawT = Math.max(-1, Math.min(1, side * 9)) * (1 - smooth(0.05, 0.25, Math.abs(side)));
 
@@ -999,7 +1022,7 @@ export function instruct(p, aim) {
   // diving spiral that never comes out. Putting her lift on the mark and
   // pulling always does. So is anything with her own nose near the vertical,
   // where her heading is whichever way the last rounding error left it.
-  const k = (a.gLimit ?? 5.5) > 3.2
+  const k = !big
     ? Math.max(
       smooth(0.5, 0.6, Math.abs(aim.y)),
       smooth(1.0, 1.5, off) * smooth(0.25, 0.5, -p.pitch),
@@ -1009,10 +1032,17 @@ export function instruct(p, aim) {
   p.stickRoll = Math.max(-1, Math.min(1, rollT + (rollV - rollT) * k));
   // By hand, a mark dragged well up over her nose is the pilot hauling the
   // stick right back, past the buffet: slow, that is what throws a modern
-  // fighter's nose up past the stall (a cobra; held, a kulbit) and what
-  // departs anything else. Only the player's: the simulation's pilots fly
-  // those as set pieces.
-  const haul = p.manual && b > 0.55 && off > 0.6 ? 1 : top;
+  // fighter's nose up past the stall (a cobra; held, a kulbit). Anything else
+  // he hauls a little into the buffet, shaking and losing speed for it, and
+  // right past it only when she is close to the stall already, where held on
+  // she departs. Only the player's: the simulation's pilots fly those as set
+  // pieces.
+  // The mark has to be up over her, not merely round the turn she is in: a
+  // flat turn held for ever never spins her.
+  const hard = p.manual && b > 0.55 && off > 0.6 && aim.y - F.y > 0.35;
+  const haul = !hard ? top
+    : postStall(a) || p.v < stallSpeed(a) * 1.3 ? 1
+      : Math.max(0, (Math.min(wingG * 1.06, limit) - hold) / span);
   p.stickPitch = Math.max(-0.55, Math.min(haul, 1, pitchT + (pitchV - pitchT) * k));
   p.stickYaw = yawT + (yawV - yawT) * k;
   return off;
@@ -1034,7 +1064,7 @@ function smooth(a, b, x) {
 export function pullTop(p) {
   const a = p.a;
   const v = Math.max(20, p.v);
-  const [wingG, limit] = wingFor(p, v);
+  const [wingG, limit] = reach(p, v);
   const hold = holdG(Math.cos(p.bank));
   return Math.max(0, Math.min(1, (Math.min(wingG * 0.97, limit) - hold) / Math.max(1, limit - 1)));
 }
@@ -1121,7 +1151,7 @@ export function flyManeuver(p, dt) {
   m.fx = fx; m.fy = fy; m.fz = fz;
   m.rolled += Math.abs(p.roll) * dt;
   const top = pullTop(p);
-  const rmax = Math.max(0.1, rollRate(p.a, p.v) * (p.agility || 1));
+  const rmax = Math.max(0.1, rollNow(p.a, p.v) * (p.agility || 1));
   // Roll her to a bank and hold it there.
   const rollTo = (bank) => Math.max(-1, Math.min(1, (wrapAngle(bank - p.bank) * 5) / rmax));
   let stickRoll = 0;
@@ -1199,7 +1229,7 @@ export function flyManeuver(p, dt) {
         // once she is going up.
         stickRoll = p.pitch < 0.9 ? rollTo(0) : 0;
         stickPitch = Math.max(0.4, top);
-        p.idle = p.pitch > 0.8;
+        p.idle = p.pitch > 1.1;
         if (p.pitch > 1.38) m.stage = 1;
         else if (m.t > 7) done = true;
       } else if (m.stage === 1) {
@@ -1248,7 +1278,7 @@ export function flyManeuver(p, dt) {
         // Up into the vertical, the power coming off as she goes.
         stickRoll = p.pitch < 0.9 ? rollTo(0) : 0;
         stickPitch = Math.max(0.4, top);
-        p.idle = p.pitch > 0.5;
+        p.idle = p.pitch > 1.15;
         if (p.pitch > 1.3) m.stage = 1;
         else if (m.t > 7) done = true;
       } else if (m.stage === 1) {

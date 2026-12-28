@@ -72,12 +72,14 @@ export const AERO = {
     mass: 5440, wing: 31.0, span: 13.06, clMax: 1.55, cd0: 0.0240,
     thrust: 22500, vMax: 167, name: 'F6F-3',
     helix: 0.080, gLimit: 7.0,
+    brake: 0.085,
   },
   // The Implacable's fighter, the Seafire L.III: a Spitfire hooked and
   // given folding wings for the deck, a low-altitude Merlin 55M, and the best
   // climb and turn of anything the Fleet Air Arm flew -- and an undercarriage
   // too narrow and too frail for a pitching deck.
   seafire: {
+    stiff: 0.85,
     mass: 3200, wing: 22.5, span: 11.23, clMax: 1.45, cd0: 0.0215,
     thrust: 17500, vMax: 160, name: 'Seafire L.III',
     helix: 0.090, gLimit: 7.5,
@@ -91,9 +93,11 @@ export const AERO = {
   // the Fleet Air Arm had, and a long nose that hid the deck from her pilot
   // all the way down the approach.
   corsair: {
+    stiff: 1.1,
     mass: 5400, wing: 29.2, span: 12.5, clMax: 1.5, cd0: 0.0235,
     thrust: 23000, vMax: 182, name: 'Corsair II',
     helix: 0.082, gLimit: 7.0,
+    brake: 0.085,
   },
   // And her strike fighter, the Fairey Firefly F.I: a two-seat Griffon
   // fighter with four 20 mm and Youngman flaps that let her turn inside
@@ -122,6 +126,7 @@ export const AERO = {
     mass: 4620, wing: 39.2, span: 15.24, clMax: 1.50, cd0: 0.0330,
     thrust: 11800, vMax: 92, name: 'TBD-1',
     helix: 0.048, gLimit: 4.0,
+    brake: 0.080,
   },
   // The B-25B as Doolittle's raiders flew her off the Hornet: thirteen tonnes
   // with extra tanks in her bomb bay and her crawlway, two Wright Cyclones of
@@ -340,14 +345,18 @@ export const AERO = {
   // hundred kilos less than a Wildcat she has no armour and no self-sealing
   // tanks to show for it. Anything that hits her, kills her.
   zero: {
+    // Her big ailerons all but locked past two hundred knots.
+    stiff: 0.62,
     mass: 2733, wing: 22.44, span: 12.00, clMax: 1.60, cd0: 0.0215,
     thrust: 13400, vMax: 155, name: 'A6M2',
     helix: 0.080, gLimit: 7.0,
+    brake: 0.080,
   },
   // The Hosho's fighter, the A5M4 -- "Claude" -- the Navy's first carrier
   // monoplane: open cockpit, fixed spatted legs, a 785 hp Kotobuki, and a
   // wing so lightly loaded that she turned inside everything of her day.
   a5m: {
+    stiff: 0.78,
     mass: 1671, wing: 17.8, span: 11.00, clMax: 1.55, cd0: 0.0265,
     thrust: 9300, vMax: 121, name: 'A5M4',
     helix: 0.092, gLimit: 7.0,
@@ -440,9 +449,11 @@ export const AERO = {
   // than a Zero and a good deal heavier, she out-dives anything she meets and
   // she rolls well until her ailerons stiffen at speed.
   bf109: {
+    stiff: 0.74,
     mass: 3080, wing: 17.5, span: 11.08, clMax: 1.55, cd0: 0.0235,
     thrust: 15200, vMax: 158, name: 'Bf 109T-1',
     helix: 0.075, gLimit: 7.0,
+    brake: 0.080,
   },
   // The Ju 87C, the carrier Stuka: a B with a hook, folding wings and a
   // 500 kg bomb under her. Slow, fixed-geared and draggy, and the steadiest
@@ -531,6 +542,7 @@ export const HEAVY_AERO = {
   // The P-51D: a laminar-flow wing and a Merlin, as clean an aeroplane as
   // the war produced, and stressed to eight g.
   p51: {
+    stiff: 1.1,
     mass: 4585, wing: 21.65, span: 11.28, clMax: 1.45, cd0: 0.0163,
     thrust: 17000, vMax: 195, name: 'P-51D',
     helix: 0.085, gLimit: 8.0,

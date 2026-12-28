@@ -22,6 +22,7 @@ const VERT = /* glsl */`
 uniform float uTime;
 uniform float uPix;        // pixels per metre at one metre
 uniform float uMaxPx;      // the most a puff is ever drawn across, in pixels
+uniform float uLean;       // how much of its own depth it is stood toward the eye by
 uniform float uFrames;     // how many frames the film has
 uniform vec3 uSunDir;
 attribute vec3 drift;      // how it moves off once laid, metres a second
@@ -56,6 +57,9 @@ void main() {
     // mixing, and mixing goes as the root of the time. (The film has a margin
     // round its cloud, so a card is laid that much wider.)
     float size = (born.z + born.w * sqrt(t)) * 1.22;
+    // A puff is as deep as it is wide. Drawn at its near side rather than its
+    // middle, a deck it is rolling over does not rule it off in a straight line.
+    if (uLean > 0.0) gl_Position = projectionMatrix * vec4(mvPosition.xyz * max(0.3, 1.0 - uLean * size * 0.5 / max(1.0, -mvPosition.z)), 1.0);
     gl_PointSize = clamp(size * uPix / max(1.0, -mvPosition.z), 1.2, uMaxPx);
     float spin = kind.y * 6.2832 + t * (kind.y - 0.5) * 1.1;
     float c = cos(spin), s = sin(spin);
@@ -164,7 +168,7 @@ export class SmokeTrails {
    * chasing her, thirty metres astern, and capped there it shrinks to a
    * string of dots the nearer the camera gets.
    */
-  constructor(scene, max = 9000, { maxPx = 220 } = {}) {
+  constructor(scene, max = 9000, { maxPx = 220, lean = 0 } = {}) {
     this.scene = scene;
     this.max = max;
     this.next = 0;
@@ -192,6 +196,7 @@ export class SmokeTrails {
         uTime: { value: 0 },
         uPix: { value: 900 },
         uMaxPx: { value: maxPx },
+        uLean: { value: lean },
         uFrames: { value: 64 },
         uFilm: { value: new THREE.Vector4(8, 64, 6, 2.6) },
         // The battle's own sun and sky, kept in step by litBy.

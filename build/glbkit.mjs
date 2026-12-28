@@ -3,11 +3,8 @@
 // the paint under each, welding and cutting a part of it down, and packing a
 // part into the base64 string client/js/render/vehicles.js decodes.
 //
-// The same code build/prepare-vehicles.mjs carries inline, lifted out so
-// build/prepare-infantry.mjs can use it.
-//
 //   npm i --no-save meshoptimizer@0.22 sharp     (see build/sculpt-source.mjs)
-//   SCULPT_TOOLS=<that node_modules> node build/prepare-infantry.mjs
+//   SCULPT_TOOLS=<that node_modules> node build/prepare-interior.mjs
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';

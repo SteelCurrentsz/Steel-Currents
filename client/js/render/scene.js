@@ -3512,7 +3512,7 @@ export class BattleScene {
         // Fire and flashes past white, so they bloom; the guns brighter still,
         // and the light they throw over the ship.
         this.ultra.boostAdditive(this.scene, 2.2);
-        this.effects.blasts.mat.defines.HDR = '2.6';
+        this.effects.blasts.mat.defines.HDR = '1.6';
         this.effects.blasts.mat.needsUpdate = true;
         this.effects.flashGain = 1.8;
       } catch (e) {

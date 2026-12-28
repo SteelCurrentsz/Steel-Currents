@@ -33,7 +33,7 @@ export const GUN_PARTS = {
 
 /** Where what has no shape of its own is: [across, up, along] in the mounting's frame, metres. */
 const INSIDE = {
-  flak88: { lay: [-0.9, 1.7, 0.2], crew: [0.8, 1.2, -1.6], ammo: [-2.2, 0.3, -2.4] },
+  flak88: { lay: [-0.75, 1.55, 0.2], crew: [0.8, 1.2, -1.6], ammo: [-2.35, 0.3, 2.55] },
   merville: { lay: [-0.55, 1.1, 0.0], crew: [0.6, 0.9, -1.4], ammo: [2.1, 0.3, -1.9] },
   longues: { lay: [-0.9, 1.7, 0.4], crew: [0.7, 1.4, -1.2], ammo: [-1.4, 0.3, -2.8] },
   katyusha: { lay: [-0.9, 1.4, -1.4], crew: [0, 1.5, 1.9] },
@@ -42,7 +42,7 @@ const INSIDE = {
   todt: { mount: [0, 1.0, 0], lay: [-2.2, 2.6, 0.8], crew: [1.8, 1.8, -3.0], ammo: [0, 1.4, -8.5] },
   townsley: { lay: [-1.9, 1.4, 1.2], crew: [1.8, 1.0, -2.4], ammo: [0, 0.6, -4.6] },
   karl: { lay: [-1.1, 3.0, 0.4], crew: [1.0, 2.9, -2.4], ammo: [0, 2.9, -4.4] },
-  gustav: { lay: [-2.6, 9.6, 2.0], crew: [2.0, 8.6, -6.0], ammo: [0, 8.6, -12.0] },
+  gustav: { lay: [-2.2, 8.4, 2.0], crew: [2.0, 8.1, -6.0], ammo: [0, 8.1, -12.0] },
 };
 
 /** How much more, or less, than its own weight of shell each takes to wreck. */

@@ -14,7 +14,7 @@ const { loadBatteries } = await import('../client/js/render/batteryModel.js');
 const { GUN_PARTS } = await import('../shared/gunparts.js');
 
 const IDS = ['flak88', 'merville', 'longues', 'katyusha', 'oscarsborg', 'drum', 'todt', 'townsley', 'karl', 'gustav'];
-await loadBatteries(IDS.filter((id) => id !== 'flak88' && id !== 'gustav'));
+await loadBatteries(IDS);
 
 /** What a face of this mesh belongs to. `n` its piece's name, `l` its middle in the piece that carries it, `w` in the gun's frame. */
 function partAt(id, n, l, w, gun) {
@@ -29,7 +29,7 @@ function partAt(id, n, l, w, gun) {
   if (n === 'tube') return l.z > 0.6 ? `barrel${k}` : 'breech';
   if (n === 'cradle') return 'breech';
   if (id === 'karl') return w.z > -2.2 && n === 'karl_carriage' ? 'mount' : 'chassis';
-  if (id === 'gustav') return w.y > 9.6 && Math.abs(w.x) < 1.7 && w.z > -6 ? 'breech' : w.y > 7 ? 'mount' : 'chassis';
+  if (id === 'gustav') return w.y > 5.8 ? 'mount' : 'chassis';
   if (id === 'drum') return n === 'drum_ring' ? 'mount' : 'shield';
   if (id === 'todt') return 'shield';
   if (id === 'oscarsborg' || id === 'longues') return l.z > (id === 'longues' ? 0.6 : 0.4) && l.y > 0.4 ? 'shield' : 'mount';

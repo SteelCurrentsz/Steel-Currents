@@ -96,3 +96,17 @@ class Fin:
     def __init__(s, le, te, lo, hi, round, t=.09, x0=0.): s.s = Surf([(y, z) for y, z in le], [(y, z) for y, z in te], 0., t, lo, hi, round=round, m=0); s.lo, s.hi, s.x0 = lo, hi, x0
     def le(s, y): return s.s.le(np.clip(y, s.lo, s.hi))
     def te(s, y): return s.s.te(np.clip(y, s.lo, s.hi))
+
+class Under:
+    """Her underside where a wheel's bay runs in from her wing beneath her body: whichever of the two is lower."""
+    def __init__(s, W, B): s.W, s.B, s.clip = W, B, W.clip
+    def pt(s, x, z, side, off=0.): a = float(s.W.at(max(x, .3), z, -1)); w = float(s.B.side(z, float(s.B.f(z)[3]))); b = float(s.B.low(z, x)) if x < w*.985 else 9.; return A([x, min(a, b)+off, z])
+    def le(s, x): return s.W.le(x)
+def folded(*turns):
+    """Turns (axis, angle), the first made first, as one: its axis and angle."""
+    M = np.eye(3)
+    for ax, a in turns: M = rot(ax, a) @ M
+    t = math.acos((np.trace(M)-1)/2); return tuple(float(v) for v in unit(A([M[2, 1]-M[1, 2], M[0, 2]-M[2, 0], M[1, 0]-M[0, 1]]))), t
+def swung(hip, wheel, to):
+    """The turn about `hip` that takes a wheel's middle toward `to`: its axis and angle."""
+    a, b = unit(A(wheel, float)-A(hip, float)), unit(A(to, float)-A(hip, float)); n = np.cross(a, b); return tuple(float(v) for v in unit(n)), float(math.atan2(np.linalg.norm(n), a @ b))

@@ -14,6 +14,7 @@ import { nose } from '/shared/launch.js';
 import { buildShip, loadShips } from '/client/js/render/ships.js';
 import { Hatches } from '/client/js/render/hatches.js';
 import { Missiles } from '/client/js/render/missiles.js';
+import { film, loadFilm, pump } from '/client/js/render/explosion.js';
 try {
   const q = new URL(location).searchParams, num = (k, d) => +(q.get(k) ?? d);
   const ship = q.get('ship') || 'burke', kind = q.get('kind') || 'tomahawk';
@@ -34,6 +35,8 @@ try {
   a.x = 0; a.z = 0; a.heading = h0; b.x = Math.sin(num('b', 0)) * gap; b.z = Math.cos(num('b', 0)) * gap;
   if (a.missiles) a.missiles.auto = false;
   const H = new Hatches(group, ship), fx = new Missiles(scene);
+  // The film its smoke is made of.
+  loadFilm(1); for (let i = 0; i < 600 && !film.ready; i++) { pump(); await new Promise((r) => setTimeout(r, 20)); }
   const air = K.role && K.role !== 'surface' && K.role !== 'asw' && kind !== 'asroc';
   if (air) { a.spottedBy = [true, true]; Sim.fireMissile(st, b, 'harpoon', a.id); for (let i = 0; i < 30 * 12; i++) { a.spottedBy = [true, true]; Sim.step(st, 1 / 30); a.x = 0; a.z = 0; a.heading = h0; } }
   const put = () => { const P = Sim.hullLie(st, a); group.position.set(P.x, P.y, P.z); group.rotation.set(P.p, P.h, P.r); group.updateMatrixWorld(true); };
@@ -59,16 +62,17 @@ try {
     }
     const evs = Sim.step(st, 1 / 30); put();
     for (const e of evs) {
-      if (e.e === 'mslOrder' && e.ship === a.id) { H.bear.set(e.k + e.at, e.b); group.userData.trainLauncher?.(e.at, e.b); H.open(e.k, e.at, e.hold || 0.3, e.b); from ||= H.exit(e.k, e.at, e.b); }
+      if (e.e === 'mslOrder' && e.ship === a.id) { H.bear.set(e.k + e.at, e.b); H.cell.set(e.k + e.at, e.c || 0); group.userData.trainLauncher?.(e.at, e.b, e.hold); H.open(e.k, e.at, e.hold || 0.3, e.b); from ||= H.exit(e.k, e.at, e.b); }
       if (e.e === 'mslLaunch' && e.ship === a.id) {
         t1 ??= t; const x = H.exit(e.k, e.at, H.bear.get(e.k + e.at) || 0) || boxOut(e.at) || { o: { x: e.x, y: e.y, z: e.z }, d: { x: 0, y: 1, z: 0 } };
-        H.gone(e.k, e.at); fx.launch(e.k, x.o, x.d, x);
+        H.gone(e.k, e.at); fx.launch(e.k, x.o, x.d, x, () => H.exit(e.k, e.at, H.bear.get(e.k + e.at) || 0) || boxOut(e.at));
         const L = group.userData.launchers?.[e.at]; if (L) window.__log.push('box');
       }
     }
     const L = group.userData.launchers;
     if (L && a.missiles.boxes) L.forEach((q, j) => { q.lift.rotation.x = -a.missiles.boxes[j].raise * Sim.BOX_ELEV; });
     const list = (st.missiles || []).filter((m) => mine.has(m.id)).map((m) => ({ i: m.id, x: m.x, y: m.y, z: m.z, h: nose(m).h, p: nose(m).p, k: Sim.MISSILE_CODE[m.kind], a: m.aboard && m.hold > 0 ? 1 : undefined, u: m.in > 0 && !(m.hold > 0) ? 1 : undefined, ag: m.fl || 0 }));
+    group.userData.step?.(st.t);
     H.update(1 / 30); fx.update(list, 1 / 30);
     t += 1 / 30;
     const now = !first ? -1 : rel ? (t1 === null ? -1 : t - t1) : t;

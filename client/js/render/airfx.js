@@ -419,10 +419,12 @@ export class Contrails {
  * The fire on an aeroplane: petrol burning in the slipstream.
  *
  * Film, as the ships' fires and every explosion are (explosion.js), and not
- * noise. Two things make it up. Close against the hole stand a few tongues of
- * the pool-fire film, laid over along the stream. And out of the hole come
- * gouts of the petrol film, one behind another, each playing on from fire into
- * black soot as it is carried astern -- so from the side it is a long torn
+ * noise. Two things make it up. Out of the hole come licks of the pool-fire
+ * film, a dozen or so small ones torn off one after another, each laid over
+ * along the stream and never drawn out to more than twice its breadth: one
+ * picture pulled out to the length of the whole flame was a ruled streak (28
+ * Dec 2026). And round and behind them gouts of the petrol film, each playing
+ * on from fire into black soot as it is carried astern -- so from the side it is a long torn
  * flame that goes over to smoke, and from dead astern, where a chasing pilot
  * sees it, a boiling of fire with the smoke rolling out round it.
  *
@@ -431,18 +433,18 @@ export class Contrails {
  * so the smoke of one lies properly over the fire of the next.
  */
 const GOUTS = 13;     // gouts of burning petrol a fire
-const TONGUES = 3;    // tongues at the hole
+const LICKS = 14;     // licks of flame at the hole
+const RATE = 5.5;     // gouts let go a second
 const FLAME_VERT = /* glsl */`
-uniform float uTime;
 uniform float uMeta;       // the frames there are
 uniform vec3 uSunDir;
 attribute vec2 corner;
-attribute vec2 spr;        // which gout, or which tongue; 1 for a tongue
+attribute vec2 spr;        // which gout, or which lick; 1 for a lick
 attribute vec4 iRoot;      // where the hole is, and the fire's seed
 attribute vec4 iDir;       // the way the stream goes, and how long it is
-attribute vec4 iData;      // width, heat, how fast it runs, 1 when its tail is nearer the eye than its root
+attribute vec4 iData;      // width, heat, how many gouts it has let go, 1 when its tail is nearer the eye than its root
 varying vec2 vQ;
-flat varying vec4 vA;      // frame, tongue, how much of it there is, near
+flat varying vec4 vA;      // frame, lick, how much of it there is, near
 flat varying vec4 vB;      // fire, soot, seed, age
 flat varying vec3 vSun;
 #include <common>
@@ -461,33 +463,39 @@ void main() {
   vec3 c;
   float hw, hl, turn = 0.0, side = 1.0;
   if (spr.y > 0.5) {
-    // A tongue: its foot at the hole, its head down the stream. Seen end on
-    // there is nothing of it but the gouts behind.
-    float k = spr.x, rd = h1(k * 7.3 + seed);
-    side = rd < 0.5 ? -1.0 : 1.0;
-    hw = wide * (0.62 + 0.22 * rd);
-    hl = max(hw, len * (0.36 + 0.16 * k) * al);
-    c = iRoot.xyz + dir * len * 0.03 + (s1 * (rd - 0.5) + s2 * (h1(rd * 91.0) - 0.5)) * wide * 0.3;
-    float play = uTime * (0.42 + 0.1 * rd) * iData.z + rd;
-    vA = vec4(fract(play) * uMeta, 1.0, smoothstep(0.12, 0.5, al) * heat, 1.0);
-    vB = vec4(1.0, 0.75, rd, uTime * 1.6 + rd * 20.0);
-    r = vec2(q.x * hw, (q.y * 0.5 + 0.44) * 2.0 * hl);
+    // A lick: torn off at the hole, carried down the stream, burnt out before
+    // the gouts are. Drawn small and many, so the whole of it is ragged.
+    float phase = iData.z * 3.0 + seed * 5.0;
+    float slot = iData.w > 0.5 ? spr.x : float(${LICKS - 1}) - spr.x;
+    float t = (slot + fract(phase)) / float(${LICKS});
+    float id = floor(phase) - slot;
+    float r1 = h1(id * 1.3 + seed), r2 = h1(id * 2.9 + seed * 2.0), r3 = h1(id * 4.7 + seed * 3.0);
+    float go = t * (0.7 + 0.3 * t);
+    c = iRoot.xyz + dir * len * 0.62 * go + (s1 * (r1 - 0.5) + s2 * (r2 - 0.5)) * wide * (0.12 + 0.75 * go);
+    hw = wide * (0.34 + 0.5 * sqrt(t)) * (0.75 + 0.5 * r3);
+    hl = hw * (1.0 + 0.85 * al);
+    turn = (r2 - 0.5) * 0.7;
+    side = r1 < 0.5 ? -1.0 : 1.0;
+    vA = vec4(fract(r3 + t * 0.35) * uMeta, 1.0, smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.5, 1.0, t)) * (0.6 + 0.4 * heat), 1.0);
+    vB = vec4(1.2 - 0.6 * t, 0.8, r2, t * 2.0 + r1 * 20.0);
+    r = vec2(q.x * hw, q.y * hl);
   } else {
-    float phase = uTime * 2.6 * iData.z + seed * 7.0;
+    float phase = iData.z + seed * 7.0;
     float slot = iData.w > 0.5 ? spr.x : float(${GOUTS - 1}) - spr.x;
     float t = (slot + fract(phase)) / float(${GOUTS});
     float id = floor(phase) - slot;
     float r1 = h1(id * 1.7 + seed), r2 = h1(id * 3.1 + seed * 2.0), r3 = h1(id * 5.9 + seed * 3.0);
     // Let go slowly at the hole and taken up by the slipstream.
     float go = t * (0.62 + 0.38 * t);
-    c = iRoot.xyz + dir * len * go + (s1 * (r1 - 0.5) + s2 * (r2 - 0.5)) * wide * (0.15 + 0.7 * go) + vec3(0.0, wide * 0.22 * go * go, 0.0);
-    float sz = wide * (0.34 + 0.86 * pow(go, 0.65)) * (0.8 + 0.4 * r3);
-    hw = sz; hl = sz * (1.0 + 0.55 * al * (1.0 - 0.5 * go));
+    c = iRoot.xyz + dir * len * go + (s1 * (r1 - 0.5) + s2 * (r2 - 0.5)) * wide * (0.1 + 0.7 * go) + vec3(0.0, wide * 0.22 * go * go, 0.0);
+    float sz = wide * (0.22 + 0.95 * pow(go, 0.7)) * (0.8 + 0.4 * r3);
+    hw = sz; hl = sz * (1.0 + 0.4 * al * (1.0 - 0.5 * go));
     turn = (r1 - 0.5) * 6.283 + (r2 - 0.5) * 1.2 * t;
     side = r3 < 0.5 ? -1.0 : 1.0;
-    // From its first fire on to black soot.
-    vA = vec4(mix(4.0, 33.0, pow(t, 0.8)), 0.0, smoothstep(0.0, 0.05, t) * (1.0 - smoothstep(0.72, 1.0, t)), 1.0);
-    vB = vec4(1.75 * (0.55 + 0.45 * heat) * (1.0 - 0.45 * t), mix(0.45, 1.15, t), r2, t * 3.0 + r1 * 9.0);
+    // From its fire on to black soot. The first of it is hidden in the licks:
+    // out in the open there it was a string of white lumps.
+    vA = vec4(mix(9.0, 34.0, pow(t, 0.8)), 0.0, smoothstep(0.06, 0.3, t) * (1.0 - smoothstep(0.72, 1.0, t)), 1.0);
+    vB = vec4(0.95 * (0.55 + 0.45 * heat) * (1.0 - 0.5 * t), mix(0.35, 1.1, t), r2, t * 3.0 + r1 * 9.0);
     r = vec2(q.x * hw, q.y * hl);
   }
   vec4 centre = viewMatrix * vec4(c, 1.0);
@@ -535,19 +543,19 @@ vec2 cell(float f, vec2 uv) {
 }
 void main() {
   #include <logdepthbuf_fragment>
-  bool tongue = vA.y > 0.5;
+  bool lick = vA.y > 0.5;
   // The corners of a turned picture are outside it.
   if (max(abs(vQ.x), abs(vQ.y)) > 1.0) discard;
   vec2 uv = vQ * 0.5 + 0.5;
   vec2 cuv = vQ * 0.7 + vB.z * 7.0;
   vec3 n1 = texture2D(uCurl, cuv - vec2(0.0, vB.w * 0.22)).rgb;
   vec3 n2 = texture2D(uCurl, cuv * 3.1 + n1.xy * 0.12 - vec2(0.0, vB.w * 0.55)).rgb;
-  uv += ((n1.xy - 0.5) * 0.05 + (n2.xy - 0.5) * 0.02) * (tongue ? smoothstep(0.0, 0.2, uv.y) : 1.0);
+  uv += ((n1.xy - 0.5) * 0.05 + (n2.xy - 0.5) * 0.02) * (lick ? smoothstep(0.0, 0.2, uv.y) : 1.0);
   if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;
   float f0 = floor(vA.x), k = vA.x - f0, f1 = mod(f0 + 1.0, uFilm.y);
   vec2 dx = dFdx(uv) / uFilm.x, dy = dFdy(uv) / uFilm.x;
   vec3 A, B;
-  if (tongue) {
+  if (lick) {
     vec2 mv = (textureGrad(fireM, cell(f0, uv), dx, dy).xy - 0.50196) * 2.0 * uMove;
     vec2 c0 = cell(f0, uv - mv * k), c1 = cell(f1, uv + mv * (1.0 - k));
     A = mix(textureGrad(fireA, c0, dx, dy).rgb, textureGrad(fireA, c1, dx, dy).rgb, k);
@@ -564,7 +572,7 @@ void main() {
   float edge = 4.0 * A.r * (1.0 - A.r);
   float a = clamp(A.r + (n - 0.5) * 0.9 * edge, 0.0, 1.0);
   a = (1.0 - exp(log(1.0 - min(a, 0.992)) * vB.y * vA.z)) * vA.w;
-  if (tongue) a *= smoothstep(0.0, 0.08, uv.y) * (1.0 - smoothstep(0.6, 0.95, uv.y));
+  if (lick) a *= smoothstep(0.0, 0.22, uv.y) * (1.0 - smoothstep(0.6, 0.95, uv.y));
   if (a < 0.004) discard;
   vec3 w = vSun * vSun;
   float lit = w.x * (vSun.x > 0.0 ? B.r : B.g) + w.y * (vSun.y > 0.0 ? top : 0.12 * B.b)
@@ -586,11 +594,11 @@ void main() {
 /** One fire's cards: a quad each, its corner and its place in the stream. */
 function flameGeometry() {
   const corner = [], spr = [], idx = [];
-  for (let k = 0; k < GOUTS + TONGUES; k++) {
-    const v = corner.length / 2, tongue = k >= GOUTS;
+  for (let k = 0; k < GOUTS + LICKS; k++) {
+    const v = corner.length / 2, lick = k >= GOUTS;
     for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
       corner.push(x, y);
-      spr.push(tongue ? k - GOUTS : GOUTS - 1 - k, tongue ? 1 : 0);
+      spr.push(lick ? LICKS - 1 - (k - GOUTS) : GOUTS - 1 - k, lick ? 1 : 0);
     }
     idx.push(v, v + 1, v + 2, v, v + 2, v + 3);
   }
@@ -621,7 +629,7 @@ export class PlaneFires {
     this.geo = geo;
     this.uniforms = {
       ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
-      uTime: { value: 0 }, uMeta: { value: 64 },
+      uMeta: { value: 64 },
       uSunDir: { value: new THREE.Vector3(0.4, 0.7, 0.5).normalize() },
       uSun: { value: new THREE.Color(0.7, 0.65, 0.58) },
       uSky: { value: new THREE.Color(0.35, 0.39, 0.43) },
@@ -650,7 +658,11 @@ export class PlaneFires {
     this.light = new THREE.PointLight(0xff8a3a, 0, 45, 2);
     scene.add(this.light);
     this.near = Infinity;
-    this.seeds = new Map();
+    // Each fire's own seed, and how far it has burnt. Kept and added to, never
+    // worked out as the clock times its pace: a minute into a battle the least
+    // change of her speed then threw every gout somewhere else, every frame.
+    this.fires = new Map();
+    this.clock = 0;
     this.d = new THREE.Vector3();
   }
 
@@ -669,9 +681,11 @@ export class PlaneFires {
     // one's stands fatter and shorter.
     const d = sp > 1 ? this.d.set(-vel.x / sp, -vel.y / sp, -vel.z / sp)
       : this.d.set(0, 1, 0);
-    const stretch = Math.max(0.6, Math.min(1.6, sp / 70));
-    let sd = this.seeds.get(key);
-    if (sd === undefined) { sd = Math.random() * 40; this.seeds.set(key, sd); }
+    const stretch = Math.max(0.7, Math.min(1.3, sp / 85));
+    let fire = this.fires.get(key);
+    if (!fire) { fire = { sd: Math.random() * 40, ran: Math.random(), at: this.clock }; this.fires.set(key, fire); }
+    fire.ran += Math.min(0.1, this.clock - fire.at) * RATE * Math.sqrt(stretch / Math.max(0.5, size));
+    fire.at = this.clock;
     const len = size * (6.5 + 4.5 * heat) * stretch;
     const wide = size * (1.2 + 0.6 * heat) / Math.sqrt(stretch);
     if (this.n < this.max) {
@@ -680,7 +694,7 @@ export class PlaneFires {
       // Its root a little in front of the hole, so it comes out of her
       // rather than starting in the air behind it.
       o.x = p.x - d.x * 0.3 * size; o.y = p.y - d.y * 0.3 * size; o.z = p.z - d.z * 0.3 * size;
-      o.dx = d.x; o.dy = d.y; o.dz = d.z; o.len = len; o.wide = wide; o.sd = sd; o.heat = heat; o.run = Math.sqrt(stretch) / Math.sqrt(Math.max(0.5, size));
+      o.dx = d.x; o.dy = d.y; o.dz = d.z; o.len = len; o.wide = wide; o.sd = fire.sd; o.heat = heat; o.ran = fire.ran;
       o.far = 0; o.flip = 0;
       if (eye) {
         const ex = eye.x - o.x, ey = eye.y - o.y, ez = eye.z - o.z;
@@ -702,7 +716,7 @@ export class PlaneFires {
 
   end(dt) {
     const u = this.uniforms;
-    u.uTime.value = (u.uTime.value + dt) % 1000;
+    this.clock += dt;
     const n = this.n;
     this.geo.instanceCount = n;
     this.mesh.visible = n > 0 && film.ready;
@@ -719,12 +733,13 @@ export class PlaneFires {
         const o = rows[i];
         this.iRoot.setXYZW(i, o.x, o.y, o.z, o.sd);
         this.iDir.setXYZW(i, o.dx, o.dy, o.dz, o.len);
-        this.iData.setXYZW(i, o.wide, o.heat, o.run, o.flip);
+        this.iData.setXYZW(i, o.wide, o.heat, o.ran, o.flip);
       }
       for (const a of [this.iRoot, this.iDir, this.iData]) sendUsed(a, n);
     }
     if (this.near === Infinity) this.light.intensity = 0;
-    if (this.seeds.size > 400) this.seeds.clear();
+    // Only the ones that are out are forgotten.
+    if (this.fires.size > 200) for (const [k, f] of this.fires) if (this.clock - f.at > 2) this.fires.delete(k);
   }
 }
 

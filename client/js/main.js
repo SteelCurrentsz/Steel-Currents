@@ -40,6 +40,7 @@ import { MONSTER } from '../../shared/monster.js';
 import { ADS_REQUIRED, gateOpen, gateState, watchAdForGate, afterBattle, SCRAPS, onScraps, scrapsBalance, scrapsState, watchAdForScraps } from './premium.js';
 import { registerAll as registerDesigns, designIds } from './designs.js';
 import { openModding, initModding, pauseModding } from './modding.js';
+import { tapsWhileHeld } from './tap.js';
 import { TUTORIAL, TUTORIAL_REWARD, TutorialCoach, tutorialState } from './tutorial.js';
 import { KNOTS } from '../../shared/math.js';
 import { MAP_PRESETS } from '../../shared/world.js';
@@ -2214,6 +2215,8 @@ function renderBombers() {
 
 /** Aboard the bomber in the yard, or off her. */
 function setWalking(on) {
+  // Her inside comes when somebody asks to see it.
+  if (on && bombers && !bombers.openUp(() => { if (document.getElementById('screen-bombers').classList.contains('active')) setWalking(true); })) on = false;
   const ok = bombers ? bombers.walkAboard(on) : false;
   document.getElementById('bomber-walk').setAttribute('aria-pressed', ok ? 'true' : 'false');
   document.getElementById('screen-bombers').classList.toggle('walking', ok);
@@ -2233,7 +2236,9 @@ document.getElementById('bomber-cutaway').onclick = (e) => {
   audio.click();
   const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
   if (on) setWalking(false);
-  e.currentTarget.setAttribute('aria-pressed', on ? 'true' : 'false');
+  const key = e.currentTarget;
+  key.setAttribute('aria-pressed', on ? 'true' : 'false');
+  if (on && bombers && !bombers.openUp(() => { if (key.getAttribute('aria-pressed') === 'true') bombers.setCutaway(true); })) return;
   bombers?.setCutaway(on);
 };
 document.getElementById('bomber-walk').onclick = (e) => {
@@ -3080,6 +3085,7 @@ const putToSea = () => requestAnimationFrame(() => requestAnimationFrame(() => {
 // and the coach lays its card and its arrows over it. See tutorial.js.
 
 phoneHud();
+tapsWhileHeld(document.getElementById('screen-battle'));
 const coach = new TutorialCoach({
   getBattle: () => battle,
   net,

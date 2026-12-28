@@ -14,6 +14,10 @@
 
 import * as THREE from '../../../vendor/three.module.js';
 import { LAYERS, OPENING } from './townLayers.js';
+import { Thrown } from './gore.js';
+
+/** The blood on the town's walls. */
+export const townThrown = new Thrown();
 
 export const LAYER = Object.fromEntries(LAYERS.map((k, i) => [k, i]));
 /** How a face is laid: see TOWN_FRAG. */
@@ -371,6 +375,7 @@ export function townMaterial({ cut = false, grade = 'mid', ...rest } = {}) {
         #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => `town-${JSON.stringify(m.defines)}`;
+  townThrown.paint(m);
   mats.add(m);
   return m;
 }

@@ -23,7 +23,7 @@ import { blastPower } from './render/rupture.js';
 import { Airborne, AERO, HEAVY_AERO, stallSpeed, Pilot, flightAttitude, weathercock, instruct, alphaFor, hovers }
   from './render/aero.js';
 import { waterTrim, unstickSpeed } from '../../shared/alight.js';
-import { startManeuver, pathOf, upOf, AGILITY } from '../../shared/pilot.js';
+import { startManeuver, pathOf, upOf } from '../../shared/pilot.js';
 import { VIC, vicAt } from '../../shared/formation.js';
 import {
   ROLE_TYPE, typeOf, slotAt, gunsOf, unpackHoles, CUT, segGone, storeOf, rearGunOf, rearSeatOf,
@@ -32,6 +32,7 @@ import { breakCut, piecesOf, Pieces } from './render/breakup.js';
 import { stepFall, fallFromWire } from '../../shared/crash.js';
 import { HEAVY, HEAVY_KINDS, heavyBomber } from './render/planekit.js';
 import { walkStep } from './render/bomberInterior.js';
+import { insideReady, loadInside } from './render/kitHeavy.js';
 import { Gore } from './render/airman.js';
 
 // Scratch for the camera aboard a heavy.
@@ -66,7 +67,7 @@ import { Lens } from './render/lens.js';
 import { buildBridge } from './render/bridgeroom.js';
 import { bridgeKitReady, kitMaterial, KIT_UNIFORMS, loadBridgeKit, paintNear, superAtOf } from './render/bridgeKit.js';
 import { PeriscopeView } from './periscope.js';
-import { onTap } from './tap.js';
+import { onTap, onHold } from './tap.js';
 import {
   MAN, manFov, freshMan, stepDeck, stepWater, deckAt, onPlan, roughPlan, placeOn,
 } from './walker.js';
@@ -225,6 +226,11 @@ export function recoilKick(t, cal) {
 const PAN_TO_LET_GO = 26;
 
 // Scratch for reading a mounting's place in the world off the scene graph.
+/** How high over a heavy's own origin a lookout's eye clears her back by a good three metres. */
+const OVER_HER = {
+  lancaster: 7, fortress: 7.8, silverplate: 5, heinkel: 7, junkers: 7, stratofortress: 8.5,
+  ac130: 8.5, a10: 6.6, me262: 5.2, me262u4: 5.2, p51: 5.2,
+};
 const GUN_EYE = new THREE.Vector3();
 // Scratch for the rear gunner: see `rearGun`.
 const RG_M = new THREE.Matrix4();
@@ -1455,9 +1461,7 @@ export class Battle {
     // key on the flying screen goes into it.
     {
       const fire = document.getElementById('gs-fire');
-      const up = () => { this.gsFireHeld = false; };
-      fire?.addEventListener('pointerdown', (e) => { e.preventDefault(); this.gsFireHeld = true; }, mine);
-      for (const k of ['pointerup', 'pointercancel', 'pointerleave']) fire?.addEventListener(k, up, mine);
+      onHold(fire, () => { this.gsFireHeld = true; }, () => { this.gsFireHeld = false; }, mine);
       document.getElementById('gs-leave')?.addEventListener('click', () => this.closeGunSight(), mine);
       document.getElementById('gs-zoom')?.addEventListener('click', () => this.gunSightZoom(0), mine);
       document.getElementById('gs-take')?.addEventListener('click', () => this.openGunSight(), mine);
@@ -4280,8 +4284,6 @@ export class Battle {
       // Felt, close to the man or the tank in hand: see immersion.js.
       if (!late) this.feelEvent(ev);
       const d = this.distanceFade(ev.x, ev.z);
-      // The people in the towns hear it, and run -- or are caught by it.
-      this.scene.worksView?.civilians?.event(ev);
       switch (ev.e) {
         // The word a second before a weapon goes: nothing is heard of it.
         case 'order': break;
@@ -4455,8 +4457,9 @@ export class Battle {
         case 'mslOrder': {
           // A trainable launcher swings onto the bearing it is firing on.
           const v = this.scene.shipViews.get(ev.ship);
-          v?.group.userData.trainLauncher?.(ev.at, ev.b);
+          v?.group.userData.trainLauncher?.(ev.at, ev.b, ev.hold);
           v?.hatches?.bear.set(`${ev.k}${ev.at}`, ev.b);
+          v?.hatches?.cell.set(`${ev.k}${ev.at}`, ev.c || 0);
           // And the lid over it opens, if there is anybody near enough to see.
           if (v?.hatches && v.group.position.distanceTo(this.scene.camera.position) < LIDS_SEEN) {
             v.hatches.open(ev.k, ev.at, ev.hold || 0.3, ev.b);
@@ -4482,11 +4485,12 @@ export class Battle {
           // box stands now; anything out of a cell, a canister or off an arm
           // from where it is on the ship as she is drawn.
           const box = ev.k === 'tomahawk' && !ev.v && v && v.launcherMouth ? v.launcherMouth(ev.at) : null;
-          const from = box ? { o: box, d: v.launcherLine(ev.at), len: 6.2 }
-            : v?.hatches?.exit(ev.k, ev.at, v.hatches.bear.get(`${ev.k}${ev.at}`) || 0) || { o: { x: ev.x, y: ev.y, z: ev.z }, d: { x: 0, y: 1, z: 0 } };
+          const where = () => (box ? { o: v.launcherMouth(ev.at), d: v.launcherLine(ev.at), len: 6.2 }
+            : v?.hatches?.exit(ev.k, ev.at, v.hatches.bear.get(`${ev.k}${ev.at}`) || 0));
+          const from = where() || { o: { x: ev.x, y: ev.y, z: ev.z }, d: { x: 0, y: 1, z: 0 } };
           if (box) v.boxCell(ev.at);
           v?.hatches?.gone(ev.k, ev.at);
-          this.scene.missiles.launch(ev.k, from.o, from.d, from);
+          this.scene.missiles.launch(ev.k, from.o, from.d, from, where);
           const cold = !!launchOfKind(ev.k).eject;
           // Lit aboard, it is the motor; thrown out, a thump of gas, and the
           // motor is heard when it lights.
@@ -6110,6 +6114,7 @@ export class Battle {
           audio.explosion(1.3, { x: ev.x, y: ev.y + 3, z: ev.z });
           break;
         case 'airHit':
+          if (!ev.ar && this.cabin && this.cabin.id === ev.i) this.cabinRound(ev);
           // Where a burst from an aeroplane's guns actually arrived. Small, and
           // there are a lot of them, so it is sparks and nothing else -- or,
           // into the sea, a little white spout where each one went in.
@@ -7072,7 +7077,8 @@ export class Battle {
       // there is to see is the inside of a mid-upper turret.
       const bm = (this.bombersNow || []).find((x) => x.i === this.watching.id);
       if (!bm) return null;
-      return { x: bm.x, y: bm.y, z: bm.z, span: 80, eye: 4 };
+      // Looked out from, it is from over her back, clear of her wing and her engines.
+      return { x: bm.x, y: bm.y, z: bm.z, span: 80, eye: OVER_HER[bm.b] ?? 7, out: 0 };
     }
     if (this.watching.kind === 'plane') {
       // Riding one of your own. She is the carrier's own model for the whole
@@ -8538,6 +8544,8 @@ export class Battle {
     if (!bm) return;
     const kind = bm.b || 'lancaster';
     const aero = HEAVY_AERO[kind] || HEAVY_AERO.lancaster;
+    // What is inside her starts on its way now, so it is there when he goes to walk her.
+    loadInside(kind).catch(() => {});
     const spec = BOMBERS[kind] || BOMBERS.lancaster;
     // He takes the leading machine of those still flying: if her leader has
     // gone down he is put in the next of them, where she is, and not in the
@@ -8581,9 +8589,6 @@ export class Battle {
       },
       pilot: new Pilot(aero, {
         x: bm.x + off.x, y: bm.y + off.y, z: bm.z + off.z, heading: bm.h, speed: aero.vMax * 0.70,
-        // Thirty tonnes is thirty tonnes: livelier under a player, but not a
-        // fighter. A jet is one, and is thrown about like one.
-        agility: spec.cannon ? AGILITY : 1.35,
       }),
       from: 0,
       dm: bm.dm || null,
@@ -8902,7 +8907,7 @@ export class Battle {
    * The heavy being flown -- or the one being watched -- is handed to her own
    * crew, as leaving the cockpit always does, and the man goes aft of the
    * flight deck: she flies on in her formation with him aboard, drawn whole
-   * round him (bomberInterior.js), her crew at their stations and her
+   * round him (kitHeavy.js), her crew at their stations and her
    * gunners in their turrets. Stick or WASD walks him, the drag looks, I or
    * Escape takes him off her again.
    */
@@ -8912,6 +8917,14 @@ export class Battle {
     const bm = (this.bombersNow || []).find((q) => q.i === id);
     if (!bm) return;
     const kind = bm.b || 'lancaster';
+    // What is inside her is fetched when it is wanted; he goes aboard once it is in, if he is still with her.
+    if (!insideReady(kind)) {
+      loadInside(kind).then(() => {
+        const still = this.flight?.heavy ? this.flight.id : this.watching?.kind === 'bomber' ? this.watching.id : null;
+        if (still === id && !this.cabin && insideReady(kind)) this.enterCabin();
+      }, () => {});
+      return;
+    }
     const g = heavyBomber(kind);
     const walk = g.userData.aboard?.(true);
     if (!walk) { this.hud.alert('There is no room to walk aboard her'); return; }
@@ -8925,12 +8938,12 @@ export class Battle {
     const sc = this.scene.heavies.scene;
     g.rotation.order = 'YXZ';
     sc.add(g);
-    const lamp = new THREE.PointLight(0xffdcae, 2.2, 9, 1.4);
+    const lamp = new THREE.PointLight(0xffdcae, 7, 9, 1.4);
     g.add(lamp);
     const crew = [];
     g.traverse((o) => { if (o.userData.airman) crew.push(o); });
     this.cabin = {
-      id, kind, g, walk, lamp, crew, gore: new Gore(sc), seen: true, missed: 0,
+      id, kind, g, walk, lamp, crew, gore: new Gore(g, walk), seen: true, missed: 0,
       w: { x: walk.start[0], z: walk.start[2], y: walk.start[1] + 1.6, yaw: 0, pitch: -0.05, bob: 0 },
     };
     this.hud.setHumanSight({ where: `Aboard the ${BOMBERS[kind]?.name || 'bomber'}` });
@@ -8943,9 +8956,8 @@ export class Battle {
     const c = this.cabin;
     if (!c) return;
     this.cabin = null;
-    c.gore.clear();
+    c.gore.dispose();
     c.g.parent?.remove(c.g);
-    c.gore.drops.parent?.remove(c.gore.drops);
     this.hud.setHumanSight(null);
     this.input.orbiting = false;
     const cam = this.scene.camera;
@@ -9021,9 +9033,25 @@ export class Battle {
     if (!man || !man.userData.alive) return;
     man.updateMatrixWorld(true);
     const at = new THREE.Vector3().setFromMatrixPosition(man.matrixWorld);
-    at.y += 0.5;
-    const r = Math.random();
-    man.userData.hit(at.add(new THREE.Vector3(0.2, 0, 0.2)), r < 0.25 ? 0.7 : r < 0.8 ? 1.8 : 4, c.gore);
+    // Somewhere about him, and from any side.
+    const r = Math.random(), a = Math.random() * 6.283;
+    man.userData.hit(at.add(new THREE.Vector3(Math.sin(a) * 0.4, 0.05 + Math.random() * 0.75, Math.cos(a) * 0.4)), r < 0.25 ? 0.7 : r < 0.8 ? 1.8 : 4, c.gore);
+  }
+
+  /**
+   * A round into the machine he is aboard, by one of her crew below decks: it wounds him, on
+   * the side it came in. Her pilots' and her gunners' fates are the battle's to say.
+   */
+  cabinRound(ev) {
+    const c = this.cabin, at = new THREE.Vector3(ev.x, ev.y, ev.z), p = new THREE.Vector3();
+    let man = null, best = 1.3;
+    for (const m of c.crew) {
+      if (m.userData.pose === 'pilot' || (c.g.userData.turrets || []).some((t) => { let in_ = false; t.ring.traverse((o) => { in_ ||= o === m; }); return in_; })) continue;
+      const d = m.getWorldPosition(p).distanceTo(at);
+      if (d < best) { best = d; man = m; }
+    }
+    if (!man || Math.random() > 0.5) return;
+    man.userData.hit(at, 0.35 + Math.random() * 0.3, c.gore);
   }
 
   leaveFlight(lost = false, crashed = false) {
@@ -9500,7 +9528,7 @@ export class Battle {
         fl: p.afloat ? 1 : undefined,
       });
     }
-    this.hud.paintCockpit({ v: p.v, y: p.y, g: p.g, stall: p.stall,
+    this.hud.paintCockpit({ v: p.v, y: p.y, g: p.g, stall: p.stall, grey: this.turret ? 0 : p.grey,
       armed: f.heavy ? f.armed : (stationOf(f.stores, f.sel)?.n || 0) > 0 });
     // Her condition, on the board along the bottom and on the line under it.
     if (this.planeBoard) this.planeBoard.update(f.dm, dt);
@@ -9557,8 +9585,7 @@ export class Battle {
     // turns the view that way; up raises it -- about the view's own axes, so
     // a drag up keeps going up through the vertical and over the top.
     const yaw = -stick.aimX * k - kx * 1.2 * dt;
-    // Held, the keys swing it round fast enough to loop her (she turns
-    // without limit: pilot.js, SHARP_G).
+    // Held, the keys swing it round fast enough to loop her.
     const pitch = -stick.aimY * k + ky * 1.8 * dt;
     stick.aimX = 0;
     stick.aimY = 0;
@@ -12382,7 +12409,7 @@ export class Battle {
     // models, their own batch, their own spacing. Interpolated between
     // snapshots the same way the flights are, because a formation stepping
     // five times a second reads as a slide show.
-    this.scene.heavies.begin(dt);
+    this.scene.heavies.begin(dt, this.scene.camera, this.scene.renderer.domElement.height);
     // Kept as well as drawn, for the same reason the shells are: a captain can
     // watch a squadron off the plot, and the camera has to ride the formation
     // the screen is showing rather than a snapshot position five times a
@@ -13061,7 +13088,7 @@ export class Battle {
           }
           p.applyMatrix4(wm);
           const size = (w.heavy ? 1.8 : 1.1) * (k ? 0.75 : 1);
-          const tip = this.scene.planeFires.burn(k ? `${w.f || w.x}/${k}` : w, p, FIRE_V.set(w.vx, w.vy, w.vz), size, 1,
+          const tip = this.scene.planeFires.burn(k ? (w.fireKeys || (w.fireKeys = []))[k] || (w.fireKeys[k] = {}) : w, p, FIRE_V.set(w.vx, w.vy, w.vz), size, 1,
             this.scene.camera.position, FIRE_T);
           if (tip && !k) {
             w.fireTip = w.fireTip || new THREE.Vector3();
@@ -13649,9 +13676,14 @@ export class Battle {
           rotate(cU, ax, -f.lookPitch);
         }
       }
-      const ex = r.x - cF.x * back + cU.x * up;
-      const ey = Math.max(r.y - cF.y * back + cU.y * up, 3);
-      const ez = r.z - cF.z * back + cU.z * up;
+      // Near the end of her wing she shakes, and the eye with her: the one
+      // warning of a stall there was.
+      const bt = f.shakeT = ((f.shakeT || 0) + dt) % 1000;
+      const jolt = (p.buffet || 0) ** 2 * 0.014 * back;
+      const lift = up + jolt * (Math.sin(bt * 71) + 0.6 * Math.sin(bt * 113 + 1));
+      const ex = r.x - cF.x * back + cU.x * lift;
+      const ey = Math.max(r.y - cF.y * back + cU.y * lift, 3);
+      const ez = r.z - cF.z * back + cU.z * lift;
       cam.position.set(ex, ey, ez);
       cam.up.set(cU.x, cU.y, cU.z);
       cam.lookAt(ex + cF.x * 1000, ey + cF.y * 1000, ez + cF.z * 1000);
@@ -13743,9 +13775,9 @@ export class Battle {
         // forward of her middle so her own upperworks are not in the way.
         const eye = watch.y + watch.eye;
         cam.position.set(
-          watch.x + Math.sin(this.watchYaw) * watch.span * 0.06,
+          watch.x + Math.sin(this.watchYaw) * (watch.out ?? watch.span * 0.06),
           eye,
-          watch.z + Math.cos(this.watchYaw) * watch.span * 0.06,
+          watch.z + Math.cos(this.watchYaw) * (watch.out ?? watch.span * 0.06),
         );
         const dir = new THREE.Vector3(
           Math.sin(this.watchYaw) * Math.cos(this.watchPitch),

@@ -8225,7 +8225,7 @@ export const SHIP_CLASSES = {
     //
     // She is the game's own model (build/ships/tiger.py), on the hull of the
     // ship that was. Her bridge is laid out on measurements of the game's
-    // old Warspite (KojfDiscord's model, credited).
+    // old Warspite (KojfDiscord's model).
     id: 'tiger',
     name: 'Tiger',
     fullName: 'HMS Tiger',

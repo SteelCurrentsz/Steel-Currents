@@ -1,5 +1,4 @@
-// `decode`, which opens a part packed as build/prepare-vehicles.mjs packs them:
-// the 8.8 cm Flak 37, the Gustav gun and the men are carried that way.
+// `decode`, which opens a part packed as build/glbkit.mjs packs them.
 
 import * as THREE from '../../../vendor/three.module.js';
 

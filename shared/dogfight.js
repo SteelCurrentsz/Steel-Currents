@@ -27,9 +27,9 @@
 // misses when the lead is wrong and a man jinking about spoils it -- which is
 // how a fighter pilot defends himself, and now it works against her too.
 
-import { stallSpeed, postStall } from './aero.js';
+import { stallSpeed, postStall, wrapAngle } from './aero.js';
 import {
-  Pilot, AGILITY, instruct, startManeuver, flyManeuver, pathOf, upOf,
+  Pilot, AGILITY, instruct, startManeuver, flyManeuver, pathOf, upOf, rollNow,
 } from './pilot.js';
 
 /** How close a fighter has to be to an enemy before the fight starts, slant. */
@@ -89,7 +89,7 @@ export function enterDogfight(p, frm) {
   const pilot = new Pilot(frm, {
     x: p.x, y: p.y ?? 220, z: p.z, heading: p.heading, speed: v,
     // As lively under the simulation's hands as under the player's: the same
-    // aeroplane, the same advantage, and nothing taken off for being a bot.
+    // aeroplane, and nothing taken off for being a bot.
     agility: AGILITY,
   });
   pilot.pitch = Math.atan2(vy, Math.max(1, s));
@@ -298,9 +298,7 @@ export function stepDogfight(state, p, foe, dt, ctx) {
       const side = dot(right, away) > 0 ? -1 : 1;
       // Seen early and acted on early: she does not wait until his guns are
       // already on her to do something about him.
-      // Turning without limit (pilot.js, SHARP_G), she throws them sooner
-      // and more often.
-      if (threat.R < 900 && threat.onMe < 0.4 && df.cool <= 0) {
+      if (threat.R < 750 && threat.onMe < 0.4 && df.cool <= 0) {
         // He is about to fire. Throw something he cannot follow: each of these
         // takes her out of the line of his guns faster than he can bring them
         // back, and the one she picks depends on what she has to spend.
@@ -319,7 +317,8 @@ export function stepDogfight(state, p, foe, dt, ctx) {
         else if (r < 0.9) kind = 'scissors';
         else kind = 'roll';
         startManeuver(pl, kind, side);
-        df.cool = 1.2 + rng() * 1.0;
+        // Each costs her speed (pilot.js), so not one on the heels of another.
+        df.cool = 2.2 + rng() * 1.6;
       } else {
         // Turn hard into him. A man turning across your nose is the hardest
         // deflection shot there is, and every second of it costs him angle.
@@ -461,8 +460,26 @@ export function stepDogfight(state, p, foe, dt, ctx) {
     const a = df.aim;
     df.aim = norm(a.x, Math.max(a.y, 0.15 + how * 0.7), a.z);
   }
+  // Nor so low that she can't get out of her dive. She has the wing she was
+  // built with and no more, so it takes her hundreds of metres: the time to
+  // roll the right way up, then the round of the pull itself. Come to that
+  // height he lets the fight go and hauls her out straight ahead: a mark that
+  // went on moving round him had him chase it on his back into the sea.
+  if (sink > 12) {
+    const turnWear = ctx.wear?.turn ?? 1;
+    const g = Math.max(1.6, Math.min(5, (v / vs) ** 2 * 0.8, (pl.a.gLimit ?? 5.5) * 0.85) * turnWear);
+    const upright = Math.abs(wrapAngle(pl.bank)) / Math.max(0.3, rollNow(pl.a, v) * turnWear) + 0.5;
+    const need = 40 + sink * upright + ((v * v) / (9.81 * (g - 0.6))) * (1 - Math.cos(pl.pitch)) * 1.25;
+    if (agl < need || (df.out && fwd.y < -0.05)) {
+      df.out = true;
+      pl.man = null;
+      pl.clearPost();
+      df.aim = norm(Math.sin(pl.heading), 0.45, Math.cos(pl.heading));
+    }
+  }
+  if (sink <= 12) df.out = false;
   // And not into him.
-  if (R < 45) df.aim = norm(-u.x + up.x, -u.y + up.y, -u.z + up.z);
+  if (R < 45 && !df.out) df.aim = norm(-u.x + up.x, -u.y + up.y, -u.z + up.z);
 
   // ---- flying ------------------------------------------------------------
   const wear = ctx.wear || { speed: 1, turn: 1 };
@@ -475,7 +492,7 @@ export function stepDogfight(state, p, foe, dt, ctx) {
     // The bore is her heading at the attitude of her nose, so the correction
     // is in the vertical.
     const w = df.wobble || { x: 0, y: 0, z: 0 };
-    const aimed = (df.mode === 'attack' || df.mode === 'headon' || df.mode === 'boom')
+    const aimed = !df.out && (df.mode === 'attack' || df.mode === 'headon' || df.mode === 'boom')
       ? norm(a.x + w.x, a.y - aoa + w.y, a.z + w.z) : a;
     instruct(pl, aimed);
   }

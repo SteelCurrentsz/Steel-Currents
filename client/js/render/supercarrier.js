@@ -28,6 +28,7 @@ import { buildInterior, bySection } from './interior.js';
 import { arm } from './mounts.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { DECK_RUN, lightMounts } from '../../../shared/sim.js';
+import { TRAINED, TRAIN_RATE, TILT_RATE } from '../../../shared/launch.js';
 import { box, strip, sheet } from './shipkit.js';
 import { decodeSlices, heldWhileBuilding, decodePiece, surfaceOf } from './sculpt.js';
 import { dressStores } from './airStores.js';
@@ -590,12 +591,6 @@ export function supercarrier(cfg) {
    * rails: each the model's own, stowed pointing out over her side, and
    * swinging onto the bearing of whatever it is told to fire at.
    */
-  /**
-   * How far each kind of launcher is raised to fire, given only a bearing:
-   * a Sea Sparrow goes up steeply and turns over onto its target; a RAM is
-   * laid nearer its line of sight.
-   */
-  const LAY = { sparrow: 0.62, ram: 0.45 };
   function launchers(g) {
     return CLS.missiles.rails.map(([x, , z, rest, kind]) => {
       // Which of her pieces the launcher is: the config's word for a kind, or
@@ -622,7 +617,7 @@ export function supercarrier(cfg) {
       g.add(m);
       return {
         group: m, cradle, want: rest, rest, hold: 0,
-        stow: piece.pitch, raise: kind === 'ram' ? LAY.ram : LAY.sparrow, elev: piece.pitch,
+        stow: piece.pitch, raise: TRAINED[kind]?.lay ?? 0.62, rate: TRAIN_RATE, elev: piece.pitch,
       };
     });
   }
@@ -927,11 +922,11 @@ export function supercarrier(cfg) {
       if (l.hold > 0) l.hold -= dt;
       else l.want = l.rest;
       const d = Math.atan2(Math.sin(l.want - l.group.rotation.y), Math.cos(l.want - l.group.rotation.y));
-      l.group.rotation.y += clamp(d, -2.2 * dt, 2.2 * dt);
+      l.group.rotation.y += clamp(d, -l.rate * dt, l.rate * dt);
       if (l.cradle) {
         // Up while it is told to fire, down to where it stows after.
         const up = l.hold > 0 ? l.raise : l.stow;
-        l.elev += clamp(up - l.elev, -1.1 * dt, 1.1 * dt);
+        l.elev += clamp(up - l.elev, -TILT_RATE * dt, TILT_RATE * dt);
         l.cradle.rotation.x = -l.elev;
       }
     }
@@ -1204,11 +1199,12 @@ export function supercarrier(cfg) {
      * A launcher told to fire: rail `at` of her datasheet swings onto the
      * bearing `b` (off her bow) and holds it while its missile goes.
      */
-    g.userData.trainLauncher = (at, b) => {
+    g.userData.trainLauncher = (at, b, wait = 0) => {
       const l = rails[at];
       if (!l || !Number.isFinite(b)) return;
       l.want = b;
-      l.hold = 3;
+      // It holds there a moment after the round has gone.
+      l.hold = wait + 3;
     };
     // Told how long the deck has to get her off (see the launch event): what
     // the evolution is played to. `kind` is which of her types she is.

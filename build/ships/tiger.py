@@ -4,7 +4,7 @@ always were, opened up for thirty degrees, and her twelve 6-inch, five a side in
 bridge; six twin 4-inch, four eight-barrelled pom-poms on stages round her funnel, and Oerlikons; a catapult across her abaft Q turret, on the long point her forecastle deck ends in.
 
 Where her turrets, her funnel, her bridge, her stages and her masts stand is off two drawings of her so rebuilt; the bridge itself, deck by
-deck, is on measurements of the game's old Warspite (KojfDiscord's model, CC BY, credited; the owner's asking) and photographs of her in 1942 to
+deck, is on measurements of the game's old Warspite (KojfDiscord's model; the owner's asking) and photographs of her in 1942 to
 1944: shapes measured and drawn afresh, none of its mesh is in her. Metres: x to port, z ahead of her middle, y over her waterline. Her searchlights
 are the game's own (shared/lampSeats.js)."""
 from rnguns import *
@@ -725,7 +725,7 @@ def after(out):
 
 
 # ---- the Warspite's bridge ----------------------------------------------------------------------------------------------------------------------------------------------
-# Every outline and height here is measured off the game's own Warspite (KojfDiscord's model, credited), set 5.8 m further forward and half a metre higher.
+# Every outline and height here is measured off the game's own Warspite (KojfDiscord's model), set 5.8 m further forward and half a metre higher.
 BK = [(5.7, 15.3), (5.7, 28.1), (2.3, 35.4)]; BK2 = [(5.7, 22.0), (5.7, 28.1), (2.3, 35.4)]                     # the great flat-sided block, sharp at its corners, up to the signal deck and on over it
 TK = [(2.7, 20.15), (2.7, 22.0)]                                                         # the trunk behind it over the signal deck
 SGO = [(6.5, 15.3), (7.1, 17.2), (6.85, 25.8), (5.75, 28.0)]

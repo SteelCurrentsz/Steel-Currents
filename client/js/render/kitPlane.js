@@ -9,6 +9,7 @@
 import * as THREE from '../../../vendor/three.module.js';
 import { decodePiece, weldPieces, texturedMaterial, atlasTexture } from './sculptKit.js';
 import { bombOf, fitBomb } from './bombModel.js';
+import { foldTips } from './tipFold.js';
 import { loadOrdnance, meshOf, paintFor, paintOf } from './ordnanceKit.js';
 
 // Fetched by loadKitPlanes() -- which loadShips (ships.js) waits on before a
@@ -27,6 +28,15 @@ const SOURCES = {
   re2001: () => import('./re2001Kit.data.js'),
   pl7: () => import('./pl7Kit.data.js'),
   mitchell: () => import('./mitchellKit.data.js'),
+  // The carriers' first eight, that were other people's models till then (27 Dec 2026).
+  zero: () => import('./zeroKit.data.js'),
+  hellcat: () => import('./hellcatKit.data.js'),
+  corsair: () => import('./corsairKit.data.js'),
+  dauntless: () => import('./dauntlessKit.data.js'),
+  devastator: () => import('./devastatorKit.data.js'),
+  val: () => import('./valKit.data.js'),
+  bf109: () => import('./bf109Kit.data.js'),
+  ju87: () => import('./ju87Kit.data.js'),
   // The seaplanes the ships carry (23 Dec 2026).
   arado: () => import('./aradoKit.data.js'),
   kingfisher: () => import('./kingfisherKit.data.js'),
@@ -51,6 +61,11 @@ const SOURCES = {
   ka52: () => import('./ka52Kit.data.js'),
 };
 const DATA = {};
+/** Types that are one airframe with another: both Re.2001s, and the Stuka with her bombs (C) or her torpedo (D). */
+const SAME = { re2001g: 're2001', ju87c: 'ju87', ju87d: 'ju87' };
+export const kitOf = (key) => SAME[key] || key;
+/** How far out the wingtips fold on those whose panels do not (see tipFold.js). */
+const TIPS = { zero: 5.5, val: 5.45 };
 /** Each kind's measurements -- hinges, guns, where she breaks -- once loadKitPlanes() is in. */
 export const KIT = {};
 export const KIT_KINDS = Object.keys(SOURCES);
@@ -88,7 +103,7 @@ export function kitGeometries(kind) {
   const raw = {};
   for (const [k, v] of Object.entries(DATA[kind].pieces)) raw[k] = decodePiece(v);
   // Her bombs are the game's own of her navy's (see bombModel.js), where hers hung.
-  for (const q of KIT[kind].parts) if (q.bomb) raw[q.name] = fitBomb(raw[q.name], bombOf(kind));
+  for (const q of KIT[kind].parts) if (q.bomb) raw[q.name] = fitBomb(raw[q.name], bombOf(kind, !!q.wing));
   GEOS[kind] = raw;
   return raw;
 }
@@ -163,7 +178,7 @@ export function kitLoads(kind) {
  * from the level, a fish to go in low. Null for a type with one load.
  */
 export function kitLoadFor(kind, role, load = null) {
-  const K = KIT[kind === 're2001g' ? 're2001' : kind];
+  const K = KIT[kitOf(kind)];
   const q = K && K.parts.find((s) => s.loads);
   if (!q || (load && q.loads.includes(load))) return load;
   const want = role === 'torpedo' ? 'torpedo' : 'bombs';
@@ -334,7 +349,8 @@ export function kitModel(kind, opts = {}) {
         p.userData.gun = hinged(q).turn;
         p.userData.gun.rotation.order = 'YXZ';
       } else if (q.kind === 'store' && opts.store !== false && (!q.load || q.load === load)) {
-        const { h } = hinged(q);
+        const d = hinged(q), { h } = d;
+        if (q.open) doors.push(d);      // on a yoke that swings it clear of her airscrew
         if (!p.userData.store) p.userData.store = h;
         (p.userData.stores ||= []).push(h);
       }
@@ -362,6 +378,9 @@ export function kitModel(kind, opts = {}) {
       for (const d of flips) d.turn.quaternion.setFromAxisAngle(d.axis, d.q.open * ease(u));
       p.userData.folded = u > 0.5;
     };
+    p.userData.fold(opts.folded ? 1 : 0);
+  } else if (TIPS[kind] && !opts.still) {
+    foldTips(p, p.children.filter((m) => m.name === 'lod' || m.name.startsWith('wingOut')), TIPS[kind]);
     p.userData.fold(opts.folded ? 1 : 0);
   }
   for (const at of K.guns) {
@@ -391,7 +410,7 @@ export function kitFlightParts(kind, disc, discMat) {
     else if (q.kind === 'door') s.open = q.open;
     else if (q.kind === 'store') {
       // Rockets go one by one with the shells that take them over; the rest falls.
-      Object.assign(s, { seg: q.seg || 'body', ...(q.load ? { load: q.load, loads: q.loads || kitLoads(kind) } : {}) }, q.load === 'rockets' ? { fired: true } : { fall: true });
+      Object.assign(s, { open: q.open || 0, seg: q.seg || 'body', ...(q.load ? { load: q.load, loads: q.loads || kitLoads(kind) } : {}) }, q.load === 'rockets' ? { fired: true } : { fall: true });
     }
     else if (q.kind === 'gun') Object.assign(s, { axis: 'y', turret: true });
     else if (q.kind === 'gear') Object.assign(s, { open: q.up, gear: true, stay: !!q.stay, stow: !!q.stow, tuck: q.tuck || 0, slide: q.slide || 0 });
