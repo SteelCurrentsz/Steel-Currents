@@ -183,6 +183,7 @@ export class SmokeAir {
     this.dt = 0;
     this.hulls = [];
     this.was = new Map();      // a view: where she was, and how she goes
+    this.wind = { x: 0, z: 0 };   // (a funnel may smoke before the first `begin`)
     this.fields = new Map();   // a class: her field, or null while it is being worked out
     this.job = null;
     this.kicks = []; this.coming = [];

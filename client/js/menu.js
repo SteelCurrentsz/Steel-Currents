@@ -450,10 +450,20 @@ export class TitleScene {
     this.shadow?.dispose();
     this.skyLight.dispose();
     this.clouds?.dispose();
+    // What is in the scene off the card before the battle takes its ships and
+    // aeroplanes out of it: taken out first they were never found, and an
+    // Essex (35 MB) stayed on the card for every battle fought.
+    const free = (o) => {
+      o.geometry?.dispose();
+      if (o.isInstancedMesh || o.isBatchedMesh) o.dispose();
+    };
+    this.scene.traverse(free);
+    this.wakes.scene.traverse(free);
     this.strike?.dispose();
-    this.scene.traverse((o) => {
-      if (o.geometry) o.geometry.dispose();
-    });
+    // The sea's own maps, and the wakes'.
+    this.ocean.dispose();
+    this.wakes.dispose();
+    this.scene.clear();
   }
 }
 

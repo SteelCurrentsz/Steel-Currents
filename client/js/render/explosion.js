@@ -23,6 +23,7 @@
 // Everything is pooled and drawn in one instanced draw, furthest first.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { openSheet, packedSheets } from './sheets.js';
 import { SMOKE_U, SMOKE_VERT, SMOKE_FRAG } from './softsmoke.js';
 
 const KINDS = ['ground', 'fuel', 'air', 'gun'];
@@ -100,32 +101,16 @@ export const filmScale = (q) => {
  */
 export function loadFilm(scale) {
   if (film.loading || typeof Image === 'undefined' || typeof document === 'undefined') return;
-  const fetch = async (from, kinds) => {
+  const fetch = async (from, small, kinds) => {
     const { FILM, SHEETS } = await from;
     const u = filmUniforms();
-    await Promise.all(kinds.flatMap((k) => ['a', 'b', 'm'].map(async (s) => {
-      const img = new Image();
-      img.src = SHEETS[k][s];
-      await img.decode();
-      let src = img;
-      if (scale < 1 && s !== 'm') {
-        src = document.createElement('canvas');
-        src.width = Math.round(img.width * scale);
-        src.height = Math.round(img.height * scale);
-        src.getContext('2d').drawImage(img, 0, 0, src.width, src.height);
-      }
-      const t = new THREE.Texture(src);
-      t.colorSpace = THREE.NoColorSpace;
-      t.minFilter = s === 'm' ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
-      t.magFilter = THREE.LinearFilter;
-      t.generateMipmaps = s !== 'm';
-      t.needsUpdate = true;
-      film.queue.push([u[`${k}${s.toUpperCase()}`], t]);
-    })));
+    const packed = await packedSheets(small);
+    await Promise.all(kinds.flatMap((k) => ['a', 'b', 'm'].map((s) => openSheet(u[`${k}${s.toUpperCase()}`], SHEETS[k][s],
+      { scale, mips: s !== 'm', rest: s === 'a' ? 0 : 128, queue: film.queue, packed, name: `${k}.${s}` }))));
     return FILM;
   };
   // The blasts', the guns', and the fire's (see flames.js).
-  film.loading = Promise.all([fetch(import('./explosionFilm.data.js'), KINDS.slice(0, 3)), fetch(import('./gunFilm.data.js'), ['gun']), fetch(import('./fireFilm.data.js'), ['fire']).catch((e) => { console.warn('fire film', e); return { kinds: {} }; })])
+  film.loading = Promise.all([fetch(import('./explosionFilm.data.js'), () => import('./explosionFilmAstc.data.js'), KINDS.slice(0, 3)), fetch(import('./gunFilm.data.js'), () => import('./gunFilmAstc.data.js'), ['gun']), fetch(import('./fireFilm.data.js'), () => import('./fireFilmAstc.data.js'), ['fire']).catch((e) => { console.warn('fire film', e); return { kinds: {} }; })])
     .then(([a, g, b]) => {
       film.meta = { ...a, kinds: { ...a.kinds, ...g.kinds, ...b.kinds } };
       film.queue.push(null);

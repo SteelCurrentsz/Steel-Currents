@@ -4595,7 +4595,7 @@ export class BattleScene {
     texOf(this.scene.environment);
     for (const g of geos) g.dispose();
     for (const m of mats) m.dispose();
-    for (const t of texs) t.dispose();
+    for (const t of texs) if (!t.userData?.shared) t.dispose();   // (the films are every scene's: sheets.js)
     this.scene.clear();
     for (const views of [this.shipViews.values(), this.parked?.values() || []]) for (const v of views) v.empty();
     this.shipViews.clear();

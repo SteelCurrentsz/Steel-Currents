@@ -107,6 +107,10 @@ export class LocalNet extends EventTarget {
     if (typeof requestAnimationFrame === 'function') requestAnimationFrame(beat);
   }
 
+  /** The battle waits while this is true (the graphics card has dropped the picture). */
+  get hold() { return !!this.held; }
+  set hold(on) { this.held = !!on; this.worker?.postMessage({ k: 'hold', on: this.held }); }
+
   /** The thread would not start: everything goes on in the page, as it used to. */
   fallBack() {
     const queued = this.pending || [];

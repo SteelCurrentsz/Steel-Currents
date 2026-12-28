@@ -65,7 +65,7 @@ import { lampPlan, planImage } from './render/searchlights.js';
 import { PenCam } from './render/pencam.js';
 import { Lens } from './render/lens.js';
 import { buildBridge } from './render/bridgeroom.js';
-import { bridgeKitReady, kitMaterial, KIT_UNIFORMS, loadBridgeKit, paintNear, superAtOf } from './render/bridgeKit.js';
+import { bridgeKitReady, kitMaterial, KIT_UNIFORMS, loadBridgeKit, loadLampKit, paintNear, superAtOf } from './render/bridgeKit.js';
 import { PeriscopeView } from './periscope.js';
 import { onTap, onHold } from './tap.js';
 import {
@@ -13969,7 +13969,9 @@ export class Battle {
         // A frame between each, so the loading screen is seen to move.
         setTimeout(next, 0);
       };
-      setTimeout(next, 0);
+      // Her searchlights' models first, so she is given them here: in a battle
+      // looking all through her plating for the grey to paint them was a hitch.
+      Promise.race([loadLampKit(), new Promise((r) => { setTimeout(r, 3000); })]).then(next, next);
     });
   }
 

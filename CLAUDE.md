@@ -1113,6 +1113,22 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   tab (`#watch-tuck`, `.watch-banner.tucked`, kept in
   `steel-currents:watch-tucked`).
 
+## Memory on the graphics card (28 Dec 2026, owner's asking: no crash on an iPad, nothing given up to the eye)
+
+- `?perf=1` or Options > "Performance figures": frame times, calls, triangles and what the card really holds (`telemetry.js`;
+  `__perf.now()`, `.log` a line a second, `.lose()` and `.restore()` take the picture away and give it back).
+- `render/cardwatch.js` (`watchCard(gl)`, called for every renderer) counts every byte sent to the card, and packs normals on their way there
+  into 4 bytes for 12. The game's own arrays are untouched. A normal handed over any other way than `setAttribute('normal', ...)` is not packed.
+- `render/lod.js` `rest()`: a buffer drawn only as its coarse copies for 15 s, or not drawn at all for 30, comes off the card (the game keeps it)
+  and goes up again at 6 MB a frame, a copy standing in. It is most of the saving: seven ships' hulls 369 MB to 85.
+- The films of fire, smoke and water go to the card packed (ASTC 5x5) where it can take them (iPads, most phones), at their full size: `render/sheets.js`
+  (`openSheet`), `render/*FilmAstc.data.js`. **After baking a film again run `python build/prepare-film-astc.py <film>`** (a test asks); its head says what it
+  needs. A card that cannot take them, or a build without the files, opens the JPEGs as before. Sheets are shared by every scene (`userData.shared`): never dispose them.
+- While the picture is lost the battle waits: `net.hold` (an order to the battle's thread, as the page's own messages kept it going) and `audio.hush`.
+- The governor goes by the 90th percentile of 2 s of frames, down 8% a step, up 6% after 6 s. `fpsCap` (Options > Frame rate) is 0, 60 or 30.
+- `TitleScene.dispose` lets go of its ships before taking them out of the scene: before, each battle left 50 MB on the card.
+- Measured in a software renderer, so bytes are true and frame rates are not: only a real iPad can say those.
+
 ## Torpedoes, bombs that always burst, and hulls that snap (23 Dec 2026, owner's asking)
 
 - **Torpedoes**: every one (tubes, aircraft, homing, Kaiten) must run

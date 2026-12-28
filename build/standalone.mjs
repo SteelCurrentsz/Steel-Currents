@@ -75,6 +75,8 @@ if (BUNDLE_DATA) {
     bundle: true, minify: process.env.MINIFY !== '0',
     format: 'esm', splitting: true, outdir: CHUNKS, chunkNames: 'chunk-[hash]',
     logLevel: 'warning',
+    // (Its host has no room for the films twice: it opens the JPEGs. render/sheets.js.)
+    external: ['*Astc.data.js'],
     plugins: [{
       name: 'packed-data',
       setup(b) {
@@ -103,7 +105,7 @@ if (BUNDLE_DATA) {
   ...(SPLIT
     ? ['--format=esm', '--external:*.data.js', '--splitting', `--outdir=${CHUNKS}`,
       '--chunk-names=chunk-[hash]']
-    : ['--format=iife', `--outfile=${out('bundle.js')}`]),
+    : ['--external:*Astc.data.js', '--format=iife', `--outfile=${out('bundle.js')}`]),
   '--log-level=warning',
 ], { cwd: ROOT, stdio: 'inherit' });
 

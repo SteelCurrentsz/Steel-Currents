@@ -15,6 +15,7 @@
 // goes aft past her; it never goes inside her, and the wind has the top of it.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { openSheet, packedSheets } from './sheets.js';
 import { filmScale, filmUniforms, litBy } from './explosion.js';
 import { SMOKE_U } from './softsmoke.js';
 
@@ -36,25 +37,9 @@ function load(scale) {
   film.loading = true;
   import('./bowFilm.data.js').then(async ({ FILM, SHEETS }) => {
     const u = sheets();
-    await Promise.all(['a', 'b', 'm'].map(async (s) => {
-      const img = new Image();
-      img.src = SHEETS[s];
-      await img.decode();
-      let src = img;
-      if (scale < 1 && s !== 'm') {
-        src = document.createElement('canvas');
-        src.width = Math.round(img.width * scale);
-        src.height = Math.round(img.height * scale);
-        src.getContext('2d').drawImage(img, 0, 0, src.width, src.height);
-      }
-      const t = new THREE.Texture(src);
-      t.colorSpace = THREE.NoColorSpace;
-      t.minFilter = s === 'm' ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
-      t.magFilter = THREE.LinearFilter;
-      t.generateMipmaps = s !== 'm';
-      t.needsUpdate = true;
-      film.queue.push([u[`u${s.toUpperCase()}`], t]);
-    }));
+    const packed = await packedSheets(() => import('./bowFilmAstc.data.js'));
+    await Promise.all(['a', 'b', 'm'].map((s) => openSheet(u[`u${s.toUpperCase()}`], SHEETS[s],
+      { scale, mips: s !== 'm', rest: s === 'a' ? 0 : 128, queue: film.queue, packed, name: s })));
     film.meta = FILM;
     film.queue.push(null);
   }).catch((e) => { console.warn('bow film', e); });

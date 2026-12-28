@@ -32,6 +32,7 @@
 // made spotting the fall of shot possible at all.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { openSheet, packedSheets } from './sheets.js';
 import { noiseTexture, SKIES, SPRAY_TINT } from './muzzleblast.js';
 import { filmScale, filmUniforms, litBy } from './explosion.js';
 
@@ -84,25 +85,9 @@ function loadReels(scale) {
   film.loading = true;
   import('./splashFilm.data.js').then(async ({ FILM, SHEETS }) => {
     const u = reelUniforms();
-    await Promise.all(REELS.flatMap((r, i) => ['a', 'b', 't', 'm'].map(async (s) => {
-      const img = new Image();
-      img.src = SHEETS[r][s];
-      await img.decode();
-      let src = img;
-      if (scale < 1 && s !== 'm') {
-        src = document.createElement('canvas');
-        src.width = Math.round(img.width * scale);
-        src.height = Math.round(img.height * scale);
-        src.getContext('2d').drawImage(img, 0, 0, src.width, src.height);
-      }
-      const t = new THREE.Texture(src);
-      t.colorSpace = THREE.NoColorSpace;
-      t.minFilter = s === 'm' ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
-      t.magFilter = THREE.LinearFilter;
-      t.generateMipmaps = s !== 'm';
-      t.needsUpdate = true;
-      film.queue.push([u[i][`u${s.toUpperCase()}`], t]);
-    })));
+    const packed = await packedSheets(() => import('./splashFilmAstc.data.js'));
+    await Promise.all(REELS.flatMap((r, i) => ['a', 'b', 't', 'm'].map((s) => openSheet(u[i][`u${s.toUpperCase()}`], SHEETS[r][s],
+      { scale, mips: s !== 'm', rest: s === 'a' || s === 't' ? 0 : 128, queue: film.queue, packed, name: `${r}.${s}` }))));
     film.meta = FILM;
     film.queue.push(null);
   }).catch((e) => { console.warn('splash film', e); });
