@@ -166,6 +166,6 @@ export const LAMP_SEATS = {
   yugumo: [['sl_jpn60',1.45,11.57,25.49,1,'Bridge port'],['sl_jpn60',-1.45,11.57,25.49,-1,'Bridge starboard'],['sl_jpn110',0.00,7.13,-6.79,1,'Lamp tower']],
   yukikaze: [['sl_jpn110',0.00,7.13,-4.75,0,'Lamp tower']],
   yumihari: [['sl_jpn110',4.85,22.08,27.70,1,'Bridge, port'],['sl_jpn110',-4.85,22.08,27.70,-1,'Bridge, starboard'],['sl_jpn110',4.50,16.52,11.80,1,'Funnel, port'],['sl_jpn110',-4.50,16.52,11.80,-1,'Funnel, starboard'],['sl_jpn110',3.05,19.86,-35.20,1,'After tower, port'],['sl_jpn110',-3.05,19.86,-35.20,-1,'After tower, starboard']],
-  z1: [['sl_ger60',1.47,9.4,30.79,1,'Bridge, port'],['sl_ger60',-1.53,9.4,30.94,-1,'Bridge, starboard'],['sl_modern',0.72,9.62,14.14,0,'Amidships']],
-  z57: [['sl_ger60',1.7,10.0,27.2,1,'Bridge, port'],['sl_ger60',-1.7,10.0,27.2,-1,'Bridge, starboard'],['sl_ger60',0.0,8.5,-8.1,0,'Amidships']],
+  z1: [['sl_ger60',0.00,13.62,21.60,1,'Foremast stage'],['sl_ger60',0.00,9.07,-4.40,1,'After stage']],
+  z57: [['sl_ger60',4.05,8.27,22.65,1,'Bridge port'],['sl_ger60',-4.05,8.27,22.65,-1,'Bridge starboard'],['sl_ger60',0.00,6.82,-19.60,1,'Midships']],
 };

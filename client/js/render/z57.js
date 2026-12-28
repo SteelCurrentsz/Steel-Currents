@@ -1,19 +1,13 @@
-// DONOTREDO: the Z-57 is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// KMS Z-57, drawn from the owner's model of a Type 1944 destroyer.
+// KMS Z-57, a destroyer of the Type 1944 as she would have been finished: four twin 12.8 cm that could look
+// up at an aeroplane, a twin 5.5 cm in a drum before her bridge, 3.7 and 3 cm in tubs down both sides, one
+// bank of tubes between two broad bare funnels, and a director with a dish aerial at either end of her.
 //
-// The Kriegsmarine's last destroyer design, never finished: four twin
-// gunhouses, a quadruple bank of 53.3 cm tubes, 5.5 cm, 3.7 cm and 3 cm flak,
-// and diesels for the Atlantic.
-//
-// Her hull, bridge, funnels, masts and deckhouses, her gunhouses, her bank of
-// tubes and her flak are the model -- "German Destroyer Z-57" by 全斗焕
-// (https://skfb.ly/o6KVM), under Creative Commons Attribution 4.0 -- cut by
-// build/prepare-z57-hull.mjs (see build/kriss-hull.mjs) and put together by
-// krissShip.js with her splinter plating and her insides.
+// Her hull, her upperworks and every gun of hers were modelled in Blender (build/ships/z57.py,
+// zerstoerer.py), cut for the game by build/prepare-z57-hull.mjs, and are put together by krissShip.js
+// with her insides.
 import * as D from './z57Hull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -23,7 +17,7 @@ const SHIP = krissShip({
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   armour: { citadel: [-26, 22], deck: 1.6, foot: -2.4, inset: 0.3 },
-  // Her depth charge gear, where she has any, is the model's own.
+  // Her depth charge gear is the model's own.
   gear: { model: true },
 });
 

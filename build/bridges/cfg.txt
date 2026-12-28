@@ -107,8 +107,8 @@ yubari F 11.35 Z 23 o D 3.4
 yugumo F 9.20 Z 29.85 o D 3.4
 yukikaze o D 3.4
 yumihari F 19.25 Z 41.3 o D 8
-z1 D 5
-z57 o D 4
+z1 F 11.12 Z 30.45 o D 6
+z57 F 12.07 Z 23.2 o D 6
 frithjof F 16.87 Z 34.85 o D 6
 hood F 18.1 Z 38.95 o D 5.5
 aki F 21.87 Z 8.0 o D 6
