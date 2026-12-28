@@ -96,15 +96,18 @@ function entryOf(g) {
   let e = entries.get(g);
   if (e) return e;
   e = { sig: signature(g), refs: refsOf(g), index: g.index, levels: null, key: null,
-    changed: now(), queued: false, dead: false, built: !!g.userData.lodMade };
+    changed: now(), queued: false, dead: false, whole: now(), coarse: 0, resting: false, off: false, built: !!g.userData.lodMade };
   entries.set(g, e);
+  onCardNow.add(g);
   // Let go of, or taken off the card to be made bigger (a hull cut finer round
   // a hit): these copies are done with either way. If it is drawn again it
   // starts afresh -- left dead, a ship was drawn in full from her first hit on,
   // however far off she was.
   const gone = () => {
+    if (e.resting) return;   // only off the card for now: see rest
     g.removeEventListener('dispose', gone);
     e.dead = true;
+    onCardNow.delete(g);
     release(e);
     // Nor waiting its turn: a slow device's line of them held on to every
     // buffer a hit ship had outgrown.
@@ -146,6 +149,22 @@ export function pickLod(object, g, d, k, scale) {
     e = entryOf(g);
   }
   if (e === NONE) return g;
+  let drawn = choose(e, g, d, k, scale);
+  // Going up again, a ship comes a few megabytes a frame, with the best of her
+  // copies in the place of what is still to come: all at once was a hitch.
+  if (drawn === g && e.off) {
+    const n = bytesOf(g), fine = lifted && lifted + n > LIFT && e.levels ? e.levels.find((l) => l.geo) : null;
+    if (fine) { fine.at = clock; e.coarse = clock; return fine.geo; }
+    lifted += n;
+    e.off = false;
+  }
+  if (drawn === g) e.whole = clock; else e.coarse = clock;
+  // (Whoever sent it up: her lamps are planned off a picture of the whole of her.)
+  if (!e.off) onCardNow.add(g);
+  return drawn;
+}
+
+function choose(e, g, d, k, scale) {
   // Changed since its copies were made: drawn in full until it has settled
   // and a fresh set is ready.
   const sig = signature(g);
@@ -176,6 +195,7 @@ export function pickLod(object, g, d, k, scale) {
   if (!best.geo && !best.asked) { best.asked = true; queue.unshift({ g, e, l: best }); }
   if (!pick) return g;
   pick.at = clock;
+  pick.used = true;
   return pick.geo;
 }
 
@@ -183,14 +203,51 @@ export function pickLod(object, g, d, k, scale) {
 // has four or five, and is only ever drawn with one or two of them at the
 // range she is at: the rest were a third of a gigabyte in a fleet action.
 const KEEP = 12;
+/**
+ * And how long a ship's own plating stays on the card once she is far enough
+ * off to be drawn with her copies alone, or has not been drawn at all for a
+ * good while. It is by far the most of what the
+ * card holds, and three.js never takes it off by itself. It is only off the
+ * card: the game keeps it, and it goes up again when she is next drawn whole.
+ */
+const REST = 15, UNSEEN = 30;
+const MIDDLING = 1 / 320;
+/** The most of it sent up again in one frame, in bytes. */
+const LIFT = 6e6;
+let lifted = 0;
+function bytesOf(g) {
+  let n = g.index ? g.index.array.byteLength : 0;
+  for (const k in g.attributes) n += g.attributes[k].array.byteLength;
+  return n;
+}
+/** What may be on the card whole: drawn, or about to be, since it was last taken off. */
+const onCardNow = new Set();
+function rest() {
+  for (const g of onCardNow) {
+    const e = entries.get(g);
+    if (!e || e === NONE || e.dead) { onCardNow.delete(g); continue; }
+    if (clock - e.whole < (e.coarse > e.whole ? REST : UNSEEN) || !e.levels?.some((l) => l.geo)) continue;
+    e.resting = true;
+    try { g.dispose(); } finally { e.resting = false; }
+    e.off = true;
+    onCardNow.delete(g);
+  }
+}
 let clock = now();
 let sweptAt = 0;
 function sweep() {
   clock = now();
+  lifted = 0;
   if (clock - sweptAt < 2) return;
   sweptAt = clock;
+  rest();
   for (const s of shared.values()) {
-    for (const l of s.levels) if (l.geo && clock - l.at > KEEP) { l.geo.dispose(); l.geo = null; }
+    // One is always kept, the last drawn or, with none drawn yet, a middling
+    // one: it is what she is drawn with while her own plating goes up again.
+    let stay = null;
+    for (const l of s.levels) if (l.geo && l.used && (!stay || l.at > stay.at)) stay = l;
+    if (!stay) for (const l of s.levels) if (l.geo && (!stay || l.f <= MIDDLING)) stay = l;
+    for (const l of s.levels) if (l !== stay && l.geo && clock - l.at > KEEP) { l.geo.dispose(); l.geo = null; }
   }
 }
 const NONE = { none: true };
@@ -272,6 +329,7 @@ export function resetLods() {
   for (const q of queue) if (q.l) q.l.asked = false;
   queue.length = 0;
   job = null;
+  onCardNow.clear();
   asked++;          // (whatever the worker still has is for nobody)
   answer = null;
 }

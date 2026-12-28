@@ -361,7 +361,7 @@ import { Audio as AudioClass, audio as theAudio } from '../client/js/audio.js';
 import { RECIPES as SFX_RECIPES, rng as sfxRng, sfxKit } from '../client/js/sfx.js';
 import { Input } from '../client/js/input.js';
 import { pixelRadius } from '../client/js/render/pixelcull.js';
-import { pickLod, buildLodsNow, lodInfo, LOD_PX, setLods } from '../client/js/render/lod.js';
+import { pickLod, buildLodsNow, lodInfo, LOD_PX, setLods, pumpLods, resetLods } from '../client/js/render/lod.js';
 import { shipClass } from '../shared/sim.js';
 import { addCrater as digCrater } from '../shared/world.js';
 import { seaSample as sampleSea, waveTerms as seaTerms } from '../shared/sea.js';
@@ -38075,6 +38075,103 @@ check('a coarser copy of a mesh is drawn only where nobody could tell it from th
   // Hit, and her buffer changed: she is drawn in full until fresh copies are made.
   geo.attributes.position.needsUpdate = true;
   assert.equal(pickLod(mesh, geo, 20000, k, 1), geo, 'a changed mesh was drawn with copies of what it used to be');
+});
+
+await check('normals go to the card in a third of the bytes, and come back the way they were', async () => {
+  const { watchCard, cardHolds, roundTrip } = await import('../client/js/render/cardwatch.js');
+  const v = new THREE.Vector3(), q = new THREE.Vector3();
+  for (let i = 0; i < 4000; i++) {
+    v.setFromSphericalCoords(1, Math.acos(1 - 2 * ((i * 0.618034) % 1)), i * 2.39996);
+    q.set(...roundTrip(v.x, v.y, v.z)).normalize();
+    assert.ok(v.angleTo(q) < 0.0025, `a normal came back ${(v.angleTo(q) * 57.3).toFixed(2)} degrees out`);
+  }
+  // A card of paper: what it is handed is written down.
+  const sent = [];
+  let bound = null;
+  const gl = {
+    canvas: { width: 1, height: 1 }, drawingBufferWidth: 1, drawingBufferHeight: 1,
+    bindBuffer: (t, b) => { bound = b; }, bufferData: (t, d, u, from, n) => sent.push(['data', bound.n, d.constructor.name, n ?? d.length]),
+    bufferSubData: (t, off, d, from, n) => sent.push(['sub', off, d.constructor.name, n]),
+    vertexAttribPointer: (...a) => sent.push(['at', ...a]), deleteBuffer() {}, bindVertexArray() {},
+  };
+  watchCard(gl);
+  const g = new THREE.BoxGeometry(1, 1, 1), nrm = g.attributes.normal.array, pos = g.attributes.position.array;
+  const A = { n: 'nrm' }, B = { n: 'pos' };
+  gl.bindBuffer(0x8892, A); gl.bufferData(0x8892, nrm, 0x88E4);
+  gl.vertexAttribPointer(1, 3, 0x1406, false, 0, 0);
+  gl.bufferSubData(0x8892, 6 * 4, nrm, 6, 6);           // two corners of it, from the third
+  gl.bindBuffer(0x8892, B); gl.bufferData(0x8892, pos, 0x88E4);
+  gl.vertexAttribPointer(0, 3, 0x1406, false, 0, 0);
+  assert.deepEqual(sent, [
+    ['data', 'nrm', 'Int32Array', 24], ['at', 1, 4, 0x8D9F, true, 0, 0], ['sub', 8, 'Int32Array', 2],
+    ['data', 'pos', 'Float32Array', 72], ['at', 0, 3, 0x1406, false, 0, 0],
+  ]);
+  assert.equal(cardHolds(gl).buffers, 24 * 4 + 72 * 4, 'the bytes were added up wrong');
+  assert.ok(nrm instanceof Float32Array && nrm.length === 72, "the game's own copy was touched");
+  // Something longer than one is no normal, whatever it is called.
+  const odd = new THREE.BufferGeometry();
+  odd.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 4, 0]), 3));
+  gl.bindBuffer(0x8892, { n: 'odd' }); gl.bufferData(0x8892, odd.attributes.normal.array, 0x88E4);
+  assert.equal(sent.at(-1)[2], 'Float32Array', 'a long one was cut short');
+});
+
+check("a ship's own plating comes off the card when she is far off, and goes up again a little at a time", () => {
+  const real = performance.now;
+  let T = real.call(performance);
+  performance.now = () => T;
+  try {
+    const mk = () => {
+      const g = new THREE.TorusKnotGeometry(50, 12, 400, 60), m = new THREE.Mesh(g), o = { g, m, gone: 0 };
+      g.addEventListener('dispose', () => { o.gone++; });
+      return o;
+    };
+    const near = mk(), far = mk(), k = 400;
+    const run = (secs, f) => { for (let i = 0; i < secs * 5; i++) { T += 200; f(); pumpLods(0); } };
+    for (const o of [near, far]) { pickLod(o.m, o.g, 30, k, 1); buildLodsNow(o.m); }
+    run(20, () => { pickLod(near.m, near.g, 30, k, 1); pickLod(far.m, far.g, 20000, k, 1); });
+    assert.deepEqual([near.gone, far.gone], [0, 1], 'the wrong one was taken off the card');
+    assert.ok(lodInfo(far.g)?.levels, 'her copies went with it');
+    assert.notEqual(pickLod(far.m, far.g, 20000, k, 1), far.g, 'she went up again for nothing');
+    // Looked away from for a moment she stays; for long, she does not.
+    run(20, () => {});
+    assert.equal(near.gone, 0, 'a glance away took her off the card');
+    run(15, () => {});
+    assert.equal(near.gone, 1, 'she was never let go of');
+    // Close to again, she is drawn whole.
+    assert.equal(pickLod(near.m, near.g, 30, k, 1), near.g, 'she is still drawn coarse');
+  } finally { performance.now = real; resetLods(); }
+});
+
+await check('the films packed for a phone are of the films there are, and every scene shares them', async () => {
+  const { createHash } = await import('node:crypto');
+  const dir = new URL('../client/js/render/', import.meta.url);
+  for (const f of ['explosion', 'gun', 'fire', 'splash', 'bow']) {
+    const src = readFileRaw(new URL(`${f}Film.data.js`, dir));
+    const { FROM, ASTC } = await import(`../client/js/render/${f}FilmAstc.data.js`);
+    assert.equal(FROM, createHash('sha1').update(src).digest('hex').slice(0, 12), `the ${f} film has changed: run build/prepare-film-astc.py ${f}`);
+    const { SHEETS } = await import(`../client/js/render/${f}Film.data.js`);
+    const names = Object.entries(SHEETS).flatMap(([k, v]) => (typeof v === 'string' ? [k] : Object.keys(v).map((s) => `${k}.${s}`)));
+    assert.deepEqual(Object.keys(ASTC).sort(), names.filter((n) => !/(^|\.)m$/.test(n)).sort(), `${f}: a sheet is missing`);
+    for (const [n, { w, h, data }] of Object.entries(ASTC)) {
+      let bytes = 0;
+      for (let x = w, y = h; ; x = Math.max(1, x >> 1), y = Math.max(1, y >> 1)) { bytes += Math.ceil(x / 5) * Math.ceil(y / 5) * 16; if (x === 1 && y === 1) break; }
+      assert.equal(Buffer.from(data, 'base64').length, bytes, `${f} ${n} is not as long as it should be`);
+    }
+  }
+  const scene = readFileSync(new URL('../client/js/render/scene.js', import.meta.url), 'utf8');
+  assert.ok(/userData\?\.shared\) t\.dispose\(\)/.test(scene), "a battle takes every scene's films off the card with it");
+});
+
+check("the title's battle takes all it had off the card, and a lost picture holds the battle", () => {
+  const menu = readFileSync(new URL('../client/js/menu.js', import.meta.url), 'utf8');
+  const d = menu.slice(menu.lastIndexOf('  dispose() {'));
+  assert.ok(d.indexOf('traverse(free)') > 0 && d.indexOf('traverse(free)') < d.indexOf('strike?.dispose()'),
+    'her ships are taken out of the scene before they are let go of');
+  for (const k of ['ocean', 'wakes']) assert.ok(d.includes(`this.${k}.dispose()`), `the ${k} is kept`);
+  const main = readFileSync(new URL('../client/js/main.js', import.meta.url), 'utf8');
+  const lost = main.slice(main.indexOf("'webglcontextlost'"), main.indexOf("'webglcontextrestored'"));
+  assert.ok(/net\.hold = true/.test(lost) && /hush\(true\)/.test(lost), 'the battle goes on with no picture');
+  assert.equal((main.match(/pictureBack\(\);/g) || []).length, 2, 'it does not go on again both ways the picture comes back');
 });
 
 check("a ship's datasheet kept to hand is nothing anybody copying or sending her can see", () => {

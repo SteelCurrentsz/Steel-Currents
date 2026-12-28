@@ -129,6 +129,13 @@ export class Audio {
   }
 
   resume() { const c = this.ensure(); if (c && c.state === 'suspended') c.resume(); }
+  /** Silent while nobody can see the battle: put away, or its picture lost. */
+  hush(on) {
+    const c = this.ctx;
+    if (!c || c.state === 'closed') return;
+    if (on) { if (c.state === 'running') { this.hushed = true; c.suspend().catch(() => {}); } }
+    else if (this.hushed) { this.hushed = false; c.resume().catch(() => {}); }
+  }
 
   setVolume(v) { if (this.master) this.master.gain.value = span(v / 100, 0, 1); }
 
