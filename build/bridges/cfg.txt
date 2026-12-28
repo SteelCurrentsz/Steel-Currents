@@ -7,7 +7,7 @@ aoba o D 5.5
 aquila o D 4
 b65 F 16.17 Z 30.1 o D 6
 bearn D 3.6
-beowulf D 5
+beowulf F 15.67 Z 37.2 o D 6
 bismarck F 16.0 Z 36.6 o D 5
 borgia o D 4
 brooklyn F 13.32 Z 24.45 o D 6
@@ -109,7 +109,7 @@ yukikaze o D 3.4
 yumihari F 19.25 Z 41.3 o D 8
 z1 D 5
 z57 o D 4
-frithjof F 12.4 Z 36.2 o D 5
+frithjof F 16.87 Z 34.85 o D 6
 hood F 18.1 Z 38.95 o D 5.5
 aki F 21.87 Z 8.0 o D 6
 musashi o D 4

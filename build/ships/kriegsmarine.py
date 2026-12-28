@@ -781,6 +781,15 @@ def turret28f(b, g):
     slate(b, g); return ty, tz
 
 
+def turret305t(b, g, roof=False):
+    """The 30.5 cm triple of the large cruisers: the 28 cm's house drawn up to take the heavier gun, its roof bare or with the
+    5.5 cm twin's tub."""
+    k = 1.06; M_ = Matrix.Scale(k, 4)
+    with b.at(M_), g.at(M_): ty, tz = (turret28f if roof else turret28)(b, g)
+    return ty*k, tz*k
+def turret305tf(b, g): return turret305t(b, g, True)
+
+
 def flak30q(b, g):
     """The fourfold 3 cm Flak 103/38: the 2 cm Vierling's carriage and shield made to take the heavier gun."""
     k = 1.16; M_ = Matrix.Scale(k, 4)
@@ -788,7 +797,7 @@ def flak30q(b, g):
     return ty*k, tz*k
 
 
-KINDS = {'t28c34f': (turret28f, 3), 'aa30q': (flak30q, 4), 'tt5g': (tubes5, 5), 't305': (turret305, 4), 'aa37m': (flak37m, 2), 't20c34': (turret20, 2), 't20c34a': (turret20a, 2), 't38c34': (turret38, 2), 't38c34a': (turret38a, 2), 's15c28': (turret15, 2), 's15c28r': (turret15r, 2), 'dp105': (flak105, 2), 'dp105b': (flak105b, 2), 'aa37d': (flak37, 2), 'aa20': (flak20, 1), 'aa20q': (flak20q, 4), 'tt4g': (tubes533, 4), 'tt3g': (tubes3, 3), 't28c34': (turret28, 3), 't28c34a': (turret28a, 3), 't28c28': (turret28p, 3), 'tt4h': (tubes4h, 4), 's15m': (flak15, 1), 'aa20z': (flak20z, 2), 'm37s': (flak37s, 1),
+KINDS = {'t305t': (turret305t, 3), 't305tf': (turret305tf, 3), 't28c34f': (turret28f, 3), 'aa30q': (flak30q, 4), 'tt5g': (tubes5, 5), 't305': (turret305, 4), 'aa37m': (flak37m, 2), 't20c34': (turret20, 2), 't20c34a': (turret20a, 2), 't38c34': (turret38, 2), 't38c34a': (turret38a, 2), 's15c28': (turret15, 2), 's15c28r': (turret15r, 2), 'dp105': (flak105, 2), 'dp105b': (flak105b, 2), 'aa37d': (flak37, 2), 'aa20': (flak20, 1), 'aa20q': (flak20q, 4), 'tt4g': (tubes533, 4), 'tt3g': (tubes3, 3), 't28c34': (turret28, 3), 't28c34a': (turret28a, 3), 't28c28': (turret28p, 3), 'tt4h': (tubes4h, 4), 's15m': (flak15, 1), 'aa20z': (flak20z, 2), 'm37s': (flak37s, 1),
          't42c34': (turret42, 3), 't42c34a': (turret42a, 3), 'dp128': (turret128, 2), 'aa55': (flak55, 2), 't508': (turret508, 2), 't508a': (turret508a, 2)}
 
 

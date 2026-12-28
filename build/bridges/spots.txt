@@ -31,8 +31,8 @@ bismarck 16.0 36.3 c
 tirpitz 15.7 35.5 c
 scharnhorst 12.8 30 c
 hildebrand 15.0 28 c
-frithjof 14.3 24 c
-beowulf 13.8 35 c
+frithjof 16.9 34.5 c
+beowulf 15.7 36.85 c
 hipper 14.02 43.55 c
 scheer 14.7 25.95 c
 z57 11.4 24.4 c
