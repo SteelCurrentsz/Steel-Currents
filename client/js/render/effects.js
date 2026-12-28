@@ -1,4 +1,4 @@
-// Pooled effects: shell splashes, explosions, fires, funnel smoke and smoke
+// Pooled effects: shell splashes, explosions, fires and smoke
 // screens. The puffs are drawn as one instanced batch (see puffs.js). A gun's
 // flash and smoke are handed on to muzzleblast.js.
 
@@ -992,20 +992,6 @@ export class Effects {
     }
     this.air.puff(x, y, z, (Math.random() - 0.5) * 2, 0.5, (Math.random() - 0.5) * 2,
       { life: 1.4, size: 0.7 * k, grow: 2.2 * k, tone: 0.42 });
-  }
-
-  funnelSmoke(x, y, z, load) {
-    // A wisp, carried off on the wind and torn up as it goes, not a ball.
-    const wind = this.wind || WIND;
-    const g = 0.17 + Math.random() * 0.08;
-    this.spawn({
-      x: x + (Math.random() - 0.5) * 1.5, y, z: z + (Math.random() - 0.5) * 1.5,
-      vy: 3 + load * 4, vx: (Math.random() - 0.5) * 1.5 + wind.x, vz: (Math.random() - 0.5) * 1.5 + wind.z,
-      size: 3.5 + Math.random() * 2, grow: 3.5 + Math.random() * 3, ttl: 5 + Math.random() * 2,
-      drag: 0.03, lift: 0.2, spin: (Math.random() - 0.5) * 0.3,
-      color: TMP_COLOR.setRGB(g, g * 1.02, g * 1.06).getHex(),
-      cool: 0x5a5f66, opacity: 0.2 + load * 0.2,
-    });
   }
 
   /**

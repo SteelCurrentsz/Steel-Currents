@@ -16,6 +16,8 @@
 // window.__smoke({ t, wind: [x,z], fires, screen: true, wall: [x,y,z,w,h], shells: [{ from, to, at, v, r }], bang: [x,y,z,size,at],
 //   eye, look, air: false }) runs t seconds of smoke and photographs it (smokeair.js): wall lays a standing bank to shoot
 //   through; `at` is seconds before the shot; air: false is without the air, to lay beside. In metres from the first ship.
+// window.__funnel({ t, was, wind: [x,z], ...a camera }) runs t seconds of what comes up her funnels, her speed `was` before
+//   it (over 0: she has just been slowed or worked up to `speed`), and photographs it (funnelsmoke.js).
 import * as THREE from '/vendor/three.module.js';
 window.__err = null;
 try {
@@ -153,10 +155,28 @@ try {
     place(cam); sc.smokeScreens.update(0, sc.camera); sc.render();
     return { puffs: sc.flames.puffs?.length, screen: sc.smokeScreens.puffs.length, hulls: A.hulls.length, fields: [...A.fields].map(([k, v]) => [k, v && [v.X, v.Y, v.Z, v.cell, v.high]]), soft: !sc.ultra?.depth?.dead, voids: A.voids.length };
   };
+  let steaming = false;
+  window.__funnel = async (o) => {
+    for (let i = 0; i < 300 && !film.ready; i++) sc.update(0), await new Promise((r) => setTimeout(r, 100));
+    if (sc.clouds) window.__sky();
+    const U = sc.funnelSmoke, dt = 1 / 20, T = o.t ?? 25;
+    if (o.wind) U.wind = { x: o.wind[0], z: o.wind[1] };
+    U.clear(); steaming = true;
+    if (o.was !== undefined) for (const s of list) { U.steam(s.id, s.cls, s.v.group, o.was, s.h, 0.001, null); Object.assign(U.boilers.get(s.id) || {}, { power: Math.min(1, o.was / s.cls.maxSpeed), slow: Math.min(1, o.was / s.cls.maxSpeed) }); }
+    for (let t = 0; t < T; t += dt) { place(o); puffing(dt, o.quiet); }
+    place(o); sc.render(); sc.render();
+    return { puffs: U.puffs.length, max: U.max };
+  };
+  const puffing = (dt, quiet) => {
+    step(dt, true);
+    const U = sc.funnelSmoke;
+    for (const s of list) { U.steam(s.id, s.cls, s.v.group, speed, s.h, dt, sc.camera.position); const b = U.boilers.get(s.id); if (quiet && b) b.gout = 99; }
+    U.update(dt, sc.camera);
+  };
   window.__time = (n = 20) => {
     const gl = renderer.getContext(), px = new Uint8Array(4);
     const t0 = performance.now();
-    for (let i = 0; i < n; i++) { step(1 / 60, true); sc.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+    for (let i = 0; i < n; i++) { if (steaming) puffing(1 / 60); else step(1 / 60, true); sc.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
     return (performance.now() - t0) / n;
   };
   await new Promise((r) => setTimeout(r, 300));

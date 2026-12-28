@@ -24,6 +24,8 @@ import { Effects } from './render/effects.js';
 import { ExplosionSystem, filmScale } from './render/explosion.js';
 import { Flak, Bombs } from './render/ordnance.js';
 import { Flames } from './render/flames.js';
+import { FunnelSmoke } from './render/funnelsmoke.js';
+import { getClass } from '../../shared/ships.js';
 import { WakeField } from './render/wakefield.js';
 import { skyDome } from './render/scene.js';
 import { dressSky, skyGrade } from './render/cloudsky.js';
@@ -154,6 +156,9 @@ export class TitleScene {
     this.effects.blasts.setAtmosphere({ preset: 'day', overcast: 0.25, sunDir: SUN, wind: { x: -4, z: 2 } });
     this.flames = new Flames(this.scene, q.particles);
     this.flames.effects = this.effects;
+    // What their funnels make as they steam.
+    this.funnelSmoke = new FunnelSmoke(this.scene, 900, { thrift: q.particles < 0.8 });
+    this.funnelSmoke.wind = this.flames.wind;
     this.flames.wind.x = -4;
     this.flames.wind.z = 2;
     this.flak = new Flak(this.scene, 1400);
@@ -366,6 +371,7 @@ export class TitleScene {
         // Round again: everything put back as it was at the start.
         this.clock = 0;
         this.strike.reset();
+        this.funnelSmoke.clear();
         this.shotIx = -1;
       }
       const t = this.clock;
@@ -413,6 +419,10 @@ export class TitleScene {
     this.effects.update(dt, this.camera);
     this.bursts.update(dt, this.camera);
     this.flames.update(dt, this.camera);
+    for (const s of this.strike?.ships || []) {
+      if (!s.gone && s.sink < 2 && Math.abs(s.list) < 0.5) this.funnelSmoke.steam(s.id, getClass(s.cls), s.group, s.pose.speed || 0, s.pose.h || 0, dt, eye);
+    }
+    this.funnelSmoke.update(dt, this.camera);
     this.flak.update(dt, this.camera);
     this.bombs.update(dt, this.camera);
   }

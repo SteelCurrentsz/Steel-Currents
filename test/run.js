@@ -1,6 +1,7 @@
 // Headless checks for the simulation: ballistics, armour, torpedoes, bots.
 import { SmokeAir, fieldOf, sampleField } from '../client/js/render/smokeair.js';
 import { SMOKE_U, VOIDS } from '../client/js/render/softsmoke.js';
+import { FunnelSmoke, mouthsOf, CARRIERS } from '../client/js/render/funnelsmoke.js';
 import { SmokeScreens } from '../client/js/render/smokescreen.js';
 import { walkStep } from '../client/js/render/bomberInterior.js';
 import { mbText } from '../client/js/loadgate.js';
@@ -69,7 +70,7 @@ import { troopsFor, BREAK_TRIM } from '../shared/sim.js';
 import { holeDeck } from '../shared/sim.js';
 import { EventLog } from '../client/js/eventlog.js';
 import { detonate } from '../shared/sim.js';
-import { setHitboxes, shapeOf, lineIntoShape } from '../shared/hitbox.js';
+import { setHitboxes, shapeOf, lineIntoShape, solidAt as steelAt } from '../shared/hitbox.js';
 import { HITBOXES } from '../client/js/render/hitboxes.data.js';
 import {
   addBarracks, addSoldier, dryLand, footing, woundSoldier, blastInfantry, shootRifle, clearLine, orderSquads,
@@ -11820,6 +11821,38 @@ check("a ship's funnels are on her datasheet where her model has them", () => {
       assert.ok(top > y - 1.5, `${id}: nothing of her at her funnel top at z ${z}, ${y} m up`);
     }
   }
+});
+
+check("every funnel smokes from its own mouth: haze at a cruise, dark when she is forced, white steam when way is taken off her", () => {
+  // The mouths stand on her own steel, a carrier's too, which her datasheet does not give.
+  const nuclear = ['nimitz', 'ford', 'cdg'];
+  for (const [id, cls] of Object.entries(SHIP_CLASSES)) {
+    const m = mouthsOf(cls);
+    if (cls.type === 'CV') assert.equal(m.length > 0, !nuclear.includes(id), `${id}: a carrier with ${m.length} funnels`);
+    const S = CARRIERS[id] && shapeOf(cls);
+    for (const [x, z, y, hw, hl] of m) {
+      assert.ok(hw > 0.1 && hw <= 4 && hl > 0.1 && hl <= 14, `${id}: a funnel ${hw} by ${hl}`);
+      if (!CARRIERS[id]) continue;
+      let near = Infinity;
+      for (let a = -2; a <= 2; a += 0.25) for (let b = -2; b <= 2; b += 0.25) for (let c = -2; c <= 2; c += 0.25) if (steelAt(S.hull, x + a, y + c, z + b)) near = Math.min(near, Math.hypot(a, b, c));
+      assert.ok(near < 1.8, `${id}: no funnel of hers within ${near} m of ${x}, ${y}, ${z}`);
+    }
+  }
+  const run = (id, was, now, secs = 6) => {
+    const U = new FunnelSmoke(new THREE.Scene(), 1500), g = new THREE.Group(), cls = SHIP_CLASSES[id];
+    const dt = 1 / 30; let z = 0;
+    const go = (v, T) => { for (let t = 0; t < T; t += dt) { z += v * dt; g.position.z = z; U.steam('s', cls, g, v, 0, dt, g.position); U.boilers.get('s').gout = 99; U.update(dt); } };
+    go(was, 60); go(now, secs);
+    for (const p of U.puffs) assert.ok(Number.isFinite(p.x + p.y + p.z + p.thick + p.e), `${id}: a puff at no place`);
+    const smoke = U.puffs.filter((p) => p.tone < 1 && p.age < 3), sum = (f) => smoke.reduce((a, p) => a + f(p), 0) / smoke.length;
+    return { tone: sum((p) => p.tone), thick: sum((p) => p.thick), steam: U.puffs.length - U.puffs.filter((p) => p.tone < 1).length, n: U.puffs.length };
+  };
+  const top = SHIP_CLASSES.fletcher.maxSpeed, cruise = run('fletcher', top * 0.6, top * 0.6), forced = run('fletcher', 2, top), eased = run('fletcher', top, 3);
+  assert.ok(forced.thick > cruise.thick * 3 && forced.tone < cruise.tone * 0.7, `forced ${JSON.stringify(forced)}, cruising ${JSON.stringify(cruise)}`);
+  assert.ok(eased.steam > 25, `only ${eased.steam} puffs of steam as she slowed`);
+  assert.ok(run('spee', 14, 2).steam === 0, 'a ship on diesels blew off steam');
+  assert.ok(run('ironduke', 6, 6).thick > cruise.thick * 2, 'coal burns as clean as oil');
+  assert.ok(run('iowa', 12, 12).n < 260, 'one ship at a cruise fills the air');
 });
 
 check("no funnel can be looked straight down through", () => {

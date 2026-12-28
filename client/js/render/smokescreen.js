@@ -33,7 +33,7 @@ const STOP = 0.55;
 const SHARE = [1, 0.2, 0.4, 0.2], LEAN_SHARE = [1, 0.12, 0.3, 0.12];
 
 export class SmokeScreens {
-  constructor(scene, max = 2600, { thrift = false } = {}) {
+  constructor(scene, max = 2600, { thrift = false, funnel = false } = {}) {
     this.share = thrift ? LEAN_SHARE : SHARE;
     this.scene = scene;
     this.max = max;
@@ -56,7 +56,7 @@ export class SmokeScreens {
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
     this.geo = geo;
     // (Its film goes by at a frame a second or so: one look at it does.)
-    this.mat = fireMaterial({ thrift: true });
+    this.mat = fireMaterial({ thrift: true, funnel });
     this.mesh = new THREE.Mesh(geo, this.mat);
     this.mesh.frustumCulled = false;
     this.mesh.matrixAutoUpdate = false;
@@ -110,21 +110,8 @@ export class SmokeScreens {
       p.y = Math.max(p.y, p.e * 0.4);
     }
     L.length = n;
-    this.mesh.visible = n > 0 && !!F;
-    this.geo.instanceCount = this.mesh.visible ? n : 0;
-    if (!this.mesh.visible) return;
-    litBy(this);
-    this.mat.uniforms.uFilm.value.set(meta.grid, meta.frames, meta.em, meta.ep);
-    this.mat.uniforms.uMove.value = meta.mv;
-    if (camera && n > 1) {
-      const q = camera.matrixWorldInverse.elements;
-      for (const p of L) p.depth = q[2] * p.x + q[6] * p.y + q[10] * p.z;
-    }
-    // Furthest first. (Kept apart: the list itself stays in the order they were laid.)
-    const S = this.sorted || (this.sorted = []);
-    S.length = 0;
-    for (const p of L) S.push(p);
-    if (camera) S.sort((a, b) => a.depth - b.depth);
+    const S = this.lay(camera, F);
+    if (!S) return;
     const [P, A, B, C] = this.at4.map((a) => a.array);
     for (let i = 0; i < n; i++) {
       const p = S[i], j = i * 4, u = p.age / p.ttl;
@@ -138,5 +125,26 @@ export class SmokeScreens {
       C[j] = 0; C[j + 1] = 0; C[j + 2] = 0; C[j + 3] = p.age;
     }
     for (const a of this.at4) sendUsed(a, n);
+  }
+
+  /** Lit, and every puff of it in order to be drawn, furthest first; null when there is nothing to draw. */
+  lay(camera, F) {
+    const L = this.puffs, n = L.length, meta = film.meta;
+    this.mesh.visible = n > 0 && !!F;
+    this.geo.instanceCount = this.mesh.visible ? n : 0;
+    if (!this.mesh.visible) return null;
+    litBy(this);
+    this.mat.uniforms.uFilm.value.set(meta.grid, meta.frames, meta.em, meta.ep);
+    this.mat.uniforms.uMove.value = meta.mv;
+    if (camera && n > 1) {
+      const q = camera.matrixWorldInverse.elements;
+      for (const p of L) p.depth = q[2] * p.x + q[6] * p.y + q[10] * p.z;
+    }
+    // Furthest first. (Kept apart: the list itself stays in the order they were laid.)
+    const S = this.sorted || (this.sorted = []);
+    S.length = 0;
+    for (const p of L) S.push(p);
+    if (camera) S.sort((a, b) => a.depth - b.depth);
+    return S;
   }
 }

@@ -11749,18 +11749,10 @@ export class Battle {
       // Funnel smoke and burning damage. Out of her own funnels, wherever
       // they are on her (see hull.funnels), and carried with her as she
       // rolls and pitches.
-      view.smokeTimer -= dt;
-      if (s.a && s.sm && view.group.visible) {
-        this.makeSmoke(view, s, h, dt);
-      } else if (view.smokeTimer <= 0 && s.a && !['CV', 'SS'].includes(getClass(s.c).type)) {
-        // Not a carrier, whose uptakes are trunked out of the way of her deck,
-        // nor a boat, which runs on diesels and dives.
-        view.smokeTimer = 0.25 + Math.random() * 0.3;
-        view.group.updateMatrix();
-        for (const f of funnelsOf(getClass(s.c))) {
-          const p = FUNNEL_P.set(f[0], f[2], f[1]).applyMatrix4(view.group.matrix);
-          this.scene.effects.funnelSmoke(p.x, p.y, p.z, load);
-        }
+      // Not a boat's: she runs on diesels, and dives.
+      if (s.a && view.group.visible) {
+        if (s.sm) this.makeSmoke(view, s, h, dt);
+        if (!cls.dive) this.scene.funnelSmoke.steam(s.i, cls, view.group, speed, h, dt, this.scene.camera.position, !!s.sm);
       }
       // Fires burn where they are burning. A fire is a thing in a compartment
       // now, and the wire says which compartments are alight and how hard, so
@@ -12406,6 +12398,7 @@ export class Battle {
     this.scene.flights.end();
     this.scene.gunFlashes.end(dt);
     this.scene.smokeScreens.update(dt, this.scene.camera);
+    this.scene.funnelSmoke.update(dt, this.scene.camera);
 
     // The heavy squadrons, four thousand feet over the lot of them. They are
     // not anybody's carrier aircraft and they are not drawn as any: their own

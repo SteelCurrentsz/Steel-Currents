@@ -27,6 +27,7 @@ import { Flights } from './planes.js';
 import { Contrails, GunFlashes, PlaneFires } from './airfx.js';
 import { Moorings } from './moorings.js';
 import { SmokeScreens } from './smokescreen.js';
+import { FunnelSmoke } from './funnelsmoke.js';
 import { SmokeAir } from './smokeair.js';
 import { Heavies } from './heavies.js';
 import { Nukes } from './nuke.js';
@@ -910,7 +911,6 @@ export class ShipView {
     this.cls = SHIP_CLASSES[classId];
     this.team = team;
     this.isSelf = isSelf;
-    this.smokeTimer = 0;
     this.fireTimer = 0;
     this.sinking = 0;
     // Her own motion in the water, which is hers and not the sea's.
@@ -3580,10 +3580,14 @@ export class BattleScene {
     this.contrails = new Contrails(this.scene);
     // And a ship making smoke: what comes out of her funnels. See smokescreen.js.
     this.smokeScreens = new SmokeScreens(this.scene, 2600, { thrift: this.q.particles < 0.8 });
+    // And what comes up them as she steams, the wind it goes on the fires' own. See funnelsmoke.js.
+    this.funnelSmoke = new FunnelSmoke(this.scene, 1500, { thrift: this.q.particles < 0.8 });
+    this.funnelSmoke.wind = this.flames.wind;
+    this.funnelSmoke.cold = this.world?.weather === 'snow' ? 1 : 0;
     // The one air all of it goes off in: round the ships, the hills and the
     // houses, shoved by what goes off and cut by what flies through. See smokeair.js.
     this.smokeAir = new SmokeAir({ ships: () => this.shipViews.values(), world: this.world });
-    this.effects.airs = this.bursts.air = this.flames.air = this.smokeScreens.air = this.smokeAir;
+    this.effects.airs = this.bursts.air = this.flames.air = this.smokeScreens.air = this.funnelSmoke.air = this.smokeAir;
     this.gunFlashes = new GunFlashes(this.scene);
     // And a burning aeroplane's fire, on her where she was hit.
     this.planeFires = new PlaneFires(this.scene);
@@ -4013,7 +4017,7 @@ export class BattleScene {
       group.add(marker);
 
       v = {
-        group, spin, marker, span: built.span, foot: built.foot, batteryId, team, smokeTimer: 0,
+        group, spin, marker, span: built.span, foot: built.foot, batteryId, team, 
         apron: null, apronY: NaN, apronRev: -1,
         // A rocket launcher's rails and rockets, worked from the wire.
         launcher: built.launcher,

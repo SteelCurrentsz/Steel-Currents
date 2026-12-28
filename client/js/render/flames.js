@@ -204,6 +204,12 @@ void main() {
     vec3 lamp = uSun * lit * relief * relief + uSky * (0.20 + 0.52 * top + 0.28 * B.b) * relief + uGround * (0.25 + 0.3 * B.b) * (1.0 - top);
     float tone = max(0.0, vB.x + (n1.g - 0.5) * 0.10);
     vec3 soot = mix(vec3(0.030, 0.027, 0.025), vec3(0.34, 0.31, 0.275), min(tone, 1.0));
+#ifdef FUNNEL
+    // Off a boiler, not a fire: grey, with hardly any brown in it. Past 1 it is no
+    // soot at all but steam: water in drops, near white.
+    soot = mix(vec3(0.026, 0.026, 0.027), vec3(0.285, 0.298, 0.32), min(tone, 1.0));
+    soot = mix(soot, vec3(0.80, 0.82, 0.84), clamp(vB.x - 1.0, 0.0, 1.0));
+#endif
     // And the fire's own, from underneath: strongest on what faces down at it.
     // -- and it gets in only as far as the smoke is thin, or the billow juts out.
     float under = clamp(0.45 - 0.75 * dot(vQ, vC.xy) + (n1.b - 0.5) * 0.7, 0.0, 1.0);
@@ -236,10 +242,10 @@ void main() {
 }`;
 
 /** What fire and its smoke are drawn with; a ship's smoke screen too (smokescreen.js), at half the looks where
- * `thrift` is asked: smoke only, no flames. */
-export function fireMaterial({ thrift = false } = {}) {
+ * `thrift` is asked: smoke only, no flames. `funnel`: what a ship's boilers make (funnelsmoke.js). */
+export function fireMaterial({ thrift = false, funnel = false } = {}) {
   const mat = new THREE.ShaderMaterial({
-    defines: thrift ? { THRIFT: '' } : {},
+    defines: { ...(thrift && { THRIFT: '' }), ...(funnel && { FUNNEL: '' }) },
     vertexShader: VERT, fragmentShader: FRAG,
     uniforms: {
       ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),

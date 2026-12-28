@@ -337,6 +337,16 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   filling the picture made a frame a quarter longer on High and a third on Low, in a software renderer; fires cost no more than before.
 - `build/seashot.html`, then `__smoke({ t, wind, fires, screen, wall, shells, bang, eye, look, air: false })`.
 
+### Funnel smoke and steam (28 Dec 2026, owner's asking: "realistic steam/smoke from the funnels like in real life")
+
+- `render/funnelsmoke.js` (`FunnelSmoke`, `scene.funnelSmoke`, the title's too): a thin grey haze at a cruise, dark and rolling while she works up speed
+  (`forced`) or a burner is badly trimmed (`dirty`), white steam off the valves when way is taken off her (`valves`), white in snow (`cold`). `FUEL` and `BURNS`
+  say what each ship burns: coal, diesels and gas turbines differ. Grey, never brown (`FUNNEL` in flames.js); a `tone` past 1 is steam. Looks only.
+- Where from: `hull.funnels`; a carrier's are `CARRIERS` in funnelsmoke.js, as her datasheet gives none (Japanese ones turned down at the water; nuclear ones none).
+  **A new carrier, or one whose funnel moved, needs her row** (a test). How big each mouth is: `node build/funnel-tops.mjs`, after `prepare-hitboxes.mjs`.
+- Six ships in a real battle on Low: 0.2 ms of script a frame and 3 to 4% more to draw, in a software renderer.
+- `build/seashot.html`, then `__funnel({ t, was, wind, quiet, ...a camera })`: `was` is her speed before `speed`.
+
 ## Under the sea (23 Dec 2026, owner's asking: cloudy, sun rays, never a black void, "how real life works")
 
 - `render/underwater.js` (`Underwater`, one in `BattleScene` as `water`, one in
