@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><style>body{margin:0;background:#000}canvas{display:block}</style></head>
 <body><script type="module">
 // The battle's skies (client/js/render/cloudsky.js) side by side. Static server on :8765.
-//   ?sky=day:sunny,dusk:cloudy,... &az= bearing looked along &el= &fov= &w=&h= of one &cols= &seed= &q=low|medium|high|potato
+//   ?sky=day:sunny,dusk:cloudy,day:sunny:mackerel,... (hour, weather, kind of sky) &az= bearing looked along &el= &fov= &w=&h= of one &cols= &seed= &q=low|medium|high|potato
 import * as THREE from '/vendor/three.module.js';
 try {
   const q = new URL(location).searchParams, num = (k, d) => (q.has(k) ? +q.get(k) : d);
@@ -16,10 +16,10 @@ try {
   R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.04; R.autoClear = false; R.setScissorTest(true);
   const seed = num('seed', 0.4); Math.random = () => seed;
   list.forEach((s, i) => {
-    const [t, wx = 'sunny'] = s.split(':'), p = OCEAN_PRESETS[t], w = getWeather(wx), over = Math.pow(1 - w.light, 0.72);
+    const [t, wx = 'sunny', kind = null] = s.split(':'), p = OCEAN_PRESETS[t], w = getWeather(wx), over = Math.pow(1 - w.light, 0.72);
     const scene = new THREE.Scene(), sky = skyDome(t, 20000, over); scene.add(sky);
     if ((w.dark ?? 1) < 1) for (const k of ['top', 'bottom', 'haze']) sky.material.uniforms[k].value.multiplyScalar(w.dark);
-    const { clouds } = dressSky(sky, { preset: t, weather: wx, lightDir: p.lightDir, overcast: over, dark: w.dark ?? 1, grade: skyGrade(QUALITY[q.get('q') || 'low']) });
+    const { clouds } = dressSky(sky, { preset: t, weather: wx, kind, lightDir: p.lightDir, overcast: over, dark: w.dark ?? 1, grade: skyGrade(QUALITY[q.get('q') || 'low']) });
     const t0 = performance.now(); while (!clouds.done) clouds.prepare(R, 40);
     clouds.uniforms.uCloudK.value.x = 1;
     const cam = new THREE.PerspectiveCamera(num('fov', 58), W / H, 1, 60000), sun = Math.atan2(p.lightDir.x, p.lightDir.z);

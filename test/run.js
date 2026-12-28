@@ -22991,6 +22991,33 @@ check('each graphics preset has the shadows, the pixels and the finishing chain 
   }
 });
 
+const { SKIES, SKIES_OF } = await import('../client/js/render/cloudsky.js');
+check('every weather has its kinds of sky, and a fair day more than one', () => {
+  for (const [w, list] of Object.entries(SKIES_OF)) assert(list.length && list.every((k) => SKIES[k]), `${w} asks for a sky there is none of`);
+  assert(SKIES_OF.sunny.length >= 5 && SKIES_OF.cloudy.length >= 3, 'the same sky every battle');
+});
+const { mirrorCamera, SeaMirror, MIRROR_GRADES } = await import('../client/js/render/mirror.js');
+check('the sea mirrors what stands over it: from under the water, cut off at it, and only the nearest ships', () => {
+  const eye = new THREE.PerspectiveCamera(50, 16 / 9, 0.5, 30000);
+  eye.position.set(120, 24, -60);
+  eye.lookAt(0, 8, 0);
+  eye.updateMatrixWorld();
+  const cam = mirrorCamera(new THREE.PerspectiveCamera(), eye);
+  const see = (c, x, y, z) => new THREE.Vector3(x, y, z).project(c);
+  assert(Math.abs(cam.position.y + 24) < 1e-6, 'the mirror\'s eye is not as far under the sea as his is over it');
+  // Where the sea is, both see the same thing, left for right as a mirror has it.
+  for (const [x, z] of [[0, 0], [30, 20], [-40, 60]]) {
+    const a = see(eye, x, 0, z), b = see(cam, x, 0, z);
+    assert(Math.abs(a.x + b.x) < 1e-4 && Math.abs(a.y - b.y) < 1e-4, `the picture does not meet the sea at ${x}, ${z}`);
+  }
+  assert(see(cam, 0, 12, 0).z > -1 && see(cam, 0, 12, 0).z < 1, 'a mast is not in the mirror');
+  assert(see(cam, 0, -4, 0).z < -1, 'her bottom is in the mirror');
+  const box = (x) => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(200, 30, 25))); g.position.x = x; g.updateMatrixWorld(true); return g; };
+  const m = Object.assign(Object.create(SeaMirror.prototype), { sizes: new WeakMap(), grade: MIRROR_GRADES.lite });
+  const ships = [9000, 500, 2000, 1200, 300].map(box), got = m.choose(ships, eye.position, 400);
+  assert.deepEqual(got.map((g) => g.position.x), [300, 500, 1200], 'the nearest ships are not the ones in it');
+});
+
 check('a piece smaller than a pixel is not drawn, and nothing that can be seen is lost', () => {
   // A 40 mm mounting, a metre across, at the far side of a fleet action is
   // well under half a pixel on a phone; a battleship there is not.

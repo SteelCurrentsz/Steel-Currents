@@ -22,7 +22,7 @@ const SIZE = 64;
  * own light is let on to things (`env`), and the even fill under both.
  */
 export const HOURS = {
-  day: { sun: 4.1, sunCol: 0xfff1de, env: 1.35, fill: 0.55, sky: 0x9db0c0, ground: 0x2b3c48 },
+  day: { sun: 4.4, sunCol: 0xffeccf, env: 1.9, fill: 0.8, sky: 0x9db0c0, ground: 0x2b3c48 },
   dawn: { sun: 3.9, sunCol: 0xffc394, env: 1.5, fill: 0.6, sky: 0x7c8aa2, ground: 0x2a2a33 },
   dusk: { sun: 4.2, sunCol: 0xffb27c, env: 1.65, fill: 0.6, sky: 0x76829c, ground: 0x2a2a33 },
   night: { sun: 1.7, sunCol: 0x9fb4d8, env: 4.3, fill: 1.2, sky: 0x44597a, ground: 0x111a26 },

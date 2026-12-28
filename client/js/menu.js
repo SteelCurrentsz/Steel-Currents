@@ -28,6 +28,7 @@ import { WakeField } from './render/wakefield.js';
 import { skyDome } from './render/scene.js';
 import { dressSky, skyGrade } from './render/cloudsky.js';
 import { Halos } from './render/halos.js';
+import { SeaMirror, MIRROR_GRADES } from './render/mirror.js';
 import { SkyLight, HOURS, filmLight } from './render/skylight.js';
 import { SunShadow, shadowGrade } from './render/sunshadow.js';
 import { UltraFX } from './render/ultrafx.js';
@@ -200,6 +201,7 @@ export class TitleScene {
       this.ultraMode = mode;
       fx.sunShow = this.sunShow ?? 1;
       fx.boostAdditive(this.scene, 2.2);
+      this.mirror = new SeaMirror(this.renderer, this.scene, this.ocean, MIRROR_GRADES[mode] || MIRROR_GRADES.ultra);
       if (mode === 'high') return;
       const om = this.ocean.material;
       om.defines.ULTRA = '';
@@ -218,6 +220,8 @@ export class TitleScene {
       try { this.ultra.dispose(); } catch { /* half built */ }
       this.ultra = null;
     }
+    this.mirror?.dispose();
+    this.mirror = null;
     UltraFX.unboostAdditive(this.scene);
     const om = this.ocean.material;
     if ('ULTRA' in om.defines) {
@@ -423,7 +427,9 @@ export class TitleScene {
     this.skyLight.update();
     this.shadow?.update(this.ultraDt || 1 / 60, this.ultraRoots());
     if (this.ultra) {
-      this.ultra.render();
+      const set = this.mirror?.render(this.camera, this.ultraRoots(), [], { shadow: this.shadow });
+      this.scene.matrixWorldAutoUpdate = !set;
+      try { this.ultra.render(); } finally { this.scene.matrixWorldAutoUpdate = true; }
       return;
     }
     this.renderer.render(this.scene, this.camera);

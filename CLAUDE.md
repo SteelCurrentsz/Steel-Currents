@@ -197,6 +197,14 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   frame, by the hour and the weather, with sunbeams through it; then it is one look a pixel (`cloudAt`, asin and atan the
   short way). The title, battle, shipyard and gun park wear it; the bomber yard has the plain dome. The sky is drawn **after**
   everything solid (`renderOrder` 50), so none is worked out behind the sea. The sea mirrors the same picture; the sky cube is gone.
+- **Many kinds of cloud, never only puffs evenly spaced** (28 Dec 2026, owner's asking): `SKIES` in cloudsky.js, one drawn for each battle out of
+  `SKIES_OF[weather]` (heaps, mares' tails, a mackerel sky, low rolls, bars and veil; greyer ones when cloudy). `field()` says where low cloud stands, read
+  off a map pushed about by miles so the noise's tile never shows. **Great towers were tried and taken out (owner: "looks weird"): don't bring them back.**
+  Warps on the thin sheets must stay gentle for their length, or they read as marbled paper. `FRAY` frays edges a pixel at a time (not on Low or Potato). The
+  bake costs 1.5 to 3 times the old one, once, in 256 tiles. `build/skyshot.html?sky=day:sunny:mackerel,...&q=potato` shows them by name.
+- **Ships and land are mirrored in the sea** under the finishing chain (High, both Ultras): `render/mirror.js` (`SeaMirror`), drawn small before the frame from
+  under the water, every 2nd frame on High and 3rd on Lite (it is looked up by the way it was seen from, so it does not slip). High took 19% longer with it
+  in a software renderer. It waits until the shadow map has been drawn once, or every ship's shader reads a map that is not there.
 - `Ocean.lightBy(lights, camera)`: fires, bursts and guns light the sea and lay a road on it in every mode (four at once).
   `render/halos.js`: the glow round them where there is no bloom.
 - `weather.js`: rain is streaks with a breadth, snow soft flakes, both in three boxes one in another; rings on the sea (`uRain`),

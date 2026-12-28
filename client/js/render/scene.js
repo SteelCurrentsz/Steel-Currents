@@ -64,6 +64,7 @@ import { UltraFX } from './ultrafx.js';
 import { Bolts } from './ultrasky.js';
 import { Halos } from './halos.js';
 import { dressSky, skyGrade } from './cloudsky.js';
+import { SeaMirror, MIRROR_GRADES } from './mirror.js';
 import { SkyLight, HOURS, filmLight } from './skylight.js';
 import { SunShadow, shadowGrade } from './sunshadow.js';
 const BOLT_LOOK = new THREE.Vector3();
@@ -3531,6 +3532,8 @@ export class BattleScene {
         this.ultra = null;
       }
     }
+    // The ships and the land in the water (mirror.js), under the chain alone.
+    this.mirror = this.ultra ? new SeaMirror(renderer, this.scene, this.ocean, MIRROR_GRADES[plain ? 'high' : lite ? 'lite' : 'ultra']) : null;
     this.shipViews = new Map();
     // The guns ashore. Built the first time one turns up in a snapshot, which
     // is also the first frame of the battle -- both sides sited them before it
@@ -4376,7 +4379,10 @@ export class BattleScene {
     this.skyLight.update();
     this.shadow?.update(this.ultraDt || 1 / 60, this.ultraRoots(), this.groundMeshes());
     if (this.ultra) {
-      renderCulled(this.renderer, this.scene, this.camera, () => this.ultra.render());
+      // Drawn first, it leaves every matrix as the frame wants it: they are not worked out twice.
+      const set = this.mirror?.render(this.camera, this.ultraRoots(), this.groundMeshes(), { off: !!this.under, shadow: this.shadow });
+      this.scene.matrixWorldAutoUpdate = !set;
+      try { renderCulled(this.renderer, this.scene, this.camera, () => this.ultra.render()); } finally { this.scene.matrixWorldAutoUpdate = true; }
     } else {
       renderCulled(this.renderer, this.scene, this.camera);
     }
@@ -4515,6 +4521,8 @@ export class BattleScene {
     if (!this.ultra) return;
     try { this.ultra.dispose(); } catch { /* half built */ }
     this.ultra = null;
+    this.mirror?.dispose();
+    this.mirror = null;
     UltraFX.unboostAdditive(this.scene);
     const bm = this.effects?.blasts?.mat;
     if (bm && bm.defines && 'HDR' in bm.defines) { delete bm.defines.HDR; bm.needsUpdate = true; }
@@ -4552,6 +4560,8 @@ export class BattleScene {
     resetLods();
     releaseBatteries();
     if (this.ultra) { this.ultra.dispose(); this.ultra = null; }
+    this.mirror?.dispose();
+    this.mirror = null;
     this.shadow?.dispose();
     this.skyLight?.dispose();
     if (this.bolts) { this.bolts.dispose(); this.bolts = null; }
