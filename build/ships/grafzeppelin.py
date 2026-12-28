@@ -5,11 +5,11 @@ end of a great flat funnel and all her 10.5 cm in line with it.
 
 She was launched and never finished. What is here is after the design as published and the photographs of her at Kiel,
 Gotenhafen and Stettin: her sizes, her lifts, how many guns she was to have and roughly where; what no source settles is
-the game's. Her lines are in zeppelin_lines.py. Metres: x to port, z ahead of her middle, y over her waterline. The game
+the game's. Her lines are in grafzeppelin_lines.py. Metres: x to port, z ahead of her middle, y over her waterline. The game
 lays her flight deck's planking, her lifts and her hangars' insides itself."""
 from common import *
 from hullform import FT
-from zeppelin_lines import L, STATIONS, STERN, M as FEET, F as FR
+from grafzeppelin_lines import L, STATIONS, STERN, M as FEET, F as FR
 from parts import bilge_keel, rudder
 from usn_cruiser import pole, yard_on, raft_flat
 from usn_battleship import side, light_shield
@@ -284,7 +284,7 @@ def flight_deck(out):
 # ---- her flush sides, their openings; what stands behind them --------------------------------------------------------------------------------------
 OPEN = {-1: [(-113.2, -107.2, 8.0, 10.5), (-51.0-0, -40.8, 8.0, 10.7), (-39.6, -28.2, 8.0, 12.7), (-27.0, -15.0, 8.0, 12.7), (-13.8, -5.2, 8.0, 10.7), (-4.0, 4.2, 8.0, 10.6), (35.0, 42.0, 8.0, 10.6), (46.0, 50.6, 8.0, 10.4)],
         1: [(-113.2, -107.2, 8.0, 10.5), (-49.6, -40.8, 8.0, 10.7), (-37.6, -25.8, 8.0, 12.7), (-23.4, -11.4, 8.0, 12.7), (-9.4, 2.6, 8.0, 12.7), (5.0, 15.0, 8.0, 10.7), (17.4, 29.2, 8.0, 12.7), (31.6, 40.8, 8.0, 10.7), (45.4, 51.0, 8.0, 10.6)]}
-GUNH = [(-69.4, -51.7, 8.0, CAS)]; FGUN = [(76.0, 84.2, 8.0, CAS), (84.2, PF, 8.0, CAS)]
+GUNH = [(-69.4, -51.7, 8.0, CAS)]; FGUN = [(76.0, PF, 8.0, CAS)]
 def upperworks(out):
     B = P('Upperworks'); B.port_seg = 10; B.crease = 34; out.append(B); H = P('Hangar_Walls'); H.port_seg = 8; out.append(H); rng = random.Random(23)
     for sg in (1, -1):
@@ -292,7 +292,9 @@ def upperworks(out):
         for h in OPEN[sg]:
             frame_(B, sg, (h[0], h[1], UD+.02, h[3]), W, .62); zz = [lerp(h[0]+.35, h[1]-.35, i/4) for i in range(5)]; lines_on(B, side([(W(z, UD)-.2, z) for z in zz], sg), lambda x, z: on_(x, z)-.01, every=1.6)
         for h in GUNH: frame_(B, sg, (h[0], h[1], UD+.02, h[3]), W, .75, low=False)
-        frame_(B, sg, (76.0, 84.2, UD+.02, CAS), W, 1.7, 7, low=False); frame_(B, sg, (84.2, PF-.02, UD+.02, CAS), W, 1.7, 7, low=False)
+        zz = run_(76.0, 84.1, .55); arch = [(z, CAS-1.05*abs((z-80.05)/4.05)**3) for z in zz]+[(z, CAS-1.05*max(0, (87.0-z)/2.9)**3) for z in run_(84.1, PF, .55)[1:]]       # two arches over her fore guns, no post between them
+        for t in (0, .07): V = [(sg*(W(z, y)-t), y, z) for z, v in arch for y in (v, CAS+.01)]; K = [(2*i, 2*i+1, 2*i+3, 2*i+2) for i in range(len(arch)-1)]; B.add(V, K if (sg > 0) == (not t) else [k[::-1] for k in K], 'grey')
+        B.tube([(sg*(W(76, UD)+.01), UD+.02, 76.0), (sg*(W(76, 10.6)+.01), 10.6, 76.0)]+[(sg*(W(z, v)+.01), v, z) for z, v in arch], .055, 6, 'grey')
         # seams, the line of the hangar deck, pipes and doors on her side
         for v in (HD+.02,): B.tube([(sg*(W(z, v)+.01), v, z) for z in run_(PF, PA, 2.4)], .03, 5, 'grey')
         gaps = [h for h in holes]; free = lambda z, m: not any(a-m < z < b+m for a, b, *_ in gaps)
@@ -330,7 +332,7 @@ def upperworks(out):
         for z in (78.4, 84.1): B.push(T(sg*5.61, 0, z) @ RY(sg*pi/2)); B.door(0, UD+.14, .06, 'z+', .72, 1.62); B.pop()
         for z in (84.15,): B.front([(sg*5.6, UD-.02), (sg*5.6, CAS), (sg*8.2, CAS), (sg*7.0, UD-.02)][::-sg], .07, z, mat='grey') if False else None
     # the bulkhead across the end of her hangar, on the foredeck; its doors
-    B.front([(-7.4, FCY(PF)-.2), (-7.4, CAS+.01), (7.4, CAS+.01), (7.4, FCY(PF)-.2)][::-1], .07, PF+2.68, mat='grey')
+    B.front([(-6.2, FCY(PF)-.2), (-6.2, CAS+.01), (6.2, CAS+.01), (6.2, FCY(PF)-.2)][::-1], .07, PF+2.68, mat='grey')
     for x in (-5.4, -1.5, 1.5, 5.4): B.push(T(x, FCY(92.8)+.02, PF+2.71)); B.door(0, .1, .02, 'z+', .78, 1.72); B.pop()
     for x in (-6.6, -3.4, 0, 3.4, 6.6): B.port(x, 13.0, PF+2.72, 'z+', .18)
     for x in (-4.4, 4.4): B.push(T(x, 13.6, PF+2.72)); B.box(1.5, 1.1, .1, 0, 0, .02, .03, 'grey'); [B.cube(1.3, .04, .06, 0, -.42+.12*j, .09, 'dark') for j in range(8)]; B.pop()

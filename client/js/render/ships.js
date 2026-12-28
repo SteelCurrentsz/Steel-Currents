@@ -205,7 +205,7 @@ const SCULPTED = {
   baltimore: () => import('./baltimore.js').then((m) => { KRISS.baltimore = m.buildBaltimore; }),
   richelieu: () => import('./richelieu.js').then((m) => { KRISS.richelieu = m.buildRichelieu; }),
   hipper: () => import('./hipper.js').then((m) => { KRISS.hipper = m.buildHipper; }),
-  grafzeppelin: () => import('./grafzeppelin2.js').then((m) => { CARRIERS.grafzeppelin = m.buildGrafZeppelin; }),
+  grafzeppelin: () => import('./grafzeppelin.js').then((m) => { CARRIERS.grafzeppelin = m.buildGrafZeppelin; }),
   shokaku: () => import('./shokaku.js').then((m) => { CARRIERS.shokaku = m.buildShokaku; }),
   hornet: () => import('./hornet.js').then((m) => { buildHornet = m.buildHornet; }),
   nimitz: () => import('./nimitz.js').then((m) => { buildNimitz = m.buildNimitz; }),

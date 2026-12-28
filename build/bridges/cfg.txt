@@ -25,7 +25,7 @@ ford o D 6.5
 fuso o D 4
 furutaka o D 5.5
 g3 F 22.3 Z 23.88 o D 4.2
-grafzeppelin F 17.0 Z 58.5 X -12.7 o W 4.2 D 5
+grafzeppelin o D 6
 guangzhou o D 5
 hagen F 14.97 Z 28.75 o D 6
 hannover F 16.12 Z 31.4 o D 5.5
