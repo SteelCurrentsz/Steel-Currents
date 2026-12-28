@@ -3627,6 +3627,8 @@ export async function prepare(cfg) {
             .sort((a, b) => a[0] - b[0]);
         } else console.log(`${kind}: ${picked.length} of ${tubes} tubes found as runs of their own; mouths from the fore end`);
       }
+      // `mouths`: said outright, for a bank under a house of its own (the Panzerschiffe's), whose walls read as tubes.
+      if (spec.mouths) muzzles = spec.mouths;
       let roof = 0;
       for (let i = 1; i < hd.P.length; i += 3) roof = Math.max(roof, hd.P[i]);
       console.log(`${kind}: bank of ${tubes}, ${hd.T.length / 3} triangles, mouths ${muzzles.map((m) => m.join(',')).join(' ')}, breech ${zMin.toFixed(2)}`);

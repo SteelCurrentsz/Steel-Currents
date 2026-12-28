@@ -7,7 +7,7 @@ aoba o D 5.5
 aquila o D 4
 b65 F 16.17 Z 30.1 o D 6
 bearn D 3.6
-beowulf D 5
+beowulf F 15.67 Z 37.2 o D 6
 bismarck F 16.0 Z 36.6 o D 5
 borgia o D 4
 brooklyn F 13.32 Z 24.45 o D 6
@@ -25,13 +25,13 @@ ford o D 6.5
 fuso o D 4
 furutaka o D 5.5
 g3 F 22.3 Z 23.88 o D 4.2
-grafzeppelin F 17.0 Z 58.5 X -12.7 o W 4.2 D 5
+grafzeppelin o D 6
 guangzhou o D 5
-hagen o D 5
+hagen F 14.97 Z 28.75 o D 6
 hannover F 16.12 Z 31.4 o D 5.5
 hclass D 5
-hildebrand F 13 Z 32.8 o D 5
-hipper F 12 Z 44.6 o D 5
+hildebrand F 13.37 Z 33.65 o D 6
+hipper F 13.99 Z 43.9 o D 6
 hornet o D 6
 hosho F 9.50 Z 58.9 o D 3.4
 hyuga F 18.47 Z 35.6 o D 6
@@ -107,9 +107,9 @@ yubari F 11.35 Z 23 o D 3.4
 yugumo F 9.20 Z 29.85 o D 3.4
 yukikaze o D 3.4
 yumihari F 19.25 Z 41.3 o D 8
-z1 D 5
-z57 o D 4
-frithjof F 12.4 Z 36.2 o D 5
+z1 F 11.12 Z 30.45 o D 6
+z57 F 12.07 Z 23.2 o D 6
+frithjof F 16.87 Z 34.85 o D 6
 hood F 18.1 Z 38.95 o D 5.5
 aki F 21.87 Z 8.0 o D 6
 musashi o D 4
@@ -138,3 +138,5 @@ texas F 17.52 Z 28.35 o D 6
 lexington F 24.20 Z 41.75 o D 6
 ticonderoga F 15.47 Z 26.45 o D 6
 burke F 17.37 Z 25.95 o D 6
+spee F 17.02 Z 24.16 o D 6
+scheer F 14.67 Z 26.3 o D 6

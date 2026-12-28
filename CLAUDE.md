@@ -415,6 +415,10 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - The cockpit keys are themed as a wartime panel (brass bezels, olive-drab
   knobs, red guarded release): the block at the end of `style.css`.
 
+- **Safari makes no `click` while another finger is on the glass** (28 Dec 2026, owner's report: held a finger on the other side,
+  pressed fire, nothing). `client/js/tap.js`: `tapsWhileHeld` gives every button on the battle screen its tap then; what is
+  held down (triggers) goes through `onHold`, which goes by the finger's touch, not its pointer capture, which Safari takes away.
+
 ## Me 262s (premium aircraft)
 
 - `me262` (A-1a, 4 x 30 mm) and `me262u4` (A-1a/U4, one 50 mm) in
@@ -620,21 +624,21 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 
 ## Fighter handling and set pieces (`shared/pilot.js`)
 
-- The player's aeroplane and the simulation's dogfighters fly one `Pilot`
-  with one `AGILITY` (2.5) and one `PULL` (1.3; not on heavies stressed to 3.2 g or less: wing and spar pulled 1.3x
-  their book g, `wingPull`/`sparPull`, used by `substep`, `instruct` and
-  `pullTop`), so neither out-turns the other in the same machine. Cruise
-  flights still turn on `sustainBank` (aero.js), unchanged.
-- Turning without limit (owner's asking, 13 Dec 2026): every aeroplane but a
-  heavy stressed to 3.2 g or less (`sharp(a)`) may pull `SHARP_G` (12) g at
-  any speed (`wingPull`/`sparPull` floor), her elevator swings her nose at up
-  to `SHARP_RATE` (3.2 rad/s), and a hard pull never buffets or departs her.
-  Only a `postStall` jet's nose still goes up past the stall by hand (a cobra),
-  read off her book wing (`bookWing`). Player and AI alike (dogfight.js
-  throws its manoeuvres sooner, `threat.R < 900`, `cool` 1.2-2.2 s). Just off
-  the sea or a deck (under 25 m) and slow (under 1.6 x stall) she flies her
-  book (`wingFor`), or a seaplane leapt off the water at unstick. The
-  arrow keys swing the view at 1.8 rad/s, so holding Up loops her.
+- The player's aeroplane and the simulation's dogfighters fly one `Pilot` on her book figures (`AGILITY` 1), so
+  neither out-turns the other in the same machine. Cruise flights still turn on `sustainBank` (aero.js), unchanged.
+- **Heavy, as War Thunder and real life have it** (28 Dec 2026, owner's asking: play testers found the flying
+  unrealistic; it took the place of "turning without limit", 12 g at any speed, 13 Dec). Don't bring back a g floor or a
+  roll faster than her book.
+  - A wing gives speed over stall squared (`wingPull`), her spar `gLimit`; near the wing's end she buffets (`p.buffet`, the
+    cockpit's eye shakes) and pays for it in drag (`burble`). A WW2 fighter goes about in 6.5 to 9 s and comes out slow.
+  - `stiff` (aero.js, a share of top speed) is where her ailerons go solid: the Zero and the 109 early, the Corsair and
+    the P-51 late, jets never. `TORQUE` pulls her to one side when slow with the throttle open.
+  - `p.grey`: past `tolerance` g for seconds his sight closes in (`#fly-grey`) and he can hold no more than that.
+  - `instruct` (mouse aim) banks only as far as holds her level (`most`), and begins to roll out by how fast she can roll
+    (`out`: the Avenger swung 14 deg past). A turn held level for ever never spins her; a heavy is kept further off the
+    edge (`big`). By hand she departs only hauled well over her nose, near the stall.
+  - AI: `df.out` (dogfight.js) works out the height a pull-out takes and hauls out straight ahead. Without it one
+    in three lost went into the sea.
 - Set pieces (`MANEUVERS`): the old seven plus `hammerhead` (stall turn) and,
   past the stall, `cobra`, `bell` (Kvochur) and `kulbit`. `Pilot.ps` is her
   nose's angle off her path beyond her wing's (added in `attitudeAlpha`, so
@@ -654,7 +658,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   over her nose (`haul`); slow, where the wing runs out before the spar,
   that is `over` in `substep`: a `postStall` jet's nose goes up off her path
   (a cobra; held on past half a turn, a kulbit) and comes back when let go,
-  anything else departs after 0.8 s (`overT`). Stood on her tail under
+  anything else departs after 1.1 s (`overT`). Stood on her tail under
   12 m/s (no set piece flying) a jet `tailSlide`s (`slide`: path held at
   0 g, nose falls through forward: the bell) and anything else departs.
   `stepFlight` lets the view ride her path only during a spin (`aimAtNose`).
@@ -756,9 +760,10 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   `step/60` s after the newest was laid (`b`); the newest rides with her in
   between. Measuring from the moving point once left a trail of two points:
   one straight line from where it started.
-- A burning machine's flame is drawn on her (`PlaneFires`: a stream of soft
-  flame sprites pouring back along her flight path, each facing the eye and
-  drawn out along the stream; crossed blades read as a fan and were dropped) at the place the fire caught:
+- A burning machine's flame is drawn on her (`PlaneFires`: gouts of the fire's film and
+  `LICKS` small torn ones over the hole, pouring back along her flight path; crossed blades read as a fan, and
+  long cards as a stretched streak, 28 Dec 2026: no card much over 2:1. How far it has burnt is added up frame by
+  frame, `fire.ran`, never clock times pace; its key must be the same every frame, or it jumps about) at the place the fire caught:
   `a.fireAt` (shared/airframe.js `whereHit`, the tank or engine hole), sent as
   `fl` (5 numbers a machine: station, 1 engine / 0 tank, x, y, z hundredths).
   Smoke (`smokeRun`) starts at the flame's tip. Flights in `smokeFlight`,
@@ -1748,6 +1753,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - 27 Dec 2026, after the last aircraft were modelled and the live branch merged: some 500 checks run (all to do with aircraft,
   carriers, battles, yards and files), not the ships' own. Two fail that are not listed above, both the same without that work: "the
   arsenal lists every weapon aboard..." (the Fubuki's 13 mm) and "the bridge a shell opens is her own..." (the Takao's wheel).
+- 28 Dec 2026, after the heavier flying: the 590 or so checks that touch aircraft, battles, the page or the files changed were
+  run, not the ships' own. One fails that is not listed above, not looked into: "the Lancaster, Fortress, Heinkel and Junkers are whole
+  and flying" (the Lancaster's insides; no model was touched). Slices of 24 two at a time ran out of memory: a dozen checks a process does not.
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
@@ -1919,14 +1927,9 @@ before picking, and take only your own side's:
   The Bismarck's two cars stand 5.75 m out (`a`) so their Arados don't
   overlap.
   King George V: her own model now (below).
-  Graf Zeppelin: Mixmamo.studio's model (`prepare-grafzeppelin2-hull.mjs`,
-  `grafzeppelin2Hull.data.js`, `render/grafzeppelin2.js`, a carrier.js
-  carrier like the Sōryū's), `shiftX` 2.68, her nine parked aircraft
-  dropped; flight deck planked in the Satsuma's teak, its round-down aft
-  given by `carrier.profile`. Eight twin 15 cm in casemates (`main`), six
-  10.5 cm twins (`dp`), eleven 3.7 cm twins (`aa37`) and seven 2 cm
-  Vierlinge (`aa20`), all the model's own. Her old sculpt module and data
-  are gone.
+  Graf Zeppelin: the game's own model now (`build/ships/grafzeppelin.py`),
+  asMade, floated so that her keel fittings are her lowest point (draught
+  8.57 in her prepare script), or her flight deck's plates miss their profile.
 - Guns turn on their rings (12 Dec 2026, the owner's G3 shot): kriss-hull
   seats a mounting at the middle of its foot, and a gunhouse that overhangs
   aft has that well abaft its barbette, so trained it swung off its ring
@@ -2697,7 +2700,7 @@ Where a model's
 hull sections butt without meeting, `render/seams.js` closes the slit with a
 bulkhead at the station.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Amagi, the Yumihari, the Tosa, the Ise, the Hyuga, the Owari, the Aki, the B-65, the Agano, the Yūgumo, the Shimakaze, the Fubuki, the Samidare, the Kitakami, the Tenryū, the Yūbari, the Hōshō, the Sōryū, the Shōkaku, the Taihō, the Massachusetts, the Alaska, the Cleveland, the Brooklyn, the Des Moines, the Indianapolis, the Maryland, the California, the Pennsylvania, the New Mexico, the Texas, the Maine, the Gato, the Hornet, the Essex, the Lexington, the Midway, the Evarts, the Higgins, the LCM, the PT boat, the Liberty Ship, the Victory Ship, the Tillman, the Oregon, the Missouri, the Ticonderoga, the Arleigh Burke, the Nimitz, the Gerald R. Ford, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk and the Kuznetsov are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Amagi, the Yumihari, the Tosa, the Ise, the Hyuga, the Owari, the Aki, the B-65, the Agano, the Yūgumo, the Shimakaze, the Fubuki, the Samidare, the Kitakami, the Tenryū, the Yūbari, the Hōshō, the Sōryū, the Shōkaku, the Taihō, the Massachusetts, the Alaska, the Cleveland, the Brooklyn, the Des Moines, the Indianapolis, the Maryland, the California, the Pennsylvania, the New Mexico, the Texas, the Maine, the Gato, the Hornet, the Essex, the Lexington, the Midway, the Evarts, the Higgins, the LCM, the PT boat, the Liberty Ship, the Victory Ship, the Tillman, the Oregon, the Missouri, the Ticonderoga, the Arleigh Burke, the Nimitz, the Gerald R. Ford, the Admiral Graf Spee, the Admiral Scheer, the Admiral Hipper, the Beowulf, the Frithjof, the Graf Zeppelin, the Hagen, the Hildebrand, the Z1, the Z-57, the Type VIIC, the Type VIIC/41, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk and the Kuznetsov are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her

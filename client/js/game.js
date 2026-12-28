@@ -23,7 +23,7 @@ import { blastPower } from './render/rupture.js';
 import { Airborne, AERO, HEAVY_AERO, stallSpeed, Pilot, flightAttitude, weathercock, instruct, alphaFor, hovers }
   from './render/aero.js';
 import { waterTrim, unstickSpeed } from '../../shared/alight.js';
-import { startManeuver, pathOf, upOf, AGILITY } from '../../shared/pilot.js';
+import { startManeuver, pathOf, upOf } from '../../shared/pilot.js';
 import { VIC, vicAt } from '../../shared/formation.js';
 import {
   ROLE_TYPE, typeOf, slotAt, gunsOf, unpackHoles, CUT, segGone, storeOf, rearGunOf, rearSeatOf,
@@ -67,7 +67,7 @@ import { Lens } from './render/lens.js';
 import { buildBridge } from './render/bridgeroom.js';
 import { bridgeKitReady, kitMaterial, KIT_UNIFORMS, loadBridgeKit, paintNear, superAtOf } from './render/bridgeKit.js';
 import { PeriscopeView } from './periscope.js';
-import { onTap } from './tap.js';
+import { onTap, onHold } from './tap.js';
 import {
   MAN, manFov, freshMan, stepDeck, stepWater, deckAt, onPlan, roughPlan, placeOn,
 } from './walker.js';
@@ -1461,9 +1461,7 @@ export class Battle {
     // key on the flying screen goes into it.
     {
       const fire = document.getElementById('gs-fire');
-      const up = () => { this.gsFireHeld = false; };
-      fire?.addEventListener('pointerdown', (e) => { e.preventDefault(); this.gsFireHeld = true; }, mine);
-      for (const k of ['pointerup', 'pointercancel', 'pointerleave']) fire?.addEventListener(k, up, mine);
+      onHold(fire, () => { this.gsFireHeld = true; }, () => { this.gsFireHeld = false; }, mine);
       document.getElementById('gs-leave')?.addEventListener('click', () => this.closeGunSight(), mine);
       document.getElementById('gs-zoom')?.addEventListener('click', () => this.gunSightZoom(0), mine);
       document.getElementById('gs-take')?.addEventListener('click', () => this.openGunSight(), mine);
@@ -8591,9 +8589,6 @@ export class Battle {
       },
       pilot: new Pilot(aero, {
         x: bm.x + off.x, y: bm.y + off.y, z: bm.z + off.z, heading: bm.h, speed: aero.vMax * 0.70,
-        // Thirty tonnes is thirty tonnes: livelier under a player, but not a
-        // fighter. A jet is one, and is thrown about like one.
-        agility: spec.cannon ? AGILITY : 1.35,
       }),
       from: 0,
       dm: bm.dm || null,
@@ -9533,7 +9528,7 @@ export class Battle {
         fl: p.afloat ? 1 : undefined,
       });
     }
-    this.hud.paintCockpit({ v: p.v, y: p.y, g: p.g, stall: p.stall,
+    this.hud.paintCockpit({ v: p.v, y: p.y, g: p.g, stall: p.stall, grey: this.turret ? 0 : p.grey,
       armed: f.heavy ? f.armed : (stationOf(f.stores, f.sel)?.n || 0) > 0 });
     // Her condition, on the board along the bottom and on the line under it.
     if (this.planeBoard) this.planeBoard.update(f.dm, dt);
@@ -9590,8 +9585,7 @@ export class Battle {
     // turns the view that way; up raises it -- about the view's own axes, so
     // a drag up keeps going up through the vertical and over the top.
     const yaw = -stick.aimX * k - kx * 1.2 * dt;
-    // Held, the keys swing it round fast enough to loop her (she turns
-    // without limit: pilot.js, SHARP_G).
+    // Held, the keys swing it round fast enough to loop her.
     const pitch = -stick.aimY * k + ky * 1.8 * dt;
     stick.aimX = 0;
     stick.aimY = 0;
@@ -13094,7 +13088,7 @@ export class Battle {
           }
           p.applyMatrix4(wm);
           const size = (w.heavy ? 1.8 : 1.1) * (k ? 0.75 : 1);
-          const tip = this.scene.planeFires.burn(k ? `${w.f || w.x}/${k}` : w, p, FIRE_V.set(w.vx, w.vy, w.vz), size, 1,
+          const tip = this.scene.planeFires.burn(k ? (w.fireKeys || (w.fireKeys = []))[k] || (w.fireKeys[k] = {}) : w, p, FIRE_V.set(w.vx, w.vy, w.vz), size, 1,
             this.scene.camera.position, FIRE_T);
           if (tip && !k) {
             w.fireTip = w.fireTip || new THREE.Vector3();
@@ -13682,9 +13676,14 @@ export class Battle {
           rotate(cU, ax, -f.lookPitch);
         }
       }
-      const ex = r.x - cF.x * back + cU.x * up;
-      const ey = Math.max(r.y - cF.y * back + cU.y * up, 3);
-      const ez = r.z - cF.z * back + cU.z * up;
+      // Near the end of her wing she shakes, and the eye with her: the one
+      // warning of a stall there was.
+      const bt = f.shakeT = ((f.shakeT || 0) + dt) % 1000;
+      const jolt = (p.buffet || 0) ** 2 * 0.014 * back;
+      const lift = up + jolt * (Math.sin(bt * 71) + 0.6 * Math.sin(bt * 113 + 1));
+      const ex = r.x - cF.x * back + cU.x * lift;
+      const ey = Math.max(r.y - cF.y * back + cU.y * lift, 3);
+      const ez = r.z - cF.z * back + cU.z * lift;
       cam.position.set(ex, ey, ez);
       cam.up.set(cU.x, cU.y, cU.z);
       cam.lookAt(ex + cF.x * 1000, ey + cF.y * 1000, ez + cF.z * 1000);
