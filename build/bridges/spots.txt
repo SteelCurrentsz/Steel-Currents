@@ -26,11 +26,11 @@ tribal 9.9 23.5 o
 hclass 9.4 22.6 o
 kurfurst 15.4 32.9 c
 hannover 16.2 30.4 c
-hagen 12 30.3 c
+hagen 15 28.4 c
 bismarck 16.0 36.3 c
 tirpitz 15.7 35.5 c
 scharnhorst 12.8 30 c
-hildebrand 15.0 28 c
+hildebrand 13.4 33.3 c
 frithjof 16.9 34.5 c
 beowulf 15.7 36.85 c
 hipper 14.02 43.55 c

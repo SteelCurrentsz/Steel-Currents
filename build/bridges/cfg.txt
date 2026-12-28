@@ -27,10 +27,10 @@ furutaka o D 5.5
 g3 F 22.3 Z 23.88 o D 4.2
 grafzeppelin F 17.0 Z 58.5 X -12.7 o W 4.2 D 5
 guangzhou o D 5
-hagen o D 5
+hagen F 14.97 Z 28.75 o D 6
 hannover F 16.12 Z 31.4 o D 5.5
 hclass D 5
-hildebrand F 13 Z 32.8 o D 5
+hildebrand F 13.37 Z 33.65 o D 6
 hipper F 13.99 Z 43.9 o D 6
 hornet o D 6
 hosho F 9.50 Z 58.9 o D 3.4

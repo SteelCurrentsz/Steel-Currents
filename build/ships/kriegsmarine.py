@@ -149,7 +149,7 @@ def turret38(b, g, rf=True, W=0.0, xs=(-2.1, 2.1), k=1.0, L=14.95):
     b.push(T(0, .72, -8.96) @ RY(pi)); b.door(0, 0, 0, 'z+', .7, 1.1); b.pop()
     for z in (-6.0, -4.2, -.7): x = on_slope(S, z, 1)[0]; b.box(2*x-.2, .03, .18, 0, H+.012, z, .008, 'grey')
     for i in range(9): b.lathe([(.045, 0), (.04, .035), (0, .04)], lerp(-2.6-W, 2.6+W, i/8), on_slope(S, 4.6, 1)[1]-.0, 4.6, 'y', 7, 'grey')
-    b.lathe([(.3, 0), (.3, .3), (.25, .36), (0, .37)], 0, H, -6.4, 'y', 20, 'grey'); h = .2 if W or k < 1 else 1; b.lathe([(.14, 0), (.12, 1.9*h), (.03, 1.95*h), (.02, 3.2*h), (0, 3.2*h)], -.9, H, -7.2, 'y', 8, 'grey')
+    b.lathe([(.3, 0), (.3, .3), (.25, .36), (0, .37)], 0, H, -6.4, 'y', 20, 'grey'); h = .2 if W or k < 1 or not rf else 1; b.lathe([(.14, 0), (.12, 1.9*h), (.03, 1.95*h), (.02, 3.2*h), (0, 3.2*h)], -.9, H, -7.2, 'y', 8, 'grey')
     # her gun ports: tall slots in the laid-back face with a thin bolted lip, a leather boot standing out of each
     for x in xs:
         slot(b, x, .66, [(.56, fz(.56)), (2.4, 4.95), (2.95, 3.7)], .1, .24, .034)
@@ -781,6 +781,13 @@ def turret28f(b, g):
     slate(b, g); return ty, tz
 
 
+def turret38f(b, g):
+    """The 38 cm twin with a 5.5 cm twin in a tub of plate on her roof, which rides round with her."""
+    ty, tz = turret38(b, g); Z, r, H = -3.9, 1.95, 3.55; b.lathe([(1.5, -.1), (1.5, .3), (r+.05, .62), (r+.05, .72), (0, .72)], 0, H, Z, 'y', 40, 'grey'); o = [(r*math.cos(t), Z+r*math.sin(t)) for t in [2*pi*i/20 for i in range(20)]]; b.wall(o+[o[0]], H+.7, H+1.7, .03, 'grey'); [b.tube([(x, H+v, z) for x, z in o], .03, 5, 'grey', closed=True) for v in (.74, 1.7)]; [b.beam((x*1.012, H+.72, Z+(z-Z)*1.012), (x*1.012, H+1.68, Z+(z-Z)*1.012), .05, .04, 'grey') for x, z in o[::2]]
+    with b.at(T(0, H+.72, Z)): flak55(b, b)
+    slate(b, g); return ty, tz
+
+
 def turret305t(b, g, roof=False):
     """The 30.5 cm triple of the large cruisers: the 28 cm's house drawn up to take the heavier gun, its roof bare or with the
     5.5 cm twin's tub."""
@@ -797,7 +804,7 @@ def flak30q(b, g):
     return ty*k, tz*k
 
 
-KINDS = {'t305t': (turret305t, 3), 't305tf': (turret305tf, 3), 't28c34f': (turret28f, 3), 'aa30q': (flak30q, 4), 'tt5g': (tubes5, 5), 't305': (turret305, 4), 'aa37m': (flak37m, 2), 't20c34': (turret20, 2), 't20c34a': (turret20a, 2), 't38c34': (turret38, 2), 't38c34a': (turret38a, 2), 's15c28': (turret15, 2), 's15c28r': (turret15r, 2), 'dp105': (flak105, 2), 'dp105b': (flak105b, 2), 'aa37d': (flak37, 2), 'aa20': (flak20, 1), 'aa20q': (flak20q, 4), 'tt4g': (tubes533, 4), 'tt3g': (tubes3, 3), 't28c34': (turret28, 3), 't28c34a': (turret28a, 3), 't28c28': (turret28p, 3), 'tt4h': (tubes4h, 4), 's15m': (flak15, 1), 'aa20z': (flak20z, 2), 'm37s': (flak37s, 1),
+KINDS = {'t38c34f': (turret38f, 2), 't305t': (turret305t, 3), 't305tf': (turret305tf, 3), 't28c34f': (turret28f, 3), 'aa30q': (flak30q, 4), 'tt5g': (tubes5, 5), 't305': (turret305, 4), 'aa37m': (flak37m, 2), 't20c34': (turret20, 2), 't20c34a': (turret20a, 2), 't38c34': (turret38, 2), 't38c34a': (turret38a, 2), 's15c28': (turret15, 2), 's15c28r': (turret15r, 2), 'dp105': (flak105, 2), 'dp105b': (flak105b, 2), 'aa37d': (flak37, 2), 'aa20': (flak20, 1), 'aa20q': (flak20q, 4), 'tt4g': (tubes533, 4), 'tt3g': (tubes3, 3), 't28c34': (turret28, 3), 't28c34a': (turret28a, 3), 't28c28': (turret28p, 3), 'tt4h': (tubes4h, 4), 's15m': (flak15, 1), 'aa20z': (flak20z, 2), 'm37s': (flak37s, 1),
          't42c34': (turret42, 3), 't42c34a': (turret42a, 3), 'dp128': (turret128, 2), 'aa55': (flak55, 2), 't508': (turret508, 2), 't508a': (turret508a, 2)}
 
 
