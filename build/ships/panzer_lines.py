@@ -31,7 +31,7 @@ def section(z):
 
 def clipper():
     """The Admiral Scheer's lines after her refit of 1940: the same hull with a raked, flared bow drawn out over the water."""
-    rows = dict(ROWS); rows[90] = (.2, .26, .32, .4, .48, 1.0, 2.25); rows[86] = (.75, .95, 1.1, 1.22, 1.38, 2.0, 3.5); rows[82] = (1.15, 1.55, 1.85, 2.08, 2.32, 3.05, 4.6); rows[76] = (1.75, 2.45, 3.0, 3.42, 3.7, 4.45, 5.75)
+    rows = dict(ROWS); rows.pop(90); rows[88] = (.45, .6, .7, .8, .92, 1.5, 2.9); rows[86] = (.75, .95, 1.1, 1.22, 1.38, 2.0, 3.5); rows[82] = (1.15, 1.55, 1.85, 2.08, 2.32, 3.05, 4.6); rows[76] = (1.75, 2.45, 3.0, 3.42, 3.7, 4.45, 5.75)
     dk = fr([(93, 14.5), (89, 14.15), (82, 13.7), (74, 13.3), (62, 12.95), (48, 12.78), (34, 12.72), (0, 12.7), (-60, 12.7), (-93, 12.8)]); d_ = table(dk)
     def sec(z): foot, top = k(F(z)), d_(F(z)); r = rows[z]; q = [(foot, .1)]+([(foot+.05, r[0]*.62)] if z > -50 else [])+[(h, w) for h, w in zip(LV, r) if h > foot+.3 and w > 0]+[(top, r[6])]; return [(h*M, b*M) for h, b in q]
     s = fair({F(z): sec(z) for z in rows}, [(a, b*M) for a, b in KEEL], [(a, b*M) for a, b in dk], along=.5, up=.4)

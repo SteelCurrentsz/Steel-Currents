@@ -142,6 +142,7 @@ const GUNS = {
   ak630k: { as: 'ak630', guns: 1, tris: 2600, barrelTris: 700 }, kashtk: { as: 'kashtan', guns: 2, tris: 2800, barrelTris: 2100 }, rbu12k: { as: 'rbu', guns: 10, tris: 1600, barrelTris: 4600 },
   // The German navy's (kriegsmarine.py).
   t305: { as: 'main', guns: 4, tris: 30000, barrelTris: 9000 }, aa37m: { as: 'aa37', guns: 2, tris: 7000, barrelTris: 2600 },
+  t28c34f: { as: 'main', guns: 3, tris: 24000, barrelTris: 6500 }, aa30q: { as: 'aa30', guns: 4, tris: 5600, barrelTris: 4400 }, tt5g: { as: 'tubes', tubes: 5, tris: 20000, mouths: [-1.32, -0.66, 0, 0.66, 1.32].map((x) => [x, 1.355, 5.4]) },
   t20c34: { as: 'main', guns: 2, tris: 14000, barrelTris: 4000 }, t20c34a: { as: 'main', guns: 2, tris: 14000, barrelTris: 4000 },
   t38c34: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, t38c34a: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 },
   s15c28: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 }, dp105: { as: 'dp', guns: 2, tris: 6500, barrelTris: 2500 },
@@ -169,7 +170,7 @@ const GUNS = {
   bl16: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 }, bl16t: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 },
   bl6: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 }, ha47: { as: 'ha', guns: 1, tris: 6000, barrelTris: 3000 },
   // The Panzerschiffe's (panzer.py, scheer.py).
-  t28c28: { as: 'main', guns: 3, tris: 17000, barrelTris: 6500 }, tt4h: { as: 'tubes', tubes: 4, tris: 17000 }, aa40: { as: 'bofors', guns: 1, tris: 4500, barrelTris: 2500 },
+  t28c28: { as: 'main', guns: 3, tris: 17000, barrelTris: 6500 }, tt4h: { as: 'tubes', tubes: 4, tris: 17000, mouths: [-0.99, -0.33, 0.33, 0.99].map((x) => [x, 1.355, 5.4]) }, aa40: { as: 'bofors', guns: 1, tris: 4500, barrelTris: 2500 },
   t28c34: { as: 'main', guns: 3, tris: 17000, barrelTris: 6500 }, t28c34a: { as: 'main', guns: 3, tris: 17000, barrelTris: 6500 }, s15m: { as: 'sec', guns: 1, tris: 7000, barrelTris: 1800 },
   m37s: { as: 'main', guns: 1, tris: 7000, barrelTris: 2200 }, aa20z: { as: 'aa2', guns: 2, tris: 4500, barrelTris: 3000 },
   tt3g: { as: 'tubes', tubes: 3, tris: 15000 },

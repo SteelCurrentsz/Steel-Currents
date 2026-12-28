@@ -144,7 +144,7 @@ A1 = [(2.1, -49.6), (4.6, -48.9), (4.9, -47.2), (4.9, -42.4), (5.95, -40.4), (5.
 
 def tub(p, x, z, r, y, h=1.1, open_=None, sg=1):
     """A round tub of plate for a light gun, its shell boxes round the outside; `open_`: the bearing of the way in."""
-    a = [2*pi*k/28 for k in range(29)]; a = [t for t in a if open_ is None or abs((t-open_+pi) % (2*pi)-pi) > .32]
+    a = [2*pi*k/28 for k in range(28)]; a = [t for t in a if open_ is None or abs((t-open_+pi) % (2*pi)-pi) > .32]
     if open_ is not None: k = max(range(len(a)-1), key=lambda i: a[i+1]-a[i]); a = a[k+1:]+[t+2*pi for t in a[:k+1]]
     shield(p, [(x+r*math.sin(t), z+r*math.cos(t)) for t in a], y-.02, y+h, closed=open_ is None, every=.95)
 
@@ -328,7 +328,7 @@ def funnel(out):
         for t in (-1.6, -.8, 0, .8, 1.6): A.tube([(sg*(cx+r*math.cos(t)*1.025), v, zl+r*math.sin(t)*1.005) for v, r in lv], .022, 5, 'grey')
         ar = [(zl-1.75, 14.0), (zl-1.75, 16.6)]+[(zl+1.75*math.cos(t), 16.6+1.75*math.sin(t)) for t in [lerp(pi, 0, k/14) for k in range(1, 14)]]+[(zl+1.75, 16.6), (zl+1.75, 14.0)]                                          # the alcove's hood
         for x0, x1 in ((W-.2, W+.62),): m = len(ar); V = [(sg*x, v, z) for x in (x0, x1) for z, v in ar]; f = [(k, k+1, m+k+1, m+k) for k in range(m-1)]; A.add(V+[(sg*x, v+(.05 if v > 14.1 else 0), zl+(z-zl)*1.03) for x in (x0, x1) for z, v in ar], [q for q in f]+[tuple(j+2*m for j in q[::-1]) for q in f]+[tuple(q[::-1]) for q in f], 'grey'); A.tube([(sg*x1, v, z) for z, v in ar], .05, 6, 'grey')
-        A.add([(sg*(W+.03), v, z) for z, v in ar], [tuple(range(len(ar))), tuple(range(len(ar)))[::-1]], 'dark'); [A.rod((sg*(W+.05), v, zl-1.6), (sg*(W+.05), v, zl+1.6), .03, 5, 'grey') for v in (15.0, 16.0)]
+        A.add([(sg*(W+.04), v, z) for z, v in ar], [tuple(range(len(ar)))[::sg]], 'grey'); [A.rod((sg*(W+.05), v, zl-1.6), (sg*(W+.05), v, zl+1.6), .03, 5, 'grey') for v in (15.0, 16.0)]
         # the pipes up her sides, ladders, the wire to her siren
         for z, r, top in ((-2.4, .15, 19.5), (-2.85, .09, 19.4), (3.3, .13, 19.5), (3.75, .08, 19.2)): x = W if -1.65 < z < 2.7 else W*math.sqrt(max(0, 1-((z-(FA+2.3 if z < 0 else FZ-2.3))/2.3)**2)); A.tube([(sg*(x+.04+r), 12.2, z), (sg*(x+.04+r), top, z)], r, 9, 'grey'); [A.cube(.16, .07, r*2+.12, sg*(x+r*.5), v, z, 'grey') for v in (13.0, 15.0, 17.0, 18.8)]
         A.rungs(sg*W, 12.4, 19.5, 2.75, X_(sg), .4, .33, .13); siren_(A, sg*.8, 17.2, FZ+.55)
@@ -357,15 +357,14 @@ def boats(out):
 
 # ---- her crane ------------------------------------------------------------------------------------------------
 def crane_(out):
-    C = P('Crane'); out.append(C); x, z = -8.35, -24.7; y = on(8.35, z); C.push(T(x, y, z) @ RY(-.27)); C.lathe([(.95, 0), (.95, .12), (.72, .2), (.62, .5), (.6, 2.9), (.85, 3.05), (.85, 3.2), (0, 3.2)], ax='y', seg=36, mat='grey'); C.bolts(20, .88, 0, .12, 0, r=.026)
+    C = P('Crane'); out.append(C); x, z = -8.35, -24.7; y = on(8.35, z); C.push(T(x, y, z) @ RY(.17)); C.lathe([(.95, 0), (.95, .12), (.72, .2), (.62, .5), (.6, 2.9), (.85, 3.05), (.85, 3.2), (0, 3.2)], ax='y', seg=36, mat='grey'); C.bolts(20, .88, 0, .12, 0, r=.026)
     C.box(2.0, .24, 2.3, 0, 3.3, -.1, .04, 'grey'); C.lathe([(.36, 3.4), (.33, 7.6), (.4, 7.7), (.4, 7.95), (0, 8.0)], ax='y', seg=26, mat='grey'); [C.ring(.37, .03, 0, v, 0, 'y', 26, 5, 'grey') for v in (4.6, 5.8, 7.0)]; C.push(T(0, 0, 0)); C.rungs(0, 3.6, 7.5, -.35, 'z-', .36, .32, .11); C.pop()
     for q in (-1, 1): C.cyl(.36, .9, q*.0, 4.1, -.95, 'x', 22, .02, 'dark') if q > 0 else None; C.cyl(.46, .06, q*.48, 4.1, -.95, 'x', 22, .01, 'grey'); C.side([(-1.3, 3.4), (-.55, 3.4), (-.7, 4.3), (-1.2, 4.3)], .06, q*.56, mat='grey'); C.box(.5, .55, .6, q*.75, 3.75, .55, .04, 'grey'); C.side([(-.2, 3.4), (.9, 3.4), (.75, 4.0), (.1, 4.3)], .08, q*.34, mat='grey'); C.lathe([(.26, -.03), (.26, .03), (.2, .025), (.2, -.025), (.26, -.03)], q*.18, 8.05, 0, 'x', 20, 'dark')
-    J = [(.55, 3.75), (3.8, 5.0), (8.2, 6.85), (9.7, 7.55), (10.6, 7.6), (11.4, 7.2), (14.0, 5.5), (16.4, 3.95)]; jib(C, J, [.24, .33, .38, .4, .4, .36, .28, .2], [.5, .42, .38, .36, .34, .32, .28, .22])
+    J = [(.55, 3.75), (3.8, 5.0), (8.2, 6.85), (9.7, 7.55), (10.6, 7.6), (11.4, 7.2), (13.4, 5.95)]; jib(C, J, [.24, .33, .38, .4, .4, .36, .26], [.5, .42, .38, .36, .34, .32, .26])
     for q in (-1, 1):
         for t in (.12, .32, .52, .72, .9): a, b = J[1], J[3]; zz, vv = lerp(a[0], b[0], t), lerp(a[1], b[1], t); ww = lerp(.42, .36, t); C.push(T(q*(ww+.012), vv, zz) @ RY(q*pi/2) @ RZ(q*-.41)); C.plate(rrect(-.45, -.17, .45, .17, .16, 5), .012, c=0, mat='black'); C.tube([(u, v, .02) for u, v in rrect(-.47, -.19, .47, .19, .17, 5)], .025, 5, 'grey', closed=True); C.pop()
-        C.rod((q*.18, 8.2, .1), (q*.16, 8.05, 9.9), .017, 4, 'rail'); C.rod((q*.18, 7.95, -.1), (q*.3, 4.4, -.95), .017, 4, 'rail'); C.lathe([(.27, -.03), (.27, .03), (.2, .025), (.2, -.025), (.27, -.03)], q*.16, 8.0, 10.2, 'x', 20, 'dark'); C.rod((q*.15, 8.1, 10.4), (q*.1, 4.2, 16.5), .015, 4, 'rail')
-    C.box(.26, .42, .22, 0, 3.5, 16.5, .04, 'dark'); C.tube([(0, 3.3, 16.5), (.09, 3.16, 16.5), (0, 3.04, 16.5), (-.1, 3.15, 16.5)], .03, 6, 'dark'); C.pop(); X = lambda e: x+math.sin(-.27)*e*-1*-1
-    a, b = x-math.sin(.27)*-15.6, z+math.cos(.27)*15.6
+        C.rod((q*.18, 8.2, .1), (q*.16, 8.05, 9.9), .017, 4, 'rail'); C.rod((q*.18, 7.95, -.1), (q*.3, 4.4, -.95), .017, 4, 'rail'); C.lathe([(.27, -.03), (.27, .03), (.2, .025), (.2, -.025), (.27, -.03)], q*.16, 8.0, 10.2, 'x', 20, 'dark'); C.rod((q*.15, 8.1, 10.4), (q*.1, 6.1, 13.5), .015, 4, 'rail')
+    C.box(.26, .42, .22, 0, 5.3, 13.5, .04, 'dark'); C.tube([(0, 5.1, 13.5), (.09, 4.96, 13.5), (0, 4.84, 13.5), (-.1, 4.95, 13.5)], .03, 6, 'dark'); C.pop()
 
 
 # ---- the hangar, the catapult before it, the after house over its after end --------------------------------------------------

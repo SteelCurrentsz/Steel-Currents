@@ -37,7 +37,7 @@ KINDS = km.KINDS
 TT = [(60.97, 6.42), (50.39, 9.05), (-48.59, 9.05), (-59.13, 6.4)]
 S10 = [(8.36, 31.3, D1, 0), (8.45, -10.3, None, pi), (7.3, -28.4, D1, pi)]
 S37 = [(6.15, 35.5, D2, .35), (4.75, -26.0, 10.65, pi/2), (3.35, -38.7, D2+.1, 2.6)]
-S4 = [(2.75, 21.7, TB, pi/2), (2.75, 5.5, FL, pi/2+.35), (2.75, -31.2, 12.3, pi/2), (5.2, -41.7, D1, 2.2)]
+S4 = [(2.75, 21.7, TB, pi/2), (2.75, 5.5, FL, pi/2+.35), (2.95, -29.75, 12.3, pi/2), (5.2, -41.7, D1, 2.2)]
 S2 = [(5.35, 41.9, D1, .6), (4.2, 44.6, D1, .4), (6.4, -37.4, D1, 1.9), (3.5, -90.0, None, 2.9), (4.3, -84.6, None, 2.8)]
 S2C = [(0, 28.75, FP, 0)]
 TUBES = [(8.78, 21.0), (8.7, -20.85)]
@@ -178,8 +178,8 @@ def deck_one(out):
 
 
 # ---- her bridge: the wedge of the forward house, the open bridge overhanging it, the conning tower --------------------------------
-BL = [(4.35, 21.6), (4.35, 33.0), (6.7, 35.0), (6.85, 37.3), (2.4, 44.0), (0, 44.05)]                    # from the superstructure deck to the first deck
-BU = [(4.3, 21.6), (4.3, 33.2), (3.55, 34.0), (3.55, 36.6), (4.4, 37.0), (4.4, 41.1), (2.4, 44.0), (0, 44.05)]       # from there to the bridge
+BL = [(4.35, 21.6), (4.35, 33.0), (6.7, 35.0), (6.85, 37.3), (2.4, 43.5), (0, 43.55)]                    # from the superstructure deck to the first deck
+BU = [(4.3, 21.6), (4.3, 33.2), (3.55, 34.0), (3.55, 36.6), (4.4, 37.0), (4.4, 40.8), (2.4, 43.5), (0, 43.55)]       # from there to the bridge
 OB = [(3.4, 28.4), (4.7, 31.0), (4.7, 36.0), (5.65, 36.1), (5.75, 39.6), (5.0, 40.6), (2.75, 44.0), (1.2, 44.55), (0, 44.6)]
 CT = [(1.5, 33.9), (2.25, 35.0), (2.45, 36.9), (2.3, 38.9), (1.75, 40.1), (2.25, 41.0), (2.2, 42.4), (0, 42.55)]
 
@@ -193,7 +193,7 @@ def bridge(out):
         for t in (.08, .26, .44, .62, .8, .96):
             x, z, w = wallspot(BL[3], BL[4], t); 
             with B.at(T(sg*x, 0, z) @ RY(sg*w)): B.side([(0, D1+.25), (.07, D1+.25), (.07, 11.2), (.34, 12.2), (.34, D3-.1), (0, D3-.1)], .035, 0, mat='grey') if x < 4.4 else B.side([(0, D1+.25), (.07, D1+.25), (.07, D2-.1), (0, D2-.1)], .035, 0, mat='grey')
-        for x in (.6, 1.7): B.side([(44.02, D1+.25), (44.09, D1+.25), (44.09, 11.2), (44.42, 12.2), (44.42, D3-.1), (44.02, D3-.1)], .035, sg*x, mat='grey')
+        for x in (.6, 1.7): B.side([(43.52, D1+.25), (43.59, D1+.25), (43.59, 11.6), (43.92, 12.2), (43.92, D3-.1), (43.52, D3-.1)], .035, sg*x, mat='grey')
     # the first deck: a stand for a 3.7 cm pair either side in the lee of the house, its bulwark drawn out to a beak forward; the walk aft of it
     for sg in (1, -1):
         S_ = lambda q: side(q, sg)
@@ -226,7 +226,7 @@ def bridge(out):
         for x, z, a in ((5.1, 38.6, 1.2), (4.3, 41.0, .8), (2.4, 43.7, .35)): target_post(B, sg*x, D3, z, sg*a)
         pelorus(B, sg*3.3, D3, 42.3); voicepipes(B, sg*1.4, D3, 44.2, pi-sg*.15, 3); stand_box(B, sg*4.9, D3, 37.2, sg*-pi/2, 0); stand_box(B, sg*.7, D3, 44.3, pi, 1); duckboard(B, sg*3.6, D3, 39.8, .8, 2.2); duckboard(B, sg*1.4, D3, 43.5, 1.5, .6); phone(B, sg*5.62, D3+.65, 36.8, sg*-pi/2); speaker(B, sg*3.6, D3+1.35, 42.7, sg*.5); lookout(B, sg*4.9, D3, 39.9, sg*1.0); signal12(B, sg*3.9, D3, 29.9, sg*1.9, 1.25); mushroom(B, sg*2.9, D3, 29.6, .24, .7); B.locker(sg*2.8, D3, 37.3+.4, .9, .7, .4, sg*pi/2, 'grey')
         lines_on(B, S_([(3.3, 21.5), (3.3, 28.3), (4.6, 30.8)]), D3, every=1.3); B.stairs((sg*5.1, D2, 23.6), (sg*3.7, D3, 23.6), .6) if False else B.rungs(sg*4.3, D2+.3, D3-.1, 24.4, X_(sg), .42, .33, .12)
-    pelorus(B, 0, D3, 43.6); B.rungs(0, D1+.4, D3-.4, 44.05, 'z+', .42, .33, .12)
+    pelorus(B, 0, D3, 43.6); B.rungs(5.6, D1+.4, D3-.4, 38.7, 'z+', .42, .33, .12) if False else None
 
 
 def hooded(p, x, y, z, yaw=0.0, r=1.05):
@@ -533,8 +533,8 @@ def after_house(out):
     # the long bulwarks that run aft from the upper deck to the pod over the 3.7 cm: her after control station
     g = mirror(AG); deck_plate(A, g, D4, .1); A.prism([(x*.55, -39.6+(z+39.6)*.62) for x, z in mirror(AG[:4])], d2, D4-.1, 'grey', bottom=False, top=False)
     for sg in (1, -1):
-        shield(A, side([(3.62, -28.4), (3.62, -34.9), (3.35, -35.3)]+AG[4:3:-1]+AG[3::-1], sg)[::1], D4-.12, D4+1.35, every=1.0); target_post(A, sg*.75, D4, -40.0, sg*2.5); voicepipes(A, sg*.9, D4, -38.9, sg*-pi/2, 2)
-        x, z = S4[2][:2]; A.lathe([(.95, -.02), (.95, .06), (0, .06)], sg*x, D4, z, 'y', 32, 'grey') if False else None; target_post(A, sg*2.6, D4, -35.0, sg*1.9); lookout(A, sg*3.0, D4, -33.7, sg*pi/2); signal12(A, sg*2.8, D4, -28.9, sg*.9, 1.25); ready_box(A, sg*1.4, D4, -28.6, .8, .65, .38, 0)
+        shield(A, side([(3.62, -28.4), (3.62, -32.6)], sg), D4-.12, D4+.62, every=1.0); shield(A, side([(3.62, -32.6), (3.62, -34.9), (3.35, -35.3)]+AG[4:3:-1]+AG[3::-1], sg), D4-.12, D4+1.35, every=1.0); target_post(A, sg*.75, D4, -40.0, sg*2.5); voicepipes(A, sg*.9, D4, -38.9, sg*-pi/2, 2)
+        x, z = S4[2][:2]; A.lathe([(.95, -.02), (.95, .06), (0, .06)], sg*x, D4, z, 'y', 32, 'grey') if False else None; target_post(A, sg*2.6, D4, -35.0, sg*1.9); lookout(A, sg*3.0, D4, -33.7, sg*pi/2); signal12(A, sg*2.3, D4, -34.6, sg*2.2, 1.25); ready_box(A, sg*.9, D4, -28.6, .8, .65, .38, 0)
     pelorus(A, 0, D4, -40.6); shield(A, [(.95, -41.0), (-.95, -41.0)], D4-.12, D4+1.35, every=1.0)
     # the after conning tower and, on its drum, the after director with her second radar over it
     c = [(0, -36.3), (1.1, -35.2), (1.62, -33.4), (1.62, -31.2), (1.1, -30.1), (0, -29.9)]; r_ = lambda v, k: [(x*k, v, -33.0+(z+33.0)*k) for x, z in c+[(-a, b) for a, b in c[1:-1][::-1]]]; A.loft([r_(D4, 1), r_(D4+2.1, 1), r_(D4+2.25, .95), r_(D4+2.3, .6)], 'grey'); A.tube(r_(D4+2.1, 1.004), .035, 5, 'grey', closed=True); A.tube(r_(D4+.08, 1.01), .05, 5, 'dark', closed=True)
