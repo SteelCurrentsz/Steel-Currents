@@ -279,7 +279,7 @@ def garten(B, z, r, y, low, z_front, n=22):
     for p, q in zip(a, a[1:]): A.append(A[-1]+math.dist(p, q))
     lo = [at(s/A[-1]) for s in A]; rows = []
     for k, v in ((0, y-1.0), (.05, y-.78), (.24, y-.5), (.56, y-.26), (.88, y-.09), (1, y-.045)): h = [(lerp(p[0], q[0], k), lerp(p[1], q[1], k)) for p, q in zip(lo, a)]; rows.append([(x, v, c) for x, c in half_rev(h)])
-    m = len(rows[0]); B.add([v for q in rows for v in q], [(i*m+j, i*m+j+1, (i+1)*m+j+1, (i+1)*m+j) for i in range(len(rows)-1) for j in range(m-1)], 'grey')
+    m = len(rows[0]); B.add([v for q in rows for v in q], [(i*m+j, (i+1)*m+j, (i+1)*m+j+1, i*m+j+1) for i in range(len(rows)-1) for j in range(m-1)], 'grey')
     for s in (1, -1): q = [(s*abs(c[-1][0]), c[-1][1], c[-1][2]) for c in rows]+[(s*(TR_-.04), y, z_front), (s*(TR_-.04), y-1.0, z_front)]; q = [p for i, p in enumerate(q) if i == 0 or math.dist(p, q[i-1]) > 1e-3]; B.add(q, [tuple(range(len(q)))[::s]], 'grey')
     return a
 
