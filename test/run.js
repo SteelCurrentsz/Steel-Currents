@@ -22989,6 +22989,30 @@ check('the word is given a second before every salvo', () => {
   assert.equal(orderGiven(plain, s2, 'main'), true);
 });
 
+const { QUALITY: GRADES_OF, fxWanted } = await import('../client/js/settings.js');
+const { SHADOW_GRADES } = await import('../client/js/render/sunshadow.js');
+const { HOURS: LIGHT_OF, filmLight } = await import('../client/js/render/skylight.js');
+check('each graphics preset has the shadows, the pixels and the finishing chain it says, and films keep the light they were made for', () => {
+  const at = (o) => fxWanted({ quality: 'medium', ...o });
+  assert(at({ quality: 'low' }) === null && at({}) === null, 'a light preset has a finishing chain');
+  assert(at({ quality: 'high' }) === 'high' && at({ quality: 'high', plainHigh: true }) === null, 'High\'s chain cannot be put on and left off');
+  assert(at({ ultraGraphics: true }) === 'full' && at({ ultraLite: true }) === 'lite', 'Ultra has lost its chain');
+  assert(at({ ultraGraphics: true, quality: 'high', potato: true }) === null, 'potato mode does not win over Ultra');
+  for (const q of ['low', 'potato']) assert(!GRADES_OF[q].shadows, `${q} draws a shadow map`);
+  for (const [q, size, px] of [['medium', 1024, 1.25], ['high', 2048, 1.5], ['ultra', 2048, 2]]) {
+    const g = SHADOW_GRADES[GRADES_OF[q].shadows];
+    assert(g && g.size === size, `${q}'s shadow map is not ${size}`);
+    assert(GRADES_OF[q].pixelRatio <= px, `${q} draws more than ${px} pixels a point`);
+  }
+  // Whatever the sun on the steel is, a film is lit by the lamps it was weighed for.
+  for (const h of Object.keys(LIGHT_OF)) {
+    const sun = { userData: {} }, hemi = { userData: {} };
+    filmLight(sun, hemi, h);
+    const s = sun.userData.film * LIGHT_OF[h].sun, f = hemi.userData.film * LIGHT_OF[h].fill;
+    assert(s > 0.5 && s <= 2.5 && f > 0.5 && f <= 1.25, `by ${h} a film gets ${s.toFixed(2)} of sun and ${f.toFixed(2)} of sky`);
+  }
+});
+
 check('a piece smaller than a pixel is not drawn, and nothing that can be seen is lost', () => {
   // A 40 mm mounting, a metre across, at the far side of a fleet action is
   // well under half a pixel on a phone; a battleship there is not.

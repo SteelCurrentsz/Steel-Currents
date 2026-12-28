@@ -136,13 +136,30 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   uninstall or cleared data. Moving it to Capacitor Preferences or server
   accounts has been offered, not done.
 
+## Light, shadows, steel and presets (28 Dec 2026, owner's asking: "the game's main complaint is its graphics")
+
+- `render/skylight.js` (`SkyLight`): the scene's own sky baked into `scene.environment` (0.7 MB; when the scene is made and once more
+  when its cloud is in, never a frame), and `HOURS`, the light of each hour: change light there. In battle, title, shipyard and gun park.
+  Films (smoke, blasts, splashes, the atomic cloud) were weighed for the old lamps: `filmLight` hands them those, or they burn flat white.
+- `render/sunshadow.js` (`SunShadow`, `SHADOW_GRADES`): one map laid tight round the ship looked at, carried with her between draws. Its
+  pass has its own culling and coarse copies (`castFrustum` in pixelcull.js). None on Low and Potato, in fog or under a black sky. It replaced Ultra's own rig.
+- `render/shipskin.js` patches `ShaderLib.phong` for ships' steel and teak: streaks, rust, bleached teak, the wet band at the waterline, the sky
+  in the steel. Keep the `#include` names shellholes.js and sever.js look for.
+- Presets: Potato and Low no shadows and no finishing chain; Medium 1024 shadows; High 2048 shadows and the chain without sun shafts (`plain` in
+  UltraFX); Ultra all of it. `fxWanted` (settings.js) says which chain. A device High's chain is too much for loses it and nothing
+  is said (`plainHigh`, forgotten when a quality is chosen again).
+- `pictureShare` and `filmScale`: skins and film are opened smaller where the screen could not show the rest.
+- The governor (`govern` in main.js) gives up pixels under 48 fps and stops trying where that buys nothing (a phone held to 30).
+- The hull darkens and mirrors in the water beside her (`gShade`, `gSide` in ocean.js), and the far sea goes into haze by its grazing angle.
+- The red edge of the battlefield is drawn only within 2.6 km of it (`showBorder`): it lay along every horizon.
+- The gun park stands on the battle's own ground and plants (`landMaterial`, `Flora` with `ground`).
+
 ## Ultra Graphics (Options checkbox, `ultraGraphics` setting)
 
 - Picks the `ultra` preset in `QUALITY` (`client/js/settings.js`); Potato mode
   wins over it. Battle only: the title screen and the yards are unchanged.
-- `render/ultrafx.js`: sun shadow map following the camera, and the HDR
-  finishing chain (god rays and lens flare, bloom, grade with grain and fringe)
-  built on three.js passes bundled into `vendor/postfx.module.js`
+- `render/ultrafx.js`: the HDR finishing chain (sun shafts, half-size bloom, a grade
+  with faint grain that does the tone mapping too; no colour fringe: owner's asking) built on three.js passes bundled into `vendor/postfx.module.js`
   (`node build/vendor-postfx.mjs build/vendor-postfx-entry.js vendor/postfx.module.js`).
   `boostAdditive` lets additive fire and flash shaders go past white.
 - `render/ultrasky.js`: only the lightning bolts are left in it, and every mode has them. The sky is
@@ -157,7 +174,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Off on a GPU that has already dropped the page (`GPU.level > 0`).
 - Ultra Graphics Lite (`ultraLite` setting, checkbox under Ultra's): the
   `ultraLite` preset (`ultra: 'lite'`) runs every Ultra effect, cheaper:
-  1.25 pixel ratio, 2x MSAA, 2048 shadow map over a 300 m box redrawn every
+  1.25 pixel ratio, 2x MSAA, 2048 shadow map redrawn every
   other frame, 20-step sun shafts, half-size bloom, 128 sky cube updated each
   second, 8 flash lights (`lite` in `UltraFX`, `lite` in
   `BattleScene`). Made for an A16 iPad that can't carry Ultra. Ultra wins if
@@ -1754,6 +1771,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - 28 Dec 2026, after the heavier flying: the 590 or so checks that touch aircraft, battles, the page or the files changed were
   run, not the ships' own. One fails that is not listed above, not looked into: "the Lancaster, Fortress, Heinkel and Junkers are whole
   and flying" (the Lancaster's insides; no model was touched). Slices of 24 two at a time ran out of memory: a dozen checks a process does not.
+- 28 Dec 2026, after the light, shadows and presets: the 98 checks that touch the page, the scene, the yards and the
+  files changed were run, not the full suite. Three fail, all listed above. One test process at a time on a 15 GB machine: two were killed.
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.

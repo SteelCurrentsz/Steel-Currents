@@ -18,7 +18,7 @@
 import * as THREE from '../../../vendor/three.module.js';
 import { pickLod, pumpLods } from './lod.js';
 
-const state = { on: false, x: 0, y: 0, z: 0, k: 0, min: 0.5 };
+const state = { on: false, x: 0, y: 0, z: 0, k: 0, min: 0.5, box: null, casts: null };
 const sphere = new THREE.Sphere();
 const buffer = new THREE.Vector2();
 const base = THREE.Frustum.prototype.intersectsObject;
@@ -34,6 +34,7 @@ function judged(object) {
 
 THREE.Frustum.prototype.intersectsObject = function intersectsObject(object) {
   const g = object.geometry;
+  if (state.casts !== null && this === state.box && g) return casts(this, object, g);
   if (!state.on || !g || object.boundingSphere !== undefined || !judged(object)) return base.call(this, object);
   // The same sphere the frustum test puts into the world, put there once for
   // both questions rather than once for each -- there are thousands of these a
@@ -53,11 +54,34 @@ THREE.Frustum.prototype.intersectsObject = function intersectsObject(object) {
   // moment the frame is drawn, so nothing else ever sees the copy.
   if (d > 0) {
     const lod = pickLod(object, g, d, state.k, sphere.radius / (g.boundingSphere.radius || Infinity));
-    if (lod !== g) { swapped.push(object, g); object.geometry = lod; }
+    if (lod !== g) { swapped.push(object, g); object.wholeGeometry = g; object.geometry = lod; }
   }
   return true;
 };
 const swapped = [];
+
+/** The sun's box (sunshadow.js): what is asked of it is asked below. `rig.texel` is a texel of its map, metres. */
+export function castFrustum(frustum, rig) {
+  if (frustum) { state.box = frustum; state.casts = rig; } else if (state.casts === rig) { state.box = null; state.casts = null; }
+}
+// A shadow a texel or two across is a speck that crawls, and is not drawn; and a
+// big piece throws its own with the coarsest copy that puts nothing out by half a
+// texel (most of one on a small map). The copy is put back with the rest when the frame is done.
+function casts(box, object, g) {
+  if (object.boundingSphere !== undefined || object.isSkinnedMesh || object.isInstancedMesh) return base.call(box, object);
+  const whole = object.wholeGeometry || g;
+  if (whole.boundingSphere === null) whole.computeBoundingSphere();
+  sphere.copy(whole.boundingSphere).applyMatrix4(object.matrixWorld);
+  const texel = state.casts.texel || 0.3;
+  if (sphere.radius < texel * state.casts.grade.least || !box.intersectsSphere(sphere)) return false;
+  if (!state.on || Array.isArray(object.material)) return true;
+  const lod = pickLod(object, whole, 1, state.casts.grade.truth / texel, sphere.radius / (whole.boundingSphere.radius || Infinity));
+  if (lod !== g) {
+    if (!object.wholeGeometry) { swapped.push(object, whole); object.wholeGeometry = whole; }
+    object.geometry = lod;
+  }
+  return true;
+}
 /**
  * How many pixels across (in radius) a solid piece has to cover to be drawn.
  * Half a pixel is invisible; potato mode raises it and gives up the specks.
@@ -69,8 +93,9 @@ export function lodSwaps() { return lastSwaps; }
 
 /**
  * Draw `scene` through `camera` with pieces under half a pixel left out. Only
- * this one draw is judged; every other render (the wake map, the targeting
- * panel's picture, a shadow map) sees the frustum test as it always was.
+ * this one draw is judged, and the sun's shadow map with it (see `casts`); every
+ * other render (the wake map, the targeting panel's picture) sees the frustum
+ * test as it always was.
  */
 export function renderCulled(renderer, scene, camera, draw = null) {
   // `draw`, when given, draws the frame in place of renderer.render (Ultra
@@ -85,7 +110,7 @@ export function renderCulled(renderer, scene, camera, draw = null) {
   state.on = true;
   try { paint(); } finally {
     state.on = false;
-    for (let i = 0; i < swapped.length; i += 2) swapped[i].geometry = swapped[i + 1];
+    for (let i = 0; i < swapped.length; i += 2) { swapped[i].geometry = swapped[i + 1]; swapped[i].wholeGeometry = null; }
     lastSwaps = swapped.length / 2;
     swapped.length = 0;
   }

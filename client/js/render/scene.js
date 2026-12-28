@@ -57,12 +57,14 @@ import { applyGunLook, LOOK } from './gunlooks.js';
 import { Tossed, hullPiece, setTossHulls, pieceMaterial } from './toss.js';
 import { ClawTear, CLAW_BREAK } from './clawtear.js';
 import { SECTIONS, sectionAt, layFloor, freeboardOf } from '../../../shared/sim.js';
-import { QUALITY } from '../settings.js';
+import { QUALITY, getSettings } from '../settings.js';
 import { renderCulled } from './pixelcull.js';
 import { UltraFX } from './ultrafx.js';
 import { Bolts } from './ultrasky.js';
 import { Halos } from './halos.js';
 import { dressSky, skyGrade } from './cloudsky.js';
+import { SkyLight, HOURS, filmLight } from './skylight.js';
+import { SunShadow, shadowGrade } from './sunshadow.js';
 const BOLT_LOOK = new THREE.Vector3();
 import { buildLodsNow, resetLods } from './lod.js';
 import { bindWarm, unbindWarm, showWhenReady, cancelWarm } from './warmgate.js';
@@ -3351,28 +3353,28 @@ export class BattleScene {
     // An overcast has no sun path on the water and very little glitter.
     this.ocean.material.uniforms.uSpecular.value = p.specular * (0.22 + 0.78 * wx.light);
 
-    // Warships are grey on a dark sea: without a strong sky term they read as
-    // black silhouettes, so the ambient does most of the work at night.
-    // A key light warmer than the sky that fills the shade: at dawn and dusk the
-    // side turned to the sun is lit gold and the other goes blue, not black.
-    const sunI = preset === 'day' ? 2.5 : preset === 'dusk' ? 2.3 : preset === 'dawn' ? 2.2 : 0.95;
-    const key = new THREE.Color(preset === 'day' ? 0xfff0da : preset === 'dusk' ? 0xffb27c : preset === 'dawn' ? 0xffc394 : p.light)
-      .lerp(new THREE.Color(0xcdd5dc), Math.min(1, overcast * 1.2));
-    const sun = new THREE.DirectionalLight(key, sunI * wx.light * dark);
+    // The light, by the hour (HOURS in skylight.js). The sun is a good deal
+    // stronger than the sky, as it is; what the sky gives is taken off the sky
+    // that is drawn, so the side turned to a low sun is lit gold and the other
+    // goes blue, not black.
+    const H = HOURS[preset] || HOURS.night;
+    const key = new THREE.Color(H.sunCol).lerp(new THREE.Color(0xcdd5dc), Math.min(1, overcast * 1.2));
+    const sun = new THREE.DirectionalLight(key, H.sun * wx.light * dark);
     sun.position.copy(p.lightDir).multiplyScalar(3000);
     this.scene.add(sun);
     this.sun = sun;
-    // The sky term is held up more than the sun is: under cloud the light is
-    // all sky and no sun, which is why an overcast day is flat rather than dark.
-    const hemi = new THREE.HemisphereLight(
-      preset === 'day' ? 0x9db0c0 : preset === 'dusk' ? 0x76829c : preset === 'dawn' ? 0x7c8aa2 : 0x44597a,
-      preset === 'day' ? 0x2b3c48 : preset === 'night' ? 0x111a26 : 0x2a2a33,
-      // Held up more than the sun, or a ship in a typhoon is a black shape
-      // on a black sea; but it goes down with it.
-      (preset === 'day' ? 1.25 : preset === 'dusk' ? 1.25 : preset === 'dawn' ? 1.2 : 0.62) * (0.45 + 0.55 * wx.light)
-        * (0.35 + 0.65 * dark),
-    );
+    // A little of the old even light under it, which reaches where the sky's
+    // can't be told to. Held up more than the sun: under cloud the light is all
+    // sky, which is why an overcast day is flat rather than dark, and a ship in
+    // a typhoon is not a black shape on a black sea.
+    const hemi = new THREE.HemisphereLight(H.sky, H.ground, H.fill * (0.45 + 0.55 * wx.light) * (0.35 + 0.65 * dark));
     this.scene.add(hemi);
+    filmLight(sun, hemi, preset);
+    this.skyLight = new SkyLight(renderer, this.scene).set({
+      sky: this.skyMat, clouds: this.clouds, haze: this.ocean.material.uniforms.uFogColor.value,
+      sea: this.ocean.material.uniforms.uDeep.value.clone().lerp(this.ocean.material.uniforms.uSkyTint.value, 0.16),
+      strength: H.env * (1 + 0.35 * overcast),
+    });
     // The sea from inside it: how far it can be seen through, and the sun in it.
     const hour = preset === 'day' ? 1 : preset === 'night' ? 0.17 : 0.42;
     this.water = new Underwater(this.scene, { sheets: this.q.particles < 0.6 ? 12 : 24 });
@@ -3504,9 +3506,17 @@ export class BattleScene {
     // Lightning you can see, where there is lightning.
     this.bolts = wx.lightning > 0 ? new Bolts(this.scene) : null;
     this.ocean.material.uniforms.uRain.value = wx.fall === 'rain' ? Math.min(1, 0.45 + 0.35 * (wx.drop || 1)) : 0;
-    if (ultra) {
+    // The sun's shadows, in every mode that has them: none where no sun gets
+    // through to throw any.
+    this.shadow = null;
+    {
+      const grade = shadowGrade(q);
+      if (grade && !world.fog && wx.light * dark > 0.3) this.shadow = new SunShadow(renderer, this.scene, this.camera, sun, grade);
+    }
+    const plain = !ultra && !!q.post && !getSettings().plainHigh && GPU.level < 1;
+    if (ultra || plain) {
       try {
-        this.ultra = new UltraFX(renderer, this.scene, this.camera, sun, { night: preset === 'night', lite });
+        this.ultra = new UltraFX(renderer, this.scene, this.camera, sun, { night: preset === 'night', lite, plain });
         // How much sun gets through the weather, for the shafts and the flare.
         this.ultra.sunShow = world.fog ? 0 : Math.max(0, 1 - overcast * 1.1) * dark;
         // Fire and flashes past white, so they bloom; the guns brighter still,
@@ -3688,12 +3698,14 @@ export class BattleScene {
       this.hemi.color.setRGB(0.42, 0.72, 0.78);
       this.hemi.groundColor.setRGB(0.16, 0.34, 0.40);
       this.hemi.intensity = 0.25 + 1.5 * day;
+      this.skyLight.dim(0);
     } else {
       this.scene.fog = new THREE.FogExp2(this.airFog.color, this.airFog.density);
       this.scene.background = this.airFog.sky || null;
       this.hemi.color.copy(this.airHemi.color);
       this.hemi.groundColor.copy(this.airHemi.ground);
       this.hemi.intensity = this.airHemi.intensity;
+      this.skyLight.dim(1);
     }
   }
 
@@ -3706,9 +3718,20 @@ export class BattleScene {
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    this.scene.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
+    this.border = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
       color: 0xe2564f, transparent: true, opacity: 0.35,
-    })));
+    }));
+    this.scene.add(this.border);
+  }
+
+  /** The edge is marked for whoever is coming up to it: from across the battle it was a red line ruled along the horizon. */
+  showBorder() {
+    const b = this.border;
+    if (!b) return;
+    const H = this.world?.half || MAP_HALF, p = this.camera.position;
+    const off = Math.min(Math.abs(H - Math.abs(p.x)), Math.abs(H - Math.abs(p.z)));
+    b.material.opacity = 0.35 * (1 - THREE.MathUtils.smoothstep(off, 900, 2600));
+    b.visible = b.material.opacity > 0.01;
   }
 
   getShipView(id, classId, team, isSelf) {
@@ -4344,8 +4367,10 @@ export class BattleScene {
     // What has gone off under the sea, if the eye is down there to see it.
     this.effects.underwater.prepare(this.renderer, this.camera, this.water);
     if (this.ultra) this.ultra.under = !!this.under;
+    this.showBorder();
+    this.skyLight.update();
+    this.shadow?.update(this.ultraDt || 1 / 60, this.ultraRoots(), this.groundMeshes());
     if (this.ultra) {
-      this.ultra.update(this.ultraDt || 0, this.ultraRoots());
       renderCulled(this.renderer, this.scene, this.camera, () => this.ultra.render());
     } else {
       renderCulled(this.renderer, this.scene, this.camera);
@@ -4497,7 +4522,20 @@ export class BattleScene {
     }
   }
 
-  /** What Ultra Graphics' sun throws shadows from: the ships and the guns ashore. */
+  /** Everything told what it casts and takes, so its shaders are compiled as they will be drawn. The target they are drawn into. */
+  readyToWarm() {
+    if (this.shadow) {
+      for (const g of this.ultraRoots()) this.shadow.tag(g);
+      for (const v of this.parked?.values() || []) this.shadow.tag(v.group);
+      for (const g of this.groundMeshes()) this.shadow.tag(g, false);
+    }
+    return this.ultra ? this.ultra.target : null;
+  }
+
+  /** What the sun's shadows only fall on. */
+  groundMeshes() { return [this.isleMesh, this.coastMesh, this.craterMesh]; }
+
+  /** What the sun throws shadows from: the ships and the guns ashore. */
   ultraRoots() {
     const out = [];
     for (const v of this.shipViews.values()) out.push(v.group);
@@ -4510,6 +4548,8 @@ export class BattleScene {
     resetLods();
     releaseBatteries();
     if (this.ultra) { this.ultra.dispose(); this.ultra = null; }
+    this.shadow?.dispose();
+    this.skyLight?.dispose();
     if (this.bolts) { this.bolts.dispose(); this.bolts = null; }
     this.halos?.dispose();
     this.effects?.underwater?.dispose();

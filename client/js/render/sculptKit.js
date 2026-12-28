@@ -6,6 +6,8 @@
 // The B5N's, the Suisei's and the Zero's modules each carry their own copy of
 // the decoding; these two are written against one.
 import * as THREE from '../../../vendor/three.module.js';
+import { pictureShare } from '../settings.js';
+import { GPU } from './gpusafe.js';
 
 function viewOf(b64) {
   const bin = atob(b64);
@@ -344,7 +346,21 @@ export function atlasTexture(uri) {
   tex.anisotropy = 4;
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
-  if (img) { img.onload = () => { img.onload = null; tex.needsUpdate = true; }; img.src = uri; }
+  if (img) {
+    img.onload = () => {
+      img.onload = null;
+      const by = GPU.level > 0 ? 2 : pictureShare();
+      if (by > 1) {
+        const c = document.createElement('canvas');
+        c.width = img.width / by; c.height = img.height / by;
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        tex.dispose();
+        tex.source = new THREE.Source(c);
+      }
+      tex.needsUpdate = true;
+    };
+    img.src = uri;
+  }
   return tex;
 }
 

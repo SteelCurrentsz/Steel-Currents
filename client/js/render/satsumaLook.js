@@ -22,7 +22,17 @@ export const SATSUMA_GEAR = { steel: 0x6b6d73, steelDark: 0x4e5055, gun: 0x6b6d7
 
 const made = new Map();
 
-function tile({ src, metres }, knee) {
+/** Teak after a year at sea: holystoned and salted, most of its orange gone. `k` is how much. */
+function bleach(g, w, h, k) {
+  const img = g.getImageData(0, 0, w, h), d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+    for (let c = 0; c < 3; c++) d[i + c] += (l - d[i + c]) * k;
+  }
+  g.putImageData(img, 0, 0);
+}
+
+function tile({ src, metres }, knee, grey = 0) {
   const c = document.createElement('canvas');
   c.width = 4; c.height = 4;
   const g = c.getContext('2d');
@@ -39,6 +49,7 @@ function tile({ src, metres }, knee) {
     full.width = img.width; full.height = img.height;
     const fg = full.getContext('2d', { willReadFrequently: true });
     fg.drawImage(img, 0, 0);
+    if (grey) bleach(fg, img.width, img.height, grey);
     unitGain(fg, img.width, 232, knee, img.height);
     // The stand-in may be on the card already, and its size there is fixed: a
     // picture of another size put into it is refused, and her steel stayed
@@ -61,7 +72,7 @@ export function satsumaMaps({ weathered = false } = {}) {
   const key = weathered ? 'weathered' : 'soft';
   if (made.has(key)) return made.get(key);
   const knee = weathered ? 1 : 0.42;
-  const maps = typeof document === 'undefined' || typeof Image === 'undefined' ? null : { steel: tile(STEEL, knee), wood: tile(WOOD, knee) };
+  const maps = typeof document === 'undefined' || typeof Image === 'undefined' ? null : { steel: tile(STEEL, knee), wood: tile(WOOD, knee, 0.6) };
   made.set(key, maps);
   return maps;
 }

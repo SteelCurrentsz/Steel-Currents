@@ -84,7 +84,12 @@ export function filmUniforms() {
 }
 
 /** How much of the film's detail a graphics preset (QUALITY in settings.js) is given. */
-export const filmScale = (q) => (q.particles >= 1.3 ? 1 : q.particles >= 1 ? 0.75 : 0.5);
+export const filmScale = (q) => {
+  // Whole only where the screen can show it: on a phone or a tablet three quarters is all it could (60 MB less).
+  const across = typeof window === 'undefined' ? 0 : Math.max(window.innerWidth, window.innerHeight) * Math.min(q.pixelRatio || 1.5, window.devicePixelRatio || 1);
+  if (q.particles >= 1.3) return across && across < 1800 && q.particles < 2 ? 0.75 : 1;
+  return q.particles >= 1 ? 0.75 : 0.5;
+};
 
 /**
  * Fetch it. `scale` 1 for the whole film, less for a device that is short of
@@ -393,11 +398,12 @@ export function litBy(o) {
     u.uSunDir.value.copy(sun.position);
     if (sun.target) u.uSunDir.value.sub(sun.target.position);
     u.uSunDir.value.normalize();
-    u.uSun.value.copy(sun.color).multiplyScalar(sun.intensity / PI * 1.5);
+    u.uSun.value.copy(sun.color).multiplyScalar(sun.intensity * (sun.userData.film || 1) / PI * 1.5);
   }
   if (hemi) {
-    u.uSky.value.copy(hemi.color).multiplyScalar(hemi.intensity / PI);
-    u.uGround.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity / PI);
+    const k = hemi.intensity * (hemi.userData.film || 1) / PI;
+    u.uSky.value.copy(hemi.color).multiplyScalar(k);
+    u.uGround.value.copy(hemi.groundColor).multiplyScalar(k);
   }
 }
 

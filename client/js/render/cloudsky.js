@@ -597,6 +597,13 @@ export function dressSky(sky, { preset, weather = 'sunny', lightDir, overcast = 
     },
     vertexShader: SKY_VERT, fragmentShader: SKY_FRAG,
   });
+  // What the sky's glow round the sun is along the horizon, for the sea to go into.
+  const k = mat.uniforms.uSunK.value;
+  Object.assign(clouds.uniforms, {
+    uSkySun: { value: mat.uniforms.uSunDir.value.clone() },
+    uSkyGlow: { value: mat.uniforms.uSunCol.value.clone().multiplyScalar(fog ? 0 : k.z * 0.8) },
+    uSkyLow: { value: k.w },
+  });
   sky.material = mat;
   // Drawn after everything solid, so none of it is worked out where the sea or a
   // ship will cover it.
