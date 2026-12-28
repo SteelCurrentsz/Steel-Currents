@@ -35976,21 +35976,149 @@ check('an airman is rigged, posed, animated, and comes apart when a shell bursts
   b.userData.hit(new THREE.Vector3(0, 0.5, 0.4), 1.8, gore);
   assert.ok(!b.userData.alive, 'a heavy splinter left him alive');
   for (let i = 0; i < 90; i++) { b.userData.update(1 / 30); gore.update(1 / 30); }
-  assert.ok(b.userData.bones.spine.node.rotation.x > 0.4, 'dead, he still sits up straight');
+  {
+    const D = b.userData.doll, up = D.get(D.at.N, new THREE.Vector3()).sub(D.get(D.at.W, new THREE.Vector3())).normalize();
+    assert.ok(up.y < 0.85, 'dead, he still sits up straight');
+    // But in his seat, where his straps hold him.
+    assert.ok(D.get(D.at.PL, new THREE.Vector3()).distanceTo(b.userData.bones.hipL.node.getWorldPosition(new THREE.Vector3())) < 0.02, 'he has left his seat');
+  }
   // A shell bursting at his elbow takes something off him, and it goes.
   const c = airman({ pose: 'gunner', seed: 6 });
   scene.add(c);
   c.updateMatrixWorld(true);
   c.userData.hit(new THREE.Vector3(0.6, 0.9, 0.4), 4, gore);
   assert.ok(!c.userData.alive, 'blown apart, he lives');
-  assert.equal(gore.pieces.length, 1, 'nothing came off him');
-  const piece = gore.pieces[0].node;
-  const y0 = piece.position.y;
-  for (let i = 0; i < 60; i++) gore.update(1 / 30);
-  assert.ok(piece.position.y < y0 - 1, 'what came off him hangs in the air');
+  const D = c.userData.doll;
+  assert.ok(D.pieces.length > 1 && D.cuts.size > 0, 'nothing came off him');
+  const off = D.pieces.find((p) => !p.bones.includes(0)), at = D.start(off.bones[0]) * 3 + 1, y0 = D.p[at];
+  for (let i = 0; i < 60; i++) { c.userData.update(1 / 30); gore.update(1 / 30); }
+  assert.ok(D.p[at] < y0 - 1, 'what came off him hangs in the air');
+  const left = scene.children.length;
   gore.clear();
-  assert.equal(gore.pieces.length, 0, 'what came off him was not cleared away');
+  assert.ok(gore.men.length === 0 && scene.children.length < left, 'what came off him was not cleared away');
 });
+
+{
+  const { InfantryView } = await import('../client/js/render/infantry.js');
+  const { Stains, VISCERA, viscera, bloodMaterial } = await import('../client/js/render/gore.js');
+  check('men killed bleed on to the ground and what comes out of them lies on it, and there is an end to it', () => {
+    // Every piece of a man's insides is a shut, sound shape no bigger than it should be, near the eye and far.
+    for (const name of VISCERA) {
+      const [near, far] = [viscera(name), viscera(name, true)];
+      for (const g of [near, far]) {
+        assert.ok(g.attributes.position.array.every(Number.isFinite) && g.attributes.normal.array.every(Number.isFinite), `${name} is not sound`);
+        g.computeBoundingBox();
+        const b = g.boundingBox;
+        assert.ok(b.max.x - b.min.x < 0.7 && b.max.y < 0.12 && b.min.y > -0.08, `${name} is the wrong size`);
+      }
+      assert.ok(far.index.count * 3 < near.index.count, `${name} is no coarser far off`);
+    }
+    assert.ok(bloodMaterial().transparent);
+    const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(), world = { groundRev: 0, _infH: { rev: 0, map: { size: 0, get: () => 0, set() {} } } };
+    const V = new InfantryView(scene, world), G = V.gore;
+    for (let i = 0; i < 120; i++) V.kill({ i, tm: i % 2, x: i % 12, y: 0, z: i / 12, h: 0, c: 0, dx: 1, dz: 0, p: i % 4, g: i % 3 ? 0 : 1 }, 0);
+    assert.ok(G.dropList.length > 200 && G.dropList.length <= 1200 && G.spilled.list.length > 100 && G.spilled.list.length <= 260, 'nothing came out of them, or too much');
+    for (let k = 0; k < 300; k++) { G.offal.begin(); G.update(1 / 30, cam.position); }
+    assert.equal(G.dropList.length, 0, 'drops still hang in the air');
+    assert.ok(G.spilled.list.every((p) => p.still && Math.abs(p.y) < 0.03), 'what came out of them does not lie on the ground');
+    assert.ok(G.spilled.ropes.list.length > 20 && G.spilled.ropes.list.every((c) => c.p.every(Number.isFinite) && c.p.every((v, i) => i % 3 !== 1 || v > 0)), 'gut has gone through the ground');
+    // Every mark lies flat a hair over the ground, and there is a limit to them.
+    const m = G.stains.mesh, a = m.instanceMatrix.array;
+    assert.ok(m.count > 100 && m.count <= G.stains.most, `${m.count} marks`);
+    for (let i = 0; i < m.count; i++) assert.ok(a[i * 16 + 13] > 0 && a[i * 16 + 13] < 0.03 && a[i * 16 + 5] > 0.99, `a mark ${a[i * 16 + 13]} m up`);
+    // A man still going is not marked, one hit is, and a new mark goes over the oldest.
+    const st = new Stains(scene, 4), up = new THREE.Vector3(0, 1, 0);
+    for (let i = 0; i < 9; i++) st.lay(i, 0, 0, up, 1, 1, 0, 0, 1);
+    st.update();
+    assert.deepEqual([st.mesh.count, st.next], [4, 1]);
+    V.dispose();
+    assert.equal(scene.children.filter((o) => o !== st.mesh).length, 0, 'something of theirs was left in the scene');
+  });
+  await check('a man falls as his own weight takes him: his bones hold, his knees bend one way, he comes to rest on the ground, and a limb cut off goes on bending', async () => {
+    const { Doll, PARTS } = await import('../client/js/render/ragdoll.js');
+    const V = new InfantryView(new THREE.Scene(), { groundRev: 0, _infH: { rev: 0, map: { size: 0, get: () => 0, set() {} } } });
+    const v = (x, y, z) => new THREE.Vector3(x, y, z);
+    const side = (s) => ({ S: v(s * 0.19, 1.42, 0), E: v(s * 0.42, 1.24, 0), H: v(s * 0.62, 1.1, 0.04), T: v(s * 0.72, 1.03, 0.05), P: v(s * 0.1, 0.93, 0), K: v(s * 0.11, 0.51, 0.01), A: v(s * 0.12, 0.1, -0.02), O: v(s * 0.13, 0.03, 0.13) });
+    const rest = { W: v(0, 1, 0), N: v(0, 1.5, 0), C: v(0, 1.64, 0.02), L: side(1), R: side(-1) };
+    const env = { g: [0, -9.8, 0], floor: () => 0 }, I = new THREE.Matrix4();
+    const rand = Math.random;
+    let a = 99;
+    Math.random = () => { a = (a * 16807) % 2147483647; return a / 2147483647; };
+    try {
+      for (let n = 0; n < 60; n++) {
+        const D = new Doll(rest).stand(() => I, v(0, 0, (n % 3) * 2)), th = n * 0.7;
+        const cuts = [[], [], ['head'], ['farmL', 'shinR'], ['torso'], ['uarmL', 'thighR', 'handR', 'footL']][n % 6];
+        for (const c of cuts) assert.ok(D.cut(c));
+        assert.equal(D.pieces.length, cuts.length + 1, `cut at ${cuts}, he is in ${D.pieces.length}`);
+        assert.equal(D.pieces.flatMap((p) => p.bones).length, PARTS.length);
+        D.topple(Math.cos(th), Math.sin(th), 1.5, n % 5 - 2);
+        D.strike(0, 1.2, 0, Math.cos(th) * 4, 1, Math.sin(th) * 4);
+        if (cuts.length) D.burst(-0.8, 0.2, 0.1, 8);
+        let t = 0;
+        for (; t < 12 && !D.asleep; t += 1 / 60) D.step(1 / 60, env);
+        assert.ok(D.asleep, `man ${n} is still moving after ${t} s`);
+        assert.ok(D.p.every(Number.isFinite), 'he has come to nothing');
+        for (const i of D.live) assert.ok(D.p[i * 3 + 1] >= D.r[i] - 0.02, `man ${n} is through the ground`);
+        D.lie();
+        for (const p of D.pieces) {
+          const m = PARTS.map(() => new THREE.Matrix4());
+          D.pose(p, m);
+          for (const i of p.bones) {
+            // Each bone of him where its own two ends are, and no longer than it was.
+            const [f, g] = D.ends[i], e = D.at[g], was = D.home[D.start(i)].distanceTo(D.home[e]);
+            assert.ok(Math.abs(D.get(D.start(i), v(0, 0, 0)).distanceTo(D.get(e, v(0, 0, 0))) - was) < 0.03, `his ${PARTS[i]} has stretched`);
+            if (i > 1) assert.ok(D.home[e].clone().applyMatrix4(m[i]).distanceTo(D.get(e, v(0, 0, 0))) < 0.035, `his ${PARTS[i]} is not drawn where it lies`);
+            assert.ok(Math.abs(m[i].determinant() - 1) < 1e-3, `his ${PARTS[i]} is bent out of shape`);
+          }
+        }
+        for (const [p, k, c, l, r] of D.hinges) {
+          const [P, K, A, L, R] = [p, k, c, l, r].map((i) => D.get(i, v(0, 0, 0)));
+          const bend = v(0, 0, 0).crossVectors(K.clone().sub(P), A.clone().sub(K)).dot(L.sub(R).normalize());
+          assert.ok(bend > -0.02, `man ${n}'s knee is bent forward`);
+        }
+        const low = Math.max(...D.live.map((i) => D.p[i * 3 + 1]));
+        assert.ok(low < 0.75, `man ${n} lies ${low.toFixed(2)} m high`);
+      }
+    } finally { Math.random = rand; }
+    // A wound is on him where the round struck: in at the front, out at his back; and one in the leg is on that leg.
+    await PEOPLE.loadPeople(['soldier', 'garand']);
+    const cam = new THREE.PerspectiveCamera(); cam.position.set(0, 2, 8);
+    V.sync([], 1 / 60, cam, 0, 0, false);
+    V.kill({ i: 1, tm: 0, x: 0, y: 0, z: 0, h: 0, c: 0, dx: 0, dy: 0, dz: -1, p: 1, g: 0, hx: 0.05, hy: 1.3, hz: 0.2 });
+    V.kill({ i: 2, tm: 0, x: 4, y: 0, z: 0, h: 0, c: 0, dx: 0, dy: 0, dz: -1, p: 3, g: 0, hx: 4.13, hy: 0.4, hz: 0.1 });
+    V.sync([], 1 / 60, cam, 0, 0, false);
+    const [one, two] = V.dead.map((c) => c.wounds);
+    assert.ok(one.length >= 2 && one[0].z > 0 && one[1].z < 0, 'the round did not go in at the front of him and out at the back');
+    assert.ok(Math.abs(one[0].x) < 0.2 && Math.abs(one[0].y - 1.3) < 0.2, `hit at 1.3 m, his wound is at ${one[0].toArray().map((q) => q.toFixed(2))}`);
+    assert.ok(two[0].x > 0 && two[0].y < 0.62, `hit in the left shin, his wound is at ${two[0].toArray().map((q) => q.toFixed(2))}`);
+    V.dispose();
+  });
+  check('a crewman hit aboard bleeds on her floor and what is blown off him lies there, and it all rides with her', () => {
+    const scene = new THREE.Scene(), plane = new THREE.Group();
+    scene.add(plane);
+    plane.position.set(500, 2000, -300); plane.rotation.set(0.1, 1.2, 0.2);
+    const gore = new Gore(plane, { z0: -4, z1: 4, half: () => 0.9, floorAt: () => -0.5 });
+    const man = airman({ pose: 'waist', seed: 6 });
+    man.position.set(0, -0.5, 0);
+    plane.add(man);
+    scene.updateMatrixWorld(true);
+    man.userData.hit(man.localToWorld(new THREE.Vector3(0.3, 1.2, 0.3)), 4, gore);
+    const D = man.userData.doll;
+    assert.ok(D && D.pieces.length > 1, 'nothing came off him');
+    assert.ok(gore.thrown.u.uThrown.value > 2, 'none of it went up her sides');
+    for (let k = 0; k < 300; k++) { plane.position.z += 4; plane.updateMatrixWorld(true); man.userData.update(1 / 30); gore.update(1 / 30); }
+    // He and all that came off him lie on her floor, inside her, and have come to rest.
+    assert.ok(D.asleep, 'he never came to rest');
+    for (const i of D.live) {
+      const y = D.p[i * 3 + 1];
+      assert.ok(y > -0.5 && y < 0.35, `a joint of his is ${(y + 0.5).toFixed(2)} m over her floor`);
+      assert.ok(Math.abs(D.p[i * 3]) < 1.1 && Math.abs(D.p[i * 3 + 2]) < 4, 'part of him has gone through her side');
+    }
+    assert.ok(gore.stains.mesh.count > 10, 'nothing marked her floor');
+    gore.dispose();
+    assert.deepEqual(plane.children, [man]);
+  });
+}
 
 check('every heavy is a model made for the game, nobody else credited, and drawn coarse far off', () => {
   assert.deepEqual([...KIT_HEAVIES].sort(), [...HEAVY_KINDS].sort(), 'a heavy has no model of the game\'s own');

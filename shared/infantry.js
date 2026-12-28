@@ -519,7 +519,7 @@ export function woundSoldier(state, s, dmg, { x, y, z, dx = 0, dy = 0, dz = 0, p
   if (by && by.brain) by.brain.dealt += Math.min(dmg, s.hp + dmg);
   const hx = x ?? s.x, hy = y ?? chestOf(s), hz = z ?? s.z;
   if (s.hp > 0) {
-    state.events.push({ e: 'wd', i: s.id, x: r1(hx), y: r1(hy), z: r1(hz), dx: r2(dx), dy: r2(dy), dz: r2(dz), p: part, n: r1(dmg) });
+    state.events.push({ e: 'wd', i: s.id, x: r2(hx), y: r2(hy), z: r2(hz), dx: r2(dx), dy: r2(dy), dz: r2(dz), p: part, n: r1(dmg) });
     return;
   }
   s.hp = 0;
@@ -532,7 +532,7 @@ export function woundSoldier(state, s, dmg, { x, y, z, dx = 0, dy = 0, dz = 0, p
   learn(state, s);
   state.events.push({
     e: 'kia', i: s.id, tm: s.team, x: r1(s.x), y: r1(s.y), z: r1(s.z), h: r2(s.h),
-    hx: r1(hx), hy: r1(hy), hz: r1(hz), dx: r2(dx), dy: r2(dy), dz: r2(dz),
+    hx: r2(hx), hy: r2(hy), hz: r2(hz), dx: r2(dx), dy: r2(dy), dz: r2(dz),
     p: part, g: gib ? 1 : 0, c: s.crouch ? 1 : 0, by: by ? by.id : 0, pc: s.ctl || 0,
   });
 }

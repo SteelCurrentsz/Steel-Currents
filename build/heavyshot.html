@@ -45,6 +45,20 @@ try {
   // from the side -- her inside in profile.
   if (q.get('section') !== null) { renderer.localClippingEnabled = true; renderer.clippingPlanes = [new THREE.Plane(new THREE.Vector3(-1, 0, 0), +q.get('section'))]; }
   if (q.get('hide')) for (const n of q.get('hide').split(',')) g.traverse((o) => { if (o.isMesh && n === 'skin' && !o.userData.interior && !o.parent?.userData?.interior && o.material?.vertexColors) o.visible = false; });
+  // ?hurt=2,0,4&t=3&bank=0.4 : how hard each man of her crew in turn is hit (0 not at all), and how long ago.
+  if (q.get('hurt')) {
+    const { Gore } = await import('/client/js/render/airman.js');
+    await (await import('/client/js/render/people.js')).loadPeople(['airman']);
+    await new Promise((f) => setTimeout(f, 50));
+    const G = new Gore(g, walk || g.userData.walk?.()), men = [];
+    g.traverse((o) => { if (o.userData.airman) men.push(o); });
+    g.rotation.order = 'YXZ'; g.updateMatrixWorld(true);
+    window.__out = men.map((m) => [m.name || m.userData.spec.pose, ...new THREE.Vector3().setFromMatrixPosition(m.matrixWorld).toArray().map((v) => +v.toFixed(2))]);
+    q.get('hurt').split(',').forEach((p, i) => { if (+p && men[i]) { const at = new THREE.Vector3().setFromMatrixPosition(men[i].matrixWorld), up = men[i].userData.pose === 'waist' || men[i].userData.pose === 'standing' ? 1.25 : 0.42; men[i].userData.hit(at.add(new THREE.Vector3(at.x > 0 ? -0.25 : 0.25, up, 0.35)), +p, G); } });
+    const T = +(q.get('t') || 3);
+    for (let t = 0; t < T; t += 1 / 60) { g.rotation.z = +(q.get('bank') || 0) * Math.min(1, t); g.updateMatrixWorld(true); for (const m of men) m.userData.update(1 / 60); G.update(1 / 60); }
+    g.rotation.z = 0; g.updateMatrixWorld(true); G.update(0);
+  }
   const cols = Math.min(views.length, +(q.get('cols') || 2)), rows = Math.ceil(views.length / cols);
   renderer.setSize(W * cols, H * rows, false);
   document.body.appendChild(renderer.domElement);

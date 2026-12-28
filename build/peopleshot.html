@@ -1,7 +1,7 @@
 <!doctype html><html><body style="margin:0;background:#8a97a3"><script type="module">
 // The men ashore, as the battle draws them (client/js/render/infantry.js):
 //   ?row=stand,aim,walk,run,crouch,kneel,air,reload,dead,apart&dist=&az=&el=&ty=&tx=&t=&n=   (static server on :8765)
-//   n= that many men in ranks instead, to time them.  who=airman&row=pilot,gunner,standing : the aircrew
+//   n= that many men in ranks instead, to time them (row=apart: that many killed).  who=airman&row=pilot,gunner,standing : the aircrew
 try {
   const THREE = await import('/vendor/three.module.js');
   const { InfantryView } = await import('/client/js/render/infantry.js');
@@ -17,12 +17,19 @@ try {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x5e5a48 })); ground.receiveShadow = true; scene.add(ground);
   const cam = new THREE.PerspectiveCamera(n('fov', 30), innerWidth / innerHeight, 0.05, 900);
   const d = n('dist', 9), az = n('az', 30) * Math.PI / 180, el = n('el', 8) * Math.PI / 180, look = new THREE.Vector3(n('tx', 0), n('ty', 0.9), 0);
-  cam.position.set(look.x + Math.sin(az) * Math.cos(el) * d, look.y + Math.sin(el) * d, look.z + Math.cos(az) * Math.cos(el) * d); cam.lookAt(look);
+  cam.position.set(look.x + Math.sin(az) * Math.cos(el) * d, look.y + Math.sin(el) * d, look.z + Math.cos(az) * Math.cos(el) * d); if (q.get('eye')) cam.position.fromArray(q.get('eye').split(',').map(Number)); cam.lookAt(look);
   if (q.get('who') === 'airman') {
     const { airman } = await import('/client/js/render/airman.js');
     await P.loadPeople(['airman']);
     const names = (q.get('row') || 'standing').split(',');
     names.forEach((pose, i) => { const g = airman({ pose, seed: i + 1 }); g.position.x = -(i - (names.length - 1) / 2) * n('gap', 1.3); scene.add(g); for (let k = 0; k < 60; k++) g.userData.update(1 / 30); window.__man = g; });
+    // ?hit=0.5|1.8|4  how hard a splinter strikes him; &at=x,y,z  where
+    if (n('hit', 0)) {
+      const { Gore } = await import('/client/js/render/airman.js'), G = new Gore(scene, { z0: -3, z1: 3, half: () => 2, floorAt: () => 0 });
+      const men = scene.children.filter((o) => o.userData.airman), at = (q.get('at') || '0.3,1.2,0.4').split(',').map(Number);
+      for (const m of men) { m.updateMatrixWorld(true); m.userData.hit(m.localToWorld(new THREE.Vector3(...at)), n('hit', 0), G); }
+      for (let t = 0; t < n('t', 2); t += 1 / 60) { for (const m of men) { m.userData.update(1 / 60); m.updateMatrixWorld(true); } G.update(1 / 60); }
+    }
   } else if (q.get('who') === 'arms') {
     // ?who=arms&row=hip|ads|reload|sprint|fire&t=  what he sees himself (client/js/fps.js)
     const { SoldierFeel } = await import('/client/js/fps.js');
@@ -43,15 +50,28 @@ try {
       const k = names[i % names.length], [f, sp] = FLAG[k] || [0, 0], h = n('h', 0) * Math.PI / 180;
       return { i: i + n('id', 0), tm: n('tm', 0), x: many ? ((i % 40) - 20) * 1.4 : -(i - (names.length - 1) / 2) * n('gap', 1.3), y: 0, z: many ? -Math.floor(i / 40) * 1.6 : 0, h, yaw: h + (k === 'look' ? 0.6 : 0), pitch: k === 'look' ? 0.25 : 0, f, sp };
     });
-    const live = list.filter((p, i) => many || !/dead|apart/.test(names[i])), T = n('t', 2.1);
+    const live = list.filter((p, i) => !/dead|apart/.test(names[i])), T = n('t', 2.1);
     for (let t = 0; t < T; t += 1 / 60) {
-      if (t > 0.5 && !V.shotdown) { V.shotdown = 1; list.forEach((p, i) => { const k = names[i % names.length]; if (!many && /dead|apart/.test(k)) V.kill({ i: p.i, tm: p.tm, x: p.x, y: 0, z: p.z, h: 0, c: 0, dx: 0, dz: -1, p: 1, g: k === 'apart' ? 1 : 0 }); }); }
+      if (t > 0.5 && !V.shotdown) { V.shotdown = 1; list.forEach((p, i) => { const k = names[i % names.length]; if (/dead|apart/.test(k)) V.kill({ i: p.i, tm: p.tm, x: p.x, y: 0, z: p.z, h: 0, c: 0, dx: 0, dz: -1, p: 1, g: k === 'apart' ? 1 : 0 }); }); }
       V.sync(live, 1 / 60, cam, 0, 0, false);
+    }
+    // ?close=n : the nth man killed, from over him; &on=foot|chest
+    if (q.get('close') !== null) {
+      const c = V.dead[n('close', 0)], D = c.doll, a = D.at[q.get('on') === 'foot' ? 'AL' : 'N'] * 3;
+      look.set(D.p[a], D.p[a + 1], D.p[a + 2]);
+      cam.position.set(look.x + Math.sin(az) * Math.cos(el) * d, look.y + Math.sin(el) * d, look.z + Math.cos(az) * Math.cos(el) * d); cam.lookAt(look);
+      V.sync(live, 1 / 60, cam, 0, 0, false);
+    }
+    // &fell=n : what n men killed at once cost a frame while they fall, and once they lie (window.__out.fall, .lie)
+    if (n('fell', 0)) {
+      const N = n('fell', 0), run = (f) => { let worst = 0, sum = 0; for (let i = 0; i < f; i++) { const a = performance.now(); V.sync(live, 1 / 60, cam, 0, 0, false); const d = performance.now() - a; sum += d; worst = Math.max(worst, d); } return [+(sum / f).toFixed(2), +worst.toFixed(1)]; };
+      for (let i = 0; i < N; i++) V.kill({ i: 900 + i, tm: 0, x: (i % 10) * 1.5 - 7, y: 0, z: -Math.floor(i / 10) * 1.5, h: 0, c: 0, dx: 0, dz: -1, p: 1, g: i % 3 ? 0 : 1 });
+      window.__fall = { first: run(1), fall: run(60) }; run(600); window.__fall.lie = run(60);
     }
     if (many) { const t0 = performance.now(); for (let i = 0; i < 60; i++) V.sync(live, 1 / 60, cam, 0); window.__pose = (performance.now() - t0) / 60; }
   }
   const gl = r.getContext(), was = gl.getError(); r.render(scene, cam); gl.finish();
-  window.__out = { ...r.info.render, pose: window.__pose, programs: r.info.programs.length };
+  window.__out = { ...r.info.render, pose: window.__pose, ...window.__fall, programs: r.info.programs.length };
   const bad = gl.getError(); if (bad || was) window.__err = `gl ${was} ${bad} ` + JSON.stringify(window.__out);
 } catch (e) { window.__err = String(e && e.stack || e); }
 window.__done = true;

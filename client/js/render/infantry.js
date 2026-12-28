@@ -11,16 +11,20 @@
 // his weapon, and his feet lie flat on the ground when they are on it.
 //
 // The dead stay where they fell, for as long as there is room for them. A man
-// hit bleeds from where the round went in; a man killed bleeds into the
-// ground under him; a man caught by a shell or under a tank's tracks comes
-// apart, and what was inside him goes across the ground with the blood.
+// hit bleeds from where the round went in, and is seen to be holed there; a man
+// killed goes down as his own weight takes him (ragdoll.js) and bleeds into the
+// ground under him, and up the wall behind him; a man caught by a shell or under a
+// tank's tracks comes apart at his joints, every piece falling its own way.
 //
 // Local frame, as everywhere else: +Z forward, +Y up.
 
 import * as THREE from '../../../vendor/three.module.js';
-import { Crowd, Rifles, loadPeople, peopleReady, personData, JOINTS } from './people.js';
+import { skinNear, pointsOf, Crowd, Rifles, loadPeople, peopleReady, personData, JOINTS } from './people.js';
+import { Stains, Spray, Spilled, Mist, Thrown, POOLS, SPLATS, SPOTS, CAST, bloodClock, mark, soakOn } from './gore.js';
+import { Doll, PARTS } from './ragdoll.js';
+import { townThrown } from './townskin.js';
 import { footing as bareFooting } from '../../../shared/infantry.js';
-import { worksFloor } from '../../../shared/works.js';
+import { buildingsAround, ruinOf, standingHeight, worksFloor } from '../../../shared/works.js';
 
 /**
  * What a man, a body or a drop of blood comes to rest on: the ground, and in
@@ -32,7 +36,8 @@ export function footing(world, x, z) {
   const g = bareFooting(world, x, z);
   if (!world?.works) return g;
   const f = worksFloor(world, x, z);
-  return g + (f.rise || 0);
+  // A town's own ground is drawn 4 cm over the land it is laid on (works.js).
+  return g + (f.rise || 0) + (f.laid ? 0.04 : 0);
 }
 
 /** How many men can be on the field at once, and how far off he is drawn. */
@@ -46,6 +51,8 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 const B = Object.fromEntries(JOINTS.map((n, i) => [n, i]));
 const SIDES = ['L', 'R'];
+/** The bone a bone hangs on. */
+const HUNG = (i) => [-1, 0, 1, 1, 1, 3, 4, 5, 6, 0, 0, 9, 10, 11, 12][i];
 
 /**
  * How one of them stands as he was modelled, off his own joints: where each is,
@@ -77,6 +84,12 @@ export function restOf(who) {
   rest.waist = v3(J.spine_01);
   rest.neck = v3(J.neck_01).lerp(v3(J.head), 0.35);
   rest.pelvis = v3(J.pelvis);
+  // What he is hung on when nothing holds him up.
+  const limbs = Object.fromEntries(SIDES.map((sd) => {
+    const r = rest[sd];
+    return [sd, { S: r.S, E: r.E, H: r.H, T: r.H.clone().addScaledVector(v3(J[`middle_01_${sd === 'L' ? 'l' : 'r'}`]).sub(r.H).normalize(), 0.13), P: r.Hp, K: r.K, A: r.A, O: new THREE.Vector3(r.A.x, 0.03, r.A.z + 0.15) }];
+  }));
+  rest.doll = { W: rest.waist, N: rest.neck, C: v3(J.head).add(new THREE.Vector3(0, 0.09, 0.02)), ...limbs };
   // Where the butt of his rifle goes when it is up: the pocket of his right shoulder.
   rest.pocket = new THREE.Vector3(-0.125, rest.R.S.y + 0.045, rest.R.S.z + 0.115);
   rest.at = [rest.pelvis, rest.waist, rest.neck, rest.L.S, rest.R.S, rest.L.E, rest.R.E, rest.L.H, rest.R.H, rest.L.Hp, rest.R.Hp, rest.L.K, rest.R.K, rest.L.A, rest.R.A];
@@ -119,12 +132,6 @@ export const GRIP = {
   stock: grip([-0.031, -0.02, 0.272], [0.22, -0.46, 0.86], [0.1, 0.86, 0.5]),
   fore: grip([-0.004, -0.012, 0.545], [-0.62, 0.12, 0.78], [0.74, 0.06, 0.62]),
   load: grip([0.0, 0.135, 0.44], [-0.5, -0.55, 0.45], [0.5, 0.1, 0.8]),
-};
-// What comes away with each piece that is thrown.
-const SCRAP = {
-  head: ['head'],
-  uarmL: ['uarmL', 'farmL', 'handL'], uarmR: ['uarmR', 'farmR', 'handR'],
-  thighL: ['thighL', 'shinL', 'footL'], thighR: ['thighR', 'shinR', 'footR'],
 };
 const _fr = new THREE.Frustum(), _ball = new THREE.Sphere(new THREE.Vector3(), 1.6);
 /** Whether a man standing about a point is in the picture. */
@@ -188,205 +195,155 @@ const DEAD_TINT = [new THREE.Color(0.8, 0.76, 0.72), new THREE.Color(0.66, 0.72,
 // Blood
 // ---------------------------------------------------------------------------
 
-/** Drops of blood in the air and on the ground; the guts and the pieces of men; the pools. */
+const LEVEL = new THREE.Vector3(0, 1, 0);
+const _n1 = new THREE.Vector3();
+const _q3 = new THREE.Quaternion();
+const BLOOD = [0.085, 0.0045, 0.004];
+// What a man taken apart leaves about him, and what a torn belly does (gore.js has the shapes).
+const _q4 = new THREE.Quaternion();
+/** How far along (dx, dy, dz) from a point the wall of house `b` is, or 0. */
+function intoHouse(world, b, x, y, z, dx, dy, dz) {
+  const s = Math.sin(b.rot), k = Math.cos(b.rot), ax = x - b.x, az = z - b.z;
+  const at = [k * ax - s * az, s * ax + k * az], way = [k * dx - s * dz, s * dx + k * dz], half = [b.w / 2, b.d / 2];
+  let lo = 0, hi = 1e9;
+  for (let i = 0; i < 2; i++) {
+    if (Math.abs(way[i]) < 1e-6) { if (Math.abs(at[i]) > half[i]) return 0; continue; }
+    const p = (-half[i] - at[i]) / way[i], q = (half[i] - at[i]) / way[i];
+    lo = Math.max(lo, Math.min(p, q)); hi = Math.min(hi, Math.max(p, q));
+  }
+  if (lo >= hi || lo <= 0) return 0;
+  const h = y + dy * lo - footing(world, x, z);
+  return h > 0 && h < standingHeight(b, ruinOf(world, b.id)) ? lo : 0;
+}
+/** Point `k` of `p` kept `r` out of the houses `near`. */
+function outOfHouses(world, near, p, k, r) {
+  let hit = false;
+  for (const { b } of near) {
+    const s = Math.sin(b.rot), c = Math.cos(b.rot), dx = p[k] - b.x, dz = p[k + 2] - b.z, u = c * dx - s * dz, v = s * dx + c * dz;
+    const gu = b.w / 2 + r - Math.abs(u), gv = b.d / 2 + r - Math.abs(v);
+    if (gu <= 0 || gv <= 0 || ruinOf(world, b.id)?.c) continue;
+    const U = gu < gv ? u + Math.sign(u) * gu : u, V = gu < gv ? v : v + Math.sign(v) * gv;
+    p[k] = b.x + c * U + s * V; p[k + 2] = b.z - s * U + c * V;
+    hit = true;
+  }
+  return hit;
+}
+// How thick each length of him is, for what strikes him; which of them the simulation's
+// part of him may mean; and how broad he is where each comes away, in arms' breadths.
+const THICK = [0.14, 0.145, 0.10, 0.055, 0.055, 0.045, 0.045, 0.035, 0.035, 0.085, 0.085, 0.062, 0.062, 0.05, 0.05];
+const MEANT = [[2], [0, 1, 3, 4, 5, 6], [0, 1, 5, 6, 7, 8, 9, 10], [9, 10, 11, 12, 13, 14]];
+const BROAD = [0, 2.3, 1.15, 1.05, 1.05, 0.85, 0.85, 0.62, 0.62, 1.55, 1.55, 1.15, 1.15, 0.85, 0.85];
+const _inv = new THREE.Matrix4(), _p0 = new THREE.Vector3(), _p1 = new THREE.Vector3(), _way = new THREE.Vector3(), _hit = new THREE.Vector3();
+const APART = ['coil', 'gut', 'gut', 'gut', 'liver', 'ribs', 'ribs', 'meat', 'meat', 'meat', 'meat', 'meat', 'meat', 'meat'];
+const any = (a) => a[Math.floor(Math.random() * a.length)];
+
+/** Blood in the air and on the ground, and what comes out of men: where it all is. What it looks like is gore.js. */
 class Gore {
-  constructor(scene) {
-    this.scene = scene;
-    // Drops: flying, and then splashed flat where they land.
-    const drop = new THREE.IcosahedronGeometry(1, 0);
-    this.drops = new THREE.InstancedMesh(drop, new THREE.MeshLambertMaterial({ color: 0x7a0808, emissive: 0x1a0000 }), 3200);
-    this.drops.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.drops.frustumCulled = false;
-    this.drops.count = 0;
-    scene.add(this.drops);
+  constructor(scene, world) {
+    this.world = world;
+    this.stains = new Stains(scene);
+    this.air = new Spray(scene);
+    this.env = {
+      g: [0, -9.8, 0], floor: (x, y, z) => footing(this.world, x, z), slope: (x, z) => this.slope(x, z, 0.15),
+      land: (x, y, z, vx, vz) => {
+        this.splash(x, z, 0.22 + Math.random() * 0.2, vx, vz);
+        if (Math.random() < 0.6) this.pool(x, z, y, 0.10 + Math.random() * 0.12, 9);
+      },
+    };
+    this.spilled = new Spilled(scene, this.env);
+    this.offal = this.spilled.offal;
+    this.mist = new Mist(scene);
     this.dropList = [];
-    // Guts and lumps: wet, glistening, pink and dark red.
-    const lump = new THREE.CapsuleGeometry(0.5, 1, 3, 6);
-    this.lumps = new THREE.InstancedMesh(lump, new THREE.MeshPhongMaterial({ shininess: 80, specular: 0x553333 }), 600);
-    this.lumps.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.lumps.frustumCulled = false;
-    this.lumps.count = 0;
-    this.lumps.setColorAt(0, new THREE.Color(1, 1, 1));
-    scene.add(this.lumps);
-    this.lumpList = [];
-    // Pools: flat, dark, spreading.
-    const disc = new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2);
-    this.pools = new THREE.InstancedMesh(disc, new THREE.MeshLambertMaterial({
-      color: 0x3a0303, transparent: true, opacity: 0.88, depthWrite: false,
-      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
-    }), 500);
-    this.pools.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.pools.frustumCulled = false;
-    this.pools.count = 0;
-    this.pools.renderOrder = 2;
-    scene.add(this.pools);
-    this.poolList = [];
-    // A mist of it in the air where a round went through.
-    const N = 900;
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
-    g.setAttribute('alpha', new THREE.BufferAttribute(new Float32Array(N), 1));
-    g.setAttribute('size', new THREE.BufferAttribute(new Float32Array(N), 1));
-    g.setAttribute('tint', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
-    this.mist = new THREE.Points(g, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false,
-      vertexShader: `attribute float alpha; attribute float size; attribute vec3 tint; varying float vA; varying vec3 vT;
-        void main() { vA = alpha; vT = tint; vec4 mv = modelViewMatrix * vec4(position, 1.0);
-          gl_PointSize = size * 300.0 / max(1.0, -mv.z); gl_Position = projectionMatrix * mv; }`,
-      fragmentShader: `varying float vA; varying vec3 vT;
-        void main() { vec2 p = gl_PointCoord - 0.5; float r = dot(p, p); if (r > 0.25) discard;
-          gl_FragColor = vec4(vT, vA * (1.0 - r * 4.0)); }`,
-    }));
-    this.mist.frustumCulled = false;
-    scene.add(this.mist);
-    this.mistList = [];
-    this.mistNext = 0;
-    this.mistN = N;
+  }
+
+  /** Which way the ground faces there. A kerb or a wall's foot is not a slope. */
+  slope(x, z, r) {
+    const w = this.world;
+    _n1.set(footing(w, x - r, z) - footing(w, x + r, z), 2 * r, footing(w, x, z - r) - footing(w, x, z + r)).normalize();
+    return _n1.y > 0.72 ? _n1 : _n1.copy(LEVEL);
+  }
+
+  /** A splash where something wet struck the ground, going (vx, vz) when it did. */
+  splash(x, z, size, vx = 0, vz = 0) {
+    const sp = Math.hypot(vx, vz), low = sp > 2.2 && Math.random() < 0.75;
+    this.stains.lay(x, footing(this.world, x, z), z, this.slope(x, z, 0.15), size * (low ? 1.7 : 1), size * (low ? 0.75 : 1),
+      low ? Math.atan2(-vz, vx) : Math.random() * 6.283, any(low ? CAST : size < 0.2 ? SPOTS : SPLATS), 0.88 + Math.random() * 0.12);
   }
 
   /** A spurt of drops from a point, along a direction, `n` of them, `speed` m/s. */
-  spurt(x, y, z, dx, dy, dz, n = 14, speed = 4, size = 0.022, world = null) {
+  spurt(x, y, z, dx, dy, dz, n = 14, speed = 4, size = 0.012) {
     for (let k = 0; k < n; k++) {
-      if (this.dropList.length >= 3000) this.dropList.shift();
-      const sp = speed * (0.4 + Math.random());
+      if (this.dropList.length >= 1200) this.dropList.shift();
+      // Most of it close to the way the round went, and fine; a few drops heavy.
+      const sp = speed * (0.25 + Math.random() * 1.1), wide = speed * (0.12 + Math.random() * 0.42), big = Math.random();
       this.dropList.push({
         x, y, z,
-        vx: dx * sp + (Math.random() - 0.5) * speed * 0.8,
-        vy: dy * sp + Math.random() * speed * 0.5,
-        vz: dz * sp + (Math.random() - 0.5) * speed * 0.8,
-        s: size * (0.5 + Math.random()), t: 0, landed: false, life: 80 + Math.random() * 60, world,
+        vx: dx * sp + (Math.random() - 0.5) * wide * 1.6,
+        vy: dy * sp + (Math.random() - 0.25) * wide,
+        vz: dz * sp + (Math.random() - 0.5) * wide * 1.6,
+        s: size * (0.35 + big * big * 1.1),
       });
     }
   }
 
-  /** A puff of red mist. */
-  puff(x, y, z, n = 6, size = 0.5, tint = [0.42, 0.02, 0.02]) {
-    for (let k = 0; k < n; k++) {
-      this.mistList[this.mistNext] = {
-        x: x + (Math.random() - 0.5) * 0.3, y: y + (Math.random() - 0.5) * 0.3, z: z + (Math.random() - 0.5) * 0.3,
-        vx: (Math.random() - 0.5) * 1.5, vy: Math.random() * 0.6, vz: (Math.random() - 0.5) * 1.5,
-        t: 0, life: 0.6 + Math.random() * 0.8, s: size * (0.6 + Math.random() * 0.8), tint,
-      };
-      this.mistNext = (this.mistNext + 1) % this.mistN;
+  /** A puff of blood gone to mist, or of the dirt a round throws up. */
+  puff(x, y, z, n = 6, size = 0.5, tint = BLOOD, dx = 0, dz = 0) { this.mist.puff(x, y, z, n, size, tint, dx, dz); }
+
+  /** What was inside him thrown out from a point: `what` by name. */
+  spill(x, y, z, dx, dz, what, speed = 5) { this.spilled.spill(x, y, z, dx, dz, what, speed); }
+
+  /**
+   * Blood driven the way (dx, dy, dz) from a point: on to the front of a house, if one stands
+   * within a few metres that way. Answers how far off it is, or 0.
+   */
+  wall(x, y, z, dx, dy, dz, far = 3.2, wide = 0.42) {
+    if (!this.world?.works?.cities?.length) return 0;
+    let best = far;
+    for (const { b } of buildingsAround(this.world, x, z, far)) {
+      const t = intoHouse(this.world, b, x, y, z, dx, dy, dz);
+      if (t > 0 && t < best) best = t;
     }
+    if (best >= far) return 0;
+    townThrown.add(_v.set(x, y, z), _a.set(dx, dy, dz), wide, best + 1.2);
+    return best;
   }
 
-  /** Guts, or lumps of what was a man, thrown out from a point. */
-  spill(x, y, z, dx, dz, n = 8, speed = 5, world = null) {
-    for (let k = 0; k < n; k++) {
-      if (this.lumpList.length >= 580) this.lumpList.shift();
-      const gut = Math.random() < 0.6;
-      this.lumpList.push({
-        x, y, z,
-        vx: dx * speed * Math.random() + (Math.random() - 0.5) * speed,
-        vy: 1.5 + Math.random() * speed * 0.7,
-        vz: dz * speed * Math.random() + (Math.random() - 0.5) * speed,
-        rx: Math.random() * 6, ry: Math.random() * 6, rz: Math.random() * 6,
-        sx: (Math.random() - 0.5) * 12, sy: (Math.random() - 0.5) * 12,
-        // A length of gut is long and thin; a lump is a lump.
-        r: gut ? 0.03 + Math.random() * 0.025 : 0.05 + Math.random() * 0.06,
-        len: gut ? 0.25 + Math.random() * 0.45 : 0.02 + Math.random() * 0.08,
-        col: gut ? new THREE.Color().setRGB(0.62 + Math.random() * 0.15, 0.24 + Math.random() * 0.1, 0.24) : new THREE.Color().setRGB(0.38, 0.03, 0.03),
-        landed: false, t: 0, world,
-      });
-    }
+  /** A pool of blood spreading on the ground to `r` metres over `secs`, begun `wait` seconds from now. */
+  pool(x, z, y, r = 0.9, secs = 18, wait = 0) {
+    const n = this.slope(x, z, Math.max(0.2, r * 0.6)), down = Math.hypot(n.x, n.z);
+    // On a slope it runs down.
+    this.stains.lay(x + n.x * r, y - (n.x * n.x + n.z * n.z) * r, z + n.z * r, n, r * (1.15 + down * 1.6), r * (1.15 - down * 0.5) * (0.75 + Math.random() * 0.4),
+      down > 0.06 ? Math.atan2(-n.z, n.x) : Math.random() * 6.283, any(POOLS), 0.90, secs, wait);
   }
 
-  /** A pool of blood spreading on the ground to `r` metres over `secs`. */
-  pool(x, z, y, r = 0.9, secs = 18) {
-    if (this.poolList.length >= 480) this.poolList.shift();
-    this.poolList.push({ x, y: y + 0.03, z, r, secs, t: 0, a: Math.random() * 6, sq: 0.7 + Math.random() * 0.5 });
-  }
-
-  update(dt) {
+  update(dt, cam) {
+    bloodClock(dt);
     // Drops.
+    const drops = this.dropList;
     let n = 0;
-    const m = _m;
-    for (let i = this.dropList.length - 1; i >= 0; i--) {
-      const p = this.dropList[i];
-      p.t += dt;
-      if (p.t > p.life) { this.dropList.splice(i, 1); continue; }
-      if (!p.landed) {
-        p.vy -= 9.8 * dt;
-        p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-        const g = p.world ? footing(p.world, p.x, p.z) : 0;
-        const floor = Math.max(g, 0.02);
-        if (p.y <= floor) { p.y = floor + 0.015; p.landed = true; p.s *= 1.5; }
-      }
-    }
-    for (const p of this.dropList) {
-      if (n >= 3200) break;
-      const fade = p.t > p.life - 10 ? (p.life - p.t) / 10 : 1;
-      if (p.landed) m.compose(_v.set(p.x, p.y, p.z), _q.identity(), _c.set(p.s * fade, p.s * 0.05, p.s * fade));
-      else m.compose(_v.set(p.x, p.y, p.z), _q.identity(), _c.set(p.s, p.s * 1.6, p.s));
-      this.drops.setMatrixAt(n++, m);
-    }
-    this.drops.count = n;
-    this.drops.instanceMatrix.needsUpdate = true;
-    // Guts.
-    n = 0;
-    for (const p of this.lumpList) {
-      p.t += dt;
-      if (!p.landed) {
-        p.vy -= 9.8 * dt;
-        p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-        p.rx += p.sx * dt; p.ry += p.sy * dt;
-        const g = p.world ? footing(p.world, p.x, p.z) : 0;
-        const floor = Math.max(g, 0) + p.r * 0.8;
-        if (p.y <= floor) {
-          p.y = floor;
-          // A bounce, and then it lies there, flat along the ground.
-          if (Math.abs(p.vy) > 2.5) { p.vy *= -0.25; p.vx *= 0.4; p.vz *= 0.4; } else { p.landed = true; p.rx = Math.PI / 2; }
-        }
-      }
-      _e.set(p.rx, p.ry, p.rz);
-      _q.setFromEuler(_e);
-      m.compose(_v.set(p.x, p.y, p.z), _q, _c.set(p.r * 2, p.len + p.r * 2, p.r * 2));
-      this.lumps.setMatrixAt(n, m);
-      this.lumps.setColorAt(n, p.col);
-      n++;
-    }
-    this.lumps.count = n;
-    this.lumps.instanceMatrix.needsUpdate = true;
-    if (this.lumps.instanceColor) this.lumps.instanceColor.needsUpdate = true;
-    // Pools.
-    n = 0;
-    for (const p of this.poolList) {
-      p.t += dt;
-      const k = Math.min(1, p.t / p.secs);
-      const r = p.r * Math.sqrt(0.05 + 0.95 * k);
-      _q.setFromAxisAngle(Y, p.a);
-      m.compose(_v.set(p.x, p.y, p.z), _q, _c.set(r, 1, r * p.sq));
-      this.pools.setMatrixAt(n++, m);
-    }
-    this.pools.count = n;
-    this.pools.instanceMatrix.needsUpdate = true;
-    // Mist.
-    const pos = this.mist.geometry.attributes.position;
-    const al = this.mist.geometry.attributes.alpha;
-    const sz = this.mist.geometry.attributes.size;
-    const ti = this.mist.geometry.attributes.tint;
-    for (let i = 0; i < this.mistN; i++) {
-      const p = this.mistList[i];
-      if (!p) { al.array[i] = 0; continue; }
-      p.t += dt;
-      if (p.t > p.life) { this.mistList[i] = null; al.array[i] = 0; continue; }
+    this.air.begin();
+    for (let i = 0; i < drops.length; i++) {
+      const p = drops[i];
+      p.vy -= 9.8 * dt;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-      pos.setXYZ(i, p.x, p.y, p.z);
-      al.array[i] = 0.7 * (1 - p.t / p.life);
-      sz.array[i] = p.s * (1 + p.t * 1.5);
-      ti.setXYZ(i, p.tint[0], p.tint[1], p.tint[2]);
+      if (p.y <= footing(this.world, p.x, p.z)) {
+        // Half of them mark it; the least of them are lost in the grass.
+        if (p.s > 0.006 && Math.random() < 0.6) this.splash(p.x, p.z, 0.05 + p.s * 8, p.vx, p.vz);
+        continue;
+      }
+      this.air.put(p.x, p.y, p.z, p.vx, p.vy, p.vz, p.s);
+      drops[n++] = p;
     }
-    pos.needsUpdate = true; al.needsUpdate = true; sz.needsUpdate = true; ti.needsUpdate = true;
+    drops.length = n;
+    this.air.end();
+    // What came out of them.
+    this.spilled.update(dt, cam);
+    this.offal.end();
+    this.stains.update();
+    this.mist.update(dt);
   }
 
-  dispose() {
-    for (const o of [this.drops, this.lumps, this.pools, this.mist]) {
-      this.scene.remove(o);
-      o.geometry.dispose();
-      o.material.dispose();
-    }
-  }
+  dispose() { for (const o of [this.stains, this.air, this.spilled, this.mist]) o.dispose(); townThrown.clear(); }
 }
 
 // ---------------------------------------------------------------------------
@@ -498,12 +455,11 @@ export class InfantryView {
     this.world = world;
     this.crowd = null;
     loadPeople(['soldier', 'garand']).then(() => this.muster(), (e) => console.warn('the men could not be fetched:', e.message));
-    this.gore = new Gore(scene);
+    this.gore = new Gore(scene, world);
     this.rounds = new Rounds(scene);
     // Each man's own animation state, by his id.
     this.anim = new Map();
     this.dead = [];
-    this.pieces = [];
     this.huts = new Map();
     this.hide = 0;
     this.time = 0;
@@ -518,6 +474,9 @@ export class InfantryView {
     this.rest = restOf('soldier');
     this.crowd = new Crowd(this.scene, 'soldier', ROOM);
     this.rifles = new Rifles(this.scene, ROOM);
+    // His skin, and which bone each point of it is on, for where he is hit.
+    const D = new Doll(this.rest.doll), P = (n) => D.home[D.at[n]];
+    this.body = { ...pointsOf('soldier'), lie: D.ends.map(([a, b], i) => (i ? [P(a), P(b)] : [P('W'), P('PL').clone().add(P('PR')).multiplyScalar(0.5)])) };
   }
 
   /**
@@ -537,6 +496,8 @@ export class InfantryView {
       const ph = a.phase + (k ? Math.PI : 0);
       let th = -amp * Math.sin(ph) - base;
       let bend = kb0 + kbA * Math.max(0, Math.cos(ph));
+      // Hit in that leg he keeps his weight off it.
+      if (a.limp === sd) { th *= 0.5; bend = bend * 0.5 + 0.22; }
       // Down on one knee to shoot: the right knee on the ground, the left up.
       if (a.kneel > 0) {
         th = lerp(th, sd === 'R' ? -0.15 : -1.3, a.kneel);
@@ -560,14 +521,16 @@ export class InfantryView {
       _b.copy(R.shin).applyQuaternion(_q2).add(KNEE[k]);
       low = Math.min(low, _b.y - R.A.y, KNEE[k].y - 0.075);
     }
-    const drop = air > 0 ? lerp(-low, 0.1, air) : -low;
+    const drop = (air > 0 ? lerp(-low, 0.1, air) : -low) - (a.limp ? 0.07 * a.moving * Math.max(0, Math.sin(a.phase + (a.limp === 'R' ? Math.PI : 0))) : 0);
     // His body: leaning into a run, over his rifle crouched, and turned at
     // the waist toward where he is looking.
     const lean = lerp(lerp(0.04, lerp(0.16, 0.32, a.sprint), run), 0.28, crouch * (1 - aim * 0.5)) - aim * 0.04;
     const twist = clamp(a.twist, -0.9, 0.9);
     // Shooting he stands half sideways to it, his left shoulder toward the enemy.
     const blade = -0.55 * aim;
-    const torsoQ = TORSO_Q.setFromEuler(_e.set(lean, twist + blade, 0, 'YXZ'));
+    // And jolted by what has just struck him.
+    const J = a.jolt;
+    const torsoQ = TORSO_Q.setFromEuler(J ? _e.set(lean + J[0], twist + blade + J[1], J[2] + (a.limp ? (a.limp === 'L' ? -0.07 : 0.07) * a.moving : 0), 'YXZ') : _e.set(lean, twist + blade, 0, 'YXZ'));
     const waist = WAIST_AT.copy(rest.waist);
     waist.y += drop + (a.moving > 0.1 ? Math.abs(Math.sin(a.phase)) * 0.03 * run : 0);
     // A point on his body, carried with his waist as it leans and turns.
@@ -662,22 +625,225 @@ export class InfantryView {
     return armed;
   }
 
-  /** What was torn off him, as a man all of whose other bones have gone: drawn in to where it parted. */
-  scrap(p, rest) {
-    const whole = SCRAP[p.part], root = rest.at[B[whole[0]]];
-    _m.compose(_v.set(p.x, p.y, p.z), p.q, _s1).multiply(_m2.makeTranslation(-root.x, -root.y, -root.z));
-    _v.copy(root).applyMatrix4(_m);
-    for (let i = 0; i < BONE.length; i++) {
-      if (whole.includes(JOINTS[i])) BONE[i].copy(_m);
-      else BONE[i].makeScale(0, 0, 0).setPosition(_v);
+  /** The ragged end where a limb came away: at `at` on what `m` carries, facing `way`, `k` times an arm's breadth. */
+  torn(m, at, way, k, d) {
+    _m2.compose(at, _q3.setFromUnitVectors(LEVEL, way), k > 2 ? _c.set(k * 0.92, 0.9, k * 0.68) : _c.setScalar(k)).premultiply(m);
+    this.gore.offal.put('stump', _m2, d);
+  }
+
+  /** A man hit and still going: it soaks through his clothes, and he leaves a trail of it. */
+  bleed(a, p, dt) {
+    soakOn(a.wounds, dt, 10);
+    if (a.jolt) {
+      // It rocks him, and he comes back up from it.
+      let live = 0;
+      for (let c = 0; c < 3; c++) { a.jv[c] += (-130 * a.jolt[c] - 13 * a.jv[c]) * Math.min(dt, 0.03); a.jolt[c] += a.jv[c] * Math.min(dt, 0.03); live += Math.abs(a.jolt[c]) + Math.abs(a.jv[c]); }
+      if (live < 0.002 && !a.limp) a.jolt = null;
+    }
+    a.drip = (a.drip ?? 0.4) - dt * (0.5 + a.moving);
+    if (a.drip > 0 || a.loses <= 0) return;
+    a.drip = 0.35 + Math.random() * 0.5;
+    a.loses--;
+    this.gore.splash(p.x + (Math.random() - 0.5) * 0.3, p.z + (Math.random() - 0.5) * 0.3, 0.05 + Math.random() * 0.07);
+  }
+
+  /**
+   * Where on him, posed as `M` has his bones, a round going (dx, dy, dz) through (x, y, z) struck:
+   * `{ bone, in, out }`, in and out as he was modelled, each on his own skin. `part` as the simulation has it.
+   */
+  struck(M, part, x, y, z, dx, dy, dz) {
+    const D = this.body, d = _way.set(dx, dy, dz);
+    if (d.lengthSq() < 1e-4) d.set(0, 0, 1);
+    d.normalize();
+    const meant = MEANT[part] || MEANT[1];
+    let bone = meant[0], best = Infinity;
+    _hit.copy(D.lie[bone][0]).applyMatrix4(M[bone]);
+    for (const i of meant) {
+      const [a, b] = D.lie[i];
+      _p0.copy(a).applyMatrix4(M[i]); _p1.copy(b).applyMatrix4(M[i]).sub(_p0);
+      // The nearest the round's line comes to that length of him.
+      _a.set(x, y, z).sub(_p0);
+      const bb = _p1.dot(_p1), bd = _p1.dot(d), ab = _a.dot(_p1), ad = _a.dot(d), den = bb - bd * bd;
+      const t = clamp(den > 1e-6 ? (ab - ad * bd) / den : 0.5, 0, 1);
+      _b.copy(_p0).addScaledVector(_p1, t);
+      _c.set(x, y, z).addScaledVector(d, _b.x * d.x + _b.y * d.y + _b.z * d.z - x * d.x - y * d.y - z * d.z).sub(_b);
+      const off = Math.max(0, _c.length() - THICK[i]);
+      if (off < best) { best = off; bone = i; _hit.copy(_b).add(_c.clampLength(0, THICK[i] * 0.8)); }
+    }
+    _inv.copy(M[bone]).invert();
+    const side = (s) => skinNear(this.body, bone, _v.copy(_hit).addScaledVector(d, s * THICK[bone]).applyMatrix4(_inv), new THREE.Vector3());
+    return { bone, in: side(-1), out: side(1) };
+  }
+
+  /** The dead man `c` let go of: his own weight has him from here. */
+  fell(c) {
+    const ev = c.ev, a = c.a, R = this.rest, wide = c.hot;
+    a.dropped = false;
+    _q.setFromAxisAngle(Y, a.h ?? ev.h ?? 0);
+    a.matrix.compose(_v.set(ev.x, ev.y, ev.z), _q, _s1);
+    this.pose(a.last || {}, a, R);
+    // His rifle goes out of his hands and lies where it comes down.
+    c.gun = { p: new THREE.Vector3(), q: new THREE.Quaternion(), v: new THREE.Vector3(c.ux * 0.6 + (Math.random() - 0.5) * 1.6, (ev.g ? 2.5 : 0.2) + Math.random() * 0.7, c.uz * 0.6 + (Math.random() - 0.5) * 1.6), w: (Math.random() - 0.5) * 7, still: false };
+    RIFLE.decompose(c.gun.p, c.gun.q, _b);
+    a.dropped = true;
+    const going = (a.last?.sp || 0) * 0.9, h = a.last?.h ?? ev.h ?? 0;
+    const D = c.doll = new Doll(R.doll).stand((i) => BONE[i], _c.set(Math.sin(h) * going, 0, Math.cos(h) * going));
+    c.near = this.world?.works?.cities?.length ? buildingsAround(this.world, ev.x, ev.z, 7) : [];
+    c.env = { ...this.gore.env, side: c.near.length ? (p, k, r) => outOfHouses(this.world, c.near, p, k, r) : null };
+    const hx = ev.hx ?? ev.x, hy = ev.hy ?? ev.y + 1.2, hz = ev.hz ?? ev.z;
+    if (!ev.g) {
+      const at = this.struck(BONE, ev.p, hx, hy, hz, c.ux, (ev.dy || 0), c.uz), head = at.bone === 2, core = at.bone < 2;
+      mark(c.wounds, at.in, head ? 0.013 : 0.009, core ? 0.13 : 0.09);
+      // Out of the other side of him it takes more with it.
+      c.main = mark(c.wounds, at.out, head ? 0.046 : core ? 0.026 + Math.random() * 0.012 : 0.022, core ? 0.30 : 0.2);
+      c.mainBone = at.bone;
+      D.strike(hx, hy, hz, c.ux * 2.6, 0.4, c.uz * 2.6, 0.55);
+      // Which way he goes over is his own: thrown back by it, pitched on his face, round and down
+      // on his side, or his legs go and he drops where he stood.
+      const how = Math.random(), turn = how < 0.42 ? (Math.random() - 0.5) * 0.9 : how < 0.62 ? Math.PI + (Math.random() - 0.5) * 1.1 : (Math.random() < 0.5 ? 1 : -1) * (1.1 + Math.random() * 0.9);
+      const cs = Math.cos(turn), sn = Math.sin(turn);
+      D.lax = 1.6 + Math.random() * 5;
+      if (how < 0.9) D.topple(c.ux * cs - c.uz * sn, c.ux * sn + c.uz * cs, 1.0 + Math.random() * 1.3, (Math.random() - 0.5) * 5);
+      else D.topple(sn, cs, 0.3, (Math.random() - 0.5) * 3);
+      if (c.open) {
+        const w = skinNear(this.body, 1, _v.set(0.02, R.waist.y + 0.05, 0.14), new THREE.Vector3());
+        mark(c.wounds, w, 0.058, 0.3);
+        this.guts(c, 1, w, 2);
+      }
+    } else {
+      // Taken apart, at whichever joints it took him by.
+      const cuts = [];
+      if (Math.random() < 0.5) cuts.push('head');
+      for (const s of SIDES) {
+        if (Math.random() < 0.55) cuts.push(any(['uarm', 'farm', 'farm', 'hand']) + s);
+        if (Math.random() < 0.5) cuts.push(any(['thigh', 'shin', 'shin', 'foot']) + s);
+      }
+      if (Math.random() < 0.28) cuts.push('torso');
+      while (cuts.length < 2) { const n = any(['head', 'uarmL', 'uarmR', 'farmL', 'farmR', 'thighL', 'thighR', 'shinL', 'shinR']); if (!cuts.includes(n)) cuts.push(n); }
+      for (const n of cuts) D.cut(n);
+      D.burst(ev.x - c.ux * 0.9, ev.y + 0.1, ev.z - c.uz * 0.9, 9 * wide, 3.4);
+      for (const n of cuts) if (n !== 'torso') D.fling(n, c.ux * 4 + (Math.random() - 0.5) * 7, 2.5 + Math.random() * 5, c.uz * 4 + (Math.random() - 0.5) * 7, 18);
+      // The burst's own side of him is torn open.
+      for (let k = 0; k < 3; k++) {
+        const at = this.struck(BONE, 1, ev.x + (Math.random() - 0.5) * 0.3, ev.y + 0.95 + Math.random() * 0.45, ev.z + (Math.random() - 0.5) * 0.3, c.ux, 0.1, c.uz);
+        mark(c.wounds, at.in, 0.03 + Math.random() * 0.045, 0.2 + Math.random() * 0.14);
+      }
+      const belly = skinNear(this.body, 1, _v.set(0, R.waist.y + 0.04, 0.14), new THREE.Vector3());
+      this.guts(c, 1, belly, cuts.includes('torso') ? 4 : 2);
+    }
+    // Every cut end pumps till there is no more to come.
+    c.jets = [...D.cuts].flatMap((i) => [[HUNG(i), 1], [i, -1]].map(([bone, s]) => ({ bone, at: D.home[D.at[D.ends[i][0]]], way: D.home[D.at[D.ends[i][1]]].clone().sub(D.home[D.at[D.ends[i][0]]]).normalize().multiplyScalar(s), left: (s > 0 ? 5 : 1.6) + Math.random() * 2, beat: Math.random(), hard: s > 0 ? 1 : 0.35 })));
+    if (c.main) c.jets.push({ bone: c.mainBone, at: new THREE.Vector3(c.main.x, c.main.y, c.main.z), way: null, left: 4, beat: 0, hard: 0.35 });
+    D.touch = (i, v) => { if (v > 2.2 && (ev.g || Math.random() < 0.3)) this.gore.splash(D.p[i * 3], D.p[i * 3 + 2], 0.1 + Math.random() * 0.14, D.v[i * 3], D.v[i * 3 + 2]); };
+    c.pieces = null;
+    c.t = 0;
+  }
+
+  /** Gut hanging out of him at a wound on bone `i`, `n` lengths of it. */
+  guts(c, i, at, n) {
+    const D = c.doll;
+    for (let k = 0; k < n; k++) {
+      const from = at.clone().add(_v.set((Math.random() - 0.5) * 0.07, (Math.random() - 0.5) * 0.05, -0.02));
+      const hold = (out) => { if (!this.dead.includes(c)) return false; const m = c.pieces?.find((q) => q.bones.includes(i))?.m[i]; return m ? out.copy(from).applyMatrix4(m) : out.copy(from).applyMatrix4(c.first); };
+      c.first = BONE[i].clone();
+      hold(_p0);
+      this.gore.spilled.ropes.add(_p0.x, _p0.y, _p0.z, D.v[0] + c.ux, D.v[1], D.v[2] + c.uz, 0.4 + Math.random() * 0.5, hold);
     }
   }
 
+  /** One of the dead, a frame on. */
+  lies(c, dt, d) {
+    const D = c.doll, G = this.gore;
+    if (D.step(dt, c.env) || !c.pieces) {
+      D.lie();
+      // The same pieces while nothing more has come off him.
+      if (!c.pieces || c.pieces.length !== D.pieces.length) c.pieces = D.pieces.map((p) => ({ ...p, m: PARTS.map(() => new THREE.Matrix4()), root: D.start(p.bones[0]) }));
+      for (const p of c.pieces) D.pose(p, p.m);
+      if (c.main && D.age > 0.3 && !c.pooled) {
+        // Dragged over the ground, it smears.
+        this.onHim(c, c.mainBone, c.main, _hit);
+        const l = c.smear;
+        if (!l) c.smear = _hit.clone();
+        else if (Math.hypot(_hit.x - l.x, _hit.z - l.z) > 0.16 && _hit.y - footing(this.world, _hit.x, _hit.z) < 0.16) { G.splash(_hit.x, _hit.z, 0.16, (_hit.x - l.x) * 20, (_hit.z - l.z) * 20); l.copy(_hit); }
+      }
+    }
+    if (!c.gun.still) {
+      const g = c.gun, y = footing(this.world, g.p.x, g.p.z) + 0.035;
+      g.v.y -= 9.8 * dt;
+      g.p.addScaledVector(g.v, dt);
+      if (g.p.y > y) g.q.premultiply(_q.setFromAxisAngle(Y, g.w * dt)).premultiply(_q2.setFromAxisAngle(X, g.w * 0.4 * dt));
+      else {
+        // On its side, and it slides to a stop.
+        g.p.y = y;
+        g.v.y = 0; g.v.multiplyScalar(Math.exp(-7 * dt));
+        _a.set(0, 0, 1).applyQuaternion(g.q);
+        _q2.setFromAxisAngle(Y, Math.atan2(_a.x, _a.z)).multiply(_q4.setFromAxisAngle(_c.set(0, 0, 1), Math.PI / 2));
+        g.q.slerp(_q2, 1 - Math.exp(-14 * dt));
+        g.t = (g.t || 0) + dt;
+        g.still = g.t > 1;
+      }
+    }
+    soakOn(c.wounds, dt, 7);
+    if (c.jets.length && d < 90) {
+      let n = 0;
+      for (const j of c.jets) {
+        j.left -= dt; j.beat += dt * 1.7;
+        if (j.left <= 0) continue;
+        c.jets[n++] = j;
+        // With each beat, weaker each time.
+        const push = Math.max(0, Math.sin(j.beat * 6.283)) * Math.min(1, j.left / 3);
+        if (push < 0.25 || Math.random() > dt * 45) continue;
+        this.onHim(c, j.bone, j.at, _hit);
+        const m = c.pieces.find((q) => q.bones.includes(j.bone))?.m[j.bone];
+        if (!m) continue;
+        if (j.way) _way.copy(j.way).transformDirection(m); else _way.set(0, 0.4, 0);
+        G.spurt(_hit.x, _hit.y, _hit.z, _way.x, _way.y + 0.15, _way.z, j.hard > 0.5 ? 4 : 2, 2.6 * push * (0.4 + j.hard), 0.010);
+      }
+      c.jets.length = n;
+    }
+    // The pool comes from under where he is hit, once he is down, and goes on coming.
+    if (!c.pooled && (D.asleep || D.age > 1.6)) {
+      c.pooled = true;
+      const from = c.main ? [[c.mainBone, c.main]] : [];
+      for (const i of D.cuts) for (const b of [HUNG(i), i]) from.push([b, D.home[D.at[D.ends[i][0]]]]);
+      from.slice(0, 7).forEach(([b, at], k) => {
+        this.onHim(c, b, at, _hit);
+        G.pool(_hit.x, _hit.z, footing(this.world, _hit.x, _hit.z), (k && c.main ? 0.2 : c.main ? 0.5 : 0.22) + Math.random() * 0.3, 14 + Math.random() * 24);
+      });
+    }
+  }
+
+  /** Where a place on bone `i` of him, as he was modelled, is now. */
+  onHim(c, i, at, out) {
+    const m = c.pieces?.find((q) => q.bones.includes(i))?.m[i];
+    return m ? out.copy(at).applyMatrix4(m) : out.set(c.x, c.y + 0.3, c.z);
+  }
+
+  /** And drawn: each piece of him, and its torn ends. */
+  drawDead(c, coat, d, cam) {
+    const D = c.doll;
+    for (const p of c.pieces) {
+      const k = p.root * 3, far = c.pieces.length > 1 ? Math.hypot(D.p[k] - cam.x, D.p[k + 1] - cam.y, D.p[k + 2] - cam.z) : d;
+      if (p.bones.length < 4 && far > 225) continue;
+      const set = this.crowd.cut(far);
+      if (!set) continue;
+      this.crowd.put(set, p.m, coat, c.wounds);
+      if (far > 120) continue;
+      for (const i of p.cuts) {
+        const at = D.home[D.at[D.ends[i][0]]], own = p.bones.includes(i);
+        _a.copy(D.home[D.at[D.ends[i][1]]]).sub(at).normalize();
+        this.torn(p.m[own ? i : HUNG(i)], at, own ? _a.negate() : _a, BROAD[i], far);
+      }
+    }
+    const set = this.crowd.cut(d);
+    if (set) this.rifles.put(set.k, _m.compose(c.gun.p, c.gun.q, _s1));
+  }
+
   /** Put him in the crowd as posed, `d` metres off. Answers his fineness, or -1. */
-  draw(d, armed, coat) {
+  draw(d, armed, coat, wounds) {
     const set = this.crowd.cut(d);
     if (!set) return -1;
-    this.crowd.put(set, BONE, coat);
+    this.crowd.put(set, BONE, coat, wounds);
     if (armed) this.rifles.put(set.k, RIFLE);
     return set.k;
   }
@@ -691,6 +857,7 @@ export class InfantryView {
    */
   sync(list, dt, camera, team = 0, own = 0, firstPerson = false) {
     this.time += dt;
+    this.gore.offal.begin();
     const cam = camera.position;
     if (!this.crowd) this.muster();
     const ready = !!this.crowd;
@@ -741,62 +908,37 @@ export class InfantryView {
       a.matrix.compose(_v.set(p.x, p.y, p.z), _q, _s1);
       if (!ready || (d > 25 && !inView(p.x, p.y + 0.9, p.z))) continue;
       const armed = this.pose(p, a, this.rest);
-      this.draw(d, armed, TINT[p.tm === team ? 0 : 1]);
+      if (a.wounds) this.bleed(a, p, dt);
+      this.draw(d, armed, TINT[p.tm === team ? 0 : 1], a.wounds);
     }
     for (const id of this.anim.keys()) if (!seen.has(id) && !this.dead.some((c) => c.id === id)) this.anim.delete(id);
-    // The dead, where they fell.
+    // The dead, as they fall and where they lie.
+    let busy = 0, fresh = 0;
+    this.turn = (this.turn || 0) + 1;
     for (const c of this.dead) {
       c.t += dt;
-      const a = c.a;
-      // Over he goes, quicker as he goes.
-      const fall = Math.min(1, (c.t / 0.75) ** 2);
-      a.crouch = 0; a.run = 0; a.air = 0; a.moving = 0; a.aim = 0; a.reload = 0; a.splay = fall > 0.5;
-      a.kneel = c.c ? 1 - fall : 0;
-      a.twist = 0; a.pitch = 0.2;
-      _q.setFromAxisAngle(Y, c.h);
-      _q2.setFromAxisAngle(_c.set(1, 0, 0), -Math.PI / 2 * fall * c.way);
-      _q.multiply(_q2);
-      const y = lerp(c.y, c.g + 0.12, fall);
-      a.matrix.compose(_v.set(c.x, y, c.z), _q, _s1);
-      const d = Math.hypot(c.x - cam.x, c.y - cam.y, c.z - cam.z);
-      if (d > FAR_OUT) continue;
-      if (!ready || (d > 25 && !inView(c.x, c.g + 0.5, c.z))) continue;
-      this.pose(c, a, this.rest);
-      const fine = this.draw(d, false, DEAD_TINT[c.tm === team ? 0 : 1]);
-      // His rifle, on the ground beside him.
-      if (a.dropped && fine >= 0) {
-        _q.setFromAxisAngle(Y, c.h + 1.2);
-        _q2.setFromAxisAngle(_c.set(0, 0, 1), Math.PI / 2);
-        _q.multiply(_q2);
-        this.rifles.put(fine, _m.compose(_v.set(c.x + Math.sin(c.h + 1.6) * 0.8, c.g + 0.04, c.z + Math.cos(c.h + 1.6) * 0.8), _q, _s1));
-      }
-    }
-    // Pieces of men, thrown.
-    for (let i = this.pieces.length - 1; i >= 0; i--) {
-      const p = this.pieces[i];
-      p.t += dt;
-      if (!p.still) {
-        p.vy -= 9.8 * dt;
-        p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
-        _q.setFromEuler(_e.set(p.sx * dt, p.sy * dt, 0));
-        p.q.multiply(_q);
-        const g = footing(this.world, p.x, p.z);
-        if (p.y < g + 0.08) {
-          p.y = g + 0.08;
-          if (Math.abs(p.vy) > 3) { p.vy *= -0.3; p.vx *= 0.5; p.vz *= 0.5; } else p.still = true;
-          // Where it lands, it bleeds.
-          if (!p.bled) { p.bled = true; this.gore.pool(p.x, p.z, g, 0.35 + Math.random() * 0.3, 6); }
+      if (!ready) continue;
+      if (!c.doll) {
+        // A shell among a crowd: a few of them a frame, the rest as they stood until their turn.
+        if (++fresh > 5 && c.a.last) {
+          _q.setFromAxisAngle(Y, c.a.h || 0);
+          c.a.matrix.compose(_v.set(c.x, c.y, c.z), _q, _s1);
+          this.pose(c.a.last, c.a, this.rest);
+          this.draw(Math.hypot(c.x - cam.x, c.y - cam.y, c.z - cam.z), true, DEAD_TINT[c.tm === team ? 0 : 1], c.wounds);
+          continue;
         }
+        this.fell(c);
       }
-      const d = Math.hypot(p.x - cam.x, p.z - cam.z);
-      if (ready && d < 225 && (d < 10 || inView(p.x, p.y, p.z))) {
-        this.scrap(p, this.rest);
-        this.draw(d, false, DEAD_TINT[p.tm === team ? 0 : 1]);
-      }
-      if (p.t > 240) this.pieces.splice(i, 1);
+      const at = c.doll.p, d = Math.hypot(at[0] - cam.x, at[1] - cam.y, at[2] - cam.z);
+      // A great many falling at once take it in turns, the furthest first to wait.
+      if (!c.doll.asleep) busy++;
+      c.owed = (c.owed || 0) + dt;
+      if (c.doll.asleep || busy < 40 || !c.pieces || (this.turn + c.id) % 3 === 0) { this.lies(c, Math.min(c.owed, 0.05), d); c.owed = 0; }
+      if (d > FAR_OUT || (d > 25 && !inView(at[0], at[1], at[2]))) continue;
+      this.drawDead(c, DEAD_TINT[c.tm === team ? 0 : 1], d, cam);
     }
     if (ready) { this.crowd.end(); this.rifles.end(); }
-    this.gore.update(dt);
+    this.gore.update(dt, cam);
     this.rounds.update(dt);
   }
 
@@ -820,6 +962,20 @@ export class InfantryView {
   /** A rifle or a machine gun fired: the streak down the line, and what it hit. */
   shot(ev) {
     this.rounds.fire(ev.x, ev.y, ev.z, ev.tx, ev.ty, ev.tz, !!ev.g);
+    if (ev.k !== 1 && ev.tx !== undefined) {
+      // Into one of the dead: he jerks to it, and shows it.
+      for (const c of this.dead) {
+        if (!c.pieces || Math.abs(c.doll.p[0] - ev.tx) > 1.6 || Math.abs(c.doll.p[2] - ev.tz) > 1.6) continue;
+        const D = c.doll, i = D.live.find((q) => Math.hypot(D.p[q * 3] - ev.tx, D.p[q * 3 + 1] - ev.ty, D.p[q * 3 + 2] - ev.tz) < D.r[q] + 0.16);
+        if (i === undefined) continue;
+        const l = Math.hypot(ev.tx - ev.x, ev.ty - ev.y, ev.tz - ev.z) || 1, dx = (ev.tx - ev.x) / l, dy = (ev.ty - ev.y) / l, dz = (ev.tz - ev.z) / l;
+        D.strike(ev.tx, ev.ty, ev.tz, dx * 1.6, 0.5, dz * 1.6, 0.4);
+        const whole = c.pieces.find((q) => q.bones.includes(1));
+        if (whole.bones.length > 9) mark(c.wounds, this.struck(whole.m, 1, ev.tx, ev.ty, ev.tz, dx, dy, dz).in, 0.010, 0.1);
+        this.gore.spurt(ev.tx, ev.ty + 0.05, ev.tz, -dx * 0.4, 0.5, -dz * 0.4, 8, 2);
+        return;
+      }
+    }
     if (ev.k === 2) {
       // Dirt kicked up.
       this.gore.puff(ev.tx, ev.ty + 0.1, ev.tz, 3, 0.35, [0.36, 0.31, 0.24]);
@@ -828,13 +984,31 @@ export class InfantryView {
 
   /** A man hit and still standing: blood out of the wound, the way the round was going. */
   wound(ev) {
-    const n = 10 + Math.round(Math.min(30, ev.n || 30) * 0.5);
-    this.gore.spurt(ev.x, ev.y, ev.z, ev.dx || 0, (ev.dy || 0) + 0.15, ev.dz || 0, n, 3.5, 0.022, this.world);
+    const n = 10 + Math.round(Math.min(30, ev.n || 30) * 0.5), dx = ev.dx || 0, dz = ev.dz || 0;
+    this.gore.spurt(ev.x, ev.y, ev.z, dx, (ev.dy || 0) + 0.12, dz, n, 5);
     // And back out of the way it came in, less of it.
-    this.gore.spurt(ev.x, ev.y, ev.z, -(ev.dx || 0) * 0.4, 0.2, -(ev.dz || 0) * 0.4, Math.round(n / 3), 1.6, 0.018, this.world);
-    this.gore.puff(ev.x, ev.y, ev.z, 5, 0.45);
-    // And it runs down him onto the ground where he stands.
-    this.gore.pool(ev.x, ev.z, footing(this.world, ev.x, ev.z), 0.18 + Math.random() * 0.12, 3);
+    this.gore.spurt(ev.x, ev.y, ev.z, -dx * 0.4, 0.15, -dz * 0.4, Math.round(n / 3), 2.2, 0.009);
+    this.gore.puff(ev.x, ev.y, ev.z, 5, 0.34, BLOOD, dx, dz);
+    // It runs down him on to the ground where he stands.
+    this.gore.pool(ev.x, ev.z, footing(this.world, ev.x, ev.z), 0.10 + Math.random() * 0.1, 4, 0.5);
+    // And on to a wall, if there is one behind him.
+    this.gore.wall(ev.x, ev.y, ev.z, dx, (ev.dy || 0) + 0.05, dz, 2.2, 0.3);
+    const a = this.anim.get(ev.i);
+    if (!a) return;
+    a.wounds ||= [];
+    a.loses = Math.min(60, (a.loses || 0) + 25);
+    // Turned the way it struck him: which way is that to him?
+    const h = a.h || 0, fore = dx * Math.sin(h) + dz * Math.cos(h), side = dx * Math.cos(h) - dz * Math.sin(h);
+    a.jolt ||= [0, 0, 0]; a.jv ||= [0, 0, 0];
+    a.jv[0] += fore * 3.4; a.jv[2] -= side * 3.4; a.jv[1] += (Math.random() - 0.5) * 4;
+    if (!this.body || !a.last) return;
+    _q.setFromAxisAngle(Y, h);
+    a.matrix.compose(_v.set(a.last.x, a.last.y, a.last.z), _q, _s1);
+    this.pose(a.last, a, this.rest);
+    const at = this.struck(BONE, ev.p, ev.x, ev.y, ev.z, dx, ev.dy || 0, dz);
+    mark(a.wounds, at.in, 0.009, 0.11);
+    if ((ev.n || 0) > 22) mark(a.wounds, at.out, 0.016, 0.15);
+    if (at.bone >= 9) a.limp = at.bone % 2 ? 'L' : 'R';
   }
 
   /**
@@ -843,59 +1017,41 @@ export class InfantryView {
    */
   kill(ev, team) {
     const was = this.anim.get(ev.i);
-    const g = footing(this.world, ev.x, ev.z);
     const dx = ev.dx || 0, dz = ev.dz || 0;
-    const hl = Math.hypot(dx, dz) || 1;
-    // Turned to face where it came from, so he goes over backward away from it.
-    const face = Math.hypot(dx, dz) > 0.05 ? Math.atan2(-dx, -dz) : ev.h;
+    const hl = Math.hypot(dx, dz) || 1, ux = dx / hl, uz = dz / hl;
+    const hx = ev.hx ?? ev.x, hy = ev.hy ?? ev.y + 1.2, hz = ev.hz ?? ev.z;
     const a = was ? { ...was, matrix: new THREE.Matrix4() } : {
-      phase: 0, crouch: ev.c, kneel: 0, run: 0, sprint: 0, air: 0, aim: 0, reload: 0, moving: 0, twist: 0, pitch: 0, matrix: new THREE.Matrix4(),
+      phase: 0, crouch: ev.c, kneel: 0, run: 0, sprint: 0, air: 0, aim: 0, reload: 0, moving: 0, twist: 0, pitch: 0, h: ev.h, matrix: new THREE.Matrix4(),
     };
-    a.dropped = true;
-    const corpse = { id: ev.i, x: ev.x, y: ev.y, z: ev.z, g, h: face, tm: ev.tm, t: 0, c: ev.c, a, way: 1 };
-    // Blood: a great deal of it, out of where he was hit, and a pool under him.
-    this.gore.spurt(ev.hx ?? ev.x, ev.hy ?? ev.y + 1.2, ev.hz ?? ev.z, dx / hl, 0.4, dz / hl, 34, 4.5, 0.025, this.world);
-    this.gore.puff(ev.hx ?? ev.x, ev.hy ?? ev.y + 1.2, ev.hz ?? ev.z, 9, 0.6);
-    const lie = { x: ev.x - Math.sin(face) * 0.9, z: ev.z - Math.cos(face) * 0.9 };
-    this.gore.pool(lie.x, lie.z, footing(this.world, lie.x, lie.z), 0.9 + Math.random() * 0.5, 22);
+    a.noHead = false;
+    const G = this.gore, low = ev.p === 1 && !ev.g && Math.random() < 0.4;
+    // What it does to him is worked out once he is drawn: `fell`.
+    const corpse = { id: ev.i, x: ev.x, y: ev.y, z: ev.z, tm: ev.tm, t: 0, a, ev, ux, uz, wounds: a.wounds || [], open: low, hot: 0.8 + Math.random() * 0.5, doll: null };
+    // Out of the far side of him, most of it, in a cone the way the round went; and a little back.
+    G.spurt(hx, hy, hz, ux, 0.16, uz, 46, 6.5);
+    G.spurt(hx, hy, hz, -ux * 0.5, 0.2, -uz * 0.5, 10, 2.4, 0.009);
+    G.puff(hx, hy, hz, 8, 0.42, BLOOD, ux, uz);
+    G.wall(hx, hy, hz, ux, (ev.dy || 0) + 0.05, uz);
     // A head shot: what was in it goes with the round.
     if (ev.p === 0) {
-      this.gore.spurt(ev.hx, ev.hy, ev.hz, dx / hl, 0.3, dz / hl, 26, 6, 0.028, this.world);
-      this.gore.spill(ev.hx, ev.hy, ev.hz, dx / hl, dz / hl, 3, 3, this.world);
+      G.spurt(hx, hy, hz, ux, 0.12, uz, 26, 8);
+      G.spill(hx, hy, hz, ux, uz, ['meat', 'meat'], 3.5);
     }
     if (ev.g) {
-      // Taken apart: his head and a limb or two thrown, his guts across the
-      // ground, and the ground round him red.
-      a.noHead = true;
-      a.noArm = Math.random() < 0.6 ? (Math.random() < 0.5 ? 'L' : 'R') : null;
-      a.noLeg = Math.random() < 0.5 ? (Math.random() < 0.5 ? 'L' : 'R') : null;
-      const throwPiece = (part, y) => {
-        this.pieces.push({
-          part, id: ev.i, tm: ev.tm, x: ev.x, y: ev.y + y, z: ev.z,
-          vx: (dx / hl) * 5 + (Math.random() - 0.5) * 8, vy: 3 + Math.random() * 6, vz: (dz / hl) * 5 + (Math.random() - 0.5) * 8,
-          sx: (Math.random() - 0.5) * 14, sy: (Math.random() - 0.5) * 14,
-          q: new THREE.Quaternion().setFromEuler(_e.set(Math.random() * 6, Math.random() * 6, 0)), t: 0,
-        });
-        if (this.pieces.length > 160) this.pieces.shift();
-      };
-      throwPiece('head', 1.5);
-      if (a.noArm) throwPiece(`uarm${a.noArm}`, 1.3);
-      if (a.noLeg) throwPiece(`thigh${a.noLeg}`, 0.7);
-      this.gore.spurt(ev.x, ev.y + 1.0, ev.z, dx / hl, 0.6, dz / hl, 120, 7, 0.03, this.world);
-      this.gore.spill(ev.x, ev.y + 0.9, ev.z, dx / hl, dz / hl, 16, 6, this.world);
-      this.gore.puff(ev.x, ev.y + 1, ev.z, 24, 1.1);
-      for (let k = 0; k < 4; k++) {
-        const r = 1 + Math.random() * 3;
-        const ang = Math.random() * Math.PI * 2;
-        const x = ev.x + Math.sin(ang) * r, z = ev.z + Math.cos(ang) * r;
-        this.gore.pool(x, z, footing(this.world, x, z), 0.5 + Math.random() * 0.8, 8);
+      // Taken apart: what was in him across the ground, and the ground and any wall round him red.
+      G.spurt(ev.x, ev.y + 1.0, ev.z, ux * 0.7, 0.5, uz * 0.7, 130, 8, 0.016);
+      G.spill(ev.x, ev.y + 0.9, ev.z, ux, uz, APART, 5);
+      G.puff(ev.x, ev.y + 1, ev.z, 16, 0.8, BLOOD, ux, uz);
+      for (let k = 0; k < 7; k++) {
+        // Further out the way the burst went, and lying longer the further.
+        const r = 0.3 + Math.random() * 2.4, ang = Math.random() * Math.PI * 2, go = r * 2.2 * Math.random();
+        const sx = Math.sin(ang) * r + ux * r * 0.6, sz = Math.cos(ang) * r + uz * r * 0.6;
+        G.splash(ev.x + sx, ev.z + sz, 0.22 + Math.random() * Math.random() * 0.75, sx * go, sz * go);
+        if (k < 5) G.wall(ev.x, ev.y + 0.9, ev.z, Math.sin(k * 1.257), 0.1 + Math.random() * 0.3, Math.cos(k * 1.257), 4.5, 0.4);
       }
-    } else {
-      // Shot, his guts come out of him where he lies, a while after he goes down.
-      if (ev.p === 1 && Math.random() < 0.55) {
-        setTimeout(() => this.gore.spill(lie.x, g + 0.25, lie.z, dx / hl, dz / hl, 4 + Math.round(Math.random() * 4), 1.5, this.world), 650);
-      }
-    }
+      // And it throws about whoever lies near.
+      for (const c of this.dead) if (c.doll && Math.hypot(c.doll.p[0] - ev.x, c.doll.p[2] - ev.z) < 4) c.doll.burst(ev.x - ux, ev.y, ev.z - uz, 5, 4.5);
+    } else if (low) G.spill(ev.x, ev.y + 1.0, ev.z, ux, uz, ['meat'], 1.6);
     this.anim.delete(ev.i);
     this.dead.push(corpse);
     if (this.dead.length > MAX_DEAD) this.dead.shift();

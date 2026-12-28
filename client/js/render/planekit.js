@@ -3835,6 +3835,8 @@ function fitOut(g, p, kind) {
       if (inner.lining) inner.lining.visible = false;
     }
   };
+  /** Where a man can walk in her, once her inside is in. */
+  g.userData.walk = () => inner?.walk || null;
   /** Aboard her, or not: her inside shown whole, and where a man can walk in it. */
   g.userData.aboard = (on) => {
     if (!on && !inner) return null;
