@@ -31,7 +31,7 @@ hagen o D 5
 hannover F 16.12 Z 31.4 o D 5.5
 hclass D 5
 hildebrand F 13 Z 32.8 o D 5
-hipper F 12 Z 44.6 o D 5
+hipper F 13.99 Z 43.9 o D 6
 hornet o D 6
 hosho F 9.50 Z 58.9 o D 3.4
 hyuga F 18.47 Z 35.6 o D 6
@@ -138,3 +138,5 @@ texas F 17.52 Z 28.35 o D 6
 lexington F 24.20 Z 41.75 o D 6
 ticonderoga F 15.47 Z 26.45 o D 6
 burke F 17.37 Z 25.95 o D 6
+spee F 17.02 Z 24.16 o D 6
+scheer F 14.67 Z 26.3 o D 6

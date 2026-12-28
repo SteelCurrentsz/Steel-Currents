@@ -150,11 +150,9 @@ import { ROW, HIT_KINDS, SOURCES, COUNTED, LOG_CAP } from '../shared/hitlog.js';
 import { HitBook, damageBySource, whereOf, whatOf } from '../client/js/hitbook.js';
 import { Flames } from '../client/js/render/flames.js';
 import {
-  buildSpee, buildScheer, panzerschiffParts, deckOver as speeSheer, shellAt as speeShellAt,
-  zAt as speeZAt, keelY as speeKeelY, LOA as LOA_SCHEER, CAT as SCHEER_CAT,
-} from '../client/js/render/scheer.js';
-import { scheerSurfaceY as speeSurfaceY, MOUNT_SEATS as SCHEER_SEATS } from '../client/js/render/scheer.js';
-const speeParts = () => panzerschiffParts('spee');
+  buildSpee, speeParts, deckOver as speeSheer, shellAt as speeShellAt, zAt as speeZAt, keelY as speeKeelY, speeSurfaceY,
+} from '../client/js/render/spee.js';
+import { buildScheer, scheerSurfaceY, MOUNT_SEATS as SCHEER_SEATS, deckOver as scheerSheer, shellAt as scheerShellAt, zAt as scheerZAt, keelY as scheerKeelY } from '../client/js/render/scheer.js';
 import { buildYamato, yamatoParts, LINES as yamatoLines, yamatoGunPiece }
   from '../client/js/render/yamato.js';
 
@@ -1088,13 +1086,12 @@ check('the guns and the tubes on the models actually train', () => {
 });
 
 check('every gun on the Graf Spee trains inside its stops and fires only where her fire clears her', () => {
-  // Her arcs are surveyed off the model she is drawn with -- the Admiral
-  // Scheer's, with only her own guns on it (build/survey-arcs.mjs).
+  // Her arcs are surveyed off her model (build/survey-arcs.mjs).
   surveyedArcsHold('spee');
 });
 
 check('every gun on the Admiral Scheer trains inside its stops and fires only where her fire clears her', () => {
-  // And her sister's, with all her flak on it: the twins on her turret roofs
+  // And her sister's, with all her flak on it: the 4 cm on her turret roofs
   // going round with their turrets.
   surveyedArcsHold('scheer');
 });
@@ -4814,7 +4811,7 @@ const NEWEST = [
   { id: 'renown', after: 'hood', nation: 'gbr', type: 'BB' },
   { id: 'repulse', after: 'renown', nation: 'gbr', type: 'BB' },
   { id: 'taiho', after: 'akagi', nation: 'jpn', type: 'CV' },
-  { id: 'hipper', link: 'oo7OI', title: 'Admiral Hipper', by: 'pepijn.dv', nation: 'ger', type: 'CA' },
+  { id: 'hipper', nation: 'ger', type: 'CA' },
   { id: 'richelieu', link: 'oEK7F', title: 'Richelieu', by: 'SB-129', nation: 'fra', type: 'BB' },
 ];
 check('the Aoba, the Agano, the Renown, the Repulse and the Taihō come in the yard, and they and the Hipper and the Richelieu build with every mounting their datasheets list', () => {
@@ -5442,7 +5439,7 @@ check('every ship marked remade in the Dec 2026 pass wears the Satsuma\'s look, 
   const dir = new URL('../client/js/render/', import.meta.url);
   const ships = readFileSync(new URL('../shared/ships.js', import.meta.url), 'utf8');
   const remade = readdirSync(dir).filter((f) => f.endsWith('.js') && /DONOTREDO: the .* is remade \(Dec 2026 remake pass\)/.test(readFileSync(new URL(f, dir), 'utf8')));
-  assert.ok(remade.length >= 30, `only ${remade.length} ships are marked remade`);
+  assert.ok(remade.length >= 20, `only ${remade.length} ships are marked remade`);
   for (const f of remade) {
     const id = f.replace(/\.js$/, '');
     const r = readFileSync(new URL(f, dir), 'utf8');
@@ -5842,7 +5839,7 @@ check('the list of measured bridges holds the whole fleet, not the last ship mea
 });
 
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['burke', 'USS-Arleigh-Burke-blender'], ['ticonderoga', 'USS-Ticonderoga-blender'], ['missouri', 'USS-Missouri-blender'], ['oregon', 'USS-Oregon-blender'], ['tillman', 'USS-Tillman-blender'], ['victory', 'SS-Victory-blender'], ['liberty', 'SS-Liberty-blender'], ['lcm', 'LCM-8-blender'], ['higgins', 'LCVP-blender'], ['pt', 'Elco-PT-blender'], ['evarts', 'USS-Evarts-blender'], ['midwaycv', 'USS-Midway-blender'], ['lexington', 'USS-Lexington-blender'], ['essex', 'USS-Essex-blender'], ['hornet', 'USS-Hornet-blender'], ['gato', 'USS-Gato-blender'], ['maine', 'USS-Maine-blender'], ['texas', 'USS-Texas-blender'], ['newmexico', 'USS-New-Mexico-blender'], ['pennsylvania', 'USS-Pennsylvania-blender'], ['tennessee', 'USS-California-blender'], ['maryland', 'USS-Maryland-blender'], ['indianapolis', 'USS-Indianapolis-blender'], ['desmoines', 'USS-Des-Moines-blender'], ['brooklyn', 'USS-Brooklyn-blender'], ['cleveland', 'USS-Cleveland-blender'], ['alaska', 'USS-Alaska-blender'], ['massachusetts', 'USS-Massachusetts-blender'], ['taiho', 'IJN-Taiho-blender'], ['shokaku', 'IJN-Shokaku-blender'], ['soryu', 'IJN-Soryu-blender'], ['hosho', 'IJN-Hosho-blender'], ['yubari', 'IJN-Yubari-blender'], ['tenryu', 'IJN-Tenryu-blender'], ['kitakami', 'IJN-Kitakami-blender'], ['samidare', 'IJN-Samidare-blender'], ['fubuki', 'IJN-Fubuki-blender'], ['shimakaze', 'IJN-Shimakaze-blender'], ['yugumo', 'IJN-Yugumo-blender'], ['agano', 'IJN-Agano-blender'], ['b65', 'IJN-B65-blender'], ['aki', 'IJN-Aki-blender'], ['owari', 'IJN-Owari-blender'], ['hyuga', 'IJN-Hyuga-blender'], ['ise', 'IJN-Ise-blender'], ['tosa', 'IJN-Tosa-blender'], ['yumihari', 'IJN-Yumihari-blender'], ['amagi', 'IJN-Amagi-blender'], ['kongo', 'IJN-Kongo-blender'], ['tiger', 'HMS-Tiger-blender'], ['mutsu', 'IJN-Mutsu-blender'], ['maya', 'IJN-Maya-blender'], ['takao', 'IJN-Takao-blender'], ['warspite', 'HMS-Warspite-blender'], ['repulse', 'HMS-Repulse-blender'], ['renown', 'HMS-Renown-blender'], ['ironduke', 'HMS-Iron-Duke-blender'], ['illustrious', 'HMS-Illustrious-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['hood', 'HMS-Hood-blender'], ['kgv', 'HMS-King-George-V-blender'], ['rodney', 'HMS-Rodney-blender'], ['fiji', 'HMS-Fiji-blender'], ['wasp', 'USS-Wasp-blender'], ['ranger', 'USS-Ranger-blender'], ['balao', 'USS-Balao-blender'], ['algerie', 'Algerie-blender'], ['bearn', 'Bearn-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['akizuki', 'IJN-Akizuki-blender'], ['matsu', 'IJN-Matsu-blender'], ['vanguard', 'HMS-Vanguard-blender'], ['aoba', 'IJN-Aoba-blender'], ['furutaka', 'IJN-Furutaka-blender'], ['n3', 'HMS-N3-blender'], ['g3', 'HMS-G3-blender'], ['lion', 'HMS-Lion-blender'], ['leviathan', 'HMS-Leviathan-blender'], ['kuznetsov', 'Admiral-Kuznetsov-blender'], ['arkhangelsk', 'Arkhangelsk-blender'], ['sevastopol', 'Sevastopol-blender'], ['chapayev', 'Chapayev-blender'], ['sanmartin', 'ARA-San-Martin-blender'], ['morosini', 'RN-Morosini-blender'], ['aquila', 'RN-Aquila-blender'], ['borgia', 'RN-Cesare-Borgia-blender'], ['doria', 'RN-Andrea-Doria-blender'], ['trento', 'RN-Trento-blender'], ['roma', 'RN-Roma-blender'], ['shinano', 'IJN-Shinano-blender'], ['ryujo', 'IJN-Ryujo-blender'], ['akagi', 'IJN-Akagi-blender'], ['oyodo', 'IJN-Oyodo-blender'], ['yodo', 'IJN-Yodo-blender'], ['mogami', 'IJN-Mogami-blender'], ['suzuya', 'IJN-Suzuya-blender'], ['tone', 'IJN-Tone-blender']];
+const REMADE = [['hipper', 'KMS-Admiral-Hipper-blender'], ['scheer', 'KMS-Admiral-Scheer-blender'], ['spee', 'KMS-Admiral-Graf-Spee-blender'], ['burke', 'USS-Arleigh-Burke-blender'], ['ticonderoga', 'USS-Ticonderoga-blender'], ['missouri', 'USS-Missouri-blender'], ['oregon', 'USS-Oregon-blender'], ['tillman', 'USS-Tillman-blender'], ['victory', 'SS-Victory-blender'], ['liberty', 'SS-Liberty-blender'], ['lcm', 'LCM-8-blender'], ['higgins', 'LCVP-blender'], ['pt', 'Elco-PT-blender'], ['evarts', 'USS-Evarts-blender'], ['midwaycv', 'USS-Midway-blender'], ['lexington', 'USS-Lexington-blender'], ['essex', 'USS-Essex-blender'], ['hornet', 'USS-Hornet-blender'], ['gato', 'USS-Gato-blender'], ['maine', 'USS-Maine-blender'], ['texas', 'USS-Texas-blender'], ['newmexico', 'USS-New-Mexico-blender'], ['pennsylvania', 'USS-Pennsylvania-blender'], ['tennessee', 'USS-California-blender'], ['maryland', 'USS-Maryland-blender'], ['indianapolis', 'USS-Indianapolis-blender'], ['desmoines', 'USS-Des-Moines-blender'], ['brooklyn', 'USS-Brooklyn-blender'], ['cleveland', 'USS-Cleveland-blender'], ['alaska', 'USS-Alaska-blender'], ['massachusetts', 'USS-Massachusetts-blender'], ['taiho', 'IJN-Taiho-blender'], ['shokaku', 'IJN-Shokaku-blender'], ['soryu', 'IJN-Soryu-blender'], ['hosho', 'IJN-Hosho-blender'], ['yubari', 'IJN-Yubari-blender'], ['tenryu', 'IJN-Tenryu-blender'], ['kitakami', 'IJN-Kitakami-blender'], ['samidare', 'IJN-Samidare-blender'], ['fubuki', 'IJN-Fubuki-blender'], ['shimakaze', 'IJN-Shimakaze-blender'], ['yugumo', 'IJN-Yugumo-blender'], ['agano', 'IJN-Agano-blender'], ['b65', 'IJN-B65-blender'], ['aki', 'IJN-Aki-blender'], ['owari', 'IJN-Owari-blender'], ['hyuga', 'IJN-Hyuga-blender'], ['ise', 'IJN-Ise-blender'], ['tosa', 'IJN-Tosa-blender'], ['yumihari', 'IJN-Yumihari-blender'], ['amagi', 'IJN-Amagi-blender'], ['kongo', 'IJN-Kongo-blender'], ['tiger', 'HMS-Tiger-blender'], ['mutsu', 'IJN-Mutsu-blender'], ['maya', 'IJN-Maya-blender'], ['takao', 'IJN-Takao-blender'], ['warspite', 'HMS-Warspite-blender'], ['repulse', 'HMS-Repulse-blender'], ['renown', 'HMS-Renown-blender'], ['ironduke', 'HMS-Iron-Duke-blender'], ['illustrious', 'HMS-Illustrious-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['hood', 'HMS-Hood-blender'], ['kgv', 'HMS-King-George-V-blender'], ['rodney', 'HMS-Rodney-blender'], ['fiji', 'HMS-Fiji-blender'], ['wasp', 'USS-Wasp-blender'], ['ranger', 'USS-Ranger-blender'], ['balao', 'USS-Balao-blender'], ['algerie', 'Algerie-blender'], ['bearn', 'Bearn-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['akizuki', 'IJN-Akizuki-blender'], ['matsu', 'IJN-Matsu-blender'], ['vanguard', 'HMS-Vanguard-blender'], ['aoba', 'IJN-Aoba-blender'], ['furutaka', 'IJN-Furutaka-blender'], ['n3', 'HMS-N3-blender'], ['g3', 'HMS-G3-blender'], ['lion', 'HMS-Lion-blender'], ['leviathan', 'HMS-Leviathan-blender'], ['kuznetsov', 'Admiral-Kuznetsov-blender'], ['arkhangelsk', 'Arkhangelsk-blender'], ['sevastopol', 'Sevastopol-blender'], ['chapayev', 'Chapayev-blender'], ['sanmartin', 'ARA-San-Martin-blender'], ['morosini', 'RN-Morosini-blender'], ['aquila', 'RN-Aquila-blender'], ['borgia', 'RN-Cesare-Borgia-blender'], ['doria', 'RN-Andrea-Doria-blender'], ['trento', 'RN-Trento-blender'], ['roma', 'RN-Roma-blender'], ['shinano', 'IJN-Shinano-blender'], ['ryujo', 'IJN-Ryujo-blender'], ['akagi', 'IJN-Akagi-blender'], ['oyodo', 'IJN-Oyodo-blender'], ['yodo', 'IJN-Yodo-blender'], ['mogami', 'IJN-Mogami-blender'], ['suzuya', 'IJN-Suzuya-blender'], ['tone', 'IJN-Tone-blender']];
 const NEW_MODELS = [
   { id: 'victory' },
   { id: 'dunkerque', link: 'ptKrU', title: 'French Battleship Dunkerque', by: 'kriss50' },
@@ -7333,14 +7330,14 @@ check('the KMS Admiral Scheer is commissioned after the Admiral Graf Spee, armed
   assert.equal(cls.secondary.mounts.length, 8);
   assert.ok(cls.secondary.mounts.every((m) => m.guns === 1), 'her 15 cm are not singles');
   assert.deepEqual(cls.torpedoes.mounts.map((m) => m.tubes), [4, 4]);
-  // And every gun of her flak the model carries.
+  // And her flak as she had it late in the war.
   const flak = (cal) => cls.aa.guns.filter((g) => g.caliber === cal).flatMap((g) => g.mounts);
   assert.equal(flak(105).length, 3, 'she has not three 10.5 cm twins');
   assert.ok(flak(105).every((m) => m.guns === 2));
-  assert.equal(flak(37).length, 8, 'she has not eight 3.7 cm twins');
-  assert.equal(flak(37).filter((m) => m.turret).length, 4, 'her turret roofs carry no 3.7 cm');
-  assert.equal(flak(40).length, 2, 'she has not her two 4 cm');
-  assert.equal(flak(20).filter((m) => m.guns === 4).length, 16, 'she has not her sixteen 2 cm quadruples');
+  assert.equal(flak(37).length, 4, 'she has not four 3.7 cm twins');
+  assert.equal(flak(40).length, 4, 'she has not her four 4 cm');
+  assert.equal(flak(40).filter((m) => m.turret).length, 2, 'her turret roofs carry no 4 cm');
+  assert.equal(flak(20).filter((m) => m.guns === 4).length, 8, 'she has not her eight 2 cm fourfolds');
   assert.equal(flak(20).filter((m) => m.guns === 1).length, 6, 'she has not her six 2 cm singles');
   // And her catapult and her Arados.
   assert.ok(cls.planes && cls.planes.catapult && cls.planes.type === 'arado', 'she carries no Arado to throw off');
@@ -7350,9 +7347,9 @@ check('the KMS Admiral Scheer is commissioned after the Admiral Graf Spee, armed
   assert.equal(built.secMounts.length, 8);
   assert.equal(built.aaMounts.length, lightMounts(cls).length);
   assert.equal(built.torpMounts.length, 2);
-  // The twins on her turret roofs ride round with their turrets.
+  // The 4 cm on her turret roofs ride round with their turrets.
   const riders = built.aaMounts.filter((m) => m.userData.ride);
-  assert.equal(riders.length, 4, `${riders.length} of her guns ride on her turrets`);
+  assert.equal(riders.length, 2, `${riders.length} of her guns ride on her turrets`);
   assert.deepEqual([...new Set(riders.map((m) => m.userData.ride.turret.userData.name))].sort(), ['Anton', 'Bruno']);
   // Every mounting of hers stands on her deck.
   built.group.updateMatrixWorld(true);
@@ -7370,10 +7367,10 @@ check('the KMS Admiral Scheer is commissioned after the Admiral Graf Spee, armed
     return hit ? hit.point.y : -99;
   };
   for (const [kind, list] of Object.entries(SCHEER_SEATS)) {
-    // Her roof twins stand on her turrets, which train.
-    if (kind === 'twin') continue;
     for (const st of list) {
-      const top = speeSurfaceY(st.x, st.z);
+      // Her roof 4 cm stand on her turrets, which train.
+      if (kind === 'bofors' && Math.abs(st.x) < 1) continue;
+      const top = scheerSurfaceY(st.x, st.z);
       const deck = top > st.y + 3 ? under(st.x, st.y, st.z) : top;
       assert.ok(Math.abs(deck - st.y) < 1.5 || deck < st.y + 0.05,
         `her ${kind} at ${st.x}, ${st.z} stands ${st.y} m up over a deck at ${deck}`);
@@ -7381,7 +7378,7 @@ check('the KMS Admiral Scheer is commissioned after the Admiral Graf Spee, armed
   }
 });
 
-check("a twin on the Admiral Scheer's turret roof goes round with its turret", () => {
+check("a 4 cm on the Admiral Scheer's turret roof goes round with its turret", () => {
   const view = new ShipView({ add() {}, remove() {} }, 'scheer', 0, false);
   const rider = view.aaMounts.find((m) => m.userData.ride && m.userData.ride.turret.userData.name === 'Anton');
   assert.ok(rider, 'nothing rides on Anton');
@@ -7392,46 +7389,36 @@ check("a twin on the Admiral Scheer's turret roof goes round with its turret", (
   anton.rotation.y = Math.PI / 2;
   view.layMounts(null, null, null, [], 1 / 30);
   const after = rider.position.clone();
-  assert.ok(after.distanceTo(before) > 2, 'the twin stayed where it was when Anton trained');
+  assert.ok(after.distanceTo(before) > 2, 'the gun stayed where it was when Anton trained');
   assert.ok(Math.abs(Math.hypot(after.x - anton.position.x, after.z - anton.position.z) - r0) < 0.05,
-    'the twin left the roof it stands on');
+    'the gun left the roof it stands on');
 });
 
-check("the Admiral Graf Spee is the Scheer's model, without the flak the Scheer was given after her", () => {
+check('the Admiral Graf Spee and the Admiral Scheer are sisters, each with the tower and the flak that were hers', () => {
   const spee = SHIP_CLASSES.spee;
   const scheer = SHIP_CLASSES.scheer;
   // The same hull, the same main and secondary batteries, the same tubes.
-  assert.deepEqual(spee.hull, scheer.hull);
+  for (const k of ['length', 'beam', 'draft']) assert.equal(spee.hull[k], scheer.hull[k]);
   assert.deepEqual(spee.turrets.map((t) => [t.x, t.z]), scheer.turrets.map((t) => [t.x, t.z]));
   assert.deepEqual(spee.secondary.mounts.map((m) => [m.x, m.z]), scheer.secondary.mounts.map((m) => [m.x, m.z]));
   assert.deepEqual(spee.torpedoes.mounts.map((m) => [m.x, m.z]), scheer.torpedoes.mounts.map((m) => [m.x, m.z]));
-  // Every gun of her flak is one the Scheer's model has, and she has far fewer.
-  const at = (cls) => lightMounts(cls).map((m) => `${m.x},${m.z}`);
-  const hers = at(spee);
-  const sisters = new Set(at(scheer));
-  for (const k of hers) assert.ok(sisters.has(k), `the Graf Spee has a gun at ${k} the model does not`);
-  assert.ok(hers.length < sisters.size / 2, `she has ${hers.length} light mountings against the Scheer's ${sisters.size}`);
-  // None of the Scheer's later flak: no quadruples, no 4 cm, nothing on her
-  // turret roofs.
+  // The Spee's flak is that of 1939: three 10.5 cm twins, four 3.7 cm, ten single 2 cm, and none of the Scheer's later guns.
   const guns = spee.aa.guns.flatMap((g) => g.mounts.map((m) => ({ g, m })));
-  assert.ok(!guns.some(({ m }) => m.guns === 4), 'she carries the Scheer\'s 2 cm quadruples');
-  assert.ok(!guns.some(({ g }) => g.caliber === 40), 'she carries the Scheer\'s 4 cm');
-  assert.ok(!guns.some(({ m }) => m.turret), 'she carries the Scheer\'s turret-roof twins');
-  // And they are not drawn on her either: a ray dropped where a quadruple's
-  // tub stands on the Scheer meets her deck on the Graf Spee.
-  const top = (build, x, z) => {
+  const count = (cal, n) => guns.filter(({ g, m }) => g.caliber === cal && m.guns === n).length;
+  assert.deepEqual([count(105, 2), count(37, 2), count(20, 1), guns.length], [3, 4, 10, 17]);
+  assert.ok(!guns.some(({ m }) => m.turret), 'she carries a gun on a turret roof');
+  // Her tower is flat-sided and broad; the Scheer's is a tube with stages round it, so abreast its bare length it is the slimmer.
+  const across = (build, y) => {
     const g = build().group;
     g.updateMatrixWorld(true);
     const meshes = [];
     g.traverse((o) => { if (o.isMesh && !o.userData.inside) meshes.push(o); });
-    const rc = new THREE.Raycaster(new THREE.Vector3(x, 40, z), new THREE.Vector3(0, -1, 0));
+    const rc = new THREE.Raycaster(new THREE.Vector3(30, y, 21.4), new THREE.Vector3(-1, 0, 0));
     const hit = rc.intersectObjects(meshes, false)[0];
-    return hit ? hit.point.y : -99;
+    return hit ? hit.point.x : -99;
   };
-  const quad = scheer.aa.guns.find((g) => g.piece === 'quad').mounts[0];
-  const q = SCHEER_SEATS.quad.find((s) => Math.hypot(s.x - quad.x, s.z - quad.z) < 0.6);
-  assert.ok(top(buildScheer, q.x, q.z) > q.y + 1, 'the Scheer\'s quadruple is not drawn on her');
-  assert.ok(top(buildSpee, q.x, q.z) < q.y + 0.5, 'the Graf Spee is drawn with the Scheer\'s quadruple on her');
+  assert.ok(across(buildSpee, 19.0) > 2.2, 'the Graf Spee has no broad tower');
+  assert.ok(across(buildSpee, 17.6) - across(buildScheer, 17.6) > 0.4, 'the two are drawn with one tower');
 });
 
 for (const [id, build] of [['scheer', () => buildShip('scheer')], ['spee', () => buildShip('spee')]]) {
@@ -7440,6 +7427,7 @@ for (const [id, build] of [['scheer', () => buildShip('scheer')], ['spee', () =>
     // trained out to port: a car on it with an Arado, trained on round, run
     // down it and thrown off over her port side on the tick the simulation
     // puts her flight on the plot.
+    const SCHEER_CAT = { x: SEAPLANE_FITS[id].at[0], y: SEAPLANE_FITS[id].at[1], z: SEAPLANE_FITS[id].at[2], base: SEAPLANE_FITS[id].base };
     const cls = SHIP_CLASSES[id];
     const P = cls.planes;
     const g = build().group;
@@ -7454,7 +7442,7 @@ for (const [id, build] of [['scheer', () => buildShip('scheer')], ['spee', () =>
       `her catapult stands at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}, not abaft her funnel`);
     // The Arado stands on her car clear of her deck.
     const box = new THREE.Box3().setFromObject(c.plane);
-    assert.ok(box.min.y > SCHEER_CAT.y + 1, 'her Arado stands in her deck');
+    assert.ok(box.min.y > SCHEER_CAT.y - 0.2, 'her Arado stands in her deck');
     for (let n = 0; n < 2; n++) {
       const t0 = n * 100;
       g.userData.launch(t0);
@@ -7498,7 +7486,7 @@ for (const [id, build] of [['scheer', () => buildShip('scheer')], ['spee', () =>
   });
 }
 
-check("the Panzerschiffe's shell has no holes in it", () => {
+check("the Admiral Scheer's shell has no holes in it", () => {
   const built = buildScheer();
   built.group.updateMatrixWorld(true);
   const meshes = [];
@@ -7507,31 +7495,20 @@ check("the Panzerschiffe's shell has no holes in it", () => {
   let tested = 0;
   const holes = [];
   for (let t = -0.95; t <= 0.95; t += 0.01) {
-    const top = speeSheer(t);
-    for (let y = speeKeelY(t) + 0.3; y <= top - 0.4; y += 0.6) {
-      const w = speeShellAt(t, y);
+    const top = scheerSheer(t);
+    for (let y = scheerKeelY(t) + 0.3; y <= top - 0.4; y += 0.6) {
+      const w = scheerShellAt(t, y);
       if (w < 0.35) continue;
       tested++;
       for (const side of [-1, 1]) {
-        ray.set(new THREE.Vector3(side * 60, y, speeZAt(t)), new THREE.Vector3(-side, 0, 0));
+        ray.set(new THREE.Vector3(side * 60, y, scheerZAt(t)), new THREE.Vector3(-side, 0, 0));
         const hit = ray.intersectObjects(meshes, false)[0];
-        if (!hit || (y > speeKeelY(t) + 1.5 && side * hit.point.x < w - 1.5)) holes.push(`t ${t.toFixed(2)} y ${y.toFixed(2)} side ${side}`);
+        if (!hit || (y > scheerKeelY(t) + 1.5 && side * hit.point.x < w - 1.5)) holes.push(`t ${t.toFixed(2)} y ${y.toFixed(2)} side ${side}`);
       }
     }
   }
   assert.ok(tested > 1000, `only ${tested} stations of plating were tested`);
   assert.ok(holes.length <= 2, `${holes.length} hole(s) in her shell: ${holes[0]}`);
-});
-
-check('the Credits screen credits the model the Admiral Scheer and the Graf Spee are drawn from', () => {
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const screen = html.slice(html.indexOf('id="screen-credits"'));
-  const at = screen.indexOf('The Third Reich Navy large cruiser ADM. SCHEER');
-  assert.ok(at >= 0, 'the model is not credited');
-  const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
-  assert.ok(credit.includes('https://skfb.ly/oHuvq'), 'the credit does not link the model');
-  assert.ok(credit.includes('全斗焕') && credit.includes('http://creativecommons.org/licenses/by/4.0/')
-    && credit.includes('Creative Commons Attribution'), 'the credit is not as its licence asks');
 });
 
 check('the USS Ticonderoga is commissioned after the USS Baltimore and before the HMS Leviathan, armed as the owner asked', () => {

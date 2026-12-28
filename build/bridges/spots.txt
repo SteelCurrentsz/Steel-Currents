@@ -33,8 +33,8 @@ scharnhorst 12.8 30 c
 hildebrand 15.0 28 c
 frithjof 14.3 24 c
 beowulf 13.8 35 c
-hipper 13.0 39.5 c
-scheer 13.6 24.8 c
+hipper 14.02 43.55 c
+scheer 14.7 25.95 c
 z57 11.4 24.4 c
 z1 10.0 29.8 o
 sboat 2.6 6.6 o
@@ -152,3 +152,4 @@ shokaku 19.21 45.1 c -14.0
 hosho 9.53 58.55 c
 ryujo 11.32 68.7 c 0
 tiger 23.6 34.0 o
+spee 17.05 23.81 c
