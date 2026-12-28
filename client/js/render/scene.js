@@ -27,6 +27,7 @@ import { Flights } from './planes.js';
 import { Contrails, GunFlashes, PlaneFires } from './airfx.js';
 import { Moorings } from './moorings.js';
 import { SmokeScreens } from './smokescreen.js';
+import { SmokeAir } from './smokeair.js';
 import { Heavies } from './heavies.js';
 import { Nukes } from './nuke.js';
 import { NukeBlast } from './nukeblast.js';
@@ -3575,8 +3576,11 @@ export class BattleScene {
     // their engines, and the flash of their guns, on them. See airfx.js.
     this.contrails = new Contrails(this.scene);
     // And a ship making smoke: what comes out of her funnels. See smokescreen.js.
-    this.smokeScreens = new SmokeScreens(this.scene);
-    if (this.ultra) this.ultra.litSmoke(this.smokeScreens.mesh.material);
+    this.smokeScreens = new SmokeScreens(this.scene, 2600, { thrift: this.q.particles < 0.8 });
+    // The one air all of it goes off in: round the ships, the hills and the
+    // houses, shoved by what goes off and cut by what flies through. See smokeair.js.
+    this.smokeAir = new SmokeAir({ ships: () => this.shipViews.values(), world: this.world });
+    this.effects.airs = this.bursts.air = this.flames.air = this.smokeScreens.air = this.smokeAir;
     this.gunFlashes = new GunFlashes(this.scene);
     // And a burning aeroplane's fire, on her where she was hit.
     this.planeFires = new PlaneFires(this.scene);
@@ -4176,6 +4180,7 @@ export class BattleScene {
     this.breakers.update(dt, this.camera, this.shipViews.values());
     this.bowWaves?.update(dt, this.camera, this.shipViews.values());
     this.nukeBlast.update(dt, eye);
+    this.smokeAir.begin(dt, eye, this.effects.wind);
     this.effects.update(dt, this.camera);
     this.bursts.update(dt, this.camera);
     // The air the smoke goes off on.
@@ -4511,7 +4516,6 @@ export class BattleScene {
     try { this.ultra.dispose(); } catch { /* half built */ }
     this.ultra = null;
     UltraFX.unboostAdditive(this.scene);
-    if (this.smokeScreens) UltraFX.unlitSmoke(this.smokeScreens.mesh.material);
     const bm = this.effects?.blasts?.mat;
     if (bm && bm.defines && 'HDR' in bm.defines) { delete bm.defines.HDR; bm.needsUpdate = true; }
     if (this.effects) this.effects.flashGain = 1;

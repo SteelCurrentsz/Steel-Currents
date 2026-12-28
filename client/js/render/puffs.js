@@ -19,6 +19,7 @@
 // that much of what was there; added, it leaves none and takes nothing.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { SMOKE_U } from './softsmoke.js';
 
 const VERT = /* glsl */`
 attribute vec3 iPos;
@@ -27,6 +28,8 @@ attribute vec3 iColor;
 varying vec2 vUv;
 varying vec4 vTint;
 varying float vAdd;
+uniform vec3 uSoft;
+flat varying vec2 vDeep;   // how far off it is, and how deep
 #include <common>
 #include <fog_pars_vertex>
 #include <logdepthbuf_pars_vertex>
@@ -45,6 +48,9 @@ void main() {
   vec2 aligned = position.xy * iShape.x;
   float c = cos(iShape.y), s = sin(iShape.y);
   mvPosition.xy += vec2(c * aligned.x - s * aligned.y, s * aligned.x + c * aligned.y);
+  vDeep = vec2(-mvPosition.z, iShape.x * 0.3);
+  // Brought to its near side where the frame's depth is there to thin it by.
+  mvPosition.xyz *= 1.0 - uSoft.x * min(0.5, vDeep.y / max(length(mvPosition.xyz), 1.0));
   gl_Position = projectionMatrix * mvPosition;
   #include <logdepthbuf_vertex>
   #include <fog_vertex>
@@ -55,12 +61,20 @@ uniform sampler2D map;
 varying vec2 vUv;
 varying vec4 vTint;
 varying float vAdd;
+uniform highp sampler2D uSceneZ;
+uniform vec3 uSoft;
+flat varying vec2 vDeep;
 #include <common>
 #include <fog_pars_fragment>
 #include <logdepthbuf_pars_fragment>
 void main() {
   #include <logdepthbuf_fragment>
   vec4 diffuseColor = vTint * texture2D(map, vUv);
+  if (uSoft.x > 0.5) {
+    float z = texelFetch(uSceneZ, ivec2(gl_FragCoord.xy), 0).r;
+    z = uSoft.y * uSoft.z / (uSoft.z - z * (uSoft.z - uSoft.y));
+    diffuseColor.a *= smoothstep(-vDeep.y, vDeep.y + 0.1, z - vDeep.x);
+  }
   vec3 outgoingLight = diffuseColor.rgb;
   gl_FragColor = vec4(outgoingLight, diffuseColor.a);
   #include <tonemapping_fragment>
@@ -126,6 +140,8 @@ export class PuffBatches {
       blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
     });
     this.mat.uniforms.map.value = this.sheet;
+    this.mat.uniforms.uSoft = SMOKE_U.uSoft;
+    this.mat.uniforms.uSceneZ = SMOKE_U.uSceneZ;
     this.mesh = new THREE.Mesh(g, this.mat);
     // Each puff is its own size and somewhere of its own; the graphics card
     // clips whatever is out of view, and nine hundred quads are nothing.

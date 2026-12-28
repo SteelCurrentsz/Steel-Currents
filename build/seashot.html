@@ -13,6 +13,9 @@
 // metres from her. window.__time(n) times n frames.
 // window.__uw({ kg, at: [x,y,z], t, eye, look }) sets a charge off under the
 // water and photographs it t seconds on; without `kg` the last one goes on to t.
+// window.__smoke({ t, wind: [x,z], fires, screen: true, wall: [x,y,z,w,h], shells: [{ from, to, at, v, r }], bang: [x,y,z,size,at],
+//   eye, look, air: false }) runs t seconds of smoke and photographs it (smokeair.js): wall lays a standing bank to shoot
+//   through; `at` is seconds before the shot; air: false is without the air, to lay beside. In metres from the first ship.
 import * as THREE from '/vendor/three.module.js';
 window.__err = null;
 try {
@@ -114,6 +117,41 @@ try {
     for (let i = 0; i < 40; i++) { place(cam); wet(); sc.water.thick = 0; if (i > 1) break; sc.render(); }
     sc.render();
     return true;
+  };
+  const { film } = await import('/client/js/render/explosion.js');
+  window.__smoke = async (o) => {
+    for (let i = 0; i < 300 && !film.ready; i++) sc.update(0), await new Promise((r) => setTimeout(r, 100));
+    const s = list[0] || { x: 0, z: 0, h: 0 }, A = sc.smokeAir;
+    const at = (p) => [s.x + Math.cos(s.h) * p[0] + Math.sin(s.h) * p[2], p[1], s.z - Math.sin(s.h) * p[0] + Math.cos(s.h) * p[2]];
+    const [wx, wz] = o.wind || [0, 0], dt = 1 / 30, T = o.t || 20;
+    sc.effects.wind.x = wx; sc.effects.wind.z = wz;
+    // (The scene lays its own weather on the fires each frame: held off here.)
+    Object.defineProperties(sc.flames.wind, { x: { get: () => wx, set() {}, configurable: true }, z: { get: () => wz, set() {}, configurable: true } });
+    sc.flames.puffs.length = sc.flames.embers.length = sc.smokeScreens.puffs.length = 0; A.voids.length = 0;
+    for (const c of [sc.bursts, sc.flames, sc.smokeScreens, sc.effects]) { const k = c === sc.effects ? 'airs' : 'air'; c[k] = o.air === false ? null : A; }
+    for (let i = 0; i < 4 && list.length; i++) { sc.update(0); A.work(); }
+    const cam = { eye: o.eye || [120, 40, 0], at: o.look || [0, 15, 0], fov: o.fov || 58 };
+    const move = (p, dx, dz) => [p[0] + dx, p[1], p[2] + dz];
+    if (o.wall) for (let i = 0; i < 160; i++) {
+      const [x, y, z, w, h] = o.wall, p = at([x + (Math.random() - 0.5) * 24, y + Math.random() * h, z + (Math.random() - 0.5) * w]);
+      sc.smokeScreens.puff(p[0], p[1], p[2], 0, 0, 1, wx * 0.35, wz * 0.35);
+      const q = sc.smokeScreens.puffs.at(-1); q.vx = q.vz = q.vy = 0; q.age = 6;
+    }
+    let laid = 0;
+    for (let t = 0; t < T; t += dt) {
+      place(cam);
+      (o.fires || []).forEach((f, i) => { const p = at(f); sc.flames.at('s' + i, p[0], p[1], p[2], f[3], f[4]); });
+      if (o.screen && (laid += dt) > 0.12) { laid = 0; const p = at(o.screen); sc.smokeScreens.puff(p[0], p[1], p[2], Math.sin(s.h) * speed, Math.cos(s.h) * speed, 1, wx * 0.35, wz * 0.35); }
+      if (o.bang && t <= T - o.bang[4] && t + dt > T - o.bang[4]) { const p = at(o.bang); sc.effects.explosion(p[0], p[1], p[2], o.bang[3]); }
+      (o.shells || []).forEach((g, i) => {
+        const a = at(g.from), b = at(g.to), l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), u = (t - (T - g.at)) * g.v / l;
+        if (u >= 0 && u <= 1) A.through('g' + i, a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, g.r, g.twist);
+      });
+      step(dt, true); sc.smokeScreens.update(dt, sc.camera);
+    }
+    if (sc.clouds) window.__sky();
+    place(cam); sc.smokeScreens.update(0, sc.camera); sc.render();
+    return { puffs: sc.flames.puffs?.length, screen: sc.smokeScreens.puffs.length, hulls: A.hulls.length, fields: [...A.fields].map(([k, v]) => [k, v && [v.X, v.Y, v.Z, v.cell, v.high]]), soft: !sc.ultra?.depth?.dead, voids: A.voids.length };
   };
   window.__time = (n = 20) => {
     const gl = renderer.getContext(), px = new Uint8Array(4);

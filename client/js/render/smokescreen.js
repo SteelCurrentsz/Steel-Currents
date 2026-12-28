@@ -13,151 +13,56 @@
 // wide and slowly greys and thins. Laid every fraction of a second from each
 // funnel while she is making smoke, the puffs run together into the wall.
 //
-// One pool, one draw call: a quad a puff, turned to the camera in the vertex
-// stage, and everything after the moment it is laid worked out there too, so
-// the CPU writes a puff once and never touches it again. Not points, because
-// a puff of this smoke is a hundred metres across and a point sprite is
-// capped at a few hundred pixels -- close to, a screen drawn that way breaks
-// up into dots.
+// Each is the film of real soot the smoke off a fire is (see flames.js), lit by
+// the same sun, and moves in the battle's own air (smokeair.js): round
+// a ship that steams into the bank and parted by her, off a hillside, blown open by
+// a burst, with a tunnel through it where a shell or an aeroplane went.
 
 import * as THREE from '../../../vendor/three.module.js';
-import { SMOKE_SUN } from './smokelight.js';
+import { film, litBy } from './explosion.js';
+import { fireMaterial } from './flames.js';
+import { sendUsed } from './sent.js';
 
-const VERT = /* glsl */`
-uniform float uTime;
-attribute vec3 seat;       // where it was laid
-attribute vec3 drift;      // what it was thrown off with, metres a second
-attribute vec4 born;       // x: when, y: how long it lasts, z: size laid, w: growth
-attribute vec2 seed;       // x: its own random, y: how far it slumps
-attribute vec2 carry;      // the wind it lies in, metres a second
-varying vec2 vUv;
-varying float vAge;
-varying float vSeed;
-varying float vFog;
-uniform float uFogDensity;
-
-void main() {
-  float t = uTime - born.x;
-  float age = t / born.y;
-  vAge = age;
-  vSeed = seed.x;
-  vUv = position.xy + 0.5;
-  if (age < 0.0 || age > 1.0) {
-    gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-    return;
-  }
-  // Thrown out of the funnel and stopped by the air within a few seconds; then
-  // heavy, cooling smoke settles back towards the sea, never into it.
-  float k = 0.55;
-  vec3 c = seat + drift * (1.0 - exp(-t * k)) / k;
-  // And down the wind, the way the simulation's bank goes (see laySmoke).
-  c.xz += carry * t;
-  float size = born.z + born.w * sqrt(t);
-  c.y = max(c.y - seed.y * t, size * 0.28);
-  // A puff hangs at its own angle and turns slowly.
-  float a = seed.x * 6.2832 + t * (seed.x - 0.5) * 0.12;
-  vec2 q = mat2(cos(a), -sin(a), sin(a), cos(a)) * position.xy;
-  // Spread a little wider than it is tall: it lies on the water.
-  q *= vec2(1.0, 0.86);
-  vec4 mv = modelViewMatrix * vec4(c, 1.0);
-  mv.xy += q * size;
-  gl_Position = projectionMatrix * mv;
-  float fd = uFogDensity * length(mv.xyz);
-  vFog = 1.0 - exp(-fd * fd);
-}
-`;
-
-const FRAG = /* glsl */`
-uniform vec3 uFogColor;
-uniform float uLight;
-${SMOKE_SUN}
-varying vec2 vUv;
-varying float vAge;
-varying float vSeed;
-varying float vFog;
-
-float h21(vec2 p) {
-  p = fract(p * vec2(123.34, 456.21));
-  p += dot(p, p + 45.32);
-  return fract(p.x * p.y);
-}
-float vn(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(h21(i), h21(i + vec2(1, 0)), u.x),
-             mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), u.x), u.y);
-}
-
-void main() {
-  vec2 p = (vUv - 0.5) * 2.0;
-  float r = length(p);
-  if (r > 1.0) discard;
-  // A heap of curls, not a disc.
-  float s = vSeed * 41.0;
-  float n = vn(p * 2.3 + s) * 0.55 + vn(p * 5.1 - s) * 0.3 + vn(p * 11.0 + s) * 0.15;
-  float edge = r + (n - 0.5) * 0.7;
-  float a = 1.0 - smoothstep(0.25, 0.95, edge);
-  if (a < 0.01) discard;
-  // Black and oily out of the funnel, a dirty grey once it has spread.
-  vec3 col = mix(vec3(0.045, 0.043, 0.042), vec3(0.30, 0.30, 0.31), smoothstep(0.0, 0.7, vAge));
-  col *= 0.75 + 0.5 * n;
-  // Lit from above: the tops of the curls catch the sky, the undersides
-  // are in their own shadow.
-  col *= 0.8 + 0.45 * smoothstep(-0.7, 0.9, p.y + (n - 0.5) * 0.6);
-  col *= uLight;
-#ifdef ULTRA
-  {
-    vec2 o = sunOnCard() * 0.22;
-    vec2 po = p + o;
-    float nS = vn(po * 2.3 + s) * 0.55 + vn(po * 5.1 - s) * 0.3 + vn(po * 11.0 + s) * 0.15;
-    col *= smokeShade(p, a, n, nS);
-  }
-#endif
-  // Thick for most of its life; it thins away at the end rather than going out.
-  float alpha = a * 0.92 * smoothstep(0.0, 0.03, vAge) * (1.0 - smoothstep(0.55, 1.0, vAge));
-  col = mix(col, uFogColor, vFog * 0.85);
-  gl_FragColor = vec4(col, alpha * (1.0 - vFog * 0.5));
-}
-`;
+/** How soon the air stops what it was thrown out with. */
+const STOP = 0.55;
+/**
+ * How much of a whole life each has, in turn. It takes them all to make a column of it at
+ * the funnel; a dozen seconds on they are thirty metres across and lie ten deep,
+ * and one in four or so is still a wall. (LEAN_SHARE: on the light presets.)
+ */
+const SHARE = [1, 0.2, 0.4, 0.2], LEAN_SHARE = [1, 0.12, 0.3, 0.12];
 
 export class SmokeScreens {
-  constructor(scene, max = 2600) {
+  constructor(scene, max = 2600, { thrift = false } = {}) {
+    this.share = thrift ? LEAN_SHARE : SHARE;
     this.scene = scene;
     this.max = max;
     this.time = 0;
-    this.next = 0;
-    this.lo = Infinity;
-    this.hi = -1;
-    const quad = new THREE.PlaneGeometry(1, 1);
+    this.puffs = [];
+    this.laid = 0;
+    // The scene's air, if it has one.
+    this.air = null;
+    this.lamps = null;
     const geo = new THREE.InstancedBufferGeometry();
-    geo.index = quad.index;
-    geo.setAttribute('position', quad.attributes.position);
-    const attr = (n) => new THREE.InstancedBufferAttribute(new Float32Array(max * n), n)
-      .setUsage(THREE.DynamicDrawUsage);
-    geo.setAttribute('seat', attr(3));
-    geo.setAttribute('drift', attr(3));
-    const born = attr(4);
-    // Nothing laid yet: all of them long dead.
-    for (let i = 0; i < max; i++) born.setXYZW(i, -1e6, 1, 1, 0);
-    geo.setAttribute('born', born);
-    geo.setAttribute('seed', attr(2));
-    geo.setAttribute('carry', attr(2));
-    geo.instanceCount = max;
+    geo.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
+    geo.setIndex([0, 1, 2, 0, 2, 3]);
+    this.at4 = ['iP', 'iA', 'iB', 'iC'].map((n) => {
+      const a = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4);
+      a.setUsage(THREE.DynamicDrawUsage);
+      geo.setAttribute(n, a);
+      return a;
+    });
+    geo.instanceCount = 0;
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
     this.geo = geo;
-    this.uniforms = {
-      uTime: { value: 0 },
-      uFogColor: { value: new THREE.Color(0x9fb2c2) },
-      uFogDensity: { value: 0 },
-      uLight: { value: 1 },
-    };
-    this.mesh = new THREE.Mesh(geo, new THREE.ShaderMaterial({
-      uniforms: this.uniforms, vertexShader: VERT, fragmentShader: FRAG,
-      transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    }));
+    // (Its film goes by at a frame a second or so: one look at it does.)
+    this.mat = fireMaterial({ thrift: true });
+    this.mesh = new THREE.Mesh(geo, this.mat);
     this.mesh.frustumCulled = false;
+    this.mesh.matrixAutoUpdate = false;
     this.mesh.renderOrder = 3;
     this.mesh.visible = false;
-    this.alive = 0;
+    this.mesh.userData.alwaysDraw = true;
     scene.add(this.mesh);
   }
 
@@ -167,53 +72,71 @@ export class SmokeScreens {
    * it is carried down, already cut to what smoke on the water feels of it.
    */
   puff(x, y, z, vx, vz, scale = 1, wx = 0, wz = 0) {
-    const i = this.next;
-    this.next = (i + 1) % this.max;
-    const g = this.geo.attributes;
+    if (this.puffs.length >= this.max) this.puffs.shift();
     const j = () => Math.random() - 0.5;
-    g.seat.setXYZ(i, x + j() * 2 * scale, y, z + j() * 2 * scale);
     // Up out of the funnel, and on with the ship for a moment before the air
     // has it -- which is what lays it back along her track in a wall.
     // Some of it boils up well clear of the funnel and some barely leaves it,
     // which is what makes a bank of it lumpy rather than a sausage.
     const boil = Math.random();
-    g.drift.setXYZ(i, vx * 0.35 + j() * 6, 4 + boil * boil * 14, vz * 0.35 + j() * 6);
-    const life = 42 + Math.random() * 18;
-    g.born.setXYZW(i, this.time, life, (4 + Math.random() * 5) * scale, (8 + Math.random() * 10) * scale);
-    // And most of it slumps back towards the water as it cools; a little of
-    // it stays up.
-    g.seed.setXY(i, Math.random(), -0.1 + Math.random() * 0.55);
-    g.carry.setXY(i, wx, wz);
-    if (i < this.lo) this.lo = i;
-    if (i > this.hi) this.hi = i;
-    this.alive = Math.max(this.alive, this.time + life);
+    this.puffs.push({
+      x: x + j() * 2 * scale, y, z: z + j() * 2 * scale,
+      vx: vx * 0.35 + j() * 6 + wx, vy: 4 + boil * boil * 14, vz: vz * 0.35 + j() * 6 + wz, wx, wz,
+      // And most of it slumps back towards the water as it cools; a little of it stays up.
+      sink: -0.1 + Math.random() * 0.55,
+      age: 0, ttl: (42 + Math.random() * 18) * this.share[this.laid++ & 3], r0: (2.4 + Math.random() * 2.6) * scale, grow: (4.6 + Math.random() * 5) * scale,
+      tone: Math.random() * 0.06, thick: 1 + Math.random() * 0.35, from: 0.3 + Math.random() * 0.12, seed: Math.random(),
+      side: Math.random() < 0.5 ? -1 : 1, rot: j() * 6.28, turn: j() * 0.12, torn: 0,
+    });
   }
 
-  update(dt) {
+  update(dt, camera = null) {
     this.time += dt;
-    const u = this.uniforms;
-    u.uTime.value = this.time;
-    // The scene's own air, read each frame because the weather changes it: a
-    // screen far off goes into the haze with everything else, and smoke takes
-    // its light from the sky it is under -- grey smoke at daylight brightness
-    // on a night sea glows (see trails.js).
-    const fog = this.scene.fog;
-    if (fog) {
-      u.uFogColor.value.copy(fog.color);
-      u.uFogDensity.value = fog.density || 0;
-      u.uLight.value = 0.35 + 0.65 * Math.min(1, 2.2 * (0.2126 * fog.color.r
-        + 0.7152 * fog.color.g + 0.0722 * fog.color.b));
+    const L = this.puffs, meta = film.ready ? film.meta : null, F = meta?.kinds.fuel;
+    let n = 0;
+    const k = 1 - Math.exp(-STOP * dt);
+    for (const p of L) {
+      p.age += dt;
+      if (p.age >= p.ttl) continue;
+      L[n++] = p;
+      // Thrown out and stopped within a few seconds, then down the wind the
+      // way the simulation's bank goes (see laySmoke), and settling.
+      p.vx += (p.wx - p.vx) * k; p.vz += (p.wz - p.vz) * k; p.vy += (-p.sink - p.vy) * k;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
+      p.rot += p.turn * dt;
+      p.e = p.r0 + p.grow * Math.sqrt(p.age);
+      this.air?.feel(p, p.e, dt, p.age);
+      p.torn *= 1 - 0.12 * Math.min(1, dt);
+      p.y = Math.max(p.y, p.e * 0.4);
     }
-    this.mesh.visible = this.time < this.alive;
-    if (this.hi < 0) return;
-    // Only what was written this frame goes up to the card.
-    for (const k of ['seat', 'drift', 'born', 'seed', 'carry']) {
-      const a = this.geo.attributes[k];
-      a.clearUpdateRanges();
-      a.addUpdateRange(this.lo * a.itemSize, (this.hi - this.lo + 1) * a.itemSize);
-      a.needsUpdate = true;
+    L.length = n;
+    this.mesh.visible = n > 0 && !!F;
+    this.geo.instanceCount = this.mesh.visible ? n : 0;
+    if (!this.mesh.visible) return;
+    litBy(this);
+    this.mat.uniforms.uFilm.value.set(meta.grid, meta.frames, meta.em, meta.ep);
+    this.mat.uniforms.uMove.value = meta.mv;
+    if (camera && n > 1) {
+      const q = camera.matrixWorldInverse.elements;
+      for (const p of L) p.depth = q[2] * p.x + q[6] * p.y + q[10] * p.z;
     }
-    this.lo = Infinity;
-    this.hi = -1;
+    // Furthest first. (Kept apart: the list itself stays in the order they were laid.)
+    const S = this.sorted || (this.sorted = []);
+    S.length = 0;
+    for (const p of L) S.push(p);
+    if (camera) S.sort((a, b) => a.depth - b.depth);
+    const [P, A, B, C] = this.at4.map((a) => a.array);
+    for (let i = 0; i < n; i++) {
+      const p = S[i], j = i * 4, u = p.age / p.ttl;
+      const at = p.from + (0.98 - p.from) * (1 - Math.exp(-2.2 * u));
+      P[j] = p.x; P[j + 1] = p.y; P[j + 2] = p.z; P[j + 3] = Math.min(meta.frames - 1.01, meta.frames * Math.pow(at, 1 / F.pow));
+      // Thick for most of its life; it thins away at the end rather than going out.
+      A[j] = p.e * 1.15; A[j + 1] = p.rot; A[j + 2] = 2 * p.side; A[j + 3] = Math.min(1, 0.35 + p.age / 0.8) * Math.min(1, (1 - u) / 0.45);
+      // Black and oily out of the funnel, a dirty grey once it has spread.
+      const g = Math.min(1, u / 0.7);
+      B[j] = p.tone + 0.28 * g * g * (3 - 2 * g); B[j + 1] = 0; B[j + 2] = p.seed; B[j + 3] = p.thick * 1.25 / (1 + 0.35 * p.torn);
+      C[j] = 0; C[j + 1] = 0; C[j + 2] = 0; C[j + 3] = p.age;
+    }
+    for (const a of this.at4) sendUsed(a, n);
   }
 }

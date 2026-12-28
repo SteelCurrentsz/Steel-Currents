@@ -10327,6 +10327,7 @@ export class Battle {
       // The engine's is laid as long as she has her airscrew.
       const c = i === 0 ? cut : 0;
       if (d < 6000) {
+        this.scene.smokeAir?.through(`${id}/${i}`, m.elements[12], m.elements[13], m.elements[14], 0.32 * (AERO[kind]?.span || 12), 0.16 * v);
         this.scene.contrails.lay(`${id}/${i}`, m, tp.tips, tp.nose, g, v, y,
           [!(c & (CUT.wingOutL | CUT.wingInL)), !(c & (CUT.wingOutR | CUT.wingInR))], !(c & CUT.prop));
       }
@@ -12003,6 +12004,8 @@ export class Battle {
       } else if (sh.rk || sh.hh) nr = rockets.set(nr, sh.i, x, y, z, dx, dy, dz, rocketKind(sh.rk, sh.hh),
         sh.ra === undefined ? Infinity : sh.ra + Math.max(0, Number.isFinite(nowST) ? nowST - a.st : 0));
       else n = this.scene.shells.set(n, x, y, z, dx, dy, dz, sh.c, sh.k || 'ap', nations.get(sh.o));
+      // A tunnel through whatever smoke she goes through (see smokeair.js).
+      if (sh.c >= 120) this.scene.smokeAir?.through(sh.i, x, y, z, 0.6 + sh.c * 0.0055, 5);
       shells.push({ i: sh.i, x, y, z, c: sh.c, o: sh.o, tm: sh.tm, bm: sh.bm });
     } catch (e) { this.fault('a shell', e); }
     this.scene.bombs.carry(bombsNow);
@@ -12402,7 +12405,7 @@ export class Battle {
     }
     this.scene.flights.end();
     this.scene.gunFlashes.end(dt);
-    this.scene.smokeScreens.update(dt);
+    this.scene.smokeScreens.update(dt, this.scene.camera);
 
     // The heavy squadrons, four thousand feet over the lot of them. They are
     // not anybody's carrier aircraft and they are not drawn as any: their own
@@ -12860,6 +12863,7 @@ export class Battle {
       if (Math.hypot(x + at.x - eye.x, y + at.y - eye.y, z + at.z - eye.z) > 6000) continue;
       m.makeRotationFromEuler(HEAVY_E.set(-(pitch || 0), heading, -(bank || 0), 'YXZ'))
         .setPosition(x + at.x, y + at.y, z + at.z);
+      this.scene.smokeAir?.through(`${bm.i}/h${i}`, x + at.x, y + at.y, z + at.z, half * 0.5, 0.16 * (v || 80));
       this.scene.contrails.lay(`${bm.i}/h${i}`, m, tips, engines, g, v || 80, y + at.y);
     }
     // And fuel, out of the hole in each holed tank, on the machine that has it.

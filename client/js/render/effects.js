@@ -228,6 +228,9 @@ export class Effects {
     // with, rather than a glowing disc.
     this.bursts = null;
 
+    // The air it all goes off in, and what is in its way: the scene's (see smokeair.js).
+    this.airs = null;
+
     this.lights = [];
     // How bright a gun's flash is thrown over what is round it: Ultra
     // Graphics, drawn in high dynamic range, lets it go brighter.
@@ -814,6 +817,8 @@ export class Effects {
     if (!this.blasts.near(x, y, z)) {
       const L = blastSize(caliber);
       this.gunFlash(x + d.x * 0.35 * L, y + d.y * 0.35 * L + 2, z + d.z * 0.35 * L, caliber);
+      // And its blast clears what smoke hung before the muzzles.
+      if (caliber >= 100) this.airs?.kick(x + d.x * 0.5 * L, y + d.y * 0.5 * L, z + d.z * 0.5 * L, L * 1.1, 8 + caliber * 0.06, { hole: 0.5 });
     }
     this.blasts.bursts = this.bursts;
     this.blasts.fire(x, y, z, d, caliber);
@@ -855,6 +860,7 @@ export class Effects {
     // inside a knot of smoke thrown out every way at once, tight and hard for
     // the first second, that then hangs there, turning over, and is still
     // there as a ragged smudge when the aeroplanes have gone.
+    this.airs?.kick(x, y, z, 14 * scale, 14, { hole: 0 });
     if (this.bursts) {
       this.bursts.flash(x, y, z, 6.5 * scale, { life: 0.09 });
       const rot = Math.random() * 6.283, d = this.sphere(0);
@@ -1137,6 +1143,7 @@ export class Effects {
       p.x += p.vx * dt;
       p.y = Math.max(0.5, p.y + p.vy * dt);
       p.z += p.vz * dt;
+      if (this.airs && !p.glow && p.lift >= 0) this.airs.feel(p, p.scale * 0.4, dt, p.life);
       p.scale = p.size + p.grow * p.life;
       p.rotation += p.spin * dt;
       // How it goes out. A puff of smoke thins evenly; a lump of burning fuel

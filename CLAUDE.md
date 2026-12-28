@@ -167,9 +167,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   the sun's glitter; `HDR` define in `muzzleblast.js`; `flashGain` and a bigger
   flash-light pool in `effects.js`. Everything is wired in `BattleScene`
   (`render/scene.js`, search `ultra`).
-- `render/smokelight.js` (`SMOKE_SUN`, `smokeShade`): smoke lit by the sun,
-  switched on per material by `UltraFX.litSmoke` (fire smoke in flames.js,
-  burning trails, smoke screens; explosions light their own film). Ultra also gives sunlit foam and a brighter glitter
+- Ultra also gives sunlit foam and a brighter glitter
   (`#ifdef ULTRA` in ocean.js).
 - Off on a GPU that has already dropped the page (`GPU.level > 0`).
 - Ultra Graphics Lite (`ultraLite` setting, checkbox under Ultra's): the
@@ -180,7 +178,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   `BattleScene`). Made for an A16 iPad that can't carry Ultra. Ultra wins if
   both are set (the boxes untick each other); allowed up to `GPU.level 1`.
 - Both go on the moment the box is ticked: `TitleScene.setUltra` (menu.js)
-  puts the chain, shadows, sea shading, lit smoke and HDR fires on the title's
+  puts the chain, shadows, sea shading and HDR fires on the title's
   battle behind Options (its own sky, no ultraSky). Then `ultraCheck` in
   main.js times frames (real interval, not `dt`): frames begun in the first 1.5 s
   don't count, then up to 6 s timed, cut short so the verdict is in by 9.5 s
@@ -190,7 +188,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   `BattleScene.dropUltra()` (keeps ultraSky and bolts), and the small text
   "Device Unable To Handle Graphics" (`#ultra-note` under the boxes,
   `#gfx-note` over the battle). Battles are checked from their first frame
-  too. `UltraFX.unboostAdditive`/`unlitSmoke` undo its shader changes.
+  too. `UltraFX.unboostAdditive` undoes its shader changes.
 
 ## Sky, weather and light, every mode (27 Dec 2026, owner's asking: cinematic in all of them, and smooth)
 
@@ -314,6 +312,22 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   `ground.py`); the rippled sand is `ground.py`'s own.
 - `build/landshot.html?map=&time=&wx=&q=&at=lon,lat` (static server on :8765),
   then `__land({ dist, h, az, ground })` photographs it and `__time(n)` times it.
+
+## Smoke in the air (28 Dec 2026, owner's asking: "proper, realistic ... smoke collision and physics")
+
+- `render/smokeair.js` (`SmokeAir`, `scene.smokeAir`): the one air all smoke goes off in, in every mode. Fires' smoke, gun smoke, blasts and
+  smoke screens each ask `feel(p, r, dt, age)` where it is: round and over ships, hills and houses, slack in their lee, never under
+  the sea. **Looks only**: the simulation's `laySmoke` knows nothing of it, so a drawn screen must stay where the sim's bank is (a test).
+- A ship's field (`topsOf`, `fieldOf`: how far every point is from her steel) comes off the model she is drawn with, a class at a time, 1.2 ms a frame;
+  masts and wires stop nothing. The wind stopped at a wall gets away along it (`press` in `meet`): without that, smoke hung on it for good.
+- `kick` is a blast (heavy guns too): it shoves what hung there, not smoke under a quarter of a second old, which is its own. `through` is a shell of
+  120 mm or more or an aeroplane: a tunnel and a twist behind it. New things that go off or fly call one or the other.
+- `render/softsmoke.js`: what the smoke shaders share (`SMOKE_U`). Soft: with the finishing chain on, the frame's depth is copied just before the first
+  smoke (`SceneDepth`, `renderOrder` 2.5), so no card is cut in a line by steel or sea. Tunnels (`VOIDS`) take the smoke right away and close
+  from their sides: a bank is so thick that one which only faded was never seen.
+- `smokescreen.js` is the fires' film now, stepped here; most puffs live short (`SHARE`), as old ones lie ten deep. It is the dear part: a bank
+  filling the picture made a frame a quarter longer on High and a third on Low, in a software renderer; fires cost no more than before.
+- `build/seashot.html`, then `__smoke({ t, wind, fires, screen, wall, shells, bang, eye, look, air: false })`.
 
 ## Under the sea (23 Dec 2026, owner's asking: cloudy, sun rays, never a black void, "how real life works")
 

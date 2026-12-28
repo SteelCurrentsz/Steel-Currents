@@ -17,6 +17,7 @@
 // copy of three.js in vendor/postfx.module.js. To rebuild that file after an
 // update of three: node build/vendor-postfx.mjs build/vendor-postfx-entry.js vendor/postfx.module.js
 import * as THREE from '../../../vendor/three.module.js';
+import { SceneDepth } from './softsmoke.js';
 import { EffectComposer, RenderPass, UnrealBloomPass, ShaderPass } from '../../../vendor/postfx.module.js';
 
 // A little contrast and saturation, and a soft darkening of the corners. In
@@ -150,6 +151,8 @@ export class UltraFX {
     flat.samples = 0;
     flat.depthBuffer = false;
     this.composer.setSize(size.x, size.y);
+    // What is solid in the frame, for the smoke to lie against.
+    this.depth = new SceneDepth(scene, this.composer.renderTarget2);
     this.composer.addPass(new RenderPass(scene, camera));
     this.rays = new ShaderPass({ ...RAYS, defines: { RAY_STEPS: lite ? 20 : 48 } });
     this.rays.uniforms.uStrength.value = night ? 0.12 : 0.6;
@@ -168,49 +171,6 @@ export class UltraFX {
     // How much the sun shows through the weather: set by the scene.
     this.sunShow = 1;
     this.night = night;
-    // The sun on the smoke (see smokelight.js): one set, shared by every
-    // smoke shader that takes it, set each frame.
-    this.smokeU = {
-      uSunView: { value: new THREE.Vector3(0, 1, 0) },
-      uSmokeSun: { value: new THREE.Color(1.5, 1.4, 1.25) },
-      uSmokeShadow: { value: new THREE.Color(0.5, 0.56, 0.66) },
-      uSmokeAmt: { value: 0.8 },
-    };
-    this.hemi = null;
-    scene.traverse((o) => { if (!this.hemi && o.isHemisphereLight) this.hemi = o; });
-  }
-
-  /** Light this smoke material by the sun (its shader carries SMOKE_SUN). */
-  litSmoke(mat) {
-    if (!mat || !mat.isShaderMaterial) return;
-    Object.assign(mat.uniforms, this.smokeU);
-    mat.defines = { ...(mat.defines || {}), ULTRA: '' };
-    mat.needsUpdate = true;
-  }
-
-  /** Undo litSmoke: the smoke shaded as it is without Ultra. */
-  static unlitSmoke(mat) {
-    if (!mat || !mat.defines || !('ULTRA' in mat.defines)) return;
-    delete mat.defines.ULTRA;
-    mat.needsUpdate = true;
-  }
-
-  /** The smoke's light for this frame: the sun as the camera now sees it. */
-  lightSmoke() {
-    const u = this.smokeU;
-    u.uSunView.value.copy(this.lightDir).transformDirection(this.camera.matrixWorldInverse);
-    // The sun's colour, kept to its hue and brought up to a strong light.
-    const c = this.sun.color;
-    const m = Math.max(c.r, c.g, c.b, 1e-3);
-    const k = this.night ? 1.05 : 1.55;
-    u.uSmokeSun.value.setRGB(c.r / m * k, c.g / m * k, c.b / m * k);
-    // The shadowed side takes the sky's colour.
-    if (this.hemi) {
-      const h = this.hemi.color;
-      const hm = Math.max(h.r, h.g, h.b, 1e-3);
-      u.uSmokeShadow.value.setRGB(h.r / hm * 0.5, h.g / hm * 0.5, h.b / hm * 0.5);
-    }
-    u.uSmokeAmt.value = (this.night ? 0.45 : 0.9) * (0.3 + 0.7 * this.sunShow);
   }
 
   /**
@@ -279,17 +239,18 @@ export class UltraFX {
     this.clock += 1 / 60;
     this.grade.uniforms.uTime.value = this.clock;
     if (!this.plain) this.aimRays();
-    this.lightSmoke();
     // Always the same way round, whichever passes there are.
     this.composer.writeBuffer = this.composer.renderTarget1;
     this.composer.readBuffer = this.composer.renderTarget2;
     this.composer.render(1 / 60);
+    this.depth.end();
   }
 
   /** What the scene is drawn into, for whatever compiles its shaders beforehand. */
   get target() { return this.composer.renderTarget2; }
 
   dispose() {
+    this.depth?.dispose();
     try {
       for (const p of this.composer.passes) p.dispose?.();
       if (this.plain) this.rays.dispose?.();
