@@ -114,6 +114,8 @@ import {
   rollRate, rollTau, pitchTau, instruct,
 } from '../client/js/render/aero.js';
 import { twoFingerGesture, TouchControls } from '../client/js/touch.js';
+import { PlaneFires } from '../client/js/render/airfx.js';
+import { onHold } from '../client/js/tap.js';
 import { startManeuver, flyManeuver, pathOf } from '../shared/pilot.js';
 import { suiseiGeometries, SUISEI, SUISEI_SEGS, SUISEI_PARTS } from '../client/js/render/suiseiModel.js';
 import { Bombs, bombScale } from '../client/js/render/ordnance.js';
@@ -18609,14 +18611,11 @@ check('an aeroplane flies on her wing, not on a cursor', () => {
   assert.ok(Math.abs(turn.heading) > 0.6, 'hauling her round did not turn her');
 
   // And a heavy bomber yanked about at low speed departs rather than obeying.
-  // (Anything lighter turns without limit, and is never stalled by the stick:
-  // see `sharp` in pilot.js.)
+  // So does anything else: there is only so much in a wing.
   const tamed = new Pilot(AERO_AVENGER, { y: 900, speed: 46 });
   tamed.stickPitch = 1;
-  for (let i = 0; i < 60 * 2; i++) {
-    tamed.step(1 / 60);
-    assert.ok(tamed.stall < 0.05, `a hard pull stalled an Avenger (${tamed.stall.toFixed(2)})`);
-  }
+  for (let i = 0; i < 60 * 2; i++) tamed.step(1 / 60);
+  assert.ok(tamed.stall > 0.4, `hauled back at 46 m/s an Avenger went on flying (${tamed.stall.toFixed(2)})`);
   const slow = new Pilot(HEAVY_AERO.fortress, { y: 900, speed: 46 });
   slow.stickPitch = 1;
   for (let i = 0; i < 60 * 4; i++) slow.step(1 / 60);
@@ -19501,7 +19500,11 @@ check('a flight shot down is reported once, not twice', () => {
   // whatever killed it can still find it. Before, the loop then reached it and
   // reported it lost all over again -- two "squadron lost" messages, and two
   // attempts to bring the same squadron home.
-  const state = createState(generateWorld(9091, 'open_ocean'), { mode: 'deathmatch' });
+  // Who wins one fight is the dice's: another battle is fought until a flight
+  // has gone down to fighters, and none of them may report one twice.
+  let killedByFighters = 0;
+  for (let seed = 9091; seed < 9099 && !killedByFighters; seed++) {
+  const state = createState(generateWorld(seed, 'open_ocean'), { mode: 'deathmatch' });
   const cv = addShip(state, { name: 'CV', classId: 'enterprise', team: 0, index: 0, airGroup: SMALL_E });
   const cv2 = addShip(state, { name: 'CV2', classId: 'enterprise', team: 1, index: 0, airGroup: SMALL_E });
   // Well apart, so the dogfight below happens out of reach of either ship's
@@ -19532,7 +19535,6 @@ check('a flight shot down is reported once, not twice', () => {
     'the strikes never left their form-up circles');
   for (const p of state.planes) { p.x = 11000 + (p.team ? 60 : 0); p.z = 6000; }
   const seen = [];
-  let killedByFighters = 0;
   // A fighter engagement is not settled in a pass: they wear each other down.
   // One Wildcat flight against another at twenty-six rounds a second takes
   // over a minute of contact, and they are turning about each other the whole
@@ -19545,9 +19547,10 @@ check('a flight shot down is reported once, not twice', () => {
       if (e.why === 'fighters') killedByFighters++;
     }
   }
-  assert.ok(killedByFighters > 0, 'the fighters never got into it, so nothing was tested');
   assert.equal(new Set(seen).size, seen.length,
     `${seen.length - new Set(seen).size} flight(s) were reported lost twice`);
+  }
+  assert.ok(killedByFighters > 0, 'the fighters never got into it, so nothing was tested');
 });
 
 check('a strike gets through and drops what it is carrying', () => {
@@ -31372,7 +31375,10 @@ check('the instructor flies her onto the marker, left for left and up for up', (
     x: Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: Math.cos(yaw) * Math.cos(pitch),
   });
   for (const kind of ['wildcat', 'avenger']) {
-    for (const [yaw, pitch, secs] of [[0.35, 0, 3], [1.57, 0, 6], [-1.57, 0, 6], [3.1, 0, 10], [0, 0.45, 3], [0, -0.35, 3]]) {
+    // A torpedo bomber rolls at some forty degrees a second, and takes longer.
+    const slow = kind === 'avenger' ? 2 : 0;
+    for (const [yaw, pitch, quick] of [[0.35, 0, 3], [1.57, 0, 6], [-1.57, 0, 6], [3.1, 0, 10], [0, 0.45, 3], [0, -0.35, 3]]) {
+      const secs = quick + slow;
       const p = new Pilot(AERO[kind], { y: 1500, speed: AERO[kind].vMax * 0.75 });
       const a = dir(yaw, pitch);
       let stalled = 0;
@@ -31500,7 +31506,7 @@ check('by hand: a cobra, a kulbit and a Kvochur bell are flown, not pressed for'
     assert.ok(b.slid && !b.departed && b.p.pitch < -1.2, `${type}: hand bell (slid ${b.slid})`);
   }
   for (const type of ['hellcat', 'zero']) {
-    // Turning without limit (SHARP_G): hauled round, she simply comes round.
+    // Hauled round for a moment, she shakes and comes round; she does not spin.
     const h = haul(type, 1.3);
     assert.ok(!h.departed && h.ps === 0 && h.p.alive, `a ${type} hauled round departed or went past the stall`);
     const b = bell(type);
@@ -31525,15 +31531,123 @@ check('a stall turn: up, round on her rudder at the top, and down', () => {
   }
 });
 
+check('an aeroplane has weight: a turn costs her speed, a dive stiffens her, and too many g grey him out', () => {
+  // The owner's asking, 28 Dec 2026: what War Thunder's pilots expect, and
+  // what the real ones wrote of.
+  const AERO_ALL = { ...HEAVY_AERO, ...AERO };
+  const flat = (a, secs) => {
+    const p = new Pilot(a, { y: 1500, speed: a.vMax * 0.8 });
+    p.manual = true;
+    const v0 = p.v;
+    let worst = 0, top = p.y, departed = false, turned = 0, was = p.heading, half = null;
+    for (let i = 0; i < secs * 60; i++) {
+      const h = p.heading + 2.2;
+      instruct(p, { x: Math.sin(h), y: 0, z: Math.cos(h) });
+      p.step(1 / 60, 0);
+      turned += Math.abs(wrapAngle(p.heading - was)); was = p.heading;
+      if (half === null && turned > Math.PI) half = i / 60;
+      worst = Math.max(worst, p.stall); top = Math.max(top, Math.abs(p.y - 1500));
+      if (p.depart > 0) departed = true;
+    }
+    return { p, v0, worst, departed, half };
+  };
+  for (const kind of ['zero', 'wildcat', 'hellcat', 'corsair', 'bf109', 'p51', 'dauntless', 'avenger']) {
+    const r = flat(AERO_ALL[kind], 40);
+    // Held in a hard turn for as long as he likes she slows and stays flying;
+    // she does not spin out from under him, nor hold her speed for nothing.
+    assert.ok(!r.departed && r.worst < 0.5, `a ${kind} fell out of a turn held level (${r.worst.toFixed(2)})`);
+    assert.ok(r.p.v < r.v0 * 0.85, `a ${kind} turned for forty seconds and kept ${r.p.v.toFixed(0)} of ${r.v0.toFixed(0)} m/s`);
+    assert.ok(r.half > 5 && r.half < 13, `a ${kind} went about in ${r.half?.toFixed(1)} s`);
+  }
+  // A heavy is not stood on her wing tip till it lets go.
+  for (const kind of ['lancaster', 'fortress']) {
+    const r = flat(HEAVY_AERO[kind], 40);
+    assert.ok(!r.departed && r.worst < 0.05, `a ${kind} stalled in a turn (${r.worst.toFixed(2)})`);
+  }
+  // Fast, a Zero's ailerons are all but solid; a Mustang's are not.
+  const roll = (kind, f) => {
+    const p = new Pilot(AERO_ALL[kind], { y: 6000, speed: AERO_ALL[kind].vMax * f });
+    p.stickRoll = 1;
+    for (let i = 0; i < 45; i++) { p.v = AERO_ALL[kind].vMax * f; p.step(1 / 60, 0); }
+    return Math.abs(p.roll);
+  };
+  assert.ok(roll('zero', 1.1) < roll('zero', 0.6) * 0.75, 'a Zero rolls as she likes in a dive');
+  assert.ok(roll('p51', 1.1) > roll('p51', 0.6), 'a Mustang goes stiff before she should');
+  // And pulled hard for long enough he greys out, and comes back when he lets up.
+  const p = new Pilot(AERO_ALL.p51, { y: 4000, speed: AERO_ALL.p51.vMax });
+  let grey = 0;
+  for (let i = 0; i < 60 * 6; i++) { p.v = AERO_ALL.p51.vMax; p.stickPitch = 1; p.step(1 / 60, 0); grey = Math.max(grey, p.grey); }
+  assert.ok(grey > 0.6 && grey <= 1, `six seconds of all she has left him at ${grey.toFixed(2)}`);
+  p.stickPitch = 0; p.bank = 0; p.pitch = 0;
+  for (let i = 0; i < 60 * 6; i++) p.step(1 / 60, 0);
+  assert.ok(p.grey < 0.05, `he never came round (${p.grey.toFixed(2)})`);
+});
+
+check("a burning aeroplane's fire runs on smoothly, whatever her speed does, and is never drawn out into a streak", () => {
+  const src = readFileSync(new URL('../client/js/render/airfx.js', import.meta.url), 'utf8');
+  const game = readFileSync(new URL('../client/js/game.js', import.meta.url), 'utf8');
+  // How far a fire has burnt is added to, frame by frame. It was the clock
+  // times her pace, so a minute into a battle a change of speed of one part in
+  // a hundred threw every gout elsewhere.
+  const fires = new PlaneFires({ add() {} });
+  const at = { x: 0, y: 500, z: 0 };
+  const key = {};
+  let last = null, most = 0;
+  for (let i = 0; i < 60 * 120; i++) {
+    fires.begin();
+    fires.burn(key, at, { x: 0, y: 0, z: 90 + 60 * Math.sin(i * 0.7) }, 1, 0.8);
+    const o = fires.rows[0];
+    assert.ok(o.len / o.wide < 10, `a stream ${o.len.toFixed(1)} m long and ${o.wide.toFixed(1)} m wide`);
+    if (last !== null) { most = Math.max(most, o.ran - last); assert.ok(o.ran >= last, 'the fire ran backwards'); }
+    last = o.ran;
+    fires.end(1 / 60);
+  }
+  assert.ok(most > 0 && most < 0.25, `the fire jumped ${most.toFixed(2)} of a gout in a frame`);
+  // A card is about as long as it is broad: a long one is a smear.
+  const lick = /hl = hw \* \(1\.0 \+ ([\d.]+) \* al\)/.exec(src);
+  assert.ok(lick && Number(lick[1]) <= 1, 'a lick of flame is drawn out into a streak');
+  // And a falling wreck's fire is one fire all the way down.
+  assert.ok(!/planeFires\.burn\([^;]*w\.x\}/.test(game), 'a fire is known by where it is, so it is a new one every frame');
+});
+
+check('a trigger goes on firing while another finger steers, though Safari takes its capture away', () => {
+  const heard = {};
+  const key = { addEventListener(k, fn) { (heard[k] = heard[k] || []).push(fn); },
+    setPointerCapture() { throw new Error('InvalidPointerId'); } };
+  const ev = (k, e) => { for (const fn of heard[k] || []) fn({ preventDefault() {}, ...e }); };
+  let firing = false;
+  const letGo = onHold(key, () => { firing = true; }, () => { firing = false; });
+  ev('pointerdown', { pointerId: 2 });
+  assert.ok(firing, 'a capture refused kept her guns silent');
+  ev('touchstart', { targetTouches: [1] });
+  ev('lostpointercapture', { pointerId: 2 });
+  ev('pointercancel', { pointerId: 2 });
+  assert.ok(firing, 'her guns stopped with the finger still on the key');
+  ev('touchend', { targetTouches: [] });
+  assert.ok(!firing, 'she fires with nobody on the key');
+  // A finger whose pointer is never told of, and a mouse, which has no touch.
+  ev('touchstart', { targetTouches: [1] });
+  assert.ok(firing, 'a finger heard only as a touch fired nothing');
+  letGo();
+  assert.ok(!firing, 'out of the seat she fires on');
+  ev('pointerdown', { pointerId: 1 }); assert.ok(firing);
+  ev('pointerup', { pointerId: 1 }); assert.ok(!firing, 'a mouse let go and she fires on');
+  // And every other key in battle takes a second finger's tap.
+  const main = readFileSync(new URL('../client/js/main.js', import.meta.url), 'utf8');
+  assert.ok(/tapsWhileHeld\(document\.getElementById\('screen-battle'\)\)/.test(main));
+});
+
 check('the player and the simulation fly their fighters on the same wing', () => {
   const dog = readFileSync(new URL('../shared/dogfight.js', import.meta.url), 'utf8');
   assert.ok(/agility: AGILITY,/.test(dog), "the simulation's pilots are not on AGILITY");
-  // And a hard turn is harder than the book: the game's pull, for both.
+  // And a hard turn is what her spar will bear, no more: nobody is given more
+  // than the book.
   const p = new Pilot(AERO.hellcat, { y: 2000, speed: 150 });
   startManeuver(p, 'break', 1);
   let g = 0;
   while (p.man) { flyManeuver(p, 1 / 60); p.step(1 / 60, 0); g = Math.max(g, p.g); }
-  assert.ok(g > AERO.hellcat.gLimit * 1.15, `a Hellcat's break pulled only ${g.toFixed(1)} g`);
+  assert.ok(g > AERO.hellcat.gLimit * 0.85 && g < AERO.hellcat.gLimit * 1.03,
+    `a Hellcat's break pulled ${g.toFixed(1)} g, on a spar good for ${AERO.hellcat.gLimit}`);
 });
 
 check('set pieces: a roll goes right round, a loop comes back, a split-S reverses downhill', () => {
@@ -31589,7 +31703,6 @@ check('set pieces: a roll goes right round, a loop comes back, a split-S reverse
   assert.ok(Math.abs(wrapAngle(imm.p.bank)) < 0.5, 'an Immelmann left her on her back');
   const splitS = fly('splitS');
   assert.ok(Math.abs(splitS.turned) > Math.PI * 0.8, 'a split-S did not reverse her');
-  // Pulled through at SHARP_G (turning without limit), in a tighter half loop.
   assert.ok(splitS.dy < -150, `a split-S lost only ${-splitS.dy.toFixed(0)} m`);
   assert.ok(Math.abs(wrapAngle(splitS.p.bank)) < 0.5, 'a split-S left her on her back');
 });
@@ -31623,7 +31736,8 @@ check('the instructor does not leave her hanging on her side or her back once sh
       const a = dir(yaw, pitch);
       let off = Math.PI;
       for (let i = 0; i < secs * 60; i++) { off = instruct(p, a); p.step(1 / 60, 0); }
-      for (let i = 0; i < 120; i++) { off = instruct(p, a); p.step(1 / 60, 0); }
+      // (An Avenger is still rolling upright then, at forty degrees a second.)
+      for (let i = 0; i < (kind === 'avenger' ? 240 : 120); i++) { off = instruct(p, a); p.step(1 / 60, 0); }
       assert.ok(off < 0.05, `${kind} to ${yaw},${pitch}: still ${(off * 57.3).toFixed(0)} deg off`);
       assert.ok(Math.abs(wrapAngle(p.bank)) < 0.15,
         `${kind} to ${yaw},${pitch}: left at ${(p.bank * 57.3).toFixed(0)} degrees of bank`);
@@ -32669,9 +32783,9 @@ check('a captain in a bomber\'s back seat shoots down the fighter on her tail, a
     fighter.x = bomber.x - Math.sin(bomber.heading) * 200;
     fighter.z = bomber.z - Math.cos(bomber.heading) * 200;
     fighter.heading = bomber.heading;
-    // Held there in her pilot's hands too (in a fight he flies her, and
-    // turning without limit, SHARP_G, he got his guns on the bomber and shot
-    // her down first), and turned away: this is about her back seat's gun.
+    // Held there in her pilot's hands too (in a fight he flies her, and got
+    // his guns on the bomber first), and turned away: this is about her back
+    // seat's gun.
     const fp = fighter.df?.pilot;
     if (fp) Object.assign(fp, { x: fighter.x, y: fighter.y, z: fighter.z, heading: bomber.heading + Math.PI, pitch: 0, bank: 0 });
     const pitch = -Math.atan2(30, 200);
@@ -32682,8 +32796,8 @@ check('a captain in a bomber\'s back seat shoots down the fighter on her tail, a
   assert.ok(fighter.dead || fighter.hp < hp, 'his rounds never reached the fighter');
   assert.equal(aiFired, 0, 'her own gunner kept firing with a captain in his seat');
   // And laid down into the sea, the rounds throw spouts there.
-  // Held low and level: turning without limit (SHARP_G), she pulls up off
-  // the sea faster than the rounds come down to it.
+  // Held low and level: left to herself she may pull up off the sea faster
+  // than the rounds come down to it.
   for (let i = 0; i < 2 / DT; i++) {
     bomber.y = 120; bomber.pitch = 0;
     gunRear(state, ship, bomber.id, Math.PI, 0.6, DT);
@@ -37319,7 +37433,13 @@ check('a flown jet draws her own cannon fire, and the flying surface never loses
 check('a flown Me 262 is a fighter in the cockpit: ring, handling, triggers, no release or walk keys', () => {
   const game = readFileSync(new URL('../client/js/game.js', import.meta.url), 'utf8');
   assert.ok(/jet: !!spec\.cannon,/.test(game), 'a flown jet is not marked as one');
-  assert.ok(/agility: spec\.cannon \? AGILITY : 1\.35/.test(game), 'a flown jet handles like a bomber');
+  const rolls = (aero) => {
+    const p = new Pilot(aero, { y: 3000, speed: aero.vMax * 0.7 });
+    p.stickRoll = 1;
+    for (let i = 0; i < 60; i++) p.step(1 / 60, 0);
+    return Math.abs(p.roll);
+  };
+  assert.ok(rolls(HEAVY_AERO.me262) > rolls(HEAVY_AERO.lancaster) * 3, 'a flown jet handles like a bomber');
   assert.ok(/setArmament\(spec\.cannon \|\| spec\.gunship \? null : 'BOMBS'\)/.test(game), 'a flown jet still shows a release key');
   assert.ok(/setWalkAboard\(!spec\.cannon && !spec\.gunship\)/.test(game), 'a flown jet still shows WALK ABOARD');
   assert.ok(/const ring = \(f\.heavy && !f\.jet\) \|\| this\.turret \? null/.test(game), 'a flown jet has no gun ring');

@@ -5232,3 +5232,7 @@ select { max-width: 100%; text-overflow: ellipsis; }
   .group-row { margin-top: 7px; }
   .group-row .free-cam-key { letter-spacing: 0.04em; font-size: 12px; }
 }
+
+/* His sight going with the g he pulls (Pilot.grey): dark from the edges in. */
+.fly-grey { position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(8, 9, 10, 0) 22%, rgba(8, 9, 10, 0.72) 62%, rgba(4, 4, 5, 0.97) 100%); }

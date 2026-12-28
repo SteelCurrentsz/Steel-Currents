@@ -40,6 +40,7 @@ import { MONSTER } from '../../shared/monster.js';
 import { ADS_REQUIRED, gateOpen, gateState, watchAdForGate, afterBattle, SCRAPS, onScraps, scrapsBalance, scrapsState, watchAdForScraps } from './premium.js';
 import { registerAll as registerDesigns, designIds } from './designs.js';
 import { openModding, initModding, pauseModding } from './modding.js';
+import { tapsWhileHeld } from './tap.js';
 import { TUTORIAL, TUTORIAL_REWARD, TutorialCoach, tutorialState } from './tutorial.js';
 import { KNOTS } from '../../shared/math.js';
 import { MAP_PRESETS } from '../../shared/world.js';
@@ -3084,6 +3085,7 @@ const putToSea = () => requestAnimationFrame(() => requestAnimationFrame(() => {
 // and the coach lays its card and its arrows over it. See tutorial.js.
 
 phoneHud();
+tapsWhileHeld(document.getElementById('screen-battle'));
 const coach = new TutorialCoach({
   getBattle: () => battle,
   net,

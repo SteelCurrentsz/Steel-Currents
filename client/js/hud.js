@@ -4,7 +4,7 @@
 // and he lays her course off on the plot.
 
 import { portOut, showMore } from './phonehud.js';
-import { onTap } from './tap.js';
+import { onTap, onHold } from './tap.js';
 import { chartGrain } from './worldmap.js';
 import { SHIP_CLASSES, radarSet, sonarSet } from '../../shared/ships.js';
 import { MAP_HALF, islandRing, CHART_X, sightOf, radarWeatherOf } from '../../shared/world.js';
@@ -415,7 +415,7 @@ class HudBase {
       flyTake: $('fly-take'), cockpit: $('cockpit'), hudLeft: $('hud-left'),
       gunSeat: $('gun-seat'), gunnerFire: $('gunner-fire'),
       flySpeed: $('fly-speed'), flyAlt: $('fly-alt'), flyG: $('fly-g'),
-      flyThr: $('fly-thr'), flyStall: $('fly-stall'),
+      flyThr: $('fly-thr'), flyStall: $('fly-stall'), flyGrey: $('fly-grey'),
       flyThrottle: $('fly-throttle'), flyThrottleFill: $('fly-throttle-fill'),
       flyThrottleKnob: $('fly-throttle-knob'),
       flySwipe: $('fly-swipe'), flyHint: $('fly-hint'),
@@ -1630,21 +1630,9 @@ class HudBase {
       el.flyGuns.classList.toggle('on', down.has(el.flyGuns));
       if (el.flyGuns2) el.flyGuns2.classList.toggle('on', down.has(el.flyGuns2));
     };
-    const trigger = (btn) => {
-      if (!btn) return;
-      btn.addEventListener('pointerdown', (ev) => {
-        btn.setPointerCapture(ev.pointerId);
-        down.add(btn);
-        paint();
-        ev.preventDefault();
-      });
-      for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-        btn.addEventListener(k, () => { down.delete(btn); paint(); });
-      }
-    };
-    trigger(el.flyGuns);
-    trigger(el.flyGuns2);
-    this.releaseTriggers = () => { down.clear(); paint(); };
+    const trigger = (btn) => onHold(btn, () => { down.add(btn); paint(); }, () => { down.delete(btn); paint(); });
+    const letGo = [trigger(el.flyGuns), trigger(el.flyGuns2)];
+    this.releaseTriggers = () => { for (const f of letGo) f(); };
     if (el.flyZoom) {
       el.flyZoom.onclick = () => {
         this.fly.zoom = !this.fly.zoom;
@@ -1687,15 +1675,8 @@ class HudBase {
     if (el.gunSeat) el.gunSeat.onclick = () => this.flyFns.gunner?.();
     if (el.gunnerFire) {
       const btn = el.gunnerFire;
-      btn.addEventListener('pointerdown', (ev) => {
-        btn.setPointerCapture(ev.pointerId);
-        this.gunHeld = true;
-        btn.classList.add('held');
-        ev.preventDefault();
-      });
-      for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-        btn.addEventListener(k, () => { this.gunHeld = false; btn.classList.remove('held'); });
-      }
+      onHold(btn, () => { this.gunHeld = true; btn.classList.add('held'); },
+        () => { this.gunHeld = false; btn.classList.remove('held'); });
     }
   }
 
@@ -2042,6 +2023,11 @@ class HudBase {
     setText(el.flyAlt, Math.round(p.y));
     setText(el.flyG, p.g.toFixed(1));
     el.flyStall.hidden = p.stall < 0.25;
+    // His sight closing in from the edges with the g he has been pulling.
+    if (el.flyGrey) {
+      const k = Math.round(Math.max(0, Math.min(1, ((p.grey || 0) - 0.3) / 0.7)) * 50) / 50;
+      if (k !== this.greyed) { this.greyed = k; el.flyGrey.style.opacity = k; }
+    }
     el.flyDrop.classList.toggle('spent', !p.armed);
   }
 
