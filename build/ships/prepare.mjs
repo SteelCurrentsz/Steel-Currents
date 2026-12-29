@@ -91,7 +91,7 @@ const GUNS = {
   t100: { as: 'main', guns: 2, tris: 8000, barrelTris: 1600 },
   s127: { as: 'main1', guns: 1, tris: 8000, barrelTris: 1600 },
   // The Kriegsmarine's destroyers' guns (zerstoerer.py).
-  s88u: { as: 'main', guns: 1, tris: 7000, barrelTris: 2200 }, m37u: { as: 'aa37', guns: 1, tris: 7000, barrelTris: 2200 },
+  q3u: { as: 'main', guns: 1, tris: 7000, barrelTris: 2200 }, s88u: { as: 'main', guns: 1, tris: 7000, barrelTris: 2200 }, m37u: { as: 'aa37', guns: 1, tris: 7000, barrelTris: 2200 },
   g127k: { as: 'main', guns: 1, tris: 9000, barrelTris: 1800 }, t128z: { as: 'main', guns: 2, tris: 15000, barrelTris: 3000 },
   h127m: { as: 'main', guns: 2, tris: 7000, barrelTris: 2400 },
   // The finer mounts of the second pass (ijn_fine.py); a ship asks for more faces for her other kinds with `budgets`.

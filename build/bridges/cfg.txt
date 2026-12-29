@@ -15,7 +15,7 @@ cleveland F 12.92 Z 28.15 o D 6
 conde Z 18 D 4
 county F 15.9 Z 39.75 o D 6
 desmoines F 16.82 Z 26.35 o D 6
-dido D 4.2
+dido F 15.4 Z 27.95 o D 6
 doria o D 4
 dunkerque o D 4.5
 enterprise o D 6
