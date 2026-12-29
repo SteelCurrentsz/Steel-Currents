@@ -29,44 +29,91 @@ H41 = dict(ty=1.45, tz=2.3, H=2.95, gx=1.65, port=.82, roller=4.95, foot=[(3.35,
 H36 = dict(ty=1.4, tz=1.75, H=2.65, gx=1.42, port=.72, roller=4.55, foot=[(2.75, 4.4), (4.45, 1.7), (4.95, -.2), (4.9, -2.2), (4.2, -4.1), (3.6, -4.7)], head=[(2.45, 2.85), (3.85, 1.05), (4.3, -.5), (4.25, -2.3), (3.7, -4.05), (3.2, -4.6)],
            straps=((0, (.35, .75)), (1, (.4,)), (2, (.3, .7)), (3, (.5,))), sight=(0, .52), cap=(1, .72), slit=(2, .5), rungs=(3, .25), grab=3, door=1.9, hood=(2.3, 1.15), vents=((-.6, 3.3, .28), (-2.6, 3.1, .25), (.45, .95, .2)), lid=-1.6,
            rail=[(3.7, .6), (4.12, -.8), (4.05, -2.4), (3.45, -4.0)], butts=((.2, 3.6), (-2.6, 3.7)), mid=1.0, aa=(-4.1, -.75, 3.6), rf=(-5.35, .32, 4.75), cap2=-3.6,
-           gun=[(0, 1.3), (.56, 1.3), (.56, 2.7), (.52, 2.8), (.52, 4.8), (.455, 4.95), (.45, 6.6), (.4, 6.75), (.33, 10.2), (.275, 12.4), (.275, 12.55), (.315, 12.8), (.315, 13.0), (.295, 13.06), (.19, 13.06), (.18, 12.8), (.18, 12.0), (0, 12.0)],
+           gun=[(0, 1.3), (.56, 1.3), (.56, 2.7), (.52, 2.8), (.52, 4.8), (.455, 4.95), (.45, 6.6), (.4, 6.75), (.33, 10.2), (.275, 12.4), (.275, 12.55), (.315, 12.8), (.315, 13.0), (.295, 13.06), (.186, 13.06), (.178, 12.8), (.178, 12.0), (0, 12.0)],
            hoops=((2.76, .54), (4.88, .475), (6.68, .47)))
 
 # The 46 cm triple of the Yamato class: the broadest house ever put to sea, its face laid far back, its flanks leaning in, the fifteen-metre rangefinder's ears out of its rear.
 H46 = dict(ty=1.95, tz=3.2, H=4.05, gx=3.05, guns=(-3.05, 0, 3.05), port=.92, roller=6.75, foot=[(4.75, 7.05), (6.55, 3.2), (6.7, -1.6), (6.2, -7.2), (4.3, -10.4)], head=[(4.15, 4.9), (5.35, 2.4), (5.45, -1.8), (5.1, -7.0), (3.75, -10.1)],
            straps=((0, (.3, .72)), (1, (.33, .67)), (2, (.2, .4, .6, .8)), (3, (.5,))), sight=(1, .16), cap=(1, .5), slit=(2, .16), rungs=(2, .52), grab=2, door=2.6, hood=(4.35, 1.2), vents=((-2.4, 4.3, .34), (-5.4, 4.1, .34), (.3, 1.55, .26)), lid=-3.6,
            rail=[(5.1, 1.6), (5.2, -2.2), (4.95, -6.6), (3.6, -9.6)], butts=((1.6, 5.1), (-1.6, 5.2), (-4.8, 5.0), (-7.6, 4.6)), mid=2.2, aa=(-4.35, -.95, 3.85), rf=(-9.5, -.98, 7.85), cap2=-7.0,
-           gun=[(0, 2.6), (.8, 2.6), (.8, 4.4), (.74, 4.55), (.74, 7.4), (.66, 7.6), (.65, 10.4), (.57, 10.6), (.48, 15.0), (.42, 18.0), (.42, 18.2), (.47, 18.45), (.47, 18.72), (.445, 18.8), (.275, 18.8), (.262, 18.5), (.262, 17.2), (0, 17.2)],
+           gun=[(0, 2.6), (.8, 2.6), (.8, 4.4), (.74, 4.55), (.74, 7.4), (.66, 7.6), (.65, 10.4), (.57, 10.6), (.48, 15.0), (.42, 18.0), (.42, 18.2), (.47, 18.45), (.47, 18.72), (.445, 18.8), (.24, 18.8), (.231, 18.5), (.231, 17.2), (0, 17.2)],
            hoops=((4.48, .78), (7.5, .71), (10.5, .63), (13.0, .535)))
+
+
+def carve(p, V, F, cuts, mat='grey', inner='dark'):
+    """A solid with openings cut right through its plate: V, F the solid, `cuts` the solids taken out of it. What it is cut to inside is `inner`."""
+    import bpy
+    def ob(n, V, F, k):
+        me = bpy.data.meshes.new(n); me.from_pydata([tuple(v) for v in V], [], [tuple(f) for f in F]); [me.materials.append(m_) for m_ in ms]; me.polygons.foreach_set('material_index', [k]*len(F)); o = bpy.data.objects.new(n, me); bpy.context.scene.collection.objects.link(o); return o
+    ms = [bpy.data.materials.new('carve0'), bpy.data.materials.new('carve1')]; A = ob('carve', V, F, 0); C = []
+    import bmesh
+    def out(o): bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(o.data); bm.free()
+    out(A)
+    for v, f in cuts: c = ob('cut', v, f, 1); out(c); C.append(c); m = A.modifiers.new('c', 'BOOLEAN'); m.operation = 'DIFFERENCE'; m.solver = 'EXACT'; m.object = c
+    me = bpy.data.meshes.new_from_object(A.evaluated_get(bpy.context.evaluated_depsgraph_get())); V_ = [tuple(v.co) for v in me.vertices]; fs = {0: [], 1: []}; [fs[q.material_index].append(tuple(q.vertices)) for q in me.polygons]
+    bpy.data.meshes.remove(me); [bpy.data.objects.remove(o) for o in (A, *C)]; [bpy.data.materials.remove(m_) for m_ in ms]
+    for k, mt in ((0, mat), (1, inner)): used = sorted({i for f in fs[k] for i in f}); at = {i: j for j, i in enumerate(used)}; p.add([V_[i] for i in used], [tuple(at[i] for i in f) for f in fs[k]], mt) if used else None
+
+
+def strips_(f):
+    """An end plate given as one many-sided face, its corners down one side and back up the other, as plates across her."""
+    k = f.index(min(f)); f = list(f[k:])+list(f[:k]); n = len(f); up = f[1] == f[0]+1; f = f if up else [f[0]]+f[1:][::-1]
+    q = [(f[i], f[i+1], f[n-2-i], f[n-1-i]) for i in range(n//2-1)]; return q if up else [e[::-1] for e in q]
+
+
+def collar_(g, gun, z, x, ty, tz, out=.01, half=.06, seg=34):
+    """A hoop shrunk on where one tube of a gun ends on the next, solid down to the tube."""
+    at_ = lambda u: next(lerp(a[0], c[0], (u-a[1])/((c[1]-a[1]) or 1)) for a, c in zip(gun[1:], gun[2:]) if a[1] <= u <= c[1]+1e-6); r0, r1 = at_(z-half), at_(z+half); R0 = max(r0, r1)+out; h = half
+    g.lathe([(r0-.01, z-h), (R0-out*.45, z-h*.89), (R0, z-h*.73), (R0, z+h*.73), (R0-out*.45, z+h*.89), (r1-.01, z+h)], x, ty, tz, 'z', seg, 'grey')
+
+
+def bag_(g, x, ty, tz, z0, z1, r0, r1, N=34, deep=.035, seg=34):
+    """A blast bag on a barrel, from r0 wide in the port to r1 where it is lashed: canvas in pleats, two lashings at its collar."""
+    pr = [(lerp(r0, r1, (i/N)**.8)-(deep if i % 4 in (1, 2) and 1 < i < N-2 else 0), lerp(z0, z1, i/N)) for i in range(N+1)]; g.lathe([(0, z0)]+pr+[(r1-.06, z1+.03)], x, ty, tz, 'z', seg, 'canvas')
+    for d in (.06, .2): g.ring(r1+.01*(d < .1), .22*r1**.0*deep/.35, x, ty, tz+z1-d*(z1-z0)/1.6, 'z', seg, 5, 'dark')
+
+
+def notch(S, e=43.0, gap=.1):
+    """How far back over her roof a gun port runs, for the barrel to stand clear of the edge at its highest."""
+    ty, tz, H, zh = S['ty'], S['tz'], S['H'], S['head'][0][1]; r = max(q[0] for q in S['gun'])+gap; a = math.radians(e); y = H-.055*max(0, zh+1.5); return min(zh-.12, tz+(y-ty-r/math.cos(a))/math.tan(a))
 
 
 def gunhouse(b, g, S, rf=False, aa=False):
     """A broad house of flat plates leaning inward, widest over her roller path, drawn in to her face and to her rear, the face laid
     well back, the roof falling a little forward; `rf`: the ten-metre rangefinder's armoured arm across her rear."""
+    from fine import bend
     ty, tz, H, foot, head = (S[k] for k in ('ty', 'tz', 'H', 'foot', 'head')); GX = S.get('guns') or (-S['gx'], S['gx']); Zf, Zh = foot[0][1], head[0][1]; Xf = foot[0][0]; R_ = S['roller']
     top = lambda z: H-.055*max(0, z+1.5)
     def ring(t, o=0.0, roof=False):
         q = [(lerp(a[0], c[0], t)-o, lerp(a[1], c[1], t)-(o if a[1] > 0 else -o)) for a, c in zip(foot, head)]
         return [(x, top(z)*t if not roof else top(z)+roof, z) for x, z in q+[(-x, z) for x, z in reversed(q)]]
-    b.loft([ring(.03, .1), ring(.03), ring(.5), ring(.97), ring(1, .07, .02), ring(1, .9, .05)], 'grey')
+    w_ = S['port']; zn = notch(S, S.get('high', 43.0)); h_ = P('house'); h_.loft([ring(.03, .1), ring(.03), ring(.5), ring(.97), ring(1, .07, .02), ring(1, .9, .05)], 'grey')
+    nr = 2*len(foot); h_.F = [q for f in h_.F for q in ([f] if len(f) < nr else strips_(f))]; h_.M = [h_.M[0]]*len(h_.F)            # foot and roof in strips across her, each flat
+    s = math.atan2(Zf-Zh, top(Zh)); LF = top(Zh)/math.cos(s); yl = .35*math.cos(s); zi = tz+.1; cut_ = [(Zf+1, yl), (Zf+1, H+1), (zn, H+1), (zn, top(zn)-.16), (zi, top(zn)-.16), (zi, yl)]; n_ = len(cut_)
+    carve(b, h_.V, h_.F, [([(x+e*w_, y, z) for e in (-1, 1) for z, y in cut_], [tuple(range(n_)), tuple(range(2*n_-1, n_-1, -1))]+[(i, n_+i, n_+(i+1) % n_, (i+1) % n_) for i in range(n_)]) for x in GX])      # her ports, cut through her face and the edge of her roof
     b.lathe([(0, -.08), (R_, -.08), (R_, .06), (R_-.15, .12), (0, .12)], ax='y', seg=72, mat='grey'); b.ring(R_+.02, .03, 0, 0, 0, 'y', 72, 5, 'grey')
-    b.tube([(x*1.002, y+.05, z) for x, y, z in ring(.03)], .035, 5, 'grey', closed=True); b.tube(ring(.985, -.01), .032, 5, 'grey', closed=True)
+    b.tube([(x*1.002, y+.05, z) for x, y, z in ring(.03)], .035, 5, 'grey', closed=True); b.tube(ring(.985, -.01), .032, 5, 'grey')
     for q in (-1, 1):                                                                                          # the angles down her corners
         for a, c in zip(foot, head): b.tube([(q*lerp(a[0], c[0], t)*1.002, top(c[1])*t, lerp(a[1], c[1], t)) for t in (.03, .97)], .03, 5, 'grey')
     # her face: w along it, v metres up it
-    s = math.atan2(Zf-Zh, top(Zh)); F = lambda x, v, o=0.0: (x, v*math.cos(s)+o*math.sin(s), Zf-v*math.sin(s)+o*math.cos(s)); LF = top(Zh)/math.cos(s)
+    F = lambda x, v, o=0.0: (x, v*math.cos(s)+o*math.sin(s), Zf-v*math.sin(s)+o*math.cos(s))
+    up = lambda x, t, o=0.0: F(x, .35+t*(LF-.35), o) if t <= 1 else (x, lerp(top(Zh), top(zn), t-1)+o, lerp(Zh, zn, t-1)+o*.3*(2-t))                                                                     # up a port and back over the roof
+    edges_ = [-(foot[0][0]-.42)]+[e for x in GX for e in (x-w_-.04, x+w_+.04)]+[foot[0][0]-.42]
+    for u, v in zip(edges_[::2], edges_[1::2]):
+        if v-u > .25: b.tube([F(u, LF*.985, .01), F(v, LF*.985, .01)], .032, 5, 'grey'); b.beam(F(u+.02, LF-.2, .03), F(v-.02, LF-.2, .03), .06, .12, 'grey')
     for x in GX:
-        w, v0, v1 = S['port'], .35, LF-.42; fr = [F(x-w, v0, .03), F(x-w, v1, .03), F(x+w, v1, .03), F(x+w, v0, .03)]; b.tube(fr, .055, 6, 'grey', closed=True); b.add([F(x-w, v0, .01), F(x+w, v0, .01), F(x+w, v1, .01), F(x-w, v1, .01)], [(0, 1, 2, 3)], 'black')
-        rows = []; n, m = 20, 20                                                                              # the canvas boot: out of the port in a swell, gathered on to the barrel
-        cx = lambda t: 0
-        for j in range(n+1):
-            t = j/n; v = lerp(v0+.04, v1-.04, t); y_ = math.sin(pi*t)**.55
-            rows.append([F(x+(w-.04)*k, v, .06+.78*y_*(1-abs(k)**2.6)**.8*(1+.045*math.cos(11*pi*t))+.42*math.exp(-((t-.45)/.24)**2)*(1-k*k)) for k in [2*i/m-1 for i in range(m+1)]])
-        b.add([p for r in rows for p in r], [(j*(m+1)+i, j*(m+1)+i+1, (j+1)*(m+1)+i+1, (j+1)*(m+1)+i) for j in range(n) for i in range(m)], 'canvas')
-        for k in range(9): v = lerp(v0+.1, v1-.1, k/8); [b.cube(.06, .06, .05, *F(x+q*w, v, .05), 'dark', RX(-s)) for q in (-1, 1)]
+        w = w_; wf = w+.045; fr = [(x-wf, top(zn)+.025, zn), up(x-wf, 1, .035), F(x-wf, .35, .03), F(x+wf, .35, .03), up(x+wf, 1, .035), (x+wf, top(zn)+.025, zn)]; b.tube(bend(fr, .05, 2), .05, 7, 'grey', closed=True)
+        n, m = 22, 16; rows = []                                                                               # the canvas in the port, laced to its frame: it hangs a little in, in shallow folds, and runs back over the notch in the roof
+        for j_ in range(n+1):
+            t = 2*j_/n; rows.append([up(x+(w-.015)*k, t, -.035-.05*(1-k*k)*(1+.55*math.cos(17*t+1.2*k))*min(1, 6*t, 6*(2-t))) for k in [2*i_/m-1 for i_ in range(m+1)]])
+        b.add([p for r_ in rows for p in r_], [(j_*(m+1)+i_, j_*(m+1)+i_+1, (j_+1)*(m+1)+i_+1, (j_+1)*(m+1)+i_) for j_ in range(n) for i_ in range(m)], 'canvas')
+        for k in range(9): [b.cube(.05, .06, .04, *up(x+q*wf, .06+.92*k/8, .075), 'dark', RX(-s)) for q in (-1, 1)]                                                                       # the clips of its lacing
+        # the blast bag on the barrel, that goes up with it: pleated, strapped at its collar
+        rb = max(q_[0] for q_ in S['gun']); z1 = S['hoops'][0][0]-.42; bag_(g, x, ty, tz, z1-min(1.9, z1*.62), z1, w*.965, rb+.05)
     for q in (-1, 1):                                                                                          # rungs up her face outboard of the guns, an eyebrow over the ports
-        for k in range(8): v = .3+.36*k; (b.tube([F(q*(Xf-.63)-.16, v, 0), F(q*(Xf-.63)-.16, v, .13), F(q*(Xf-.63)+.16, v, .13), F(q*(Xf-.63)+.16, v, 0)], .016, 4, 'rail') if v < LF-.1 else 0)
-    b.beam(F(-Xf+.55, LF-.2, .03), F(Xf-.55, LF-.2, .03), .06, .12, 'grey'); [rivets_(b, F(-Xf+.35, v, .012), F(Xf-.35, v, .012), 26, 'z', .022) for v in (.14,)]
+        free = head[0][0]-GX[-1]-w_; xr = q*(head[0][0]+GX[-1]+w_)/2 if free > .5 else q*(GX[-1]+GX[-2])/2 if len(GX) > 2 else 0        # beside her guns where there is room, else between them
+        for k in range(8): v = .3+.36*k; (b.tube([F(xr-.16, v, 0), F(xr-.16, v, .13), F(xr+.16, v, .13), F(xr+.16, v, 0)], .016, 4, 'rail') if v < LF-.1 and (xr or q > 0) else 0)
+    [rivets_(b, F(-Xf+.35, v, .012), F(Xf-.35, v, .012), 26, 'z', .022) for v in (.14,)]
     for q in (-1, 1):
         X = 'x' if q > 0 else '-x'
         # a place on her side: along it from corner i to i+1, t up it
@@ -84,23 +131,36 @@ def gunhouse(b, g, S, rf=False, aa=False):
             for k in range(8): v = -H*.42+.35*k; b.tube([(-.18, v, 0), (-.18, v, .15), (.18, v, .15), (.18, v, 0)], .017, 4, 'rail')
         for t in (.3, .74):
             P_ = [on(S['grab'], u, t) @ Vector((0, 0, o)) for u, o in ((.06, 0), (.08, .12), (.44, .12), (.46, 0))]; b.tube([tuple(p) for p in P_], .018, 5, 'rail'); P_ = [on(S['grab'], u, t) @ Vector((0, 0, o)) for u, o in ((.6, 0), (.62, .12), (.94, .12), (.96, 0))]; b.tube([tuple(p) for p in P_], .018, 5, 'rail')
-        # behind: her doors, and louvres between them
-        zb = foot[-1][1]+.03; b.push(T(q*S['door'], .32, zb) @ RY(pi)); b.door(0, 0, 0, 'z+', .72, 1.5); b.pop(); b.push(T(q*.95, H*.525, zb) @ RY(pi)); b.box(1.1, .8, .16, 0, 0, .05, .03, 'grey'); [b.cube(.96, .035, .05, 0, -.3+.1*k, .14, 'dark') for k in range(7)]; b.pop()
+        yb_ = H+S['rf'][1]-.7 if rf and S['rf'][1] < .6 else 99                                            # behind: her doors, and louvres between them, under her rangefinder's arm where it lies low
+        zb = foot[-1][1]+.03; b.push(T(q*S['door'], .32, zb) @ RY(pi)); b.door(0, 0, 0, 'z+', .72, 1.5); b.pop(); b.push(T(q*.95, min(H*.525, yb_-.48), zb) @ RY(pi)); b.box(1.1, .8, .16, 0, 0, .05, .03, 'grey'); [b.cube(.96, .035, .05, 0, -.3+.1*k, .14, 'dark') for k in range(7)]; b.pop()
+        if S['door']-1.86 > .3:                                                                              # behind her too: straps on the butts, a cable's run, the lamp over the door
+            x_ = q*(1.14+S['door'])/2; b.push(T(x_, H*.48, zb-.02) @ RY(pi)); b.cube(.2, H*.84, .035, 0, 0, .012, 'grey'); [b.lathe([(.022, .026), (.018, .042), (0, .046)], e, -H*.39+H*.78*k/9, 0, 'z', 5, 'grey') for k in range(10) for e in (-.06, .06)]; b.pop()
+        b.push(T(q*S['door'], 0, zb) @ RY(pi)); (b.tube(bend([(-.52, .1, .05), (-.52, 1.98, .05), (-.2, 2.16, .05), (0, 2.16, .05)], .08, 3), .018, 6, 'grey'), b.lathe([(.075, 0), (.075, .05), (.06, .08), (.06, .15), (.04, .18), (0, .19)], 0, 2.16, .03, 'z', 14, 'grey')) if yb_ > 2.3 else b.tube([(-.52, .1, .05), (-.52, yb_+.1, .05)], .018, 6, 'grey'); [b.cube(.07, .03, .05, -.52, v, .04, 'dark') for v in (.4, .95, 1.5)]; b.pop()
+        for a, c in zip(head, head[1:]):                                                                      # the rivets round the edge of her roof, the eyes she is lifted by
+            L_ = math.hypot(c[0]-a[0], c[1]-a[1]); k_ = lambda e: (q*(e[0]-.17), top(e[1])+.03, e[1]-(.16 if e is head[0] else -.16 if e is head[-1] else 0)); rivets_(b, k_(a), k_(c), max(3, int(L_/.24)), 'y', .02)
+        for x, z in ((head[1][0]-.55, head[1][1]-.1), (head[-2][0]-.6, head[-2][1]+.5)): b.box(.3, .03, .2, q*x, top(z)+.03, z, .008, 'grey'); b.tube([(q*x-.08*math.cos(a_)*1.0, top(z)+.04+.13*math.sin(a_), z) for a_ in [pi*k/8 for k in range(9)]], .024, 6, 'grey')
         # on her roof: the sighting hood over each gun, ventilators, hatches, a handrail along her edge
         x, z = q*S['hood'][0], S['hood'][1]; b.box(.95, .5, 1.15, x, top(z)+.2, z, .07, 'grey'); b.cube(.62, .18, .03, x, top(z)+.27, z+.59, 'glass'); b.cube(.78, .05, .2, x, top(z)+.42, z+.62, 'grey'); b.cube(.03, .16, .5, x+q*.485, top(z)+.27, z+.1, 'glass')
         for z, x, r in S['vents'][2 if aa else 0:]: b.lathe([(r*.78, 0), (r*.78, .3), (r, .34), (r, .5), (r*.72, .6), (0, .62)], q*x, top(z)+.02, z, 'y', 18, 'grey')
-        z = S['lid'] if not aa else .1; b.box(.95, .13, .95, q*1.7, top(z)+.09, z, .04, 'grey'); b.cyl(.03, .66, q*1.7, top(z)+.17, z-.5, 'x', 8, .005, 'dark'); b.handwheel(.15, q*1.7, top(z)+.22, z, ax='y', mat='dark', knob=False)
+        z = S['lid'] if not aa else .1; b.box(1.1, .1, 1.1, q*1.7, top(z)+.03, z, .03, 'grey'); b.box(.95, .13, .95, q*1.7, top(z)+.11, z, .04, 'grey'); [b.box(.07, .05, .16, q*1.7+u*.5, top(z)+.12, z+v*.3, .012, 'dark') for u in (-1, 1) for v in (-1, 1)]; b.cyl(.03, .66, q*1.7, top(z)+.17, z-.5, 'x', 8, .005, 'dark'); b.handwheel(.15, q*1.7, top(z)+.22, z, ax='y', mat='dark', knob=False)
         b.rail([(q*x, top(z), z) for x, z in S['rail'][:3 if rf else None]], .8, 2, 1.5)
     for z, w in S['butts']: b.box(2*w, .04, .3, 0, top(z)+.05, z, .01, 'grey', RX(.05)); [rivets_(b, (-w+.2, top(z+e)+.07, z+e), (w-.2, top(z+e)+.07, z+e), 18, 'y', .022) for e in (-.1, .1)]
     b.box(.8, .42, .9, 0, top(S['mid'])+.18, S['mid'], .06, 'grey'); b.cube(.5, .16, .03, 0, top(S['mid'])+.24, S['mid']+.46, 'glass'); b.cube(.66, .05, .18, 0, top(S['mid'])+.37, S['mid']+.49, 'grey')
+    b.push(T(0, 0, foot[-1][1]+.03) @ RY(pi)); [b.tube([(-.2, v, -.02), (-.2, v, .15), (.2, v, .15), (.2, v, -.02)], .017, 5, 'rail') for v in [.4+.34*k for k in range(int((min(H, H+S['rf'][1]-.4 if rf and S['rf'][1] < .6 else H)-.75)/.34)+1)]]; b.pop()                       # rungs up her back
     if aa:                                                                                                    # the light guns' stand over her roof: a plate on low beams, its screen
         a0, a1, aw = S['aa']; o = [(aw-.55, a0), (aw, a0+.45), (aw, a1-.55), (aw-.55, a1)]; full = mirror(o); y = H+.42; b.prism(full, y-.05, y, 'dark'); [b.beam((-aw+.45, H+.2, z), (aw-.45, H+.2, z), .16, .36, 'grey') for z in (a0+.45, (a0+a1)/2, a1-.45)]
         for q in (-1, 1): w = side_(o, q); shield(b, w, y-.05, y+.62, every=.9)
         shield(b, [(aw-.55, a1), (.55-aw, a1)], y-.05, y+.62, every=.9)
     if rf:                                                                                                    # the long armoured box of her rangefinder, its hoods at the ends, the shutters before the glasses
-        z, y, lr = S['rf']; low = y < .6; y += H; b.box(2*lr-1.1, 1.36, 1.72, 0, y, z, .1, 'grey'); (b.box(5.6, 1.1, .9, 0, H-.65, foot[-1][1]-.1, .05, 'grey') if low else b.box(3.2, .3, 2.1, 0, H+.12, z, .05, 'grey'))
+        z, y, lr = S['rf']; low = y < .6; y += H; b.box(2*lr-1.1, 1.36, 1.72, 0, y, z, .1, 'grey'); (b.box(5.6, .5, .9, 0, H-.34, foot[-1][1]-.1, .05, 'grey') if low else b.box(3.2, .3, 2.1, 0, H+.12, z, .05, 'grey'))
         for q in (-1, 1):
-            b.box(1.3, 1.62, 1.98, q*(lr-.55), y, z, .09, 'grey'); b.box(.9, .72, .1, q*(lr-.55), y+.05, z+1.0, .03, 'grey'); b.cube(.68, .5, .03, q*(lr-.55), y+.05, z+1.06, 'glass'); b.cube(1.0, .06, .3, q*(lr-.55), y+.46, z+1.1, 'grey'); b.cube(.03, 1.3, 1.66, q*(lr+.105), y, z, 'dark')
+            b.box(1.3, 1.62, 1.98, q*(lr-.55), y, z, .09, 'grey'); b.box(.9, .72, .1, q*(lr-.55), y+.05, z+1.0, .03, 'grey'); b.cube(.68, .5, .03, q*(lr-.55), y+.05, z+1.06, 'glass'); b.cube(1.0, .06, .3, q*(lr-.55), y+.46, z+1.1, 'grey'); b.push(T(q*(lr+.1), y, z) @ RY(q*pi/2))
+            b.box(1.6, 1.24, .06, 0, 0, .02, .02, 'grey'); [b.lathe([(.026, .05), (.022, .068), (0, .072)], u, v, 0, 'z', 6, 'grey') for u, v in [(-.72+.24*k, e) for k in range(7) for e in (-.55, .55)]+[(e, -.33+.22*k) for k in range(4) for e in (-.72, .72)]]; b.lathe([(.3, .05), (.3, .1), (.27, .12), (.1, .12), (.08, .15), (0, .15)], 0, -.02, 0, 'z', 24, 'grey')                # its end cover, bolted on, the glass's cap in it
+            [b.tube(bend([(u-.12, v, .05), (u-.12, v, .15), (u+.12, v, .15), (u+.12, v, .05)], .03, 2), .014, 5, 'rail') for u in (-.5, .5) for v in (.32, -.36)]; b.pop()
+            b.cyl(.035, .84, q*(lr-.55), y+.47, z+1.02, 'x', 10, .005, 'dark'); [b.box(.07, .5, .05, q*(lr-.55)+e*.4, y+.05, z+1.05, .012, 'grey') for e in (-1, 1)]                           # the shutter's hinge and guides
+            b.push(T(q*(lr-.55), y, z-1.0) @ RY(pi)); b.box(.7, .95, .05, 0, -.05, .015, .015, 'grey'); [b.lathe([(.022, .04), (.018, .056), (0, .06)], u*.29, -.05+v*.42, 0, 'z', 6, 'grey') for u in (-1, 0, 1) for v in (-1, 1)]; b.cube(.05, .2, .05, .2, -.05, .06, 'rail'); b.pop()
+            for x in [2.25]+([(3.07+lr-1.2)/2] if lr-4.27 > .7 else []): b.push(T(q*x, y, z-.87) @ RY(pi)); b.box(.62, .5, .04, 0, -.1, .01, .012, 'grey'); [b.lathe([(.02, .03), (.016, .044), (0, .047)], u*.26, -.1+v*.2, 0, 'z', 6, 'grey') for u in (-1, 1) for v in (-1, 1)]; b.pop()
+            for v in (-.55, .55): rivets_(b, (q*.3, y+v, z-.875), (q*(lr-1.3), y+v, z-.875), 22, '-z', .02)
             for x in (1.5, 3.0): b.box(.14, 1.42, 1.8, q*x, y, z, .03, 'grey')
             b.side([(foot[-1][1]+.1, H-1.5), (foot[-1][1]+.1, y-.6), (z-.62, y-.6)] if low else [(z-.8, H), (z+.8, H), (z+.62, y-.6), (z-.62, y-.6)], .16, q*(2.6 if low else 3.4), mat='grey'); b.tube([(q*.6, y+.68, z-.6), (q*.6, y+.86, z-.6), (q*(lr-1.3), y+.86, z-.6), (q*(lr-1.3), y+.68, z-.6)], .02, 5, 'rail')
             rivets_(b, (q*1.62, y+.5, z+.862), (q*(lr-1.3), y+.5, z+.862), 14, 'z', .02); rivets_(b, (q*1.62, y-.5, z+.862), (q*(lr-1.3), y-.5, z+.862), 14, 'z', .02)
@@ -109,7 +169,8 @@ def gunhouse(b, g, S, rf=False, aa=False):
         zc = S['cap2']; b.box(1.5, .5, 1.5, 0, H+.24, zc, .06, 'grey'); b.cube(1.1, .2, .03, 0, H+.3, zc+.76, 'glass'); b.lathe([(.36, 0), (.36, .25), (.28, .33), (0, .35)], 0, H+.48, zc-.1, 'y', 20, 'grey')
     for x in GX:                                                                                             # her barrels: the jacket, the chase, the hoop at the muzzle
         g.lathe(S['gun'], x, ty, tz, 'z', 34, 'grey')
-        for z, r in S['hoops']: g.ring(r, .025, x, ty, tz+z, 'z', 34, 5, 'grey')
+        for z, r in S['hoops']:                                                                              # a hoop shrunk on where one tube ends on the next: solid down to the tube
+            collar_(g, S['gun'], z, x, ty, tz)
     return ty, tz
 
 
@@ -126,20 +187,21 @@ def turret36a(b, g): return gunhouse(b, g, H36, True, True)
 def case14(b, g, R=1.24, H=2.72, ty=1.42, y0=.62, y1=2.36, w=.33, gun=None, hoops=((1.38, .19), (2.23, .19))):
     """The gun's drum that turns in its opening in her side: a half-round of plate, its slot, the canvas in it, the long slim gun."""
     tz = .35
-    b.lathe([(0, .02), (R-.06, .02), (R-.06, .1), (R, .12), (R, H-.1), (R-.05, H-.04), (0, H-.04)], ax='y', seg=44, mat='grey')
+    d_ = P('drum'); d_.lathe([(0, .02), (R-.06, .02), (R-.06, .1), (R, .12), (R, H-.1), (R-.05, H-.04), (0, H-.04)], ax='y', seg=44, mat='grey')
+    c_ = [(y0, .55), (y0, R+1), (y1, R+1), (y1, .55)]; carve(b, d_.V, d_.F, [([(e*w, y, z) for e in (-1, 1) for y, z in c_], [(0, 1, 2, 3), (7, 6, 5, 4)]+[(i, 4+i, 4+(i+1) % 4, (i+1) % 4) for i in range(4)])])                      # its slot, cut right in
     for y in (.2, H-.18): b.ring(R+.012, .035, 0, y, 0, 'y', 44, 5, 'grey')
     for a in (-1.35, -.72, .72, 1.35): b.push(RY(a)); b.box(.16, H-.44, .03, 0, H/2, R+.004, .008, 'grey'); [b.lathe([(.018, 0), (0, .016)], e, .36+.25*k, R+.018, 'z', 5, 'grey') for k in range(min(9, int((H-.6)/.25)+1)) for e in (-.045, .045)]; b.pop()
-    f = lambda x: math.sqrt(R*R-x*x); b.add([(-w, y0, f(w)+.012), (w, y0, f(w)+.012), (w, y1, f(w)+.012), (-w, y1, f(w)+.012), (0, y0, R+.012), (0, y1, R+.012)], [(0, 4, 5, 3), (4, 1, 2, 5)], 'black')
+    f = lambda x: math.sqrt(R*R-x*x)
     for q in (-1, 1): b.box(.07, y1-y0+.12, .13, q*(w+.03), (y0+y1)/2, f(w)+.02, .015, 'grey')
     b.box(2*w+.2, .07, .16, 0, y1+.05, R-.01, .015, 'grey'); b.box(2*w+.2, .07, .16, 0, y0-.05, R-.01, .015, 'grey')
     rows = []; n, m = 14, 12
     for j in range(n+1):
-        t = j/n; v = lerp(y0+.04, y1-.04, t); h = math.sin(pi*t)**.6; c = math.exp(-((t-.46)/.2)**2)
-        rows.append([((w-.02)*k, v, f(w)+.02+(R-f(w))*(1-k*k)+.16*h*(1-abs(k)**2.4)*(1+.05*math.cos(9*pi*t))+.24*c*(1-k*k)) for k in [2*i/m-1 for i in range(m+1)]])
+        t = j/n; rows.append([((w-.005)*k, lerp(y0+.01, y1-.01, t), f(w)-.03-.03*(1-k*k)*(1+.6*math.cos(15*t+k))) for k in [2*i/m-1 for i in range(m+1)]])
     b.add([p for r in rows for p in r], [(j*(m+1)+i, j*(m+1)+i+1, (j+1)*(m+1)+i+1, (j+1)*(m+1)+i) for j in range(n) for i in range(m)], 'canvas')
     for q in (-1, 1): b.push(RY(q*.44)); b.box(.26, .2, .06, 0, ty+.3, R+.01, .015, 'grey'); b.cube(.16, .08, .02, 0, ty+.3, R+.045, 'black'); b.cube(.3, .03, .1, 0, ty+.43, R+.04, 'grey'); b.pop()              # the layer's and the trainer's slits
-    g.lathe(gun or [(0, .7), (.2, .7), (.2, 1.35), (.18, 1.4), (.18, 2.2), (.155, 2.26), (.14, 3.6), (.112, 5.2), (.112, 5.3), (.135, 5.42), (.135, 5.56), (.125, 5.6), (.073, 5.6), (.07, 5.4), (.07, 4.8), (0, 4.8)], 0, ty, tz, 'z', 22, 'grey')
-    for z, r in hoops: g.ring(r, .014, 0, ty, tz+z, 'z', 20, 4, 'grey')
+    gun = gun or [(0, .7), (.2, .7), (.2, 1.35), (.18, 1.4), (.18, 2.2), (.155, 2.26), (.14, 3.6), (.112, 5.2), (.112, 5.3), (.135, 5.42), (.135, 5.56), (.125, 5.6), (.073, 5.6), (.07, 5.4), (.07, 4.8), (0, 4.8)]; g.lathe(gun, 0, ty, tz, 'z', 24, 'grey'); rb = max(q[0] for q in gun)
+    for z, r in hoops: collar_(g, gun, z, 0, ty, tz, .014, .05, 24)
+    zb = R-tz; bag_(g, 0, ty, tz, zb-.32, min(zb+.42, hoops[0][0]-.08), min(w*.93, rb+.12), rb+.02, 22, .014, 24)
     return ty, tz
 
 

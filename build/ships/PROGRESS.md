@@ -106,9 +106,9 @@ real plate shapes off photographs of detailed models, no boxes and cylinders sta
 - [x] Amagi (26 Dec 2026), as she might have been rebuilt (`amagi_bridge.py` is her tower)
 - [x] Yumihari (26 Dec 2026), a battlecruiser of the game's own, off the Amagi's lines
 - [x] Tosa (26 Dec 2026), as she would have been finished (`tosa_bridge.py` is her fore mast)
-- [x] Ise (26 Dec 2026), as she was from 1937 to 1942 (`ise_bridge.py` is her pagoda)
-- [x] Hyuga (26 Dec 2026), the battlecarrier of 1943
-- [x] Owari (26 Dec 2026), a battleship of the game's own on the Ise's lines
+- [x] Ise (26 Dec 2026; pagoda and superstructure drawn afresh 29 Dec 2026, laid out off the owner's pictures), as she was from 1937 to 1942 (`ise_bridge.py` is her pagoda)
+- [x] Hyuga (26 Dec 2026; pagoda and flight deck drawn afresh 29 Dec 2026, laid out off the owner's pictures), the battlecarrier of 1943
+- [x] Owari (26 Dec 2026; again with the Ise 29 Dec 2026), a battleship of the game's own on the Ise's lines
 - [x] Aki (26 Dec 2026), a hybrid battleship of the game's own on the Musashi's hull (`aki_bridge.py` is her tower)
 - [x] B-65 (26 Dec 2026), the super cruiser drawn in 1941 and never laid down (`b65_bridge.py` is her tower)
 - [x] Agano (26 Dec 2026), as her class was in 1944 (`agano_bridge.py` is her bridge)
@@ -205,4 +205,5 @@ Yamato, Shikishima and Satsuma are left alone.
 - [x] Nagato
 - [ ] Fuso
 - [ ] Musashi
-- [ ] Mutsu, Kongo, Amagi, Yumihari, Tosa, Ise, Hyuga, Owari, Aki, B-65 (look each over in clay first; mend what shows)
+- [x] Ise, Hyuga, Owari
+- [ ] Mutsu, Kongo, Amagi, Yumihari, Tosa, Aki, B-65 (look each over in clay first; mend what shows)

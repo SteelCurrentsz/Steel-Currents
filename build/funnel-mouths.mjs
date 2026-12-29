@@ -15,6 +15,7 @@ import * as THREE from '../vendor/three.module.js';
 import { writeFileSync, existsSync } from 'node:fs';
 import { buildShipModel, loadShips } from '../client/js/render/ships.js';
 import { SHIP_CLASSES } from '../shared/ships.js';
+import { fileMesh } from './file-mesh.mjs';
 
 const OUT = new URL('../client/js/render/funnelMouths.js', import.meta.url);
 const SAME = {};
@@ -45,7 +46,7 @@ function crop(meshes, fx, fz, fy) {
     }
     if (!pos.length) continue;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    out.push(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: [].concat(m.material)[0].side })));
+    out.push(...fileMesh(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: [].concat(m.material)[0].side })), 1.5));
   }
   return out;
 }

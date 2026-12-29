@@ -3096,5 +3096,7 @@ untouched.
   ship and of detailed models of her. The old model files are looked at and never traced or cut into the new ones, so
   each old model's credit goes with it. `sheet.py` first, then arcs, then shut the chinks a gun could fire through
   between two walls of her own.
+  **Japanese battleships again, and every gun off real references** (29 Dec 2026, owner's asking: "anti-blocky, anti-blob"): Nagato, Ise, Hyuga and
+  Owari done; a weapon is one master set down wherever it is carried, proved by `build/ships/weapons.py --sweep` (README there).
   A pagoda is made with the kit in `mutsu_bridge.py` (`deckp` a platform's plate, `under` the holed knees below it,
   `bulwark`, `hooded`, `shut_sight`, `legs`).

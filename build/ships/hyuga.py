@@ -17,10 +17,22 @@ _r('HAG = [(4.32, 10.95, 32.0), (10.95, 7.95, 22.7)]', 'HAG = [(4.32, 10.95, 32.
 i = _s.index('A2 = [(kb.G1[0]'); j = _s.index('FIT = dict('); _s = _s[:i]+_s[j:]
 _r('kb.tower, sponsons, funnel, after_house, after_control, mainmast, boats, catapult, quarterdeck, rigging)', 'kb.tower, sponsons, gun_floors, funnel, hangar, flight_deck, galleries, launchers, after_control, mainmast, aerials, catapults, boats, quarterdeck, rigging)')
 _r("for s in (1, -1): x, z = 8.3, 33.4;", "for s in (): x, z = 8.3, 33.4;"); _r('FT1, FT2, TR = (4.1, 6.7), (4.75, -2.7), 1.62', 'FT1, FT2, TR = (4.5, 6.9), (5.0, -2.7), 1.84'); _r('AT = [(3.75, -38.9)]', 'AT = [(3.75, -38.9), (3.8, -44.5)]'); _r("raft_flat(A, s*12.8, U(12.8, -33)+.24, -32.8, 1.5, 2.7, .18); ", ''); _r("for z0 in (-29.0, -46.6):", "for z0 in (-22.0,):"); _r("(12.2, -46.6)):", "(9.0, -30.0)):")
-_r("big_glasses(A, s*3.6, TP, -43.0, s*1.7, .12); ", '')
+_r("big_glasses(A, s*3.6, TP, -43.0, s*1.7, .12); ", ''); _r("(s*9.4, U(9.4, -48), -48.0)", "(s*15.1, 11.95, -49.2)")                # her mast's after stays, made fast at the flight deck's edge, clear of the triples
+_r("(s*.05, 12.1, -107.72), .8)", "(s*.05, 17.6, -111.0), .8)"); _r("lerp(43.6, 12.16, t)-4.6*t*(1-t), lerp(z-.2, -107.74, t)", "lerp(43.6, 17.72, t)-4.6*t*(1-t), lerp(z-.2, -111.08, t)")                # to the head of her own staff
 _M = types.ModuleType('ise_for_hyuga'); _M.__file__ = _p; exec(compile(_s, _p, 'exec'), _M.__dict__)
 globals().update({k: v for k, v in _M.__dict__.items() if not k.startswith('__')})
 from ijn import ladder13
+import ijn_fine as jf
+
+
+def rack28s(b, g):
+    """Her rocket mounting has a tall splinter plate at either side, the aimer's and his mate's, each with a slot to see by; no broader than leaves the next one room to train."""
+    r = jf.rack28(b, g); o = [(.86, .56), (1.42, .56), (1.54, .4), (1.54, -.16)]; b.wall(o, .52, 1.86, .025); b.tube([(x, 1.86, z) for x, z in o], .024, 6, 'grey'); [b.beam((x, .54, z), (x, 1.84, z), .04, .03, 'grey') for x, z in ((.9, .52), (1.38, .52), (1.5, -.12))]
+    b.prism([(.86, -.3), (1.54, -.3), (1.54, .4), (1.42, .56), (.86, .56)], .49, .53, 'dark'); [b.beam((.7, .78, z), (1.48, .52, z), .06, .08, 'grey') for z in (-.24, .34)]
+    b.push(T(1.16, 1.6, .56)); b.box(.36, .32, .05, 0, 0, .02, .012, 'grey'); b.cube(.24, .18, .02, 0, 0, .05, 'glass'); b.add([(-.2, .19, .02), (.2, .19, .02), (.2, .13, .22), (-.2, .13, .22)], [(0, 3, 2, 1), (0, 1, 2, 3)], 'grey'); b.pop(); return r
+
+
+KINDS = _M.KINDS = {**KINDS, 'rk12': (rack28s, 28)}
 
 FD = 11.95                                                                             # her flight deck
 FO = [(0, -109.6), (3.2, -109.6), (3.9, -107.4), (6.6, -104.4), (7.2, -100.4), (9.4, -90.4), (12.0, -79.6), (14.0, -68.0), (15.3, -57.0), (15.9, -48.0), (16.0, -41.3), (0, -41.3)]
@@ -77,7 +89,7 @@ def hangar(out):
         for t in (1.6, 4.6): A.push(w.frame(t, 10.6, .02)); louvre(A, 1.0, .8); A.pop()
         for z in (-88.3, -85.4, -82.3): A.tube([(s*(E(z)-.9), 7.95, z), (s*(ME(z)-.05), 5.6, z)], .1, 9, 'grey'); A.tube([(s*(E(z)-1.0), 7.95, z), (s*(WX(z)-.05), 7.0, z)], .06, 7, 'grey')
     t_ = [(x*1.1, -42.4+(z+42.4)*1.1) for x, z in mirror([TK[0]]+rnd(TK, 2)[1:-1]+[TK[-1]])]; A.prism(t_, lambda x, z: MD(x, z)-.06, HB+.02, 'grey', top=False, bottom=False); A.tube([(x*1.003, MD(x, z)+.06, z) for x, z in t_], .05, 5, 'grey', closed=True)      # the foot of the trunk her after control stands on
-    for s in (1, -1): A.push(T(s*2.2, 0, -37.12)); A.door(0, 5.3, .02, 'z+', .72, 1.62); A.pop(); A.push(T(s*.9, 0, -37.12)); A.port(0, 7.2, .02, 'z+', .16); A.pop()
+    for s in (1, -1): A.push(T(s*2.2, 0, -38.49)); A.door(0, 5.3, .02, 'z+', .72, 1.62); A.pop(); A.push(T(s*.9, 0, -38.49)); A.port(0, 7.2, .02, 'z+', .16); A.pop()
     A.push(T(0, 0, HA0) @ RY(pi)); [A.port(x, 7.0, .02, 'z+', .16) for x in (-4.6, -2.8, 2.8, 4.6)]; A.door(0, MD(0, HA0)+.1, 0, 'z+', 1.0, 1.9); [louvre(A, .9, .7, x=x, y=9.6, z=.02) if False else None for x in ()]; A.pop()
     A.push(T(0, 0, HA1)); [A.door(x, MD(8, HA1)+.12, 0, 'z+', .8, 1.7) for x in (-8.0, 8.0)]; [A.port(x, y, .02, 'z+', .16) for x in (-12.4, -10.2, -5.8, 5.8, 10.2, 12.4) for y in (6.8, 9.6)]; [strap(A, .12, 6.4, x, 8.4, 0, .02) for x in run_(-14.0, 14.0, 1.75)]; A.pop()
     # her open stern: solid webs either side, a pair of lattice posts right aft, cross girders over them
@@ -175,7 +187,7 @@ def flight_deck(out):
                 if en-st > .5: A.cube(en-st, .008, .035, (st+en)/2, FD+.003, z, 'tan')
                 st = None
     for z in run_(-107.2, -42.6, 1.9):
-        for s in (1, -1): a, b = (max(LX(z), 0)+.1, E(z)-.08); a = 0 if z < -97.6 else a; A.cube(b-a, .008, .05, s*(a+b)/2, FD+.003, z, 'grey')
+        for s in (1, -1): a, b = (max(LX(z), 0)+.1, E(z)-.08); a = 0 if z < LAID[0][1] else a; A.cube(b-a, .008, .05, s*(a+b)/2, FD+.003, z, 'grey')
     for s in (1, -1): A.beam((s*1.9, FD+.003, -98.2), (s*1.9, FD+.003, -108.6), .05, .008, 'grey'); A.beam((s*4.4, FD+.003, -98.6), (s*4.0, FD+.003, -106.6), .05, .008, 'grey'); A.tube([(s*(E(z)-.55), FD+.004, z) for z in run_(-96.0, -42.4, 5.0)], .012, 4, 'grey')
     # the lift: the lip of its well, the joints of its plates, the latches round it
     A.tube([(x+math.copysign(.05, x), FD+.004, z+(-.05 if z < -88 else .05 if z > -67 else 0)) for x, z in lift], .035, 6, 'grey', closed=True); LW = lambda z: 3.2 if z < -74.4 else 3.2+(z+74.4)/1.8*2.85 if z < -72.6 else 6.05 if z < -68.9 else 6.05-(z+68.9)/2.5*1.9

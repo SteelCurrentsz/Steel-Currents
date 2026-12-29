@@ -847,3 +847,15 @@ abeam, when a ship is cut; a ship cut before it gets it the next time she is cut
   Look at the bow, the main turrets and the bridge so before every export: whatever is pillowy, kinked or toy-thick shows.
 - `B.push(..) or B.port(..) or B.pop()` never pops if the middle answers something: use `pat(B, M, f)` or `with B.at(M)`. It threw half a bridge away.
 - The Mutsu takes the Nagato's `CRISP` and her crest through `nagato.py`, so she is to be cut again when she is next worked on.
+
+## Guns: one master each, proved by itself (29 Dec 2026, owner's asking)
+
+A weapon is drawn once (`KINDS` in `ijn.py`, `ijn_fine.py` and the like) and set down wherever a ship carries it. Off real photographs, drawings and
+published figures (NavWeaps' pages above all); a lift, a recoil and a length are the book's.
+
+- `python3 build/ships/weapons.py ijn_fine:h127t - --sweep` works it from its least to its greatest elevation, and run back: PASS, or where it touches.
+  With a directory for `-` it renders seven views of it (`01` hero to `07` clay). Give each new master its row in `SPEC`.
+- The 12.7 cm twin Type 89 (`twin127`) is laid out by measure off two pictures of the owner's: the camera of each was solved (their gun's own length for
+  scale) and its edges read off in metres. Three parts, no two alike: a tall house to port, a low round pod to starboard, a hood between that lifts with the
+  guns. **Her loading trays hang outside the cheeks and the platform between them inside: nothing may cross, or she cannot reach 90 degrees.** She sweeps 2.6 m.
+- The 25 mm are one gun (`body25`, `barrel25`, `box25`) on a carriage for two or three (`mount25`) and a cone for one (`single25`), off the mounts photographed on Guam.
