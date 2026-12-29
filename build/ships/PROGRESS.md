@@ -180,7 +180,7 @@ The owner's list of 27 December 2026.
 The owner's list of 28 December 2026.
 
 - [x] Agincourt, as she was at Jutland (`agincourt.py`, her hull in `agincourt_lines.py`)
-- [x] Revenge, as she was in 1916 (`revenge.py`, her hull in `revenge_lines.py`)
+- [x] Revenge, as she was in 1942 (`revenge.py`, her hull in `revenge_lines.py`)
 - [x] Implacable (`implacable.py`, her hull in `implacable_lines.py`)
 - [x] County, drawn as the Sussex of 1943 (`county.py`, her hull in `county_lines.py`)
 - [x] Ajax (`ajax.py`, her hull in `ajax_lines.py`)

@@ -75,7 +75,7 @@ ranger o D 5
 renown F 20.8 Z 38.5 o D 5
 warspite F 23.0 Z 29.6 o D 3.5
 repulse F 22.3 Z 28.7 o D 5
-revenge F 22.65 Z 19.1 o D 6
+revenge F 19.15 Z 18.8 o D 6
 richelieu Z 8.8 o D 5
 roma o D 4
 ryujo o W 6 D 5

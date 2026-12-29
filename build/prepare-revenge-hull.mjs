@@ -9,5 +9,6 @@ import { cutShip } from './ships/prepare.mjs';
 
 await cutShip({
   name: 'Revenge', id: 'revenge', src: 'assets/models/HMS-Revenge-blender.glb',
-  credit: 'HMS Revenge, made for Steel Currents', loa: 190.3, draught: 8.7, deckFallback: 5.6, deckFromAbove: true,
+  credit: 'HMS Revenge, made for Steel Currents', loa: 190.3, draught: 9.1, deckFallback: 5.2, deckFromAbove: true,
+  as: { qf4: 'dp' },
 });

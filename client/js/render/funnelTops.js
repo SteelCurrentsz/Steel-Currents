@@ -91,7 +91,7 @@ export const FUNNEL_TOPS = {
   yamato: [[2,5.5]],
   satsuma: [[2.2,6]],
   satsuma2: [[2.4,6]],
-  revenge: [[1.7,3.7]],
+  revenge: [[1.9,2.3]],
   roma: [[2.3,3.6],[2.3,3.6]],
   doria: [[1.9,2.8],[1.7,2.9]],
   wichita: [[2.4,2.3],[2.4,2.5]],
