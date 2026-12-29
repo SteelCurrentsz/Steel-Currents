@@ -38,6 +38,7 @@ import { OilField } from './oil.js';
 import { layMount, muzzleWorld, muzzleAim, glide } from './mounts.js';
 import { Seakeeping } from './seakeeping.js';
 import { meshSection, interiorMaterial } from './interior.js';
+import { offerModel } from './targetview.js';
 import { Plating, holeRadius, wallStandIn } from './plating.js';
 import { holePlating, lineInside } from './shellholes.js';
 import { GPU } from './gpusafe.js';
@@ -868,6 +869,7 @@ export class ShipView {
   constructor(scene, classId, team, isSelf, ocean = null, quality = undefined,
     wakes = null, wreck = null) {
     const built = buildShip(classId);
+    offerModel(classId, built);
     this.group = built.group;
     this.turrets = built.turrets;
     // Everything else aboard that trains. The main battery is laid off the
@@ -896,6 +898,16 @@ export class ShipView {
     // Her anti-aircraft rocket mountings, if she has any: laid where the
     // simulation has each (see layRockets).
     this.rocketMounts = built.rocketMounts || [];
+    // What she was built with, and how she carries her mountings when she is not
+    // fighting: her picture on the damage board is read off her (boardhull.js).
+    this.group.userData.asBuilt = true;
+    for (const c of this.group.children) c.userData.built = true;
+    for (const m of [...(this.turrets || []), ...this.secMounts, ...this.aaMounts, ...this.torpMounts, ...this.rbuMounts, ...this.rocketMounts]) {
+      if (!m) continue;
+      m.userData.stowed = [m.rotation.x, m.rotation.y];
+      const gun = m.userData.gunNode;
+      if (gun && gun !== m) gun.userData.stowed = [gun.rotation.x, gun.rotation.y];
+    }
     // The outer doors of a submarine's tubes, if she has any. Nothing else in
     // the game has them.
     this.tubeCaps = built.tubeCaps || null;

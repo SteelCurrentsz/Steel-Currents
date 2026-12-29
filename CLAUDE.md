@@ -3025,6 +3025,12 @@ untouched.
   (bulkheads), and in full ones `lg` (entries ever made) and `hu` (cost by
   source, tenths of a percent). `client/js/hitbook.js` keeps the books and
   asks for a whole one (`dlog`, own side only) when its own is short.
+- **No panel ever builds a ship** (29 Dec 2026, the owner's iPad crashed as the board was opened: a whole second ship built from her packed
+  data, +447 MB of heap for a moment, 114 MB kept, 4.7 million triangles a frame). The damage board and the arsenal's draw `render/boardhull.js`
+  (`hologram`): a light copy read off the ship already in the battle, corners welded in cubes of `cubeOf`, one buffer, two draws. The captain's own is made behind the
+  loading screen (`readyBoard` in game.js), another ship's 3 ms a frame. The Targeting panel's is `lightModel` (targetview.js), copied off her as she is built (`wantModel`,
+  `offerModel`); brought in close it borrows her own plates (`comeClose`), and with the panel down it is off the card (`rest`). Iowa, before and after:
+  opening 496 ms -> 1, heap peak +447 MB -> +58, on the card 50 MB -> 3, 1,604 draws -> 36; Targeting +160 MB -> +52, 51 MB -> 19. Both draw 30 a second, every frame while turned.
 - The board (`render/damageboard.js`): she is glass (depth first, then one
   layer of plating; a wire frame was a solid slug), so bulkheads and water
   show inside her. Every hit is a ring on the nearest plate to where it struck
