@@ -87,7 +87,7 @@ def stair_x(B, s, z, x0, y0, x1, y1, w=.56):
 
 # ---- the house at its foot, her conning tower --------------------------------------------------------------------------------------------------------
 PC, PR = (4.6, 22.95), 1.42                                                                # the two round piers it stands on aft
-BL = [(5.45, 25.3), (5.5, 26.2), (6.43, 31.6), (4.3, 36.9), (3.95, 37.25), (1.7, 37.95)]             # the belt of plate round her guns
+BL = [(5.45, 25.3), (5.5, 26.2), (7.0, 31.8), (4.3, 36.9), (3.95, 37.25), (1.7, 37.95)]             # the belt of plate round her guns
 BI = [(2.35, 28.0), (2.35, 35.3), (2.1, 35.55)]                                              # the house her compass bridge stands on, within it
 BC, BR = (6.7, 23.55), 1.42                                                                # the barrels under her directors
 DI = (7.35, 25.45)
@@ -119,10 +119,11 @@ def foot(out):
         for t, y, k in ((1.8, 9.1, 0), (3.2, 8.8, 1), (5.4, 9.15, 0), (8.8, 9.1, 1), (10.6, 8.9, 0)):
             B.push(W.frame(G(t), y, .02)); B.port(0, 0, 0, 'z+', .16) if k == 0 else B.lathe([(.1, 0), (.1, .22), (.17, .26), (.17, .5), (0, .54)], 0, 0, 0, 'z', 14, 'grey'); B.pop()
         # inside it: the pit's floor and lining, its knees, the steps down into it
-        i_ = [(5.35, 27.7), (5.78, 28.4), (6.3, 31.6), (4.18, 36.85), (3.8, 37.1), (2.5, 37.2)]; B.wall(S_(i_, s)[::-1], PT, 11.98, .03); fl = S_([(2.3, 27.7)]+i_[:-1]+[(2.5, 37.2), (2.5, 35.2), (2.3, 35.0)], s); B.prism(fl, PT-.08, PT, 'deck', bottom=False)
+        i_ = [(5.35, 27.7), (5.78, 28.4), (6.9, 31.8), (4.18, 36.85), (3.8, 37.1), (2.5, 37.2)]; B.wall(S_(i_, s)[::-1], PT, 11.98, .03); fl = S_([(2.3, 27.7)]+i_[:-1]+[(2.5, 37.2), (2.5, 35.2), (2.3, 35.0)], s); B.prism(fl, PT-.08, PT, 'deck', bottom=False)
         c = S_([(2.3, 27.72), (5.86, 27.72), (5.6, 26.2), (5.52, 25.27), (2.3, 25.27)], s); B.prism(c, 11.9, 12.02, 'grey'); [B.wall(q, PT-.1, 11.95, .04) for q in ([(s*2.3, 27.7), (s*5.62, 27.7)], [(s*5.62, 27.72), (s*2.3, 27.72)])]
         I = Line(S_(i_, s)); [pat(B, I.frame(t, PT), lambda: web(B, [(0, 0), (-.26, 0), (0, .85)], .035)) for t in run_(.5, I.L-.4, 1.1)]
-        x, z = 4.32, 32.0; B.lathe([(1.78, 0), (1.78, .05), (1.62, .08), (0, .08)], s*x, PT-.04, z, 'y', 56, 'grey'); B.bolts(28, 1.7, s*x, PT+.02, z, r=.022)
+        x, z, v = 5.1, 31.5, 11.85; B.lathe([(1.56, PT-.04), (1.56, PT+.02), (1.36, PT+.06), (1.3, PT+.16), (1.3, v-.2), (1.4, v-.1), (1.62, v-.06), (1.62, v+.01), (0, v+.01)], s*x, 0, z, 'y', 56, 'grey'); B.bolts(28, 1.47, s*x, PT+.04, z, r=.022)      # the 12.7 cm stand on a drum, clear of the house as they train
+        for a in range(10): pat(B, T(s*x, PT, z) @ RY(2*pi*a/10), lambda: web(B, [(1.28, .06), (1.5, .06), (1.28, .5)], .03))
         for z_, w in ((36.0, .9), (29.0, .7)): B.box(.55, .75, w, s*2.72, PT+.4, z_, .04, 'grey'); [B.cube(.03, .1, .06, s*3.01, PT+.45, z_+q, 'dark') for q in (-.2, .2)]
         B.push(T(s*3.35, 0, 37.55) @ RY(s*.31)); B.rungs(0, y0+.4, 11.9, .12, 'z+', .42, .33, .13); B.pop()
         big_glasses(B, s*3.1, PT, 28.3, s*1.2, .12)

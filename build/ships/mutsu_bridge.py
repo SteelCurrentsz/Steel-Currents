@@ -96,7 +96,7 @@ def hooded(B, x, y, z, yaw=0.0, R=.74, h=1.62):
 # ---- the house at its foot, the deck on it --------------------------------------------------------------------------------------------------
 HO = [(2.95, 21.9), (4.35, 21.9), (4.55, 24.4), (5.35, 26.6), (5.95, 29.0), (5.85, 31.6), (4.95, 34.6), (3.6, 37.4), (2.9, 38.6)]          # the house's wall, her uptake's bay left open abaft
 GUN = (8.05, 11.95, 25.3)                                                               # her fore pair of high-angle twins
-TUB = 2.75
+TUB = 3.12
 
 
 def foot(out):
@@ -140,7 +140,7 @@ def gun_deck(B, s):
     for z_ in (28.6, 30.4, 32.2, 34.0): i = Line(rnd(HO, 1)); t = i.where(lambda a, b: b > z_); a = i.at(t); e = Line(o); b = e.at(e.where(lambda a_, b_: b_ > z_ and a_ > 4.5)); knee(B, (s*(a[0]-.05), z_), (s*b[0], z_), y-.1, .95, .045, True, .1)
     B.push(T(s*x, 0, z) @ RY(s*pi*.62)); B.door(0, 9.05, 1.73, 'z+', .66, 1.45) if False else None; B.pop(); B.push(T(s*x, 0, z) @ RY(s*.9)); B.rungs(0, 9.2, 11.6, 1.75, 'z+', .4, .33, .12); B.pop()
     B.lathe([(1.75, 0), (1.75, .05), (1.6, .06), (0, .06)], s*x, y-.02, z, 'y', 44, 'grey')
-    for a in (.35, .85, 1.35, 1.85): B.locker(s*(x+(TUB-.38)*math.sin(a)), y, z-(TUB-.38)*math.cos(a), .82, .82, .42, s*(-a+pi), 'grey')
+    for a in (.35, .85, 1.35, 1.85): B.locker(s*(x+(TUB-.24)*math.sin(a)), y, z-(TUB-.24)*math.cos(a), .82, .82, .34, s*(-a+pi), 'grey')
     B.locker(s*6.0, y, 30.6, 1.2, .8, .5, s*(pi/2-.35), 'grey'); B.box(.5, .5, .3, s*5.75, y+1.0, 28.0, .03, 'grey', RY(s*pi/2)); hosereel(B, s*5.3, y, 25.6, s*pi/2, .38, .6)
     B.rungs(s*(4.62), y+.1, TB+1.0, 24.0, 'x+' if s > 0 else 'x-', .42, .33, .12)
 

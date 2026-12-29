@@ -53,13 +53,13 @@ def turret31(b, g): return jn.gunhouse(b, g, H31, True)
 KINDS['t31'] = (turret31, 3)
 
 R1 = 9.9                                                                              # the roof of her long house
-HAX = [(9.5, 21.6), (9.5, 9.4), (9.5, -3.4)]                                             # her 10 cm
-A3 = [(0, None, 87.6, 0), (6.3, None, 76.0, .3), (8.9, None, 51.6, .8), (8.3, None, 36.4, 1.0), (4.6, R1, -8.0, 1.57) if False else (5.9, 13.0, 3.6, 1.57), (9.9, None, -43.4, 1.9), (7.6, None, -70.4, 2.6), (5.2, None, -99.6, 2.4)]
+HAX = [(9.95, 21.6), (10.1, 9.4), (10.1, -3.4)]                                             # her 10 cm
+A3 = [(0, None, 83.2, 0), (6.3, None, 76.0, .3), (8.9, None, 51.6, .8), (8.3, None, 36.4, 1.0), (4.6, R1, -8.0, 1.57) if False else (5.9, 13.0, 3.6, 1.57), (9.9, None, -43.4, 1.9), (7.6, None, -70.4, 2.6), (5.2, None, -99.6, 2.4)]
 SEATS[:] = [('t31', f'Turret_{i+1}', 0, v, z, 0 if i < 2 else pi) for i, (z, v) in enumerate(TT)]
 for sg, s in ((1, 'P'), (-1, 'S')):
-    for i, (x, z) in enumerate(HAX): SEATS.append(('t100s', f'Ten_{s}{i+1}', sg*x, U(x, z)+.6, z, sg*(1.35 if i < 2 else 1.75)))
+    for i, (x, z) in enumerate(HAX): SEATS.append(('t100s', f'Ten_{s}{i+1}', sg*x, U(x, z)+.78, z, sg*(1.35 if i < 2 else 1.75)))
     for i, (x, v, z, a) in enumerate(A3):
-        if x or sg > 0: SEATS.append(('aa25t', f'Light25_{s}{i+1}', sg*x, (U(x, z)+.05 if v is None else v+.03), z, sg*a))
+        if x or sg > 0: SEATS.append(('aa25t', f'Light25_{s}{i+1}', sg*x, (U(x, z)+.24 if v is None else v+.03), z, sg*a))
 SEATS.append(('aa25t', 'Light25_Prow', 0, bb.GP_[1]+bb.DY+.03, bb.GP_[2]+bb.Z0, 0)); ATZ = -39.4; SEATS.append(('aa25t', 'Light25_After', 0, 17.23, ATZ+6.1, 0))
 SHEET = {'main': ['t31'], 'sec': ['t100s'], 'aa': [
     ('aa25t', '25 mm Type 96 triple', 25, .16, 3000, 'aa', (-.175, 1.396), ['Her seventeen triple 25 mm Type 96: along her decks from bow to stern, on her tower\'s prow,', 'either side of her funnel and before her after control.'])]}
@@ -106,11 +106,11 @@ def waist(out):
     for i in (0, 1): pass
     barbette(A, 2, FC(-56.6))
     for s in (1, -1):
-        for x, z in HAX: b = U(x, z); A.lathe([(2.72, b-.12), (2.72, b+.1), (2.58, b+.2), (2.58, b+.48), (2.68, b+.53), (2.68, b+.6), (0, b+.6)], s*x, 0, z, 'y', 56, 'grey'); A.bolts(32, 2.65, s*x, b+.1, z, r=.024)
+        for x, z in HAX: b = U(x, z); A.lathe([(2.72, b-.12), (2.72, b+.1), (2.58, b+.2), (2.58, b+.66), (2.68, b+.71), (2.68, b+.78), (0, b+.78)], s*x, 0, z, 'y', 56, 'grey'); A.bolts(32, 2.65, s*x, b+.1, z, r=.024)
         for z in (15.6, 3.2): A.locker(s*8.8, U(9, z), z, 1.2, .85, .6, s*pi/2, 'grey'); A.locker(s*10.2, U(10, z), z, 1.2, .85, .6, s*pi/2, 'grey')
         for i, (x, v, z, a) in enumerate(A3):
             if v is not None or (not x and s < 0): continue
-            v = U(x, z); r = 1.98; A.lathe([(1.15, -.02), (1.15, .05), (1.05, .07), (0, .07)], s*x, v, z, 'y', 36, 'grey'); c = (s*a if x else 0)+pi; screen(A, ring_of(s*x, z, r, c+.55, c+2*pi-.55, 26), v-.05, v+1.0, .85, plates=True); [A.locker(s*x+math.sin(c+e)*1.6, v, z+math.cos(c+e)*1.6, .7, .55, .42, c+e, 'grey') for e in (-1.2, 1.2)]
+            v = U(x, z); r = 1.98; A.lathe([(1.2, -.02), (1.2, .06), (1.1, .1), (1.1, .2), (1.02, .24), (0, .24)], s*x, v, z, 'y', 36, 'grey'); c = (s*a if x else 0)+pi; screen(A, ring_of(s*x, z, r, c+.55, c+2*pi-.55, 26), v-.05, v+1.0, .85, plates=True); [A.locker(s*x+math.sin(c+e)*1.6, v, z+math.cos(c+e)*1.6, .7, .55, .42, c+e, 'grey') for e in (-1.2, 1.2)]
         for x, z, r, h in ((11.2, 15.4, .36, 1.0), (11.4, 3.0, .36, 1.0), (10.6, -9.8, .4, 1.1), (8.6, -14.4, .34, .95), (10.8, -20.6, .36, 1.0), (9.4, -33.0, .4, 1.1), (6.6, -47.6, .36, 1.0), (9.8, -50.4, .36, 1.0), (8.8, -64.0, .4, 1.05), (4.2, -68.0, .36, 1.0)): mushroom(A, s*x, U(x, z), z, r, h)
         cowl(A, s*8.4, U(8.4, -36.4), -36.4, pi, .34, 1.8); cowl(A, s*6.4, U(6.4, -66.6), -66.6, pi, .32, 1.7); hosereel(A, s*10.6, U(10.6, -12.6), -12.6, s*pi/2, .44, .7); hosereel(A, s*9.2, U(9.2, -54), -54.6, s*pi/2, .44, .7); [hatch(A, s*x, U(x, z), z, .95, 1.4) for x, z in ((8.0, -10.4), (8.2, -40.0), (7.6, -61.8), (8.4, 28.8))]; raft_flat(A, s*10.4, U(10, 28)+.24, 27.6, 1.5, 2.8, .18); raft_flat(A, s*10.4, U(10, -28)+.24, -29.8, 1.5, 2.8, .18)
     K_.lines(A, fr(16.0), fr(-70.0), 1.8); K_.gear(A, tuple(fr(z) for z in (26.0, -9.0, -34.0, -60.6)), tuple(fr(z) for z in (31.0, -14.0, -48.0)), (), nets=(), rafts=())

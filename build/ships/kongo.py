@@ -4,13 +4,13 @@ second rebuilding (kongo_bridge.py), her mainmast on its three legs between the 
 three directors, and the raised deck her aeroplanes were handled on between her after turrets.
 
 What battleships of her time and navy had alike (their anchors and cables, casemates, scuttles, quarterdeck gear) is
-read out of fuso.py with her own places put in, and stands on her own lines (kongo_lines.py). Her turrets, bridge,
+read out of ijn_rebuilt.py with her own places put in, and stands on her own lines (kongo_lines.py). Her turrets, bridge,
 funnels, masts, towers, boats and aircraft deck are hers, off photographs of her of 1936 to 1944 and off pictures of
 detailed models of the class. Metres: x to port, z ahead of her middle, y over her waterline. The girder of her
 catapult and her searchlights are the game's own (seaplaneFits.js, shared/lampSeats.js)."""
 import os, re, types
 import kongo_bridge as kb, mutsu_bridge as mb
-_p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fuso.py'); _s = open(_p).read()
+_p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ijn_rebuilt.py'); _s = open(_p).read()
 def _r(a, b, n=1):
     global _s; assert _s.count(a) == n, (_s.count(a), a); _s = _s.replace(a, b)
 def _shift(name, f):
@@ -18,7 +18,7 @@ def _shift(name, f):
     global _s; i = _s.index(f'\ndef {name}('); j = _s.index('\n\n\n', i+5); _s = _s[:i]+re.sub(r'(?<![\w.])-?\d+\.\d+|(?<![\w.])-?\d\d+(?![\w.])', lambda m: (lambda v: m[0] if f(v) == v else f'{f(v):.2f}')(float(m[0])), _s[i:j])+_s[j:]
 _r('from fuso_lines import', 'from kongo_lines import'); _r('TT = [(56.2, 7.6), (43.5, 11.1), (6.6, 7.7), (-24.8, 9.3), (-53.5, 7.6), (-66.4, 4.5)]', 'TT = [(61.3, 7.75), (48.3, 10.75), (-24.2, 8.95), (-65.7, 5.2)]')
 _s = re.sub(r'\nC1 = \[.*', '\nC1 = [(9.75, 46.8), (10.65, 34.5), (11.25, 19.1), (11.4, 5.5), (11.4, -8.0), (11.0, -19.8), (9.9, -28.8)]; CY = 4.03', _s, count=1); _s = re.sub(r'\nXW = \[.*', '\nXW = [10.95, 11.85, 12.45, 12.6, 12.6, 12.2, 11.1]', _s, count=1)
-_r("(('t36', 't36a', 't36a', 't36a', 't36a', 't36')[i]", "(('t36k', 't36kr', 't36kr', 't36k')[i]"); _r('0 if i < 3 else pi)', '0 if i < 2 else pi)'); _r('sg*(.52 if i < 5 else 2.65)', 'sg*(.52 if i < 3 else 2.62)'); _r('HAG = [(7.9, HA, 26.5), (4.25, PA, -46.4)]', 'HAG = [(9.75, 8.35, 28.1), (6.5, 9.85, 2.8)]')
+_r("(('t36', 't36a', 't36a', 't36a', 't36a', 't36')[i]", "(('t36k', 't36kr', 't36kr', 't36k')[i]"); _r('0 if i < 3 else pi)', '0 if i < 2 else pi)'); _r('sg*(.52 if i < 5 else 2.65)', 'sg*(.52 if i < 3 else 2.62)'); _r('HAG = [(8.0, HA, 26.5), (4.45, PA, -46.4)]', 'HAG = [(9.75, 8.35, 28.1), (7.65, 9.85, 2.8)]')
 _s = re.sub(r'\nA3 = \[.*', '\nA3 = []', _s, count=1); _s = re.sub(r'\nA2G = \[.*', '\nA2G = []', _s, count=1); _s = re.sub(r'\nAG1 = \[.*\n.*', '\nAG1 = []', _s, count=1); _s = re.sub(r"\nSEATS \+= \[\('aa25d'.*", '', _s, count=1); _r('for n in (2, 3, 4, 5):  ', 'for n in ():  '); _r('z > ZB or z < -51', 'z > ZB or z < -41.6')
 _r("W1 = [(4.2, -52.6), (6.6, -52.3), (12.2, -46.8), (12.6, -43.6)]", "W1 = [(4.0, -41.6), (6.4, -41.3), (10.4, -37.6), (10.9, -36.0)]"); _r('1 if i < 5 else -1', '1 if i < 3 else -1', 2); _r('W1 += [(12.5, 51.6), (11.4, 57.0), (10.6, 62.4)]', 'W1 += [(10.7, 57.0), (10.0, 62.0), (9.2, 68.0), (8.7, 73.0)]')
 _r('D1C = [(10.02, ZB)]', 'D1C = [(8.62, ZB)]'); _r('[(4.1, -52.65)]', '[(3.9, -41.65)]'); _r('X0, X1 = L.half(ZB, L.main_y(ZB)), 10.02', 'X0, X1 = L.half(ZB, L.main_y(ZB)), 8.62'); _r("zz = [ZB, 70.4, 68.2, 65.4, ze-.05]", "zz = [ZB, 80.2, 78.0, 75.6, ze-.05]"); _r('(9.9, ZB-.1)', '(8.5, ZB-.1)')
@@ -91,22 +91,22 @@ def waist(out):
 def gun_stands(out):
     """The platforms of her four 12.7 cm twins and the light guns' tubs abreast the fore funnel: the fore pair low on a bowed drum abreast the bridge, the after pair on a wing of the
     boat deck carried on an arcade of plate, arched between its posts."""
-    A = P('Gun_Platforms'); A.crease = 34; out.append(A); R = 2.8
+    A = P('Gun_Platforms'); A.crease = 34; out.append(A); R = 3.12
     x, v, z = HAG[0]; b = FC(28)
     for s in (1, -1):
         A.lathe([(1.95, b-v-.06), (1.95, b-v+.2), (2.05, -.75), (R-.03, -.3), (R, -.24), (R, 0), (0, 0)], s*x, v, z, 'y', 48, 'grey'); A.lathe([(R-.05, .005), (0, .005)], s*x, v, z, 'y', 44, 'deck'); A.lathe([(1.75, 0), (1.75, .04), (1.6, .05)], s*x, v, z, 'y', 40, 'grey')
         screen(A, ring_of(s*x, z, R, *((-.95, pi+.95) if s > 0 else (pi-.95, 2*pi+.95)), 32), v-.05, v+1.0, .8, plates=True); [(pu(A, T(s*x, v, z) @ RY(s*lerp(-.4, 3.5, k/8))), web(A, [(2.05, -.8), (R-.1, -.26), (2.05, -.24)], .04), A.pop()) for k in range(9)]
-        for a in (.5, 1.1, 1.7, 2.3): A.locker(s*x+s*(R-.4)*math.sin(a), v, z-(R-.4)*math.cos(a), .8, .8, .42, s*(pi-a), 'grey')
+        for a in (.5, 1.1, 1.7, 2.3): A.locker(s*x+s*(R-.24)*math.sin(a), v, z-(R-.24)*math.cos(a), .8, .8, .34, s*(pi-a), 'grey')
         A.stairs((s*(x-1.2), b, z+R+1.6), (s*(x-1.2), v, z+R-.1), .6)
         # the after stand: its plate, kidney shaped, the wall under it with its arches
-        X, V, Z = HAG[1]; o = [(3.0, -1.6), (4.6, -1.6), (6.8, -.5), (8.7, .5), (9.45, 2.0), (9.45, 3.6), (8.7, 5.0), (7.2, 5.75), (3.0, 5.75)]; q = S_(rnd(o, 1), s); w = S_(rnd(o, 1)[1:-1], s)
+        X, V, Z = HAG[1]; o = [(3.0, -1.6), (4.6, -1.6), (8.0, -.6), (9.85, .3), (10.75, 1.8), (10.75, 3.8), (9.85, 5.3), (8.0, 6.1), (3.0, 6.1)]; q = S_(rnd(o, 1), s); w = S_(rnd(o, 1)[1:-1], s)
         A.prism(q, V-.12, V-.002, 'grey', top=False); A.prism(q, V-.002, V, 'deck', bottom=False); tread(A, q, V, .62); screen(A, w, V-.12, V+1.0, .85, plates=True); A.lathe([(1.75, 0), (1.75, .04), (1.6, .05)], s*X, V, Z, 'y', 40, 'grey'); b2 = FC(2)
-        f = Line(S_([(5.0, -1.2), (6.7, -.2), (8.4, .85), (9.0, 2.1), (9.0, 3.5), (8.4, 4.6), (7.1, 5.3), (4.4, 5.3)], s)); n = 7; l = f.L/n
+        f = Line(S_([(5.0, -1.2), (7.8, -.3), (9.55, .65), (10.3, 2.0), (10.3, 3.6), (9.55, 4.95), (7.9, 5.65), (4.4, 5.65)], s)); n = 7; l = f.L/n
         for i in range(n):
             a, c = f.at(l*i), f.at(l*(i+1)); d = math.dist(a, c); yaw = math.atan2(c[0]-a[0], c[1]-a[1]); H_ = V-.1-b2; r = min(.42, d*.35)
             arch = [(.12, 0), (.12, H_-.35-r)]+[(.12+r-r*math.cos(t), H_-.35-r+r*math.sin(t)) for t in [pi/2*k/6 for k in range(1, 7)]]+[(d-.12-r+r*math.sin(t), H_-.35-r+r*math.cos(t)) for t in [pi/2*k/6 for k in range(7)]]+[(d-.12, 0)]
             with A.at(T(a[0], b2, a[1]) @ RY(yaw)): A.side([(0, 0), (0, H_), (d, H_), (d, 0)]+arch[::-1], .07, 0, mat='grey'); A.box(.24, H_, .24, 0, H_/2, 0, .03, 'grey')
-        for a in (.2, .9, 1.6): A.locker(s*(X+2.35*math.sin(a+.3)), V, Z+2.35*math.cos(a+.3), .8, .8, .42, s*(a+.3), 'grey')
+        for a in (.2, .9, 1.6): A.locker(s*(X+2.84*math.sin(a+.3)), V, Z+2.84*math.cos(a+.3), .8, .8, .34, s*(a+.3), 'grey')
         A.rungs(s*3.4, b2+.2, V+.0, -1.66, 'z-', .42, .33, .12); mushroom(A, s*3.8, V, 4.6, .32, .8)
         # the tubs abreast the fore funnel, long and six-sided, on a plated foot
         x4, v4, z4 = A2[4][:3]; v4 = 11.05; o = [(6.35, 17.5), (7.0, 16.6), (9.3, 16.6), (9.75, 17.6), (9.75, 21.4), (9.3, 22.3), (7.0, 22.3), (6.35, 21.4)]; q = S_(o, s); b4 = FC(19.5); m = S_([(lerp(8.0, x_, .62), lerp(19.45, z_, .7)) for x_, z_ in o], s)
@@ -270,6 +270,6 @@ def rigging(out):
     for s in (1, -1):
         for t, x1 in ((1.0, 7.6), (.72, 5.4)): aerial((s*lerp(3.0, 8.1, t), ya, lerp(27.0, 21.4, t)), (s*x1, MH-1.6, MZ), .7)
         for t in (.3, .42, .54, .66, .78, .9): x, z = lerp(3.0, 8.1, t), lerp(27.0, 21.4, t); w.rod((s*x, ya-.55, z), (s*(3.6+1.4*t), kb.FL+1.0, 25.2-2.2*t), .009, 3, 'rail')
-        w.rod((s*.35, MH-2.0, MZ), (s*10.8, U(10.8, 3), 9.6 if False else 0.4), .016, 4, 'rail'); w.rod((s*.05, 45.8, MZ-.4), (s*8.2, MH-1.6, MZ), .012, 4, 'rail'); w.rod((s*.05, 40.8, MZ-.3), (s*1.7, MH-.2, MZ-1.0), .012, 4, 'rail')
+        w.rod((s*.35, MH-2.0, MZ), (s*10.8, U(10.8, -3.2), -3.2), .016, 4, 'rail'); w.rod((s*.05, 45.8, MZ-.4), (s*8.2, MH-1.6, MZ), .012, 4, 'rail'); w.rod((s*.05, 40.8, MZ-.3), (s*1.7, MH-.2, MZ-1.0), .012, 4, 'rail')
         for z0, z1 in ((FAZ+1.7, 16.0), (FAZ-1.7, 4.6), (FBZ-1.5, -14.0)): w.rod((s*2.3, FTOP-1.9, z0), (s*(10.4 if z1 > 0 else 9.0), U(10, z1), z1), .012, 4, 'rail') if z1 < 0 else None
     b = MD(0, 109.0)+7.0; w.tube([(0, lerp(kb.TP+7.8, b, t)-3.6*t*(1-t), lerp(29.8, 109.5, t)) for t in (0, .25, .5, .75, 1)], .012, 4, 'rail'); w.tube([(0, lerp(46.0, 11.4, t)-4.5*t*(1-t), lerp(MZ-.4, -110.6, t)) for t in (0, .25, .5, .75, 1)], .012, 4, 'rail'); w.tube([(0, lerp(43.0, kb.TP+7.4, t)-1.6*t*(1-t), lerp(MZ-.4, 29.5, t)) for t in (0, .25, .5, .75, 1)], .012, 4, 'rail')

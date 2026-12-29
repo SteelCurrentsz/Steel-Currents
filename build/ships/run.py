@@ -7,6 +7,7 @@ Blender and write her .glb.
 --look draws her from the views her file lists besides; VIEW=name,name picks some.
 The .glb is marked afterwards by build/brand.mjs. Each mounting goes out as two
 nodes, `name` and `name_Guns`, its seat, kind and trunnions in the node's extras."""
+import re
 import sys, os, json, importlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import kitship                    # noqa: F401
@@ -60,7 +61,7 @@ def main():
         if not getattr(p, 'solid', False): print(f'{p.name}: {n} faces')
     print('all told', total, 'faces')
     if out != '-': bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_yup=True, export_texcoords=False, export_apply=True, export_extras=True)
-    if '--look' in sys.argv: scene(bottom=True); look(sys.argv[sys.argv.index('--look')+1], kind, ship_.VIEWS)
+    if '--look' in sys.argv: scene(bottom=True); look(sys.argv[sys.argv.index('--look')+1], kind, {**six(parts), **ship_.VIEWS})
 
 
 def gun(spec, d):
@@ -84,6 +85,16 @@ def scene(bottom=False):
     n = bpy.data.materials['hull'].node_tree; b = n.nodes['Principled BSDF']; geo = n.nodes.new('ShaderNodeNewGeometry'); xyz = n.nodes.new('ShaderNodeSeparateXYZ'); r = n.nodes.new('ShaderNodeValToRGB'); mr = n.nodes.new('ShaderNodeMapRange')
     mr.inputs[1].default_value, mr.inputs[2].default_value = -10, 10; r.color_ramp.interpolation = 'CONSTANT'; e = r.color_ramp.elements; e[0].color = (.16, .03, .025, 1); e[1].position = .5; e[1].color = (.012, .012, .014, 1); q = e.new(.5+.45/20); q.color = (*PAINT['hull'], 1)
     n.links.new(geo.outputs['Position'], xyz.inputs[0]); n.links.new(xyz.outputs['Z'], mr.inputs[0]); n.links.new(mr.outputs[0], r.inputs[0]); n.links.new(r.outputs[0], b.inputs['Base Color'])
+
+
+def six(parts):
+    """The six views every ship is looked at in, laid out by her own length and by where her tower stands and how high."""
+    hull = [v for p in parts if p.name == 'Hull' for v in p.V]
+    if not hull: return {}
+    k = (max(v[2] for v in hull)-min(v[2] for v in hull))/213; m = (max(v[2] for v in hull)+min(v[2] for v in hull))/2; t = [v for p in parts if re.search('Bridge|Foretop|Pagoda|Tower_Top', p.name) and 'After' not in p.name for v in p.V]
+    if not t: return {}
+    zs = sorted(v[2] for v in t); b = zs[len(zs)//2]; y = max(v[1] for v in t); g = max(1.0, y/42)
+    return {'01_profile_starboard': ((-330*k, 16, m), (0, 14, m), 40), '02_hero_bow_3quarter': ((-92*k, 30, m+168*k), (0, 13, m+26*k), 34), '03_bridge_closeup_fwd': ((-34*g, y*.8, b+54*g), (0, y*.62, b), 36), '04_superstructure_closeup_side': ((-66*g, y*.78, b-34*g), (0, y*.42, b-20), 44), '05_stern_3quarter': ((-88*k, 34, m-168*k), (0, 11, m-28*k), 34), '06_top_plan': ((0, 306*k, m), (0, 0, m+.01), 43)}
 
 
 def look(d, kind, views):

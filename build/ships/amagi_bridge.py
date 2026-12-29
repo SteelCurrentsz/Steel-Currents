@@ -43,8 +43,8 @@ def rake(B, y0, y1, side_legs=True):
 
 # ---- the house, the wings with her guns ------------------------------------------------------------------------------------------------------------
 HO = [(2.9, 25.9), (4.3, 26.4), (5.05, 28.0), (5.3, 31.0), (5.2, 34.6), (4.75, 38.2), (4.0, 41.0), (2.8, 42.8), (1.4, 43.6), (0, 43.85)]
-WO = [(4.2, 20.2), (7.6, 20.1), (9.7, 21.2), (10.6, 23.8), (10.0, 26.4), (8.2, 28.6), (7.3, 30.6), (7.3, 36.6), (6.4, 38.6), (4.6, 39.4)]          # the wing deck a side
-GUN = (7.1, 23.9)
+WO = [(4.2, 19.9), (8.2, 19.8), (10.6, 20.8), (12.0, 22.9), (12.0, 24.9), (10.8, 27.1), (8.6, 28.9), (7.3, 30.6), (7.3, 36.6), (6.4, 38.6), (4.6, 39.4)]          # the wing deck a side
+GUN = (8.2, 23.9)
 
 
 def foot(out):
@@ -58,14 +58,14 @@ def foot(out):
         for t, y in ((7.0, 8.0), (8.6, 11.2), (3.4, 14.4)): B.push(L_.frame(g(t), y, .03)); louvre(B, .85, .75); B.pop()
         steam(B, [tuple(L_.frame(g(1.2), y, .13) @ Vector((0, 0, 0))) for y in (y0, HD-.2)], .08, .1, 1.4); [B.tube([tuple(L_.frame(g(t), y, .05) @ Vector((0, 0, 0))) for t in run_(2.0, 19.0, .9)], .022, 5, 'dark') for y in (12.75, 12.86)]; B.push(L_.frame(g(6.4), 0, 0)); B.rungs(0, WG+.2, HD-.1, .02, 'z+', .42, .33, .13); B.pop()
         # the wing deck: her 100 mm on a rounded stand at its after end, light guns and lockers along it, pillars and knees under it
-        q = S_(rnd(WO, 1), s); B.prism(q, WG-.12, WG-.002, 'grey', top=False); B.prism(q, WG-.002, WG, 'deck', bottom=False); tread(B, q, WG, .66); w = S_(rnd(WO, 1)[1:-1], s); screen(B, w, WG-.12, WG+1.0, .85, plates=True); lines_on(B, S_([(4.4, 20.3), (7.5, 20.2)], s), WG, every=1.0)
+        q = S_(rnd(WO, 1), s); B.prism(q, WG-.12, WG-.002, 'grey', top=False); B.prism(q, WG-.002, WG, 'deck', bottom=False); tread(B, q, WG, .66); w = S_(rnd(WO, 1)[1:-1], s); screen(B, w, WG-.12, WG+1.0, .85, plates=True); lines_on(B, S_([(4.4, 20.3), (8.1, 19.9)], s), WG, every=1.0)
         x, z = GUN; B.lathe([(2.4, 0), (2.4, .05), (2.25, .06)], s*x, WG, z, 'y', 40, 'grey'); B.lathe([(1.65, FK-.1), (1.65, FK+.12), (1.5, FK+.2), (1.5, WG-.9), (2.2, WG-.12)], s*x, 0, z, 'y', 36, 'grey'); B.push(T(s*x, 0, z) @ RY(s*2.4)); B.door(0, FK+.12, 1.48, 'z+', .64, 1.5); B.pop()
         W = Line(rnd(WO, 1))
         for i in range(15):
             a = W.at(W.L*(i+.7)/15); e = L0.at(min(run_(0, L0.L, .2), key=lambda t: math.dist(L0.at(t), a)))
             if .8 < math.dist(a, e) < 4.2: knee(B, (s*(e[0]-.03), e[1]), (s*(a[0]*.99), a[1]), WG-.12, .8, .045, True, .1)
         for x, z in ((9.3, 26.4), (6.9, 31.2), (6.9, 35.6)): B.beam((s*x, FK-.05, z), (s*x, WG-.12, z), .16, .16, 'grey'); B.box(.42, .06, .42, s*x, FK+.0, z, .01, 'grey')
-        for x, z, a in ((9.9, 25.2, 1.8), (7.0, 30.0, 1.57), (6.85, 33.8, 1.57)): B.locker(s*x, WG, z, .85, .8, .45, s*a, 'grey')
+        for x, z, a in ((9.1, 27.75, 2.2), (7.0, 30.0, 1.57), (6.85, 33.8, 1.57)): B.locker(s*x, WG, z, .85, .8, .45, s*a, 'grey')
         mushroom(B, s*5.9, WG, 28.6, .3, .85); hosereel(B, s*5.55, WG, 38.3, s*.9, .38, .6)
     B.push(T(0, 0, 25.9) @ RY(pi)); [B.port(x, y, .01, 'z+', .17) for x in (-1.9, 1.9) for y in (8.0, 11.9, 14.4)]; B.door(0, y0+.18, 0, 'z+', .74, 1.65); B.door(0, WG+.08, 0, 'z+', .74, 1.65) if False else louvre(pu(B, T(0, 12.0, .02)) and B, 1.6, 1.0); B.pop(); B.pop()
 

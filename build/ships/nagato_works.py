@@ -192,11 +192,11 @@ def after_tower(out, seat, HAG):
         for x, z in ((4.7, -23.3), (4.4, -17.3)): A.tube([(s*x, A1, z), (s*x, A2-.1, z+(.2 if z < -20 else -.1))], .06, 9, 'grey'); A.lathe([(.13, 0), (.13, .03), (.07, .07)], s*x, A1, z, 'y', 12, 'grey')
         steam(A, [(s*2.63, A1+.1, -22.4), (s*2.63, A2-.2, -22.4)], .05, .1, 1.2, sec=8)
         # the 12.7 cm guns' stand each side: a drum, corbelled out on webs, its screen
-        x, v, z = HAG[1]; R = 2.95; A.lathe([(2.02, f0-v), (2.02, f0-v+.1), (1.9, f0-v+.16), (1.9, -1.9), (R-.03, -.35), (R, -.3), (R, -.02), (0, -.02)], s*x, v, z, 'y', 52, 'grey'); A.lathe([(R-.05, 0), (0, 0)], s*x, v, z, 'y', 52, 'deck'); A.lathe([(1.8, .0), (1.8, .05), (1.62, .09), (0, .09)], s*x, v-.03, z, 'y', 44, 'grey'); [A.ring(1.915, .022, s*x, u, z, 'y', 48, 5, 'grey') for u in (v-1.92, v-2.7)]
+        x, v, z = HAG[1]; R = 3.12; A.lathe([(2.02, f0-v), (2.02, f0-v+.1), (1.9, f0-v+.16), (1.9, -1.9), (R-.03, -.35), (R, -.3), (R, -.02), (0, -.02)], s*x, v, z, 'y', 52, 'grey'); A.lathe([(R-.05, 0), (0, 0)], s*x, v, z, 'y', 52, 'deck'); A.lathe([(1.8, .0), (1.8, .05), (1.62, .09), (0, .09)], s*x, v-.03, z, 'y', 44, 'grey'); [A.ring(1.915, .022, s*x, u, z, 'y', 48, 5, 'grey') for u in (v-1.92, v-2.7)]
         screen(A, ring_of(s*x, z, R, *((-.7, pi+.9) if s > 0 else (pi-.9, 2*pi+.7)), 30), v-.05, v+1.0, .8)
         for i in range(12): A.push(T(s*x, 0, z) @ RY(2*pi*(i+.5)/12)); web(A, [(1.88, v-1.9), (R-.1, v-.34), (1.9, v-.32)], .035); strap(A, .08, v-1.95-f0-.15, 0, (f0+.15+v-1.95)/2, 1.892, .02); A.pop()
         A.push(T(s*x, f0+.17, z) @ RY(s*1.83)); A.door(0, 0, 1.9, 'z+', .68, 1.5); A.pop(); A.push(T(s*x, 0, z) @ RY(s*.79)); A.rungs(0, f0+.25, v-1.8, 1.9, 'z+', .4, .33, .1); A.pop()
-        for a in (.6, 1.2, 1.8, 2.4): A.locker(s*x+s*(R-.42)*math.sin(a), v, z-(R-.42)*math.cos(a), .8, .8, .42, s*(pi-a), 'grey')
+        for a in (.6, 1.2, 1.8, 2.4): A.locker(s*x+s*(R-.24)*math.sin(a), v, z-(R-.24)*math.cos(a), .8, .8, .34, s*(pi-a), 'grey')
         A.push(T(s*3.53, 0, -19.5) @ RY(s*pi/2)); fn.cage(A, T(0, 0, 0), 9.7, A1+.1, .4, .15, False); A.pop()
         # her shut sights on columns at the deck's fore corners, pierced webs in to the house; the same again low on the house's shoulders, on stands corbelled out
         x, z = 3.85, -17.0; A.lathe([(.5, 0), (.5, .05), (.36, .12), (.34, 1.05), (.8, 1.42), (.84, 1.46), (.84, 1.56), (0, 1.56)], s*x, A1, z, 'y', 30, 'grey'); mb.shut_sight(A, s*x, A1+1.56, z, s*.8, .78); [A.ring(.36, .02, s*x, A1+v, z, 'y', 26, 5, 'grey') for v in (.4, .8)]; A.push(T(s*x, A1, z) @ RY(s*.8+pi)); A.rungs(0, .25, 1.4, .33, 'z+', .3, .28, .1); A.pop()
@@ -304,4 +304,4 @@ VIEWS = {'waists': ((-46, 34, -14), (-2, 13, 6), 48), 'boats': ((-30, 20, -10), 
 
 
 def build():
-    out = []; H_ = [(9.35, HA, 27.3), (6.1, 10.2, -16.0)]; bridge_house(out, H_); funnel(out); lamps(out, [], [(8.5, 5.9), (4.6, 11.0)]); after_tower(out, (4.35, A1, -20.6), H_); mainmast(out); boats(out, lambda x, z: FC(z)+.156*max(0, 1-(x/13)**2)); return out, {}
+    out = []; H_ = [(9.35, HA, 27.3), (6.25, 9.85, -16.0)]; bridge_house(out, H_); funnel(out); lamps(out, [], [(8.5, 5.9), (4.6, 11.0)]); after_tower(out, (4.35, A1, -20.6), H_); mainmast(out); boats(out, lambda x, z: FC(z)+.156*max(0, 1-(x/13)**2)); return out, {}

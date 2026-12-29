@@ -320,8 +320,8 @@ def turret155(b, g, rf=True):
         for q in (-1, 1): b.box(.8, .42, .9, q*1.9, H+.6, .1, .05, 'grey'); b.cube(.56, .18, .02, q*1.9, H+.62, .56, 'glass'); b.box(.75, .1, .75, q*1.7, H+.44, -2.6, .03, 'grey'); b.lathe([(.05, 0), (.05, .1), (0, .1)], q*1.7, H+.48, -2.6, 'y', 10, 'dark')
         b.lathe([(.42, 0), (.42, .1), (.34, .14), (.34, .5), (.46, .56), (.46, .72), (.3, .82), (0, .84)], 0, H+.38, -1.5, 'y', 26, 'grey')
     for x in (-1.62, 0, 1.62):                                                           # her barrels, each with the round plate that shuts its slot and a canvas collar
-        apron(g, x, .33, ty, tz, 2.34, -.62, .95, 14, 'grey'); g.lathe([(.33, 2.22), (.36, 2.36), (.33, 2.52), (.27, 2.66), (.25, 2.7), (0, 2.7)], x, ty, tz, 'z', 20, 'canvas')
-        g.lathe([(0, 2.3), (.22, 2.3), (.22, 3.5), (.19, 3.56), (.175, 5.0), (.13, 7.1), (.13, 7.16), (.15, 7.26), (.15, 7.42), (.138, 7.46), (.0925, 7.46), (.09, 7.2), (.09, 6.6), (0, 6.6)], x, ty, tz, 'z', 22, 'grey'); g.ring(.205, .02, x, ty, tz+3.53, 'z', 22, 4, 'grey')
+        apron(g, x, .285, ty, tz, 1.84, -.62, .95, 14, 'grey'); g.lathe([(.25, 1.9), (.27, 2.1), (.33, 2.22), (.36, 2.36), (.33, 2.52), (.27, 2.66), (.25, 2.7), (0, 2.7)], x, ty, tz, 'z', 20, 'canvas')
+        g.lathe([(0, 1.82), (.22, 1.82), (.22, 3.5), (.19, 3.56), (.175, 5.0), (.13, 7.1), (.13, 7.16), (.15, 7.26), (.15, 7.42), (.138, 7.46), (.0925, 7.46), (.09, 7.2), (.09, 6.6), (0, 6.6)], x, ty, tz, 'z', 22, 'grey'); g.ring(.205, .02, x, ty, tz+3.53, 'z', 22, 4, 'grey')
     return ty, tz
 
 
@@ -744,6 +744,25 @@ def rings_(b, G, mat='grey', cap=True):
     if cap: b.add(G[-1], [tuple(range(n))], mat)
 
 
+def slotted_(b, G, gx, w, y0, z1):
+    """The walls of a gunhouse of rings with two true slots cut up its front, over its slope and into its roof as far as z1: the plate about them whole, its edges turned in."""
+    from mathutils.geometry import tessellate_polygon
+    n = len(G[0]); E = [q[0] for q in G]                                                    # her front edge, ring by ring
+    for j in range(len(G)-1): b.add([p for q in (G[j], G[j+1]) for p in q], [(i, n+i, n+i+1, i+1) for i in range(n-1)], 'grey')
+    i = next(k for k in range(len(E)-1) if E[k][1] <= y0 < E[k+1][1]); t = (y0-E[i][1])/(E[i+1][1]-E[i][1]); cut = tuple(lerp(a, c, t) for a, c in zip(E[i], E[i+1])); L = E[:i+1]+[cut]
+    for a, c in zip(L, L[1:]): b.add([(-a[0], a[1], a[2]), a, c, (-c[0], c[1], c[2])], [(0, 1, 2, 3)], 'grey')
+    H = [cut]+E[i+1:]
+    for a, c in zip(H, H[1:]):
+        for x0, x1, x2, x3 in ((-a[0], -gx-w, -gx-w, -c[0]), (-gx+w, gx-w, gx-w, -gx+w), (gx+w, a[0], c[0], gx+w)): b.add([(x0, *a[1:]), (x1, *a[1:]), (x2, *c[1:]), (x3, *c[1:])], [(0, 1, 2, 3)], 'grey')
+        if c is not H[1]: [b.tube([(x0, *a[1:]), (x1, *a[1:])], .024, 4, 'grey') for x0, x1 in ((-a[0], -gx-w), (-gx+w, gx-w), (gx+w, a[0]))]
+    y, z = E[-1][1:]; cap = list(G[-1])+[(x, y, v) for x, v in ((-gx-w, z), (-gx-w, z1), (-gx+w, z1), (-gx+w, z), (gx-w, z), (gx-w, z1), (gx+w, z1), (gx+w, z))]
+    tri = tessellate_polygon([[Vector((x, v, 0)) for x, _, v in cap]]); up = lambda f: f if (Vector(cap[f[1]])-Vector(cap[f[0]])).cross(Vector(cap[f[2]])-Vector(cap[f[0]])).y > 0 else f[::-1]; b.add(cap, [up(tuple(f)) for f in tri], 'grey')
+    P_ = [p[1:] for p in H]+[(y, z1)]                                                       # the edges turned in, black: what is seen past the shutter is dark
+    for x in (-gx, gx):
+        for e in (-1, 1):
+            V = [(x+e*w, *p) for p in P_]+[(x+e*w, p[0]-.34, p[1]-.22) for p in P_]; m = len(P_); b.add(V, [((k, k+1, m+k+1, m+k) if e > 0 else (k, m+k, m+k+1, k+1)) for k in range(m-1)], 'black')
+
+
 def turret127(b, g, low=False):
     """The destroyers' 12.7 cm/50 twin in its light gunhouse: plumb sides, round corners at the front, a face and a roof that fall away together, its heel cut up clear of
     the deck; the barrels in sleeves of canvas where they leave their slots."""
@@ -886,8 +905,8 @@ def turret100(b, g):
          [(1.3, 2.08, 2.78), (2.08, 2.08, 2.4), (2.6, 2.08, 1.45), (2.82, 2.08, .15), (2.78, 2.08, -1.2), (2.4, 2.08, -2.35), (1.74, 2.08, -2.95), (.9, 2.08, -3.12)],
          [(1.25, 2.18, 2.7), (2.02, 2.19, 2.32), (2.54, 2.2, 1.4), (2.76, 2.21, .13), (2.72, 2.21, -1.18), (2.34, 2.21, -2.28), (1.69, 2.21, -2.86), (.87, 2.21, -3.02)],
          [(.84, 3.16, .5), (1.02, 3.16, .36), (1.12, 3.16, .1), (1.14, 3.16, -.25), (1.12, 3.16, -.6), (1.0, 3.16, -.92), (.8, 3.16, -1.12), (.5, 3.16, -1.2)]]
-    G = [q+[(-x, y, z) for x, y, z in reversed(q)] for q in R]; rings_(b, G); [b.tube(q, r, 4, 'grey', closed=True) for q, r in ((G[0], .018), (G[1], .016), (G[3], .024), (G[4], .02))]; b.prism([(p[0], p[2]) for p in G[0]], .32, .34, 'grey', top=False)
-    b.tube([(x*1.002, 1.62, lerp(z0, z1, .7)) for (x, _, z0), (_, _, z1) in zip(G[1], G[2])], .014, 4, 'grey', closed=True)
+    G = [q+[(-x, y, z) for x, y, z in reversed(q)] for q in R]; [b.tube(q, r, 4, 'grey', closed=True) for q, r in ((G[0], .018), (G[1], .016))]; [b.tube(q, r, 4, 'grey') for q, r in ((G[3], .024), (G[4], .02))]; b.prism([(p[0], p[2]) for p in G[0]], .32, .34, 'grey', top=False); slotted_(b, G, gx, w, 1.44, -.35)
+    b.tube([(x*1.002, 1.62, lerp(z0, z1, .7)) for (x, _, z0), (_, _, z1) in zip(G[1], G[2])], .014, 4, 'grey')
     for i in range(16):                                                                    # her plates' seams, up the wall and up the hips of the roof, a row of rivets either side
         a, c = G[1][i], G[2][i]; b.tube([a, c], .016, 4, 'grey'); a, c = G[3][i], G[4][i]; b.tube([a, c], .02, 4, 'grey'); d = G[3][(i+1) % 16], G[4][(i+1) % 16]
         if i in (0, 15): continue
@@ -898,7 +917,7 @@ def turret100(b, g):
         n = max(3, round(math.dist(a, c)/.16)); [b.lathe([(.014, 0), (.01, .014), (0, .016)], *[lerp(a[k], c[k], (j+.5)/n)*(1.001 if k != 1 else 1)-(.1 if k == 1 else 0) for k in range(3)], 'x' if a[0]+c[0] > 0 else '-x', 5, 'grey') for j in range(n)] if abs(a[0]+c[0]) > 3.8 else None
     fw = lambda y: lerp(3.08, 2.78, (y-.58)/1.5) if y <= 2.08 else lerp(2.7, .5, (y-2.18)/.98) if y > 2.18 else 2.74
     for x in (-gx, gx):
-        q = [(y, fw(y)) for y in (1.6, 1.85, 2.08, 2.18, 2.45, 2.8, 3.16)]+[(3.17, .1), (3.17, -.35)]; V = [(x+e*w, y+.014, z+.02) for y, z in q for e in (-1, 1)]; b.add(V, [(2*i, 2*i+1, 2*i+3, 2*i+2) for i in range(len(q)-1)], 'black')
+        q = [(y, fw(y)) for y in (1.44, 2.08, 2.18, 3.16)]+[(3.16, -.35)]
         for e in (-1, 1): b.tube([(x+e*w, y+.025, z+.03) for y, z in q], .038, 6, 'grey')
         for y, z in (q[0], q[-1]): b.tube([(x-w, y+.025, z+.03), (x+w, y+.025, z+.03)], .038, 6, 'grey')
     for q in (-1, 1):
@@ -914,9 +933,9 @@ def turret100(b, g):
     for x, z, r, h in ((0, -.85, .2, .26), (.68, -.7, .17, .24), (-.68, -.7, .17, .24)): b.lathe([(r*.6, 0), (r*.6, h*.6), (r, h*.66), (r, h*.9), (r*.6, h), (0, h*1.03)], x, 3.14, z, 'y', 16, 'grey')
     b.push(T(0, 2.83, 1.24) @ RX(.46)); b.box(.32, .1, .5, 0, .03, 0, .02, 'grey'); b.pop(); b.tube([(-2.3, .44, 2.72), (-2.42, .44, 2.95), (2.42, .44, 2.95), (2.3, .44, 2.72)], .016, 5, 'rail') if False else None
     for x in (-gx, gx):
-        apron(g, x, w-.03, ty, tz, .98, -.35, 1.5, 14, 'grey')
+        apron(g, x, w-.07, ty, tz, .77, -1.7, 2.6, 28, 'grey')
         prof = [(.235, 1.3), (.25, 1.45), (.215, 1.58), (.23, 1.7), (.19, 1.84), (.2, 1.96), (.155, 2.1), (.155, 2.16), (.115, 2.17)]; g.lathe(prof+[(0, 2.17)], x, ty, tz, 'z', 20, 'canvas'); g.ring(.162, .012, x, ty, tz+2.13, 'z', 20, 5, 'dark')
-        g.lathe([(0, 1.0), (.14, 1.0), (.14, 2.5), (.122, 2.6), (.116, 3.3), (.098, 4.5), (.086, 5.52), (.092, 5.54), (.092, 5.65), (.053, 5.65), (.051, 5.4), (.051, 5.0), (0, 5.0)], x, ty, tz, 'z', 22, 'grey'); g.ring(.13, .014, x, ty, tz+2.55, 'z', 22, 5, 'grey'); g.lathe([(.05, 5.1), (0, 5.11)], x, ty, tz, 'z', 12, 'black')
+        g.lathe([(0, .75), (.14, .75), (.14, 2.5), (.122, 2.6), (.116, 3.3), (.098, 4.5), (.086, 5.52), (.092, 5.54), (.092, 5.65), (.053, 5.65), (.051, 5.4), (.051, 5.0), (0, 5.0)], x, ty, tz, 'z', 22, 'grey'); g.ring(.13, .014, x, ty, tz+2.55, 'z', 22, 5, 'grey'); g.lathe([(.05, 5.1), (0, 5.11)], x, ty, tz, 'z', 12, 'black')
     return ty, tz
 
 

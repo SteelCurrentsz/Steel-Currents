@@ -18,9 +18,10 @@ D = math.radians
 
 # what each is: calibre in mm, how long its bore is in calibres, how low and how high it is laid, its recoil in metres
 SPEC = {
+    'hyuga:rk12': (120, 7.9, -5, 80, 0),
     'ijn:t41': (410, 45, -3, 43, .7), 'ijn:t41r': (410, 45, -3, 43, .7), 'ijn:t41a': (410, 45, -3, 43, .7), 'ijn:t36': (356, 45, -5, 43, .6), 'ijn:t36a': (356, 45, -5, 43, .6), 'kongo:t36k': (356, 45, -5, 43, .6), 'kongo:t36kr': (356, 45, -5, 43, .6),
     'ijn:t46': (460, 45, -5, 45, 1.0), 'b65:t31': (310, 50, -5, 45, .6), 'ijn:t155': (155, 60, -7, 55, .4), 'ijn:c14': (140, 50, -7, 35, .3), 'ijn:c15': (152, 50, -7, 30, .3), 'ijn_fine:h127t': (127, 40, -8, 90, .45, .343, .2, .235), 'ijn_fine:h127sf': (127, 40, -8, 90, .35),
-    'amagi:t100h': (100, 65, -10, 90, .4), 'ijn_fine:aa25t': (25, 60, -10, 80, .02), 'ijn_fine:aa25tf': (25, 60, -10, 80, .02), 'ijn_fine:aa25d': (25, 60, -10, 80, .02), 'ijn_fine:aa25s': (25, 60, -10, 80, .02), 'mutsu:m40v': (40, 39, -5, 80, .1), 'tosa:s76j': (76, 40, -5, 75, .25)}
+    'amagi:t100h': (100, 65, -10, 90, .4), 'ijn:t100s': (100, 65, -10, 90, .4), 'ijn_fine:aa25t': (25, 60, -10, 80, .02), 'ijn_fine:aa25tf': (25, 60, -10, 80, .02), 'ijn_fine:aa25d': (25, 60, -10, 80, .02), 'ijn_fine:aa25s': (25, 60, -10, 80, .02), 'ijn_fine:m40v': (40, 39, -5, 85, 0), 'ijn_fine:s76j': (76, 40, -7, 75, .12, .0, .137, .137)}
 VIEWS = '01_hero_3quarter_level,02_side_elevation_0deg,03_side_elevation_max_recoil,04_muzzle_bore_closeup,05_rear_or_open_closeup,06_top_plan,07_clay_raking_light'.split(',')
 
 
@@ -72,7 +73,7 @@ def sweep(spec):
 
 def shots(spec, d, which):
     cal, L, lo, hi, rec, *still = SPEC[spec]; m = run.materials(); run.scene(); sc = bpy.context.scene; os.makedirs(d, exist_ok=True); b, g, tr = drawn(spec); run.place(b, m); G = g
-    k = spec.split(':')[1]; lo_ = Vector([min(v[i] for v in b.V) for i in range(3)]); hi_ = Vector([max(v[i] for v in b.V) for i in range(3)]); zm = max(v[2] for v in g.V); bx = [q for q in bores(g, tr, cal)[0]][-1]; wide = max(hi_.x-lo_.x, 1); H = hi_.y
+    k = spec.split(':')[1]; lo_ = Vector([min(v[i] for v in b.V) for i in range(3)]); hi_ = Vector([max(v[i] for v in b.V) for i in range(3)]); zm = max(v[2] for v in g.V); bx = ([(0, tr[0])]+[q for q in bores(g, tr, cal)[0]])[-1]; wide = max(hi_.x-lo_.x, 1); H = hi_.y
     f = P('floor'); f.add([(-90, 0, -90), (90, 0, -90), (90, 0, 90), (-90, 0, 90)], [(3, 2, 1, 0)], 'deck'); run.place(f, m); cur = None
     A = (0, H*.5, (lo_.z+zm)*.5); R = max(zm-lo_.z, wide, H)*.62
     cams = {VIEWS[0]: ((R*1.75, H*.6+R*.8, zm*.4+R*1.75), (0, H*.45, (lo_.z+zm)*.36), 34), VIEWS[1]: ((R*3.4, H*.55, A[2]), A, 34), VIEWS[2]: ((R*3.6, H*.8, A[2]), (0, H*.5+R*.45, A[2]*.7), 36), VIEWS[3]: ((bx[0]+cal*.006, bx[1]+cal*.004, zm+cal*.014), (bx[0], bx[1], zm-cal*.004), 30),

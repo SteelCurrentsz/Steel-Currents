@@ -3,13 +3,13 @@ twelve 36 cm in six twins, two forward, two together abaft her funnel, two aft; 
 and ten twin 25 mm; the pagoda (ise_bridge.py), one funnel with its lamps and light guns round it on lattice legs, her after
 control in its great plated trunk with the mainmast rising out of it, and her aeroplanes' catapult at her starboard quarter.
 
-What battleships of her navy had alike is read out of fuso.py with her own places put in; her hull stands on ise_lines.py.
+What battleships of her navy had alike is read out of ijn_rebuilt.py with her own places put in; her hull stands on ise_lines.py.
 Her bridge, funnel, after control, mast and boats are hers, off photographs of her and her sister of 1937 to 1942 and off
 pictures of detailed models of the two; sizes no figure gives are the game's own reading of them. Metres: x to port, z ahead
 of her middle, y over her waterline."""
 import os, re, types
 import ise_bridge as kb, mutsu_bridge as mb
-_p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fuso.py'); _s = open(_p).read()
+_p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'ijn_rebuilt.py'); _s = open(_p).read()
 def _r(a, b, n=1):
     global _s; assert _s.count(a) == n, (_s.count(a), a); _s = _s.replace(a, b)
 NUM = r'(?<![\w.])-?\d+\.\d+|(?<![\w.])-?\d\d+(?![\w.])'
@@ -18,7 +18,7 @@ def _shift(name, f):
 def way(*pts): return lambda v: v if not pts[0][0] <= v <= pts[-1][0] else next(b+(d-b)*(v-a)/(c-a) for (a, b), (c, d) in zip(pts, pts[1:]) if a <= v <= c)
 _r('from fuso_lines import', 'from ise_lines import'); _r('TT = [(56.2, 7.6), (43.5, 11.1), (6.6, 7.7), (-24.8, 9.3), (-53.5, 7.6), (-66.4, 4.5)]', 'TT = [(60.6, 8.05), (47.8, 11.1), (-10.2, 9.1), (-22.7, 6.05), (-53.4, 8.85), (-65.9, 6.05)]')
 _s = re.sub(r'\nC1 = \[.*', '\nC1 = [(8.9, 56.4), (10.4, 49.4), (11.5, 42.2), (12.15, 34.9), (12.5, 27.4), (12.65, 19.6), (12.6, 10.8), (11.7, 3.8)]; CY = 4.42', _s, count=1); _s = re.sub(r'\nXW = \[.*', '\nXW = [10.15, 11.65, 12.75, 13.4, 13.75, 13.9, 13.85, 12.95]', _s, count=1)
-_r("(('t36', 't36a', 't36a', 't36a', 't36a', 't36')[i]", "('t36'"); _r('0 if i < 3 else pi)', '0 if i < 2 else pi)'); _r('sg*(.52 if i < 5 else 2.65)', 'sg*(.3 if i < 6 else 2.85)'); _r("('c15', f'Casemate", "('c14', f'Casemate"); _r('HAG = [(7.9, HA, 26.5), (4.25, PA, -46.4)]', 'HAG = [(4.32, 10.95, 32.0), (10.95, 7.95, 22.7)]')
+_r("(('t36', 't36a', 't36a', 't36a', 't36a', 't36')[i]", "('t36'"); _r('0 if i < 3 else pi)', '0 if i < 2 else pi)'); _r('sg*(.52 if i < 5 else 2.65)', 'sg*(.3 if i < 6 else 2.85)'); _r("('c15', f'Casemate", "('c14', f'Casemate"); _r('HAG = [(8.0, HA, 26.5), (4.45, PA, -46.4)]', 'HAG = [(5.1, 11.85, 31.5), (10.95, 8.34, 22.7)]')
 for n in ('A3', 'A2G'): _s = re.sub(rf'\n{n} = \[.*', f'\n{n} = []', _s, count=1)
 _s = re.sub(r'\nAG1 = \[.*\n.*', '\nAG1 = []', _s, count=1); _s = re.sub(r"\nSEATS \+= \[\('aa25d'.*", '', _s, count=1); _r('for n in (2, 3, 4, 5):  ', 'for n in ():  '); _r('z > ZB or z < -51', 'z > ZB or z < -12.9')
 _r('(lerp(i, xo, .42), zg+d*3.1), (lerp(i, xo, .8), zg+d*4.8), (xo, zg+d*6.4)]', '(lerp(i, xo, .42), zg+d*2.6), (lerp(i, xo, .82), zg+d*3.9), (xo, zg+d*5.0)]')

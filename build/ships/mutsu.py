@@ -19,7 +19,7 @@ def _cut(a, b=''):
     global _s; q = _s.split('\n'); k = [i for i, l in enumerate(q) if l.strip().startswith(a)]; assert k, a; _s = '\n'.join(l if i not in k else (l[:len(l)-len(l.lstrip())]+b if b else '') for i, l in enumerate(q))
 _r('from nagato_lines import', 'from mutsu_lines import'); _r("(('t41', 't41a', 't41a', 't41')[i]", "('t41r'")
 _s = re.sub(r"\nA3 = \[.*", "\nA3 = []", _s, count=1); _s = re.sub(r"\nA2G = \[.*", "\nA2G = []", _s, count=1); _s = re.sub(r"\nAG1 = \[.*", "\nAG1 = []", _s, count=1); _r('for n, (z, v) in ((2, TT[1]), (3, TT[2])):', 'for n, (z, v) in ():')
-_r('HAG = [(9.35, HA, 27.3), (6.1, 10.2, -16.0)]', 'HAG = [(8.05, 11.95, 25.3), (6.1, 10.2, -16.0)]'); _r('AM, D2, HA, HR = 8.2,', 'AM, D2, HA, HR = 6.75,')
+_r('HAG = [(9.35, HA, 27.3), (6.25, 9.85, -16.0)]', 'HAG = [(8.05, 11.95, 25.3), (6.25, 9.85, -16.0)]'); _r('AM, D2, HA, HR = 8.2,', 'AM, D2, HA, HR = 6.75,')
 # the seventh pair of her lower casemates, beside her second turret, that the Nagato lost in her rebuilding
 _r("[(12.55, 39.6), (13.05, 42.0), (13.05, 47.2), (12.1, 50.6), (12.1, 57.6)]", "[(12.55, 39.6), (13.05, 41.6)]+bay(*C0, 13.05)+[(12.3, 53.2), (12.1, 57.6)]"); _r('W1 = [(4.7,', 'C0 = (12.0, 43.9)\nW1 = [(4.7,')
 _r('for x, z in C1], XO)', 'for x, z in C1+[C0]], XO)'); _r("for x, z in C1:   ", "for x, z in C1+[C0]:   "); _r("    for i, (x, z) in enumerate(C2): SEATS", "    SEATS.append(('c14', f'Casemate_{s}10', sg*12.0, 3.36, 43.9, sg*.62))\n    for i, (x, z) in enumerate(C2): SEATS")
@@ -48,23 +48,7 @@ LT = [(3.8, 18.6, 6.5), (3.85, 16.2, 3.35)]                                     
 DT = (8.35, 12.4, 6.1)                                                                  # the high-angle directors' towers
 
 
-def pom40(b, g):
-    """The 40 mm Type 91 in pairs, the Vickers two-pounder built under licence: a round pedestal, a plate carriage, two short water-jacketed barrels with their flash cones, the long
-    ammunition boxes either side, a seat and a ring sight for each man."""
-    ty, tz = 1.42, .05
-    b.lathe([(0, 0), (1.02, 0), (1.02, .06), (.9, .1), (.72, .16), (.6, .5), (.66, .58), (.66, .66), (0, .66)], ax='y', seg=40, mat='grey'); b.bolts(20, .96, 0, .06, 0, r=.022); b.box(1.5, .06, 1.5, 0, .69, -.1, .02, 'dark')
-    for q in (-1, 1):
-        b.side([(-.55, .7), (.45, .7), (.26, ty+.16), (-.2, ty+.16)], .055, q*.44, [[(.0+.1*math.cos(t), 1.02+.12*math.sin(t)) for t in [2*pi*i/10 for i in range(10)]]], mat='grey'); b.cyl(.13, .1, q*.5, ty, tz, 'x', 18, .014, 'grey')
-        b.box(.3, .42, .85, q*.7, ty+.0, -.12, .03, 'grey'); [b.cube(.02, .34, .03, q*.86, ty, -.42+.2*k, 'dark') for k in range(4)]; b.handwheel(.16, q*.62, 1.0, -.62, ax='z', mat='dark', knob=True); b.rod((q*.62, 1.0, -.6), (q*.5, 1.0, -.2), .02, 6, 'dark')
-        b.rod((q*.75, .72, -.9), (q*.75, 1.0, -.95), .03, 6, 'grey'); b.box(.3, .05, .28, q*.75, 1.03, -.95, .02, 'canvas'); b.box(.28, .24, .04, q*.75, 1.24, -1.1, .012, 'canvas'); b.tube([(q*.52, ty+.1, -.2), (q*.56, 1.95, -.24)], .016, 5, 'grey'); [b.ring(r, .008, q*.56, 2.08, -.22, 'z', 14, 3, 'dark') for r in (.14, .07)]
-    b.tube([(-1.0, .7, -1.2), (-1.0, 1.25, -1.25), (1.0, 1.25, -1.25), (1.0, .7, -1.2)], .02, 6, 'grey')
-    g.cyl(.075, .86, 0, ty, tz, 'x', 16, .01, 'grey')
-    for x in (-.2, .2):
-        g.box(.2, .3, 1.0, x, ty, tz-.3, .025, 'gun'); g.box(.12, .12, .5, x, ty+.2, tz-.3, .02, 'dark'); g.lathe([(0, .15), (.1, .15), (.1, .95), (.085, 1.0), (.06, 1.05), (.05, 1.3), (.055, 1.32), (.1, 1.66), (.093, 1.66), (.03, 1.42), (0, 1.42)], x, ty, tz, 'z', 16, 'gun'); [g.ring(.103, .01, x, ty, tz+z, 'z', 16, 4, 'gun') for z in (.2, .9)]; g.rod((x, ty-.13, tz+.1), (x, ty-.13, tz+.95), .025, 6, 'dark')
-    return ty, tz
-
-
-KINDS = {**_m.KINDS, 'm40v': (pom40, 2)}
+KINDS = {**_m.KINDS}
 for sg, s in ((1, 'P'), (-1, 'S')): SEATS.append(('m40v', f'Twin40_{s}', sg*P40[0], U(*P40)+.42, P40[1], sg*1.75))
 SEATS0, SEATS = SEATS, [(k, n, x, y, z+DZ, a) for k, n, x, y, z, a in SEATS]
 SHEET = {'main': ['t41r'], 'sec': ['c14'], 'aa': [
@@ -246,31 +230,41 @@ OQ = [(0, -25.6), (1.8, -25.6), (3.4, -24.9), (4.3, -23.4), (4.3, -20.6), (3.4, 
 
 
 def after_tower(out):
-    A = P('After_Tower'); A.crease = 34; out.append(A); N = 56; ov = lambda hw, hl, v, z=-20.9: [(x, v, z+q) for x, q in oval(hw, hl, N, .3)]; f0 = FC(0)-.05
-    A.loft([ov(3.35, 5.0, f0), ov(3.3, 4.95, 9.0), ov(2.9, 4.6, 12.4), ov(2.85, 4.5, B1)], 'grey', caps=False); A.loft([ov(2.35, 3.9, B1), ov(2.3, 3.85, B2_)], 'grey', caps=False)
-    for hw, hl, v in ((3.37, 5.02, f0+.1), (3.32, 4.97, 9.0), (3.07, 4.76, 11.0), (2.92, 4.62, 12.4), (2.88, 4.54, 13.8), (2.37, 3.92, B1+.06), (2.34, 3.9, 16.8)): A.tube(ov(hw, hl, v), .032, 5, 'grey', closed=True)
+    """Folded out of flat plate: a battered foot, a tower with sharp corners on it, the glazed room of her after control between its two platforms."""
+    import fuso_bridge as fb, nagato_works as nw
+    A = P('After_Tower'); A.crease = 32; out.append(A); f0 = FC(0)-.05; G8 = [(.5, -1), (1, -.66), (1, .5), (.55, 1)]; ZM = -20.9; half8 = lambda hw, hl: [(x*hw, ZM+z*hl) for x, z in G8]
+    ov = lambda hw, hl, v: [(x, v, z) for x, z in nw.kit_.breaks(mirror(half8(hw, hl)), .07, True)]
+    A.loft([ov(3.35, 5.0, f0), ov(3.3, 4.95, 9.0), ov(2.9, 4.6, 12.4), ov(2.85, 4.5, B1)], 'grey', caps=False); A.loft([ov(2.35, 3.9, B1), ov(2.3, 3.85, B1+2.3)], 'grey', caps=False); A.loft([ov(2.3, 3.85, B1+3.1), ov(2.3, 3.85, B2_)], 'grey', caps=False)
+    for hw, hl, v in ((3.37, 5.02, f0+.1), (3.32, 4.97, 9.0), (2.92, 4.62, 12.4), (2.37, 3.92, B1+.06)): A.tube(ov(hw, hl, v), .032, 5, 'grey', closed=True)
+    for (hw, hl, v0), (hw1, hl1, v1) in (((3.33, 4.98, f0+.12), (3.31, 4.96, 8.96)), ((2.87, 4.52, 12.45), (2.86, 4.51, B1-.1)), ((2.34, 3.89, B1+.1), (2.31, 3.86, B1+2.2))): q = half8(hw, hl); fn.seams(A, Line(fb.whole(q)), v0, v1, 1.05, rivet=.26); fn.seams(A, Line([(-q[0][0], q[0][1]), q[0]][::-1]), v0, v1, 1.0, rivet=.26)
+    q = half8(2.3, 3.85); fb.panes(A, fb.whole(q), B1+2.3, .8, .56, .12, 3); A.wall([(-q[0][0], q[0][1]), q[0]][::-1], B1+2.28, B1+3.12, .05); A.prism(mirror([(x*.97, ZM+(z-ZM)*.97) for x, z in q]), B1+.9, B1+.94, 'deck')
     def at(a, v, o=0.0):
-        hw, hl = (3.32, 4.97) if v < 9 else (lerp(3.3, 2.9, (v-9)/3.4), lerp(4.95, 4.6, (v-9)/3.4)) if v < 12.4 else (2.87, 4.54) if v < B1 else (2.33, 3.88); q = min(oval(hw, hl, 88, .3), key=lambda q: abs((math.atan2(q[0]/hw, q[1]/hl)-a+pi) % (2*pi)-pi)); return T(q[0], v, -20.9+q[1]) @ RY(math.atan2(q[0]/hw**1.4, q[1]/hl**1.4)) @ T(0, 0, o)
+        hw, hl = (3.32, 4.97) if v < 9 else (lerp(3.3, 2.9, (v-9)/3.4), lerp(4.95, 4.6, (v-9)/3.4)) if v < 12.4 else (2.87, 4.54) if v < B1 else (2.33, 3.88); g = mirror(half8(hw, hl)); dx, dz = math.sin(a)*hw, math.cos(a)*hl
+        for (x0, z0), (x1, z1) in zip(g, g[1:]+g[:1]):                                    # the flat face that lies that way, and the place on it, kept off its corners
+            z0 -= ZM; z1 -= ZM; ex, ez = x1-x0, z1-z0; d = dx*ez-dz*ex
+            if abs(d) < 1e-9: continue
+            t, u = (x0*ez-z0*ex)/d, (x0*dz-z0*dx)/d
+            if t > 0 and -1e-9 <= u <= 1+1e-9: l = math.hypot(ex, ez); m = min(.45, .42/l); u = min(1-m, max(m, u)); x, z = x0+ex*u, z0+ez*u; n = (ez, -ex) if ez*x-ex*z > 0 else (-ez, ex); return T(x, v, ZM+z) @ RY(math.atan2(*n)) @ T(0, 0, o)
     for s in (1, -1):
-        for v, n in ((8.0, 6), (10.8, 5), (13.4, 5), (16.6, 4)):
+        for v, n in ((8.0, 6), (10.8, 5), (13.4, 5)):
             for k in range(n): A.push(at(s*lerp(.45, 2.7, (k+.5)/n), v, .01)); A.port(0, 0, 0, 'z+', .16); A.pop()
         for a in (.8, 1.35, 1.9, 2.45):
-            for v0, v1 in ((7.0, 8.9), (12.5, B1-.6), (B1+.2, B2_-.5)): A.push(at(s*a, (v0+v1)/2, -.005)); strap(A, .09, v1-v0, 0, 0, 0, .02); A.pop()
+            for v0, v1 in ((7.0, 8.9), (12.5, B1-.6)): A.push(at(s*a, (v0+v1)/2, -.005)); strap(A, .09, v1-v0, 0, 0, 0, .02); A.pop()
         for a, v in ((1.55, f0+.17), (1.1, B1+.08)): A.push(at(s*a, v)); A.door(0, 0, 0, 'z+', .7, 1.62); A.pop()
         for a, v in ((1.0, 12.9), (2.1, 15.9), (2.2, 9.6)): A.push(at(s*a, v)); jbox(A, 0, 0, 0, 0, .28, .36, .8); A.pop()
-        A.push(at(s*2.2, 11.6, .02)); louvre(A, .7, .6); A.pop(); A.tube([tuple(at(s*1.7, v, .1) @ Vector((0, 0, 0))) for v in run_(7.0, 18.0, .8)], .05, 6, 'grey')
+        A.push(at(s*2.2, 11.6, .02)); louvre(A, .7, .6); A.pop(); A.tube([tuple(at(s*1.7, v, .1) @ Vector((0, 0, 0))) for v in run_(7.0, B1-.4, .8)], .05, 6, 'grey')
     # its two platforms, walled round, on holed knees
-    for o, y, hw, hl in ((rnd(OP, 2), B1, 2.85, 4.5), (rnd(OQ, 2), B2_, 2.3, 3.85)):
+    for o, y, hw, hl in ((OP, B1, 2.85, 4.5), (OQ, B2_, 2.3, 3.85)):
         mb.deckp(A, o, y); mb.under(A, o, y, .56, -21.0, 1.05, .5, ()); w = whole(o); screen(A, w, y-.1, y+1.15, .85, plates=True); A.tube([(x, y-.12, z) for x, _, z in ov(hw*1.01, hl*1.01, 0)], .05, 6, 'grey', closed=True); f = Line(o)
     for s in (1, -1):
         for x, y, z, a in ((3.5, B1, -23.6, 2.2), (3.6, B1, -21.0, 1.6), (2.9, B1, -18.4, 1.0), (3.5, B2_, -19.6, 1.2)): big_glasses(A, s*x, y, z, s*a, .12)
         x, z = 3.05, -22.2; A.lathe([(.72, B2_), (.72, B2_+.12), (.55, B2_+.2), (.55, B2_+1.0), (.72, B2_+1.08), (.72, B2_+1.16), (0, B2_+1.16)], s*x, 0, z, 'y', 30, 'grey'); _L0.append(('sl_jpn110', s*x, B2_+1.16, z, s)); A.locker(s*2.5, B1, -25.0, 1.0, .7, .42, s*2.7, 'grey'); stand_box(A, s*3.2, B2_, -18.6, s*.9, 1); voicepipes(A, s*2.2, B2_, -17.8, s*.4, 2, 1.1); sight95(A, s*2.5, B1, -17.6, s*.7)
         A.tube([(s*4.1, B1+1.1, -23.9), (s*4.0, B2_-.1, -23.8)], .06, 8, 'grey'); A.tube([(s*2.6, B1+1.1, -25.6), (s*2.5, B2_-.1, -25.3)], .06, 8, 'grey'); ladderway(A, s*3.0, -20.6, B1, -18.4, B2_, .56) if s > 0 else None
         # the 12.7 cm guns' stand each side: a drum corbelled out, its screen
-        x, v, z = HAG[1]; R = 2.85; A.lathe([(1.9, FC(0)-v-.05), (1.9, -1.9), (R-.03, -.35), (R, -.3), (R, 0), (0, 0)], s*x, v, z, 'y', 48, 'grey'); A.lathe([(R-.05, .005), (0, .005)], s*x, v, z, 'y', 44, 'deck'); A.lathe([(1.75, .0), (1.75, .04), (1.6, .05)], s*x, v, z, 'y', 40, 'grey'); [A.ring(1.915, .025, s*x, u, z, 'y', 44, 5, 'grey') for u in (FC(0)+.08, v-1.92)]
+        x, v, z = HAG[1]; R = 3.12; A.lathe([(1.9, FC(0)-v-.05), (1.9, -1.9), (R-.03, -.35), (R, -.3), (R, 0), (0, 0)], s*x, v, z, 'y', 48, 'grey'); A.lathe([(R-.05, .005), (0, .005)], s*x, v, z, 'y', 44, 'deck'); A.lathe([(1.75, .0), (1.75, .04), (1.6, .05)], s*x, v, z, 'y', 40, 'grey'); [A.ring(1.915, .025, s*x, u, z, 'y', 44, 5, 'grey') for u in (FC(0)+.08, v-1.92)]
         screen(A, ring_of(s*x, z, R, *((-.7, pi+.9) if s > 0 else (pi-.9, 2*pi+.7)), 30), v-.05, v+1.0, .8, plates=True); [(pu(A, T(s*x, 0, z) @ RY(s*k*.62)), web(A, [(1.88, v-1.9), (R-.1, v-.32), (1.9, v-.3)], .04), A.pop()) for k in range(6)]
         A.push(T(s*x, FC(0)+.12, z) @ RY(s*1.9)); A.door(0, 0, 1.88, 'z+', .68, 1.6); A.pop(); A.push(T(s*x, 0, z) @ RY(s*.75)); A.rungs(0, FC(0)+.2, v-1.8, 1.9, 'z+', .4, .33, .1); A.port(0, 8.4, 1.88, 'z+', .16); A.pop()
-        for a in (.6, 1.2, 1.8, 2.4): A.locker(s*x+s*(R-.42)*math.sin(a), v, z-(R-.42)*math.cos(a), .8, .8, .42, s*(pi-a), 'grey')
+        for a in (.6, 1.2, 1.8, 2.4): A.locker(s*x+s*(R-.24)*math.sin(a), v, z-(R-.24)*math.cos(a), .8, .8, .34, s*(pi-a), 'grey')
     # her after control: the shut director, the hut behind it
     z = -24.0; A.lathe([(1.3, B2_), (1.3, B2_+1.9), (1.62, B2_+2.05), (1.62, B2_+2.15), (0, B2_+2.15)], 0, 0, z, 'y', 40, 'grey'); [A.ring(1.315, .022, 0, B2_+v, z, 'y', 40, 5, 'grey') for v in (.06, 1.8)]; A.push(T(0, 0, z) @ RY(.5)); A.door(0, B2_+.08, 1.28, 'z+', .56, 1.5); A.pop(); [(pu(A, T(0, B2_+1.35, z) @ RY(a)), A.port(0, 0, 1.3, 'z+', .14), A.pop()) for a in (1.5, 2.3, 3.14, -2.3, -1.5, -.5)]; tb.director(pu(A, T(0, B2_+2.15, z) @ RY(pi) @ Matrix.Scale(.92, 4)) and A, 0, 0, 0); A.pop()
 

@@ -21,7 +21,8 @@ C1_ = [(2.6, -5.0), (4.7, -4.2), (5.3, -2.0), (5.3, 1.9), (4.4, 5.0), (1.8, 7.75
 S2 = [(1.9, -4.7), (3.3, -3.9), (3.85, -1.9), (3.8, 1.2), (3.0, 3.3), (1.2, 4.75), (0, 4.95)]
 S3 = [(1.7, -4.1), (2.9, -3.4), (3.3, -1.6), (3.25, 1.1), (2.6, 3.0), (1.1, 4.3), (0, 4.5)]
 OT = [(2.0, -4.7), (3.5, -4.0), (4.1, -1.9), (4.1, 1.5), (3.3, 3.9), (1.4, 5.7), (0, 5.95)]
-T1 = (5.9, 19.2, 2.2)                                                                    # a shielded triple 25 mm a side
+RAIL1 = False
+T1 = (6.7, 19.2, 3.6)                                                                    # a shielded triple 25 mm a side
 SL = (5.6, -6.6)                                                                         # a 110 cm lamp a side on the wing deck
 mixo = lambda a, b, t: [(lerp(p[0], q[0], t), lerp(p[1], q[1], t)) for p, q in zip(a, b)]
 def soft(o): return [o[0]]+rnd(o, 2)[1:-1]+[o[-1]]
@@ -98,7 +99,7 @@ def foot(out):
         for t, y0, y1 in ((3.4, BY, WD-.2), (12.0, BY, CB-.2)): L_ = Line(S_(S.at(18), s)); steam(B, [tuple(Line(S_(S.at(y), s)).frame((t if s > 0 else L_.L-t), y, .13) @ Vector((0, 0, 0))) for y in (y0, (y0+y1)/2, y1)], .08, .1, 1.4)
         for y in run_(BY+.3, CB-.3, .36): m = next(S.let(y, (.44,), None, (s,), .0))[0]; q = [tuple(m @ Vector(v)) for v in ((-.21, 0, 0), (-.21, 0, .13), (.21, 0, .13), (.21, 0, 0))]; B.tube(q, .016, 4, 'rail')
         # the shielded 25 mm: a round floor on a long cone that runs out against her side
-        x, y, z = T1; o = [(s*x+1.62*math.sin(a), z+1.62*math.cos(a)) for a in [2*pi*i/40 for i in range(40)]]; pod(B, o, y-.14, 2.9, (s*4.5, z), .1); B.prism(o, y-.15, y-.002, 'grey'); B.prism([(s*4.3, z-1.2), (s*x, z-1.6), (s*x, z+1.6), (s*4.3, z+1.2)][::s], y-.15, y, 'grey'); lines_on(B, ring_of(s*x, z, 1.56, *((-.5, pi+.5) if s > 0 else (pi-.5, 2*pi+.5)), 16), y, h=.85, wires=2, every=.8)
+        x, y, z = T1; o = [(s*x+1.62*math.sin(a), z+1.62*math.cos(a)) for a in [2*pi*i/40 for i in range(40)]]; pod(B, o, y-.14, 2.9, (s*4.5, z), .1); B.prism(o, y-.15, y-.002, 'grey'); B.prism([(s*4.3, z-1.2), (s*x, z-1.6), (s*x, z+1.6), (s*4.3, z+1.2)][::s], y-.15, y, 'grey'); lines_on(B, ring_of(s*x, z, 1.56, *((-.5, pi+.5) if s > 0 else (pi-.5, 2*pi+.5)), 16), y, h=.85, wires=2, every=.8) if RAIL1 else None
         B.push(T(s*4.62, y, z-1.6) @ RY(s*pi/2)); B.door(0, .02, 0, 'z+', .6, 1.5); B.pop()
 
 

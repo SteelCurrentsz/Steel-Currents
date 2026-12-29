@@ -13,7 +13,7 @@ from ijn import *
 from hullform import FT
 from musashi_lines import L, STATIONS, STERN, F0, T0
 from parts import bilge_keel, rudder
-import ijn as jn
+import ijn as jn, ijn_fine as jf
 import random
 from marine import windows
 from usn_battleship import side
@@ -29,10 +29,10 @@ def U(x, z): return MD(x, z)
 D1, D2, D3 = 11.7, 15.6, 19.6                                                       # the roofs of her houses: round everything, round the tower and funnel, the searchlights'
 B1, B2, B3, B4, TOP = 22.6, 25.6, 28.7, 31.4, 37.4                                  # up her tower: the platform round its foot, the flag deck, the roof of the compass bridge, the lookouts' balconies, its head
 TT = [(53.2, 8.0), (30.5, 11.95), (-63.5, 9.4)]
-KINDS = jn.KINDS
+KINDS = {**jn.KINDS, **jf.KINDS}
 S15 = [(0, 15.9, 14.6, 0), (0, 12.7, -47.0, pi), (12.0, 9.4, -19.5, 0), (-12.0, 9.4, -19.5, 0)]
-HAG = [(7.4, 13.1, -8.6), (6.7, 15.95, -19.5), (7.4, 13.1, -30.4)]
-A3 = [('aa25ts', 8.0, D1, 6.6, 1.2), ('aa25t', 6.9, D2, 1.6, 1.4), ('aa25ts', 14.4, None, -5.4, 1.57), ('aa25ts', 14.2, None, -33.4, 1.57), ('aa25t', 4.6, D2+.2, -36.2, 1.9), ('aa25t', 3.0, 18.9, -42.2, 2.6)]
+HAG = [(8.75, 13.1, -8.6), (7.5, 15.95, -19.5), (8.75, 13.1, -30.4)]
+A3 = [('aa25ts', 7.8, D1, 5.0, 1.2), ('aa25t', 6.9, D2, 1.6, 1.4), ('aa25ts', 14.4, None, -5.4, 1.57), ('aa25ts', 14.2, None, -33.4, 1.57), ('aa25t', 4.6, D2+.2, -36.2, 1.9), ('aa25t', 3.0, 18.9, -42.2, 2.6)]
 SEATS = [('t46', f'Turret_{i+1}', 0, v, z, 0 if i < 2 else pi) for i, (z, v) in enumerate(TT)]+[('t155', f'Second_{i+1}', x, v, z, a) for i, (x, v, z, a) in enumerate(S15)]
 for sg, s in ((1, 'P'), (-1, 'S')):
     for i, (x, v, z) in enumerate(HAG): SEATS.append(('h127s', f'Flak_{s}{i+1}', sg*x, v+.03, z, sg*1.57))
@@ -171,7 +171,7 @@ def forecastle(out):
 # ---- her houses: the long one everything stands on, drawn in abreast her funnel to let the wing turrets round ------------------------------------------
 H1 = [(3.4, -51.0), (5.6, -49.6), (6.6, -44.0), (9.2, -36.4), (9.6, -27.6), (5.4, -25.6), (5.4, -12.8), (9.4, -10.8), (10.0, -4.0), (10.0, 5.0), (9.2, 10.0), (7.2, 16.4), (5.6, 24.4), (2.0, 25.6)]
 H2 = [(3.0, -28.6), (4.7, -27.8), (4.9, -24.6), (4.9, -12.6), (5.6, -9.8), (5.6, 3.6), (4.6, 7.2), (2.2, 8.0)]                                  # the next, round her uptakes and the foot of her tower
-P2 = [(5.8, -28.0), (5.9, -23.6), (5.9, -15.2), (6.2, -11.6), (5.8, -9.4), (6.2, -5.2), (8.4, -1.2), (8.8, 1.6), (8.2, 4.2), (5.6, 6.2)]                   # and the deck standing out round it
+P2 = [(5.8, -28.0), (5.9, -23.6), (8.3, -21.6), (8.9, -20.4), (8.9, -18.6), (8.3, -17.4), (5.9, -15.2), (6.2, -11.6), (5.8, -9.4), (6.2, -5.2), (8.4, -1.2), (8.8, 1.6), (8.2, 4.2), (5.6, 6.2)]                   # and the deck standing out round it
 
 
 def houses_(out):
@@ -184,8 +184,8 @@ def houses_(out):
         n = max(2, round(math.dist(a, b)/1.9)); ports(A, a, b, 10.75, [(k+.5)/n for k in range(n) if min(abs((k+.5)/n-t) for t in dv) > .8/math.dist(a, b)], .16)
     for i, dv in ((0, (.5,)), (2, (.15, .85)), (4, (.3, .75)), (5, (.5,))): a, b = H2[i], H2[i+1]; doors(A, a, b, D1+.1, dv, .72, 1.62); wall_gear(A, a, b, D1+.1, D2-.15, [(t, .55/math.dist(a, b)) for t in dv], rng); n = max(2, round(math.dist(a, b)/1.8)); ports(A, a, b, 14.6, [(k+.5)/n for k in range(n)], .16)
     for sg in (1, -1):
-        for q in (P2[:4], P2[4:]): lines_on(A, side(q, sg), D2, every=1.3) if q is P2[:4] else None
-        shield(A, side(P2[5:], sg), D2-.1, D2+1.02, every=1.1); plated(A, side(P2[5:], sg), D2-.06, D2+.96, 1.5)
+        for q in (P2[:8], P2[8:]): lines_on(A, side(q, sg), D2, every=1.3) if q is P2[:8] else None
+        shield(A, side(P2[9:], sg), D2-.1, D2+1.02, every=1.1); plated(A, side(P2[9:], sg), D2-.06, D2+.96, 1.5)
         for x, z, xi in ((8.7, 1.2, 5.6), (8.0, -1.8, 5.6), (6.2, -5.0, 5.6), (7.4, 4.6, 5.2)): bracket(A, (sg*xi, z), (sg*x, z), D2-.1, 1.5, .06)
         lines_on(A, side([(9.3, -10.7), (9.9, -4.0), (9.9, 5.0), (9.1, 10.0), (7.4, 15.4)], sg), D1, every=1.5); lines_on(A, side([(5.5, -49.4), (6.5, -44.0), (9.1, -36.4), (9.5, -27.7)], sg), D1, every=1.5)
         # the round-backed trunks that draw her boiler rooms' air down beside her tower and beside her after tower
@@ -193,9 +193,10 @@ def houses_(out):
             y0 = U(x, z0)-.05; w = 1.35; n = 12; R = h-.35; Z = lambda t: (z0 if d > 0 else z1)+d*(z1-z0-R) ; prof = [((z0 if d > 0 else z1), y0), ((z0 if d > 0 else z1), y0+h)]+[(Z(0)+d*R*math.sin(a), y0+h-R+R*math.cos(a)) for a in [pi/2*k/n for k in range(n+1)]]+[(Z(0)+d*R, y0)]
             A.side(prof, 2*w, sg*x, mat='grey'); [A.tube([(sg*(x+e*w), y+(.0 if y > y0 else .02), z) for z, y in prof], .035, 5, 'grey') for e in (-1, 1)]; [A.tube([(sg*(x-w), prof[k][1], prof[k][0]), (sg*(x+w), prof[k][1], prof[k][0])], .02, 4, 'grey') for k in (3, 6, 9, 12)]
             zf = z0 if d > 0 else z1; A.push(T(sg*x, y0+h*.52, zf-d*.02) @ RY(0 if d < 0 else pi)); A.box(2*w-.3, h-.9, .1, 0, 0, .02, .03, 'grey'); [A.cube(2*w-.5, .05, .06, 0, -h*.5+.75+.24*k, .09, 'dark') for k in range(int((h-1.2)/.24))]; A.pop(); A.beam((sg*(x-w), y0+1.4, z0+1.5), (sg*9.4, y0+1.4, z0+1.5), .8, .9, 'grey') if d > 0 else None
+            fit_trunk(A, sg, x, w, y0, h, R, z0, z1, d)
         for x, z, r, h in ((7.6, 13.0, .4, 1.1), (4.6, 21.6, .4, 1.05), (3.2, 24.0, .32, .9), (8.8, 1.0, .36, 1.0), (7.0, -34.8, .4, 1.1), (4.8, -46.6, .38, 1.05), (8.4, -36.6, .34, .95)): mushroom(A, sg*x, D1, z, r, h) if z < 18 else None
         cowl(A, sg*6.2, D1, 11.8, 0, .32, 1.7); cowl(A, sg*8.2, D1, -13.0+.8, pi, .3, 1.6) if False else None; hosereel(A, sg*6.4, D1, 9.4, sg*pi/2, .42, .66); hosereel(A, sg*5.8, D1, -40.4, sg*pi/2, .42, .66); hatch(A, sg*8.6, D1, -1.6, .95, 1.4); hatch(A, sg*7.6, D1, -38.2, .95, 1.4); hatch(A, sg*4.0, D1, 11.2, .9, 1.3)
-        for x, z in ((9.2, 9.0), (9.4, 3.2), (6.0, -43.0)): ready_box(A, sg*x, D1, z, 1.0, .75, .5, sg*pi/2)
+        for x, z in ((9.2, 9.0), (9.4, 2.15), (6.0, -43.0)): ready_box(A, sg*x, D1, z, 1.0, .75, .5, sg*pi/2)
         x, z = 9.1, -2.6; ladderway(A, sg*7.2, -6.6, D1+.03, -4.6, D2-.06) if False else None
         A.stairs((sg*10.75, U(10.7, -3.6), -5.6), (sg*10.75, D1, -1.6), .82); A.box(1.0, .08, 1.0, sg*10.5, D1-.02, -1.1, .02, 'grey'); A.rungs(sg*9.62, U(9.6, -31)+.2, D1-.1, -31.6, 'x+' if sg > 0 else 'x-', .42, .33, .11); A.rungs(sg*5.6, D1+.2, D2-.1, 2.2, 'x+' if sg > 0 else 'x-', .42, .33, .11)
     # the stands of her four 15.5 cm
@@ -213,10 +214,10 @@ def waist(out):
     for sg in (1, -1):
         for i, (x, v, z) in enumerate(HAG):                                                                                                    # each 12.7 cm's pan on its flared stem
             r, b = 2.35, (D1 if i != 1 else D2); deep = v-b
-            prof = [(1.95, b-.02), (1.95, v-.55), (r-.12, v-.14), (r, v-.1), (r, v), (0, v)] if i != 1 else [(1.25, b-.02), (1.25, v-.3), (r-.25, v-.13), (r, v-.1), (r, v), (0, v)]
-            A.lathe(prof, sg*x, 0, z, 'y', 52, 'grey'); A.lathe([(r-.03, .004), (0, .004)], sg*x, v, z, 'y', 52, 'deck'); shield(A, ring_of(sg*x, z, r, 0, 2*pi, 30)[:-1], v-.05, v+.34, closed=True, every=1.2)
+            prof = [(.7, b-1.5), (1.95, b-.12), (1.95, v-.55), (r-.12, v-.14), (r, v-.1), (r, v), (0, v)] if i != 1 else [(1.25, b-.02), (1.25, v-.3), (r-.25, v-.13), (r, v-.1), (r, v), (0, v)]
+            A.lathe(prof, sg*x, 0, z, 'y', 52, 'grey'); A.lathe([(r-.03, .004), (0, .004)], sg*x, v, z, 'y', 52, 'deck'); shield(A, ring_of(sg*x, z, r, 0, 2*pi, 30)[:-1], v-.05, v+.17, closed=True, every=1.2)
             if i != 1: A.push(T(sg*x, b+.05, z) @ RY(sg*(.5 if i == 0 else 2.6))); A.door(0, 0, 1.94, 'z+', .55, 1.1) if deep > 1.6 else A.box(.7, .8, .1, 0, .5, 1.95, .03, 'grey'); A.pop()
-            else: [bracket(A, (sg*4.9, q), (sg*8.0, q), v-.12, .3, .06) for q in (z-1.1, z+1.1)]
+            else: [bracket(A, (sg*4.9, q), (sg*8.5, q), D2-.1, .85, .06) for q in (z-1.3, z, z+1.3)]
         for k, x, v, z, _ in A3:
             y = U(x, z) if v is None else v
             if v is None: A.lathe([(1.7, -.1), (1.7, .28), (1.55, .3), (0, .3)], sg*x, y, z, 'y', 44, 'grey'); ready_box(A, sg*(x-2.4), y, z+.4, .9, .7, .5, sg*pi/2); ready_box(A, sg*(x-2.4), y, z-1.0, .9, .7, .5, sg*pi/2)
@@ -253,6 +254,26 @@ def walls(B, o, y0, y1, seed, dv=(), lights=(), seams=(), i=None, back=None):
         l = math.dist(o[k], o[k+1])
         if l > 1.3: wall_gear(B, o[k], o[k+1], y0+.1, min(y1, y0+2.6), [(t, .5/l) for q, t in dv if q == k], rng)
         for v in lights: n = max(1, round(l/1.35)); ports(B, o[k], o[k+1], v, [(j+.5)/n for j in range(n) if not any(q == k and abs((j+.5)/n-t) < .7/l and v-y0 < 2 for q, t in dv)], .15) if l > .9 else None
+
+
+def fit_trunk(A, sg, x, w, y0, h, R, z0, z1, d):
+    """What is on an air trunk: angle-iron ribs up its sides and over its round back, the laps and rivets of its plates, a door, a row of louvres, rungs, a grab rail, its drain and its lamp."""
+    zf = z0 if d > 0 else z1; Z0 = zf+d*(z1-z0-R); top = lambda z: y0+h if (z-Z0)*d <= 0 else y0+h-R+math.sqrt(max(0, R*R-(z-Z0)**2)); L_ = z1-z0; zs = [zf+d*L_*t for t in (.14, .3, .46, .62, .78, .9)]
+    for e in (-1, 1):
+        X = sg*(x+e*w); o = sg*e; ax = 'x' if o > 0 else '-x'
+        for z in zs: A.beam((X+o*.03, y0+.02, z), (X+o*.03, top(z)-.05, z), .06, .05, 'grey')
+        for v in (y0+1.15, y0+2.25):
+            far = Z0+d*math.sqrt(max(0, R*R-max(0, v-(y0+h-R))**2))-d*.08; A.beam((X+o*.012, v, zf+d*.05), (X+o*.012, v, far), .03, .07, 'grey'); n = max(4, int(abs(far-zf)/.3)); [A.lathe([(.017, 0), (.012, .014), (0, .017)], X+o*.024, v+q, zf+d*.05+(far-zf)*(j+.5)/n, ax, 5, 'grey') for j in range(n) for q in (-.075, .075)]
+        A.beam((X+o*.03, y0+.12, zf+d*.05), (X+o*.03, y0+.12, z1-.05 if d > 0 else z0+.05), .05, .1, 'grey')
+        zd = (zs[0]+zs[1])/2+d*.02; A.push(T(X, y0+.1, zd) @ RY(o*pi/2)); A.door(0, 0, .03, 'z+', .6, 1.45); A.pop()
+        zl = (zs[2]+zs[3])/2; A.push(T(X+o*.03, y0+1.72, zl) @ RY(o*pi/2)); A.box(.84, .78, .07, 0, 0, .02, .015, 'grey'); [A.cube(.7, .035, .05, 0, -.27+.09*j, .07, 'dark', RX(.5)) for j in range(7)]; A.pop()
+        zp = (zs[1]+zs[2])/2; A.push(T(X, y0+1.75, zp) @ RY(o*pi/2)); A.lathe([(.2, 0), (.2, .05), (.16, .07), (.16, .02), (0, .02)], ax='z', seg=16, mat='grey'); A.lathe([(.155, .03), (0, .03)], ax='z', seg=14, mat='glass'); A.pop()
+        zr = (zs[3]+zs[4])/2; [A.tube([(X, y0+.35+.33*j, zr-.17), (X+o*.13, y0+.35+.33*j, zr-.17), (X+o*.13, y0+.35+.33*j, zr+.17), (X, y0+.35+.33*j, zr+.17)], .014, 4, 'rail') for j in range(int((top(zr)-y0-.5)/.33))]
+        A.tube([(X, y0+.95, zs[4]+d*.12), (X+o*.09, y0+.95, zs[4]+d*.12), (X+o*.09, y0+.95, zs[5]-d*.1), (X, y0+.95, zs[5]-d*.1)], .015, 5, 'rail'); A.box(.12, .2, .14, X+o*.06, y0+2.6, zd, .02, 'grey'); A.lathe([(.06, 0), (.06, .1), (0, .13)], X+o*.12, y0+2.58, zd, ax, 10, 'glass')
+        A.tube([(X+o*.06, y0+.05, zs[2]-d*.1), (X+o*.06, top(zs[2])-.2, zs[2]-d*.1)], .035, 6, 'grey')
+    for z in zs: A.beam((sg*(x-w)-sg*.04, top(z)+.012, z), (sg*(x+w)+sg*.04, top(z)+.012, z), .06, .05, 'grey') if (z-Z0)*d <= R*.6 else None
+    [A.lathe([(.05, 0), (.05, .1), (.02, .1), (0, .12)], sg*(x+q), y0+h, zf+d*.5, 'y', 8, 'grey') for q in (-1.0, 1.0)]
+
 
 
 def drum(B, x, y0, z, r, h, cone, n=36, lid=False):

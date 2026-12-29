@@ -4,12 +4,12 @@ sixteen 14 cm in casemates, eight twin 10 cm of the Akizukis' pattern about her 
 
 Nothing of her is to be measured. Her hull is her design's and her sister Akagi's (amagi_lines.py); her tower bridge
 stands in amagi_bridge.py; what battleships of her navy had alike (anchors and cables, casemates, scuttles, quarterdeck
-gear) is read out of fuso.py, and the make-up of her after tower and her mainmast out of mutsu.py and nagato.py, with
+gear) is read out of ijn_rebuilt.py, and the make-up of her after tower and her mainmast out of mutsu.py and nagato.py, with
 her own places put in. Her funnels, platforms, boats and light guns are the game's own, after those ships and after
 pictures of models others have made of her. Metres: x to port, z ahead of her middle, y over her waterline."""
 import os, re, types
 import amagi_bridge as ab, mutsu_bridge as mb
-_d = os.path.dirname(os.path.abspath(__file__)); _p = os.path.join(_d, 'fuso.py'); _s = open(_p).read()
+_d = os.path.dirname(os.path.abspath(__file__)); _p = os.path.join(_d, 'ijn_rebuilt.py'); _s = open(_p).read()
 def _r(a, b, n=1):
     global _s; assert _s.count(a) == n, (_s.count(a), a); _s = _s.replace(a, b)
 NUM = r'(?<![\w.])-?\d+\.\d+|(?<![\w.])-?\d\d+(?![\w.])'
@@ -19,7 +19,7 @@ def _shift(name, f):
 def way(*pts): return lambda v: v if not pts[0][0] <= v <= pts[-1][0] else next(b+(d-b)*(v-a)/(c-a) for (a, b), (c, d) in zip(pts, pts[1:]) if a <= v <= c)
 _r('from fuso_lines import', 'from amagi_lines import'); _r('TT = [(56.2, 7.6), (43.5, 11.1), (6.6, 7.7), (-24.8, 9.3), (-53.5, 7.6), (-66.4, 4.5)]', 'TT = [(66.3, 7.6), (51.9, 10.85), (-27.9, 8.7), (-56.0, 8.05), (-70.4, 4.75)]')
 _s = re.sub(r'\nC1 = \[.*', '\nC1 = [(11.0, 36.4), (12.0, 26.4), (12.9, 15.2), (13.35, 4.0), (13.45, -7.2), (13.4, -18.4), (13.1, -28.0), (12.3, -35.6)]; CY = 3.58', _s, count=1); _s = re.sub(r'\nXW = \[.*', '\nXW = [12.15, 13.15, 14.05, 14.5, 14.6, 14.55, 14.25, 13.45]', _s, count=1)
-_r("(('t36', 't36a', 't36a', 't36a', 't36a', 't36')[i]", "(('t41', 't41a', 't41a', 't41a', 't41')[i]"); _r('0 if i < 3 else pi)', '0 if i < 2 else pi)'); _r('sg*(.52 if i < 5 else 2.65)', 'sg*(.52 if i < 6 else 2.62)'); _r("(('c15', f'Casemate" if False else "('c15', f'Casemate", "('c14', f'Casemate"); _r('HAG = [(7.9, HA, 26.5), (4.25, PA, -46.4)]', 'HAG = [(7.1, 10.3, 23.9), (12.35, 7.35, 8.6), (12.3, 7.35, -2.0), (6.7, 10.0, -8.2)]'); _r("('h127t', f'Flak", "('t100h', f'Flak")
+_r("(('t36', 't36a', 't36a', 't36a', 't36a', 't36')[i]", "(('t41', 't41a', 't41a', 't41a', 't41')[i]"); _r('0 if i < 3 else pi)', '0 if i < 2 else pi)'); _r('sg*(.52 if i < 5 else 2.65)', 'sg*(.52 if i < 6 else 2.62)'); _r("(('c15', f'Casemate" if False else "('c15', f'Casemate", "('c14', f'Casemate"); _r('HAG = [(8.0, HA, 26.5), (4.45, PA, -46.4)]', 'HAG = [(8.2, 10.3, 23.9), (12.35, 7.55, 8.6), (12.3, 7.35, -2.0), (6.9, 10.0, -8.2)]'); _r("('h127t', f'Flak", "('t100h', f'Flak")
 _s = re.sub(r'\nA3 = \[.*', '\nA3 = [(7.0, None, 82.0, .4), (10.2, None, 58.6, .9), (12.3, None, -14.0, 1.57), (12.0, None, -23.6, 1.7), (10.6, None, -63.4, 1.9), (8.7, None, -84.0, 2.2)]', _s, count=1); _s = re.sub(r'\nA2G = \[.*', '\nA2G = []', _s, count=1)
 _s = re.sub(r'\nAG1 = \[.*\n.*', '\nAG1 = [(4.6, 92.6, .4), (10.6, 46.0, 1.3), (12.9, 21.4, 1.5), (11.4, -40.0, 1.9), (7.6, -92.6, 2.4), (6.2, -99.4, 2.6)]', _s, count=1); _s = re.sub(r"\nSEATS \+= \[\('aa25d'.*", '', _s, count=1); _r('(FCD(x, z) if v is None else v)+.03', '(deck_at(x, z) if v is None else v)+.03')
 _r('for n in (2, 3, 4, 5):  ', 'for n in (2, 3, 4):  '); _r('d = 1 if n < 4 else -1', 'd = 1 if n < 3 else -1'); _r("SEATS.append(('aa25d', nm, sg*1.95, v+2.65+.45, z-d*2.45, sg*1.57))", "SEATS.append(('aa25t', nm, sg*2.05, v+2.95+.45, z-d*2.7, sg*1.57))"); _r('z > ZB or z < -51', 'z > ZB or z < -45')
@@ -72,7 +72,7 @@ def _of(f, a, b, *sw):
     t = open(os.path.join(_d, f)).read(); i = t.index(a); t = _far(t[i:t.index(b, i)])
     for x, y in sw: assert t.count(x), x; t = t.replace(x, y)
     n = dict(globals()); exec(compile(t, f, 'exec'), n); return n
-after_tower = _of('mutsu.py', '\nB1, B2_ = ', '\n\n\ndef rigging', ('HAG[1]; R = 2.85', 'HAG[3]; R = 3.3'), ('(1.9, FC(0)-v-.05), (1.9, -1.9)', '(2.1, FC(0)-v-.05), (2.1, -2.0)'), ('A.ring(1.915', 'A.ring(2.115'), ('(1.75, .0), (1.75, .04), (1.6, .05)', '(2.4, .0), (2.4, .05), (2.25, .06)'), ("A.door(0, 0, 1.88", "A.door(0, 0, 2.08"), ("v-1.8, 1.9, 'z+'", "v-1.8, 2.1, 'z+'"), ("8.4, 1.88, 'z+'", "8.4, 2.08, 'z+'"), ('(-.7, pi+.9) if s > 0 else (pi-.9, 2*pi+.7)', '(-.55, pi+.5) if s > 0 else (pi-.5, 2*pi+.55)'))['after_tower']
+after_tower = _of('mutsu.py', '\nB1, B2_ = ', '\n\n\ndef rigging', ('HAG[1]; R = 3.12', 'HAG[3]; R = 4.0'), ('(1.9, FC(0)-v-.05), (1.9, -1.9)', '(2.1, FC(0)-v-.05), (2.1, -2.0)'), ('A.ring(1.915', 'A.ring(2.115'), ('(1.75, .0), (1.75, .04), (1.6, .05)', '(2.4, .0), (2.4, .05), (2.25, .06)'), ("A.door(0, 0, 1.88", "A.door(0, 0, 2.08"), ("v-1.8, 1.9, 'z+'", "v-1.8, 2.1, 'z+'"), ("8.4, 1.88, 'z+'", "8.4, 2.08, 'z+'"), ('(-.7, pi+.9) if s > 0 else (pi-.9, 2*pi+.7)', '(-.55, pi+.5) if s > 0 else (pi-.5, 2*pi+.55)'))['after_tower']
 MZ = -8.25
 mainmast = _of('nagato.py', '\ndef mainmast', '\n\n\n', ('A2', '14.9'), ('(-5.6, 12.5, .6)', '(-5.9, 12.5, 7.6)'), ('c.x+e, AM, c.z', 'c.x+e, FC(6), c.z'))['mainmast']
 
@@ -105,8 +105,8 @@ def waist(out):
         # the stands of her two pairs of 10 cm out on her deck: a round step, an eight-sided screen open toward her middle, shell lockers in it
         for x, v, z in HAG[1:3]:
             b = U(x, z); A.lathe([(2.75, b-v-.12), (2.75, -.05), (2.68, 0), (0, 0)], s*x, v, z, 'y', 56, 'grey'); A.lathe([(2.42, 0), (2.42, .04), (2.3, .05)], s*x, v, z, 'y', 48, 'grey'); A.bolts(30, 2.6, s*x, v, z, r=.022)
-            k = [(3.35, -1.55), (3.35, 1.55), (1.5, 3.45), (-1.7, 3.45)]; q = [(-1.7, -3.45), (1.5, -3.45), (2.35, -2.6)]+[(2.35, -2.6)][:0]; o = S_([(x+a, z+c) for a, c in [(-1.9, -3.4), (1.2, -3.4), (2.2, -2.7)]], s); screen(A, o, b-.05, b+1.05, .8, plates=True); o = S_([(x+a, z+c) for a, c in [(2.2, 2.7), (1.2, 3.4), (-1.9, 3.4)]], s); screen(A, o, b-.05, b+1.05, .8, plates=True); lines_on(A, S_([(x+2.2, z-2.6), (x+2.2, z+2.6)], s), U, every=1.3)
-            for c in (-2.9, 2.9): [A.locker(s*(x+a), b, z+c, .85, .85, .5, 0 if c < 0 else pi, 'grey') for a in (-1.2, -.1)]
+            k = [(3.35, -1.55), (3.35, 1.55), (1.5, 3.45), (-1.7, 3.45)]; q = [(-1.7, -3.45), (1.5, -3.45), (2.35, -2.6)]+[(2.35, -2.6)][:0]; o = S_([(x+a, z+c) for a, c in [(-1.9, -4.0), (1.2, -4.0), (2.2, -3.3)]], s); screen(A, o, b-.05, b+1.05, .8, plates=True); o = S_([(x+a, z+c) for a, c in [(2.2, 3.3), (1.2, 4.0), (-1.9, 4.0)]], s); screen(A, o, b-.05, b+1.05, .8, plates=True); lines_on(A, S_([(x+2.2, z-3.2), (x+2.2, z+3.2)], s), U, every=1.3)
+            for c in (-3.72, 3.72): [A.locker(s*(x+a), b, z+c, .85, .85, .36, 0 if c < 0 else pi, 'grey') for a in (-1.2, -.1)]
 
 
 def plinth(A, o, y1):
@@ -182,6 +182,6 @@ def rigging(out):
     for s in (1, -1):
         for x0, x1 in ((9.3, 8.6), (7.4, 6.4), (5.6, 4.2)): aerial((s*x0, Y, 31.7+.28*(9.3-x0)), (s*x1, 30.9, MZ), .9)
         for t in (.3, .42, .54, .66, .78, .9): x, z = lerp(3.3, 9.6, t), lerp(33.4, 31.6, t); w.rod((s*x, Y-.45, z), (s*(3.6+1.9*t), ab.PA+1.1, 27.4-1.4*t), .009, 3, 'rail')
-        w.rod((s*.3, 30.2, MZ-.4), (s*10.6, U(10.6, -12), -11.0), .018, 4, 'rail'); w.rod((s*.3, 30.2, MZ+.2), (s*10.4, U(10.6, -6), -5.6), .018, 4, 'rail'); w.rod((s*.05, 41.0, MZ-1.2), (s*8.4, 31.05, MZ), .012, 4, 'rail')
+        w.rod((s*.3, 30.2, MZ-.4), (s*10.6, U(10.6, -16), -16.0), .018, 4, 'rail'); w.rod((s*.3, 30.2, MZ+.2), (s*9.6, U(9.6, 1.6), 1.6), .018, 4, 'rail'); w.rod((s*.05, 41.0, MZ-1.2), (s*8.4, 31.05, MZ), .012, 4, 'rail')
         for z0, z1, y in ((FAZ-1.6, 13.0, FA-1.8), (FBZ+1.6, 13.4, FB-1.8), (FBZ-1.6, -6.0, FB-1.8)): w.rod((s*2.4, y, z0), (s*9.8, U(9.8, z1), z1), .012, 4, 'rail')
     b = MD(0, 124.0)+7.0; w.tube([(0, 41.0, MZ-1.3)]+[(0, lerp(41.0, 11.4, t)-5.5*t*(1-t), lerp(MZ-1.3, -122.0, t)) for t in (.25, .5, .75)]+[(0, 10.6, -122.6)], .012, 4, 'rail'); w.tube([(0, lerp(42.0, b, t)-4.0*t*(1-t), lerp(32.4, 124.4, t)) for t in (0, .25, .5, .75, 1)], .012, 4, 'rail'); w.tube([(0, lerp(40.6, 41.4, t)-3.0*t*(1-t), lerp(MZ-1.2, 32.0, t)) for t in (0, .25, .5, .75, 1)], .012, 4, 'rail')

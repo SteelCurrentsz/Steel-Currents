@@ -4,11 +4,11 @@ on a tripod before her after control. The treaty stopped her in 1922, and she we
 
 Her published figures give her size and her guns; photographs of her hull under tow in 1922 and 1925, of the Nagato and the Mutsu
 as new, and pictures of models of the Kaga class show what those figures leave out. The gear all battleships of her navy had
-alike is read out of fuso.py with her own places put in; her hull stands on tosa_lines.py. What is under her decks' edge between
+alike is read out of ijn_rebuilt.py with her own places put in; her hull stands on tosa_lines.py. What is under her decks' edge between
 the guns, and where her boats lay, is worked out. Metres: x to port, z ahead of her middle, y over her waterline."""
 import os, re, types
 import tosa_bridge as kb, mutsu_bridge as mb
-_d = os.path.dirname(os.path.abspath(__file__)); _p = os.path.join(_d, 'fuso.py'); _s = open(_p).read()
+_d = os.path.dirname(os.path.abspath(__file__)); _p = os.path.join(_d, 'ijn_rebuilt.py'); _s = open(_p).read()
 def _r(a, b, n=1):
     global _s; assert _s.count(a) == n, (_s.count(a), a); _s = _s.replace(a, b)
 NUM = r'(?<![\w.])-?\d+\.\d+|(?<![\w.])-?\d\d+(?![\w.])'
@@ -19,7 +19,7 @@ _r('from fuso_lines import', 'from tosa_lines import'); _r('TT = [(56.2, 7.6), (
 # one deck from stem to stern: abaft the flush plating it is the wall over the sill that carries it
 _r('MD, ME = K_.MD, K_.ME', 'ME = K_.ME; _md = K_.MD; K_.MD = lambda x, z: _md(x, z) if z > L.zb else L.upper_y(z)+.15*max(0, 1-(x/13)**2)*min(1, ME(z)/9); MD = K_.MD')
 _s = re.sub(r'\nC1 = \[.*', '\nCZ = [56.6, 48.9, 41.2, 33.4, 23.6, 15.8]; C1 = [(ME(z)-1.5, z) for z in CZ]; CY = 3.72', _s, count=1); _s = re.sub(r'\nXW = \[.*', '\nXW = [ME(z) for z in CZ]', _s, count=1)
-_r("(('t36', 't36a', 't36a', 't36a', 't36a', 't36')[i]", "(('t41r', 't41r', 't41r', 't41r', 't41r')[i]"); _r('0 if i < 3 else pi)', '0 if i < 2 else pi)'); _r('sg*(.52 if i < 5 else 2.65)', 'sg*.52'); _r("('c15', f'Casemate", "('c14', f'Casemate"); _r('HAG = [(7.9, HA, 26.5), (4.25, PA, -46.4)]', 'HAG = []')
+_r("(('t36', 't36a', 't36a', 't36a', 't36a', 't36')[i]", "(('t41r', 't41r', 't41r', 't41r', 't41r')[i]"); _r('0 if i < 3 else pi)', '0 if i < 2 else pi)'); _r('sg*(.52 if i < 5 else 2.65)', 'sg*.52'); _r("('c15', f'Casemate", "('c14', f'Casemate"); _r('HAG = [(8.0, HA, 26.5), (4.45, PA, -46.4)]', 'HAG = []')
 for n in ('A3', 'A2G'): _s = re.sub(rf'\n{n} = \[.*', f'\n{n} = []', _s, count=1)
 _s = re.sub(r'\nAG1 = \[.*\n.*', '\nAG1 = []', _s, count=1); _s = re.sub(r"\nSEATS \+= \[\('aa25d'.*", '', _s, count=1); _r('for n in (2, 3, 4, 5):  ', 'for n in ():  '); _r('z > ZB or z < -51', 'z > ZB')
 _r("; return q if d > 0 else q[::-1]", "; q = [(x-xo+ME(z), z) for x, z in q]; return q if d > 0 else q[::-1]"); _r("W1 = [(4.2, -52.6), (6.6, -52.3), (12.2, -46.8), (12.6, -43.6)]", "SZ = [-117.0, -116.8, -116.2, -115.2, -113.8, -112, -109.4, -106.4, -102.4, -97, -91, -84, -77, -70, -62, -54, -46, -38, -30, -22, -14, -6, 2, 9.6, 14.2]; W1 = [(max(.05, ME(z)-.02), z) for z in SZ]"); _r('for i in range(6, -1, -1)', 'for i in range(5, -1, -1)'); _r('1 if i < 5 else -1', '1', 2)
@@ -47,19 +47,7 @@ pu, rnd, S_ = mb.pu, mb.rnd, mb.S_
 U = lambda x, z: MD(x, z)
 
 
-def gun8(b, g):
-    """The 8 cm/40 3rd Year Type high-angle single: a turned pedestal, the forked carriage with its pinion arc and handwheels, the short gun in its slipper with the recoil cylinder over it."""
-    ty, tz = 1.55, 0.0
-    b.lathe([(0, 0), (.78, 0), (.78, .05), (.7, .08), (.5, .16), (.36, .4), (.3, .8), (.34, .98), (.42, 1.02), (.42, 1.1), (0, 1.1)], ax='y', seg=32, mat='grey'); b.bolts(14, .7, 0, .06, 0, r=.024); b.ring(.31, .02, 0, .62, 0, 'y', 28, 5, 'grey')
-    for q in (-1, 1):
-        b.side([(-.24, 1.08), (.24, 1.08), (.12, ty+.1), (-.12, ty+.1)], .07, q*.22, mat='grey'); b.cyl(.09, .08, q*.27, ty, tz, 'x', 16, .01, 'grey'); b.handwheel(.16, q*.46, 1.32, .18, ax='z', mat='dark', knob=True); b.rod((q*.24, 1.3, .1), (q*.46, 1.32, .16), .02, 6, 'grey')
-        b.tube([(q*.34, 1.04, -.3), (q*.5, .72, -.62), (q*.5, .7, -.86)], .024, 6, 'grey'); b.lathe([(0, 0), (.15, 0), (.17, .035), (0, .05)], q*.5, .7, -.86, 'y', 14, 'dark'); b.tube([(q*.28, 1.5, .1), (q*.42, 1.72, .16)], .02, 5, 'grey'); b.cyl(.032, .34, q*.42, 1.76, .1, 'z', 10, .006, 'dark')
-    g.box(.24, .24, .95, 0, ty, tz+.02, .03, 'grey'); g.cyl(.062, 1.15, 0, ty+.2, tz+.18, 'z', 14, .012, 'grey'); g.box(.24, .26, .3, 0, ty, tz-.58, .025, 'dark'); g.lathe([(.05, 0), (.05, .03), (0, .03)], 0, ty, tz-.73, '-z', 12, 'brass'); g.tube([(-.13, ty+.05, tz-.66), (-.2, ty-.04, tz-.76)], .014, 5, 'dark')
-    g.lathe([(0, .45), (.115, .45), (.115, 1.0), (.1, 1.04), (.092, 1.7), (.074, 2.3), (.062, 2.62), (.07, 2.66), (.07, 2.76), (.04, 2.76), (.038, 2.6), (.038, 2.2), (0, 2.2)], 0, ty, tz, 'z', 20, 'gun'); g.ring(.108, .01, 0, ty, tz+1.02, 'z', 18, 4, 'gun')
-    return ty, tz
-
-
-KINDS = {**jn.KINDS, **jf.KINDS, 's76j': (gun8, 1)}
+KINDS = {**jn.KINDS, **jf.KINDS}
 D2 = kb.D2; FZ, FT_ = 9.4, 24.5
 C2 = [(9.6, 24.4, 1), (11.5, 16.4, 1), (11.7, 8.2, -1), (9.0, .4, -1)]; X2 = [10.85, 12.75, 12.95, 10.25]
 AAH = [kb.AAG, (10.6, D2, 7.4)]
