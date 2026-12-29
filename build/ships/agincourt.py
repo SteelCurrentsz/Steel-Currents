@@ -80,7 +80,7 @@ SEATS = [('bl12e', n, 0, Y(h), z, r) for n, z, h, r in TT]
 for sg, s in ((1, 'P'), (-1, 'S')):
     for i, (w, z, r) in enumerate(CS): SEATS.append(('bl6d', f'Case_{s}{i+1}', sg*w, qd(w, z)+.02, z, sg*r))
     SEATS += [('bl6d', f'Fore_{s}', sg*5.72, fc(5.7, 45.3)+.02, 45.3, sg*.3), ('bl6p', f'Pivot_{s}', sg*9.75, fc(9.75, 35.6)+.03, 35.6, sg*.02), ('bl6d', f'After_{s}', sg*4.2, Y(16.35), -28.6, sg*2.85)]
-    SEATS += [('qf3c', f'Three_{s}1', sg*6.3, S1+.02, 32.5, sg*.75), ('qf3c', f'Three_{s}2', sg*6.3, S1+.02, 29.0, sg*1.0), ('qf3c', f'Three_{s}3', sg*6.35, S1+.02, -24.75, sg*2.4), ('qf3c', f'Three_{s}4', sg*4.75, S1+.02, -28.15, sg*2.5), ('ha3', f'HA_{s}', sg*5.0, AR+.06, -25.4, sg*pi/2)]
+    SEATS += [('qf3c', f'Three_{s}1', sg*6.3, S1+.02, 32.5, sg*.75), ('qf3c', f'Three_{s}2', sg*6.3, S1+.02, 29.0, sg*1.0), ('qf3c', f'Three_{s}3', sg*6.36, S1+.02, -24.07, sg*2.02), ('qf3c', f'Three_{s}4', sg*4.70, S1+.02, -28.15, sg*2.1), ('ha3', f'HA_{s}', sg*5.0, AR+.06, -25.4, sg*pi/2)]
 SEATS.sort(key=lambda s: (s[0] != 'bl12e', s[1] if s[0] != 'bl12e' else -s[4]))
 SHEET = {'main': ['bl12e'], 'sec': ['bl6d', 'bl6p'], 'secpieces': {'bl6p': 'dp2'}, 'names': [t[0] for t in TT], 'on': {}, 'aa': [
     ('qf3c', '3"/45', 76, 3.0, 5500, 'aa3', (-.12, .52), ['Eight of her ten 3-inch in ports of her two superstructures, two a side in each: guns against torpedo boats.'], 'dp'),

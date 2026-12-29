@@ -47,6 +47,67 @@ def qf47(b, g):
     barrel(g, 0, ty, tz, [(.2, .4), (.2, .95), (.165, 1.0), (.158, 2.0), (.125, 2.06), (.1, 3.55), (.098, 3.8), (.112, 3.9), (.112, L_)], .06, L_, 26); return ty, tz
 
 
+def qf47t(b, g):
+    """The twin 4.7-inch Mark XII on its CP XIX mounting: a broad open-backed gunhouse, its face in two slopes, a slot for each gun."""
+    ty, tz, L_, X = 1.42, .15, 4.25, .49; pr = [(1.32, .32), (1.2, 1.12), (.62, 2.26), (-1.02, 2.4), (-1.08, .32)]; W = lambda z: lerp(1.5, 1.68, max(0, min(1, (1.32-z)/1.3)))
+    b.lathe([(0, 0), (1.4, 0), (1.4, .06), (1.28, .1), (1.28, .2), (1.36, .22), (1.36, .3), (0, .3)], ax='y', seg=48, mat='grey'); b.bolts(30, 1.34, 0, .06, 0, r=.018); fl = [(1.44, 1.24), (1.64, .1), (1.64, -1.0), (1.2, -1.7), (-1.2, -1.7), (-1.64, -1.0), (-1.64, .1), (-1.44, 1.24)]; b.prism(fl, .28, .33, 'dark'); b.tube([(x, .305, z) for x, z in fl], .02, 5, 'grey', closed=True)
+    fz = lambda y, d=0.0: (lerp(1.32, 1.2, (y-.32)/.8) if y < 1.12 else lerp(1.2, .62, (y-1.12)/1.14))-d; i0, i1 = X-.24, X+.24                     # the slots' edges
+    for q in (1, -1):
+        s = [(q*W(z), y, z) for z, y in pr]; [b.add([(x-q*d, y, z) for x, y, z in s], [tuple(range(5))[::(1 if (q > 0) == (d == 0) else -1)]], 'grey') for d in (0, .03)]; b.tube(s, .018, 5, 'grey', closed=True)
+        for d in (0, .035):
+            f = lambda v, up: [(q*x, y, fz(y, d)) for y in v for x in up]; yy = [.32, 1.12, 1.62, 2.06, 2.26]; xx = [i1, .92, 1.34, 1.52]; V = f(yy, xx); V = [(q*W(z) if k % 4 == 3 else x, y, z) for k, (x, y, z) in enumerate(V)]
+            F = [(4*j+i, 4*j+i+1, 4*j+i+5, 4*j+i+4) for j in range(4) for i in range(3) if (i, j) != (1, 2)]; b.add(V, F if (q > 0) == (d == 0) else [k[::-1] for k in F], 'grey')
+            V = [(q*x, y, fz(y, d)) for y in (.32, 1.12, 2.26) for x in (0, i0)]; F = [(2*j, 2*j+1, 2*j+3, 2*j+2) for j in range(2)]; b.add(V, F if (q > 0) == (d == 0) else [k[::-1] for k in F], 'grey')
+            V = [(q*x, y, fz(y, d)) for y in (.32, .8) for x in (i0, i1)]; b.add(V, [(0, 1, 3, 2)] if (q > 0) == (d == 0) else [(2, 3, 1, 0)], 'grey')
+        c = [(q*x, y, fz(y)+.02) for x, y in ((.92, 1.62), (1.34, 1.62), (1.34, 2.06), (.92, 2.06))]; b.tube(c, 1, mat='grey', closed=True, sq=(.05, .07)); b.push(T(q*1.36, 1.84, 1.0) @ RY(-q*.5)); b.box(.42, .46, .03, q*.2, 0, 0, .012, 'grey'); b.tube([(q*.1, -.14, .02), (q*.1, -.14, .07), (q*.1, .14, .07), (q*.1, .14, .02)], .01, 4, 'rail'); b.pop()
+        for x in (i0, i1): plate2(b, [(q*x, .8, 1.2), (q*x, 1.12, 1.18), (q*x, 2.25, .6), (q*x, 2.3, -.1), (q*x, .8, .5)][::q if x == i1 else -q], .025)
+        [b.lathe([(.016, 0), (.012, .012), (0, .014)], q*(W(z)+.001), y, z, 'x' if q > 0 else '-x', 5, 'grey') for y in (.42, 1.1) for z in (1.1, .6, .1, -.4, -.9)]; [b.lathe([(.016, 0), (.012, .012), (0, .014)], q*(W(z)+.001), 2.16, z, 'x' if q > 0 else '-x', 5, 'grey') for z in (.4, -.1, -.6)]
+        b.push(T(q*(W(-.3)+.004), 0, -.35) @ RY(q*pi/2)); b.door(0, .42, 0, 'z+', .56, 1.45) if False else b.box(.6, .3, .06, 0, 1.75, .02, .02, 'grey'); b.pop(); b.tube([(q*(W(0)+.05), 1.35, .5), (q*(W(0)+.07), 1.35, .5), (q*(W(0)+.07), 1.35, -.7), (q*(W(0)+.03), 1.35, -.7)], .016, 5, 'rail')
+        # inside: the carriage's brackets, the seats, sights and wheels of the layer and the trainer, the hoist between the guns' tails
+        for x in (X-.31, X+.31): b.side([(-.55, .3), (.5, .3), (.34, 1.2), (.3, ty+.14), (.0, ty+.18), (-.14, ty), (-.26, 1.0)], .06, q*x, mat='grey')
+        b.tube([(q*1.22, .33, -.1), (q*1.22, .76, -.1)], .035, 7, 'grey'); b.lathe([(0, 0), (.17, .01), (.18, .04), (.16, .06), (0, .05)], q*1.22, .76, -.1, 'y', 16, 'dark'); b.handwheel(.17, q*1.12, 1.2, .42, ax='z', mat='dark'); b.box(.2, .16, .34, q*1.13, 1.84, .5, .03, 'dark'); b.box(.3, .5, .3, q*1.14, .62, .55, .03, 'grey')
+        b.box(.42, .5, .8, q*1.2, .6, -.95, .03, 'grey'); [b.lathe([(.055, 0), (.058, .3), (.045, .44), (0, .5)], q*(1.06+.14*k), .86, -1.2+.17*j, 'y', 8, 'brass') for k in range(3) for j in range(3)]
+        b.tube([(q*1.1, .33, -1.66), (q*1.1, 1.25, -1.66), (q*1.58, 1.25, -1.06), (q*1.58, .33, -1.06)], .02, 5, 'rail')
+    # the roof, notched for the guns at their steepest, its edge angle, the hoods of its sights and its vent
+    for d in (0, .03):
+        V = [(-W(.62), 2.26-d, .62), (-i1, 2.26-d, .62), (-i1, 2.3-d, .1), (-i0, 2.3-d, .1), (-i0, 2.26-d, .62), (i0, 2.26-d, .62), (i0, 2.3-d, .1), (i1, 2.3-d, .1), (i1, 2.26-d, .62), (W(.62), 2.26-d, .62), (W(-1.02), 2.4-d, -1.02), (-W(-1.02), 2.4-d, -1.02)]
+        F = [(0, 1, 2, 11), (2, 3, 6, 7, 10, 11), (3, 4, 5, 6), (7, 8, 9, 10)]; b.add(V, F if not d else [f[::-1] for f in F], 'grey')
+    b.tube([(-1.6, 2.46, -.96), (1.6, 2.46, -.96)], .02, 6, 'grey'); [b.box(.05, .08, .05, x, 2.42, -.96, .01, 'grey') for x in (-1.5, -.75, 0, .75, 1.5)]; [b.box(.34, .16, .4, x, 2.4, -.35, .05, 'grey') for x in (-1.15, 1.15)]; b.lathe([(.12, 0), (.12, .16), (.18, .2), (.18, .26), (0, .3)], 0, 2.32, -.45, 'y', 16, 'grey')
+    k = [(-1.68, 2.38), (-1.68, .33), (-1.5, .33), (-1.5, 1.6), (-1.2, 2.16), (1.2, 2.16), (1.5, 1.6), (1.5, .33), (1.68, .33), (1.68, 2.38)]
+    for d in (0, .025):
+        V = [(x, y, -1.04+d) for x, y in k]; F = [(0, 1, 2, 3), (0, 3, 4), (0, 4, 5, 9), (9, 5, 6), (9, 6, 7, 8)]; b.add(V, F if d else [f[::-1] for f in F], 'grey')
+    b.tube([(x, y, -1.03) for x, y in k[2:8]], .018, 5, 'grey'); b.box(.3, 1.0, .5, 0, .8, -.75, .04, 'grey'); b.box(.8, .3, .5, 0, .48, .1, .03, 'grey')
+    g.cyl(.1, 1.7, 0, ty, tz, 'x', 16, .01, 'grey')
+    for x in (-X, X):
+        g.box(.36, .36, 1.3, x, ty-.03, .15, .05, 'grey'); g.box(.38, .44, .5, x, ty, -.78, .05, 'dark'); g.box(.24, .2, .34, x+.03, ty+.31, -.8, .03, 'grey'); g.cyl(.05, .7, x-.08, ty+.38, -.85, 'z', 10, .008, 'dark'); [g.cyl(.05, 1.4, x+e, ty-.23, .45, 'z', 12, .008, 'grey') for e in (-.1, .1)]; g.box(.28, .18, .3, x, ty-.24, 1.14, .03, 'grey')
+        g.side([(-1.02, ty-.28), (-1.02, ty-.4), (-1.6, ty-.4), (-1.95, ty-.2), (-2.0, ty-.08), (-1.55, ty-.26)], .3, x, mat='grey'); g.box(.44, .7, .03, x, ty+.32, .62, .01, 'grey', RX(-.45))
+        barrel(g, x, ty, tz, [(.2, .4), (.2, 1.0), (.165, 1.05), (.158, 2.1), (.125, 2.16), (.1, 3.7), (.098, 3.95), (.112, 4.05), (.112, L_)], .06, L_, 26)
+    return ty, tz
+
+
+def pom4(b, g):
+    """The four-barrelled 2-pounder pom-pom, Mark VII: two over two in a box cradle, a belt tray either side, the layer and trainer before them."""
+    ty, tz, L = 1.42, .1, 1.95
+    b.lathe([(0, 0), (1.3, 0), (1.3, .08), (1.2, .12), (1.14, .24), (1.14, .32), (0, .32)], ax='y', seg=40, mat='grey'); b.bolts(26, 1.24, 0, .08, 0, r=.02); fl = [(1.5*math.cos(a), 1.5*math.sin(a)) for a in [2*pi*i/32 for i in range(32)]]; b.prism(fl, .32, .37, 'dark'); b.tube([(x, .345, z) for x, z in fl], .024, 5, 'grey', closed=True)
+    for q in (1, -1):
+        c = [(-.8, .37), (.75, .37), (.48, 1.0), (.28, ty+.18), (-.2, ty+.18), (-.46, 1.0)]; b.side(c, .1, q*.5, mat='grey'); b.tube([(q*.5, y, z) for z, y in c], .022, 5, 'grey', closed=True); b.cyl(.2, .14, q*.58, ty, tz, 'x', 20, .014, 'grey'); b.cyl(.09, .2, q*.6, ty, tz, 'x', 14, .01, 'dark')
+        b.box(.56, .6, 1.1, q*.92, 1.0, -.08, .035, 'grey')
+        for k in range(2): z = -.36+.5*k; b.box(.54, .14, .4, q*.92, 1.37, z, .015, 'dark'); [b.cyl(.026, .34, q*(.72+.08*j), 1.45, z, 'z', 7, .004, 'brass') for j in range(6)]
+        for z in (-.55, -.08, .4): b.beam((q*1.21, .72, z), (q*1.21, 1.3, z), .025, .05, 'grey')
+        for z in (-.45, .3): b.beam((q*.92, .36, z), (q*.92, .72, z), .09, .09, 'grey')
+        b.rod((q*.92, .37, .86), (q*.92, .74, .86), .04, 8, 'grey'); b.lathe([(0, 0), (.17, .01), (.2, .05), (.17, .04), (0, .03)], q*.92, .74, .86, 'y', 14, 'grey'); b.handwheel(.16, q*.86, 1.1, 1.14, ax='z', mat='dark', knob=False); b.rod((q*.86, 1.1, 1.14), (q*.72, .95, .55), .024, 6, 'dark')
+        b.rod((q*.62, ty, .2), (q*.84, 1.98, .62), .022, 6, 'grey'); [b.ring(r, .009, q*.84, 1.98, .64, 'z', 18, 4, 'dark') for r in (.06, .13, .2)]; [b.rod((q*.84-.2*math.cos(a), 1.98-.2*math.sin(a), .64), (q*.84+.2*math.cos(a), 1.98+.2*math.sin(a), .64), .006, 4, 'dark') for a in (0, pi/2)]
+        b.tube([(q*.5, .37, -1.36), (q*.5, 1.2, -1.36), (q*1.15, 1.2, -.9), (q*1.15, .37, -.9)], .02, 5, 'rail')
+    b.box(.9, .5, .5, 0, .64, .2, .04, 'grey'); b.box(.6, .7, .6, 0, .74, -.85, .04, 'grey'); b.beam((-.5, .8, .58), (.5, .8, .58), .1, .12, 'grey'); g.cyl(.12, .96, 0, ty, tz, 'x', 18, .012, 'grey')
+    for y in (-.19, .19):
+        g.box(.82, .32, .78, 0, ty+y, tz-.22, .03, 'grey'); g.cube(.03, .34, .8, 0, ty+y, tz-.22, 'dark')
+        for x in (-.2, .2):
+            g.box(.27, .24, .34, x, ty+y, tz-.74, .025, 'dark'); g.cyl(.045, .08, x, ty+y, tz-.94, 'z', 10, .006, 'dark')
+            g.lathe([(0, .16), (.112, .16), (.115, .2), (.115, 1.02), (.1, 1.06), (.075, 1.08), (.05, 1.12), (.046, 1.5), (.05, 1.52), (.058, 1.54), (.105, L), (.098, L), (.05, 1.6), (.02, 1.58), (0, 1.58)], x, ty+y, tz, 'z', 18, 'gun'); [g.ring(.117, .01, x, ty+y, tz+e, 'z', 16, 4, 'gun') for e in (.42, .8)]; g.tube([(x+.05, ty+y+.11, tz+.3), (x+.05, ty+y+.15, tz+.34), (x+.05, ty+y+.15, tz-.1)], .012, 4, 'dark')
+    g.box(.92, .05, .1, 0, ty, tz+.95, .01, 'grey'); [g.cube(.05, .5, .07, x, ty, tz+.95, 'grey') for x in (-.44, .44)]
+    return ty, tz
+
+
 def qr4(b, g):
     """The quadruple tubes, QR Mark VIII, trained fore and aft: four tubes on a low carriage with a flask of air on the back of each,
     the spoons at their mouths, the trainer's seat and his gear amidships."""
@@ -62,7 +123,7 @@ def qr4(b, g):
     return h, 0.0
 
 
-KINDS = {**km.KINDS, **rn.KINDS, 'qf47': (qf47, 1), 'qr4': (qr4, 0)}
+KINDS = {**km.KINDS, **rn.KINDS, 'qf47': (qf47, 1), 'qr4': (qr4, 0), 'qf47t': (qf47t, 2), 'pom4': (pom4, 4)}
 
 
 def dct(p, x, y, z, yaw=0.0):

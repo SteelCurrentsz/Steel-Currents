@@ -22,7 +22,7 @@ county 16.3 40.2 o
 fiji 18.4 36.0 o
 ajax 13.7 37.3 o
 dido 15.6 28 o
-tribal 9.9 23.5 o
+tribal 11.5 19.9 c
 hclass 11.4 20 c
 kurfurst 15.4 32.9 c
 hannover 16.2 30.4 c
@@ -127,7 +127,7 @@ burke 17.4 25.6 c
 fletcher 8.7 24.4 c
 evarts 10.05 19.6 c
 bearn 21.02 23.30 c -17.55
-implacable 17.6 31.3 c -14
+implacable 21.05 31.0 c -12.5
 illustrious 18.1 28.7 o -12.5
 shinano 22.05 14.3 c -22.20
 taiho 18.88 29.8 c -15.95

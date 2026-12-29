@@ -36,7 +36,7 @@ hornet o D 6
 hosho F 9.50 Z 58.9 o D 3.4
 hyuga F 18.47 Z 35.6 o D 6
 illustrious F 16.5 Z 30.2 o D 5
-implacable o D 5
+implacable F 19.5 Z 31.5 X -12.5 D 6
 iowa o D 6
 ironduke F 20.15 Z 23.3 o D 3.5
 ise F 18.47 Z 35.6 o D 6
@@ -97,7 +97,7 @@ tennessee F 15.92 Z 19.35 o D 6
 tillman F 15.27 Z 45.35 o D 6
 tirpitz F 15.7 Z 35.8 o D 5
 tone o D 5.5
-tribal o W 2.2 D 4.4
+tribal F 9.92 Z 20.25 o D 6
 ushakov o D 5
 vanguard F 22.5 Z 33.4 o D 4.4
 victory F 12.29 Z 5.75 o D 6
