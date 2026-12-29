@@ -828,3 +828,10 @@ they stood. The older models of them in the game, and pictures of others, were l
 *Worked out*: every one's sections, from her length, breadth, draught and what she weighed; what is on the walls of her houses; the backs of
 mountings that no picture shows. *Off published plans, figures and photographs*: where her guns, funnels, masts and houses stand, and the year
 she is drawn as. The older models of them in the game, and pictures of others, were looked at for arrangement; nothing of theirs is in these files.
+
+## Plating that faces the wrong way
+
+A wall drawn from the wrong end looks right in Blender, and is lit from either side in the game, but the sun's shadow is
+offset along the way a face looks: into her, so the wall shades itself and is drawn black (the Iron Duke's battery, the
+Agincourt's side, December 2026). `faceOut` in `prepare.mjs` turns every such patch, judged by what is seen of it from
+abeam, when a ship is cut; a ship cut before it gets it the next time she is cut.
