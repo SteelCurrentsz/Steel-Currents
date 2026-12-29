@@ -13,9 +13,9 @@ lion 22.4 23.6 c
 renown 20.8 37.2 c
 repulse 22.3 27.6 c
 kgv 22.4 27.2 c
-agincourt 19.2 42 o
+agincourt 20.4 41.6 c
 warspite 23.0 28.3 o
-revenge 22.5 18.8 o
+revenge 24.05 17.2 c
 ironduke 21.8 22.5 o
 leviathan 20.0 34.4 o
 county 16.3 40.2 o
@@ -23,7 +23,7 @@ fiji 18.4 36.0 o
 ajax 13.7 37.3 o
 dido 15.6 28 o
 tribal 9.9 23.5 o
-hclass 9.4 22.6 o
+hclass 11.4 20 c
 kurfurst 15.4 32.9 c
 hannover 16.2 30.4 c
 hagen 15 28.4 c

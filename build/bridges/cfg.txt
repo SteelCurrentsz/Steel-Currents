@@ -1,4 +1,4 @@
-agincourt D 3.4
+agincourt F 20.37 Z 41.95 o D 6
 ajax D 5
 akizuki o D 3.4
 algerie o D 6
@@ -29,7 +29,7 @@ grafzeppelin o D 6
 guangzhou o D 5
 hagen F 14.97 Z 28.75 o D 6
 hannover F 16.12 Z 31.4 o D 5.5
-hclass D 5
+hclass F 9.75 Z 20.35 o D 6
 hildebrand F 13.37 Z 33.65 o D 6
 hipper F 13.99 Z 43.9 o D 6
 hornet o D 6
@@ -75,7 +75,7 @@ ranger o D 5
 renown F 20.8 Z 38.5 o D 5
 warspite F 23.0 Z 29.6 o D 3.5
 repulse F 22.3 Z 28.7 o D 5
-revenge D 5
+revenge F 22.65 Z 19.1 o D 6
 richelieu Z 8.8 o D 5
 roma o D 4
 ryujo o W 6 D 5
@@ -107,7 +107,7 @@ yubari F 11.35 Z 23 o D 3.4
 yugumo F 9.20 Z 29.85 o D 3.4
 yukikaze o D 3.4
 yumihari F 19.25 Z 41.3 o D 8
-z1 F 11.12 Z 30.45 o D 6
+z1 F 9.5 Z 30.45 o D 6
 z57 F 12.07 Z 23.2 o D 6
 frithjof F 16.87 Z 34.85 o D 6
 hood F 18.1 Z 38.95 o D 5.5
