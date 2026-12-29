@@ -4310,12 +4310,12 @@ check('the Hyuga is a battlecarrier after the Ise: eight 35.6 cm, twenty-two Sui
   assert.equal(P.types.dive, 'suisei');
   assert.ok(SEAPLANES.has(P.types.fighter), 'her other aircraft are not floatplanes');
   assert.ok(oneWay(P), 'she takes her aircraft back aboard');
-  // Her guns: eight twin 12.7 cm, twenty-seven triple and ten single 25 mm.
+  // Her guns: eight twin 12.7 cm, twenty-nine triple and ten single 25 mm.
   const [ha, aa3, aa1] = C.aa.guns;
   assert.equal(ha.mounts.length, 8);
-  assert.equal(aa3.mounts.length, 27);
+  assert.equal(aa3.mounts.length, 29);
   assert.equal(aa1.mounts.length, 10);
-  assert.equal(C.datasheet.tertiary[1].barrels, 27 * 3 + 10);
+  assert.equal(C.datasheet.tertiary[1].barrels, 29 * 3 + 10);
 });
 
 check('the Hyuga, the Ise and the Owari build with every mounting, in the Satsuma\'s look, their guns on their own seats', () => {
@@ -38359,13 +38359,13 @@ check('the Amagi is armed as she was designed and as her model arms her', () => 
   assert.equal(C.secondary.role, 'surface');
   assert.equal(C.secondary.mounts.length, 16);
   assert.ok(C.secondary.mounts.every((m) => m.guns === 1));
-  // Eight twin 100 mm dual-purpose, and her 25 mm in eighteen triples, ten twins and twelve singles.
-  const dp = C.aa.guns.find((g) => g.caliber === 100);
+  // Eight twin 12.7 cm dual-purpose, and her 25 mm in eight triples, eight twins and twenty-two singles.
+  const dp = C.aa.guns.find((g) => g.caliber === 127);
   assert.equal(dp.role, 'dp');
   assert.equal(dp.mounts.length, 8);
   assert.ok(dp.mounts.every((m) => m.guns === 2));
   const light = C.aa.guns.filter((g) => g.caliber === 25).flatMap((g) => g.mounts);
-  assert.deepEqual([3, 2, 1].map((n) => light.filter((m) => m.guns === n).length), [18, 10, 12]);
+  assert.deepEqual([3, 2, 1].map((n) => light.filter((m) => m.guns === n).length), [8, 8, 22]);
   assert.equal(C.torpedoes, null);
 });
 
