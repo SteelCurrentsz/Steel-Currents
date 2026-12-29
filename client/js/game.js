@@ -65,7 +65,7 @@ import { lampPlan, planImage } from './render/searchlights.js';
 import { PenCam } from './render/pencam.js';
 import { Lens } from './render/lens.js';
 import { buildBridge } from './render/bridgeroom.js';
-import { bridgeKitReady, kitMaterial, KIT_UNIFORMS, loadBridgeKit, paintNear, superAtOf } from './render/bridgeKit.js';
+import { bridgeKitReady, kitMaterial, KIT_UNIFORMS, loadBridgeKit, loadLampKit, paintNear, superAtOf } from './render/bridgeKit.js';
 import { PeriscopeView } from './periscope.js';
 import { onTap, onHold } from './tap.js';
 import {
@@ -10327,6 +10327,7 @@ export class Battle {
       // The engine's is laid as long as she has her airscrew.
       const c = i === 0 ? cut : 0;
       if (d < 6000) {
+        this.scene.smokeAir?.through(`${id}/${i}`, m.elements[12], m.elements[13], m.elements[14], 0.32 * (AERO[kind]?.span || 12), 0.16 * v);
         this.scene.contrails.lay(`${id}/${i}`, m, tp.tips, tp.nose, g, v, y,
           [!(c & (CUT.wingOutL | CUT.wingInL)), !(c & (CUT.wingOutR | CUT.wingInR))], !(c & CUT.prop));
       }
@@ -11325,69 +11326,6 @@ export class Battle {
     return (getWeather(this.world?.weather).swell || 1) > 1;
   }
 
-  /**
-   * A heavy sea against her: a crest coming up over her bow, and her
-   * forefoot slamming back into the water after a sea has lifted it clear.
-   *
-   * Both are read off the hull as it is drawn -- her heave, pitch and roll --
-   * against the water at her stem, so the spray goes up at the moment the
-   * picture shows the sea hitting her. Only for ships close enough to see it.
-   */
-  seaSpray(view, cls, x, z, h, dt) {
-    const cam = this.scene.camera.position;
-    if ((cam.x - x) ** 2 + (cam.z - z) ** 2 > 3200 * 3200) return;
-    const L = cls.hull.length;
-    const zb = L * 0.44;
-    const g = view.group;
-    const r = g.rotation.z, p = g.rotation.x;
-    const yAt = (ly, lz) => g.position.y + ly * Math.cos(r) * Math.cos(p) - lz * Math.sin(p);
-    const bx = x + Math.sin(h) * zb, bz = z + Math.cos(h) * zb;
-    const water = this.scene.ocean.heightAt(bx, bz);
-    // Her deck at the stem stands higher than amidships: she has sheer.
-    const deck = water - yAt(freeboardOf(cls) * 1.2 + 1, zb);
-    const foot = water - yAt(0, zb);
-    const k = view.spray || (view.spray = { deck, foot, wait: 0, clear: false, low: false });
-    // Armed by the sea having been well down her stem, and her forefoot
-    // having been out of it, since each last went off.
-    if (foot < -0.4) k.clear = true;
-    const dDeck = (deck - k.deck) / Math.max(dt, 1e-3);
-    const dFoot = (foot - k.foot) / Math.max(dt, 1e-3);
-    k.wait -= dt;
-    if (k.wait <= 0) {
-      const fx = this.scene.effects;
-      const side = (s) => {
-        // Out to either side of her stem and thrown aft along her.
-        const lx = s * cls.hull.beam * 0.35;
-        const w = localToWorld(lx, zb * 0.92, h);
-        return { x: x + w.x, z: z + w.z, heading: wrapAngle(h + Math.PI - s * 0.9) };
-      };
-      // How near a sea has to come to her deck edge to break over her bow.
-      const NEAR = 2.6;
-      if (deck < -NEAR - 1.5) k.low = true;
-      if (k.low && deck >= -NEAR && dDeck > 0.6) {
-        k.low = false;
-        // A sea come up her stem to the deck edge and over it.
-        const bore = clamp(110 + dDeck * 30 + Math.max(0, deck) * 20 + L * 0.3, 120, 320);
-        for (const s of [-1, 1]) {
-          const at = side(s);
-          fx.splash(at.x, at.z, bore * (0.8 + Math.random() * 0.3), { kind: 'bow', heading: at.heading });
-        }
-        k.wait = 1.2;
-      } else if (k.clear && foot >= 0 && dFoot > 0.8) {
-        k.clear = false;
-        // Her forefoot was out of the sea and has come down on it.
-        const bore = clamp(130 + dFoot * 35 + L * 0.35, 140, 360);
-        for (const s of [-1, 1]) {
-          const at = side(s);
-          fx.splash(at.x, at.z, bore * (0.85 + Math.random() * 0.3), { kind: 'slam', heading: at.heading });
-        }
-        k.wait = 1.6;
-      }
-    }
-    k.deck = deck;
-    k.foot = foot;
-  }
-
   visibleShips() {
     const snap = this.snapshots[this.snapshots.length - 1];
     return snap ? snap.ships : [];
@@ -11556,10 +11494,6 @@ export class Battle {
         view.group.rotation.z += S.r * k * Math.sin(S.t * 27 + 2);
         if (S.t > 1.2) view.shudder = null;
       }
-      // And what a heavy sea does against her: breaking over her bow, and
-      // thrown out either side of her when she comes down on it.
-      if (this.storm) this.seaSpray(view, cls, x, z, h, dt);
-
       // Every ship's guns are laid by her own gunnery officer now, ours
       // included, so the bearings all come off the wire.
       const turrets = s.tu;
@@ -11748,18 +11682,10 @@ export class Battle {
       // Funnel smoke and burning damage. Out of her own funnels, wherever
       // they are on her (see hull.funnels), and carried with her as she
       // rolls and pitches.
-      view.smokeTimer -= dt;
-      if (s.a && s.sm && view.group.visible) {
-        this.makeSmoke(view, s, h, dt);
-      } else if (view.smokeTimer <= 0 && s.a && !['CV', 'SS'].includes(getClass(s.c).type)) {
-        // Not a carrier, whose uptakes are trunked out of the way of her deck,
-        // nor a boat, which runs on diesels and dives.
-        view.smokeTimer = 0.25 + Math.random() * 0.3;
-        view.group.updateMatrix();
-        for (const f of funnelsOf(getClass(s.c))) {
-          const p = FUNNEL_P.set(f[0], f[2], f[1]).applyMatrix4(view.group.matrix);
-          this.scene.effects.funnelSmoke(p.x, p.y, p.z, load);
-        }
+      // Not a boat's: she runs on diesels, and dives.
+      if (s.a && view.group.visible) {
+        if (s.sm) this.makeSmoke(view, s, h, dt);
+        if (!cls.dive) this.scene.funnelSmoke.steam(s.i, cls, view.group, speed, h, dt, this.scene.camera.position, !!s.sm);
       }
       // Fires burn where they are burning. A fire is a thing in a compartment
       // now, and the wire says which compartments are alight and how hard, so
@@ -12003,6 +11929,8 @@ export class Battle {
       } else if (sh.rk || sh.hh) nr = rockets.set(nr, sh.i, x, y, z, dx, dy, dz, rocketKind(sh.rk, sh.hh),
         sh.ra === undefined ? Infinity : sh.ra + Math.max(0, Number.isFinite(nowST) ? nowST - a.st : 0));
       else n = this.scene.shells.set(n, x, y, z, dx, dy, dz, sh.c, sh.k || 'ap', nations.get(sh.o));
+      // A tunnel through whatever smoke she goes through (see smokeair.js).
+      if (sh.c >= 120) this.scene.smokeAir?.through(sh.i, x, y, z, 0.6 + sh.c * 0.0055, 5);
       shells.push({ i: sh.i, x, y, z, c: sh.c, o: sh.o, tm: sh.tm, bm: sh.bm });
     } catch (e) { this.fault('a shell', e); }
     this.scene.bombs.carry(bombsNow);
@@ -12402,7 +12330,8 @@ export class Battle {
     }
     this.scene.flights.end();
     this.scene.gunFlashes.end(dt);
-    this.scene.smokeScreens.update(dt);
+    this.scene.smokeScreens.update(dt, this.scene.camera);
+    this.scene.funnelSmoke.update(dt, this.scene.camera);
 
     // The heavy squadrons, four thousand feet over the lot of them. They are
     // not anybody's carrier aircraft and they are not drawn as any: their own
@@ -12860,6 +12789,7 @@ export class Battle {
       if (Math.hypot(x + at.x - eye.x, y + at.y - eye.y, z + at.z - eye.z) > 6000) continue;
       m.makeRotationFromEuler(HEAVY_E.set(-(pitch || 0), heading, -(bank || 0), 'YXZ'))
         .setPosition(x + at.x, y + at.y, z + at.z);
+      this.scene.smokeAir?.through(`${bm.i}/h${i}`, x + at.x, y + at.y, z + at.z, half * 0.5, 0.16 * (v || 80));
       this.scene.contrails.lay(`${bm.i}/h${i}`, m, tips, engines, g, v || 80, y + at.y);
     }
     // And fuel, out of the hole in each holed tank, on the machine that has it.
@@ -14039,7 +13969,9 @@ export class Battle {
         // A frame between each, so the loading screen is seen to move.
         setTimeout(next, 0);
       };
-      setTimeout(next, 0);
+      // Her searchlights' models first, so she is given them here: in a battle
+      // looking all through her plating for the grey to paint them was a hitch.
+      Promise.race([loadLampKit(), new Promise((r) => { setTimeout(r, 3000); })]).then(next, next);
     });
   }
 

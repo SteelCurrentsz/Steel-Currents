@@ -97,11 +97,12 @@ export function lodSwaps() { return lastSwaps; }
  * other render (the wake map, the targeting panel's picture) sees the frustum
  * test as it always was.
  */
-export function renderCulled(renderer, scene, camera, draw = null) {
+export function renderCulled(renderer, scene, camera, draw = null, height = 0) {
+  // `height`: how many pixels high the picture is, when it is not the frame (mirror.js).
   // `draw`, when given, draws the frame in place of renderer.render (Ultra
   // Graphics draws it through its finishing chain; see ultrafx.js).
   const paint = draw || (() => renderer.render(scene, camera));
-  const h = renderer.getDrawingBufferSize ? renderer.getDrawingBufferSize(buffer).y : 0;
+  const h = height || (renderer.getDrawingBufferSize ? renderer.getDrawingBufferSize(buffer).y : 0);
   if (!camera.isPerspectiveCamera || !(h > 0)) { paint(); return; }
   camera.updateMatrixWorld();
   const p = camera.matrixWorld.elements;
@@ -115,7 +116,7 @@ export function renderCulled(renderer, scene, camera, draw = null) {
     swapped.length = 0;
   }
   // And a few milliseconds on the copies still to be made, behind the frame.
-  pumpLods();
+  if (!height) pumpLods();
 }
 
 /** For the tests: how a mesh at this distance is judged. */

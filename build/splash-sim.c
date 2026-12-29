@@ -20,6 +20,10 @@
 //            fan of tongues, narrow at the foot and open at the top.
 // kind 3     a depth charge: the sea domes up white, and then the gas breaks
 //            through it in plumes.
+// kind 4, 5  the sea thrown off a ship's bow, from abeam of her: a length of it
+//            driven up and out along the flare in a sheet, which frays into
+//            ropes at its lip, tears open and blows off as spray.
+// kind 6, 7  the same from ahead of her, her side at the left of it (SIDE_X).
 //
 // Metres and seconds are real, for a splash some sixty metres high; the game
 // draws other sizes with the time run as the root of the height (Froude).
@@ -72,8 +76,40 @@ static void dome(long n, F mass, F R, F V, F start, F len) {
     p->t0 = start + len * rnd() * (0.4f + 0.6f * r); p->m = mass / n; p->st = 0;
   }
 }
+// The sea off a ship's flare: a sheet `L` long, leaving at `tilt` off the upright.
+// Fast and thin at first, then slower and thicker, and never even along its
+// length: where more was caught it goes higher, and between it is torn in ropes.
+#define SIDE_X (-4.5f)
+static void sheetOf(long n, F mass, F L, F tilt, F V, F Vlow, F start, F len, F thick, F coarse, F sweep) {
+  int s0 = 1000 * rnd(), side = KIND >= 6; F sd = rnd() * 60;
+  for (long i = 0; i < n && np < capP; i++) {
+    F s, a, k; int tries = 0;
+    // Ropes run up it the way it is going, so they are fine along her and long in the time.
+    do { a = 2 * rnd() - 1; s = rnd(); k = 0.55f * fbm(a * L * 0.9f + sd, s * 1.3f, 2.0f, s0) + 0.45f * fbm(a * L * 3.1f + sd, s * 3.0f + a * 2, 7.0f, s0 + 3); } while (tries++ < 14 && rnd() > (0.015f + 3.0f * powf(cl(k * 1.9f - 0.62f, 0, 1), 1.5f)) * (1 - 0.8f * a * a));
+    F end = 0.12f + 0.88f * powf(1 - a * a, 0.75f), hi = end * (0.62f + 0.62f * vn(a * 1.7f + sd, 3.3f, 1, s0 + 5)) * (0.86f + 0.3f * vn(a * L * 1.1f + sd, 9.1f, 1, s0 + 6));
+    F sp = (Vlow + (V - Vlow) * powf(1 - s, 0.8f)) * hi * (1 + 0.02f * gauss());
+    F tl = tilt + 0.16f * (vn(a * 2.3f + sd, s * 2, 5, s0 + 8) - 0.5f) + 0.20f * s + 0.035f * gauss(), al = 0.34f * a + 0.22f * (vn(a * 3.0f + sd, s * 2.0f, 11, s0 + 9) - 0.5f) + 0.02f * gauss();
+    F along = a * L, out = thick * fabsf(gauss()) + 0.1f, va = sp * al, vo = sp * sinf(tl);
+    Par *p = &P[np++];
+    p->x = side ? SIDE_X + out : along; p->z = side ? along : out - 1.5f; p->y = 0.02f + 0.9f * rnd();
+    p->vx = side ? vo : va; p->vz = side ? va : vo; p->vy = sp * cosf(tl);
+    F q = rnd(); p->vt = 46 * coarse * (0.6f + 0.8f * rnd()); p->v1 = rnd() < 0.30f ? 0.8f + 2.0f * rnd() : 3.0f + 9.0f * powf(q, 1.5f);
+    p->tb = (0.12f + 0.75f * rnd() * rnd()) * (0.6f + 0.5f * coarse); p->t0 = start + sweep * (0.5f + 0.5f * a) + len * s + 0.01f * rnd();
+    p->m = mass / n; p->st = 0;
+  }
+}
 static void throwUp(long N) {
   F T2 = 6.2831853f;
+  if (KIND >= 4) {
+    F V = KIND & 1 ? 18.5f : 20.0f, sw = 0.16f;
+    // From the flung lip of it down to the skirt that runs out low, each lying over the next.
+    static const F tl[7] = {0.34f, 0.46f, 0.58f, 0.70f, 0.84f, 1.00f, 1.16f}, vv[7] = {0.90f, 1.0f, 0.92f, 0.80f, 0.68f, 0.56f, 0.46f}, mm[7] = {180, 300, 280, 260, 260, 300, 340};
+    for (int i = 0; i < 7; i++) sheetOf(N * 0.88f / 7, mm[i], 4.0f + 1.4f * rnd(), tl[i], V * vv[i], 2.5f, 0.05f * rnd(), 0.36f + 0.16f * rnd(), 0.16f + 0.03f * i, 0.95f - 0.05f * i, sw);
+    // And gouts that get away on their own.
+    for (int i = 0; i < 26; i++) { F a = 1.7f * rnd() - 0.85f, t1 = 0.25f + 0.6f * rnd(), h = 0.55f + 0.55f * rnd(); int side = KIND >= 6;
+      jetOf(N * 0.12f / 26, 330.0f / 26, side ? SIDE_X + 0.3f : a * 4.6f, side ? a * 4.6f : -1.2f, 0.16f, (side ? T2 / 4 : 0) + 0.7f * (rnd() - 0.5f), t1, V * h, 3, 0.3f * rnd() * (0.5f + 0.5f * a), 0.22f, 0.03f + 0.04f * rnd(), 0.6f); }
+    return;
+  }
   if (KIND <= 1) {
     F V = KIND ? 41 : 44;
     // The crown.
@@ -127,7 +163,7 @@ static void water(F t, F dt) {
       if (p->y < 0) {
         // Back in the sea; some of it is thrown up again, small, and low.
         F hit = -p->vy;
-        if (hit > 3 && R01 < 0.55f) {
+        if (hit > 3 && R01 < (KIND >= 4 ? 0.22f : 0.55f)) {
           F s2 = hit * (0.10f + 0.30f * R01 * R01), an = 6.2831853f * R01, ti = 0.2f + 1.0f * R01, o = sqrtf(p->x * p->x + p->z * p->z) + 1e-3f;
           p->vx = s2 * sinf(ti) * cosf(an) + 0.10f * hit * p->x / o; p->vz = s2 * sinf(ti) * sinf(an) + 0.10f * hit * p->z / o; p->vy = s2 * cosf(ti);
           p->y = 0.02f; p->t0 = t; p->vt = 9; p->v1 = 0.7f + 3.0f * R01 * R01; p->tb = 0.25f; p->m *= 0.45f;
@@ -163,7 +199,7 @@ static void reach(F t, F *hw, F *hi) {
   static F *a, *b; if (!a) { a = malloc(4 * 400000); b = malloc(4 * 400000); } long c = 0, s = np / 300000 + 1;
   for (long n = 0; n < np; n += s) if (P[n].st == 1) { a[c] = fmaxf(fabsf(P[n].x), fabsf(P[n].z)); b[c++] = P[n].y; }
   if (c < 50) { *hw = *hi = 0; return; }
-  qsort(a, c, 4, byF); qsort(b, c, 4, byF); *hw = a[(long)(c * 0.996f)]; *hi = b[(long)(c * 0.9985f)];
+  qsort(a, c, 4, byF); qsort(b, c, 4, byF); *hw = a[(long)(c * (KIND >= 4 ? 0.975f : 0.996f))]; *hi = b[(long)(c * (KIND >= 4 ? 0.995f : 0.9985f))];
 }
 static void film(const char *dir, int f, int Px, F E, F t) {
   size_t RC = (size_t)W2 * H2 * W2; memset(R, 0, RC * 4); memset(C, 0, RC * 4);
@@ -234,13 +270,13 @@ int main(int c, char **a) {
   u = al(); v = al(); w = al(); t0 = al(); t1 = al(); t2 = al(); dv = al(); prs = al(); Us = al(); Vs = al(); Ws = al(); rho = al(); T = al(); fuel = al(); Sk = al(); Sx = al(); Sy = al(); Sz = al();
   mgInit(); eddies(); capP = N * 1.1; P = calloc(capP, sizeof(Par)); throwUp(N);
   W2 = Px * 2; AS = KIND < 2 ? 2 : 1; H2 = W2 * AS; size_t RC = (size_t)W2 * H2 * W2; R = malloc(RC * 4); C = malloc(RC * 4); Ar = malloc(RC * 4); Al = malloc(RC * 4); At = malloc(RC * 4);
-  H = 46.0f / g; Y0 = 0;
-  F Tend = KIND == 3 ? 10.5f : 10.0f, pw = 1.45f, t = 0, E = 0; char nm[512]; snprintf(nm, 512, "%s/frames.txt", dir); FILE *log = fopen(nm, "w"); fprintf(log, "%g %g %d\n", Tend, pw, Fr);
+  H = (KIND >= 4 ? 25.0f : 46.0f) / g; Y0 = 0;
+  F Tend = KIND >= 4 ? 4.4f : KIND == 3 ? 10.5f : 10.0f, pw = KIND >= 4 ? 1.25f : 1.45f, t = 0, E = 0; char nm[512]; snprintf(nm, 512, "%s/frames.txt", dir); FILE *log = fopen(nm, "w"); fprintf(log, "%g %g %d\n", Tend, pw, Fr);
   for (int f = 0; f < Fr; f++) {
     F at = Tend * powf((f + 0.6f) / Fr, pw);
-    while (t < at - 1e-5f) { F dt = fminf((t < 1.2f ? 0.008f : 0.02f) * QK, at - t); water(t, dt); t += dt;
+    while (t < at - 1e-5f) { F dt = fminf((t < 1.2f ? 0.008f : KIND >= 4 ? 0.014f : 0.02f) * QK, at - t); water(t, dt); t += dt;
       F hw, hi; if (((int)(t / 0.02f)) % 5 == 0) { reach(t, &hw, &hi); if (hw > 0.40f * NX * H || hi > 0.86f * NY * H) regrid(H * 1.08f, 0); } }
-    F hw, hi; reach(t, &hw, &hi); F e = fmaxf(fmaxf(hw * 1.06f, hi * 1.05f / (2 * AS)), 1.5f); E = fmaxf(E, e);
+    F hw, hi; reach(t, &hw, &hi); F e = fmaxf(fmaxf(hw * 1.06f, hi * 1.05f / (2 * AS)), 1.5f); E = fmaxf(E, e); if (KIND >= 4) E = cl(fmaxf(E, fmaxf(hw * 1.22f, hi * 0.56f)), 3, 13);
     film(dir, f, Px, E, t); fprintf(log, "%g %g %g\n", at, E, hi); fflush(log);
     printf("kind %d frame %d t %.2f E %.1f high %.1f wide %.1f H %.2f\n", KIND, f, at, E, hi, hw, H); fflush(stdout);
   }

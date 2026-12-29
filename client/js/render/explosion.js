@@ -23,6 +23,8 @@
 // Everything is pooled and drawn in one instanced draw, furthest first.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { openSheet, packedSheets } from './sheets.js';
+import { SMOKE_U, SMOKE_VERT, SMOKE_FRAG } from './softsmoke.js';
 
 const KINDS = ['ground', 'fuel', 'air', 'gun'];
 const FLASH = 4, RING = 5;
@@ -99,32 +101,16 @@ export const filmScale = (q) => {
  */
 export function loadFilm(scale) {
   if (film.loading || typeof Image === 'undefined' || typeof document === 'undefined') return;
-  const fetch = async (from, kinds) => {
+  const fetch = async (from, small, kinds) => {
     const { FILM, SHEETS } = await from;
     const u = filmUniforms();
-    await Promise.all(kinds.flatMap((k) => ['a', 'b', 'm'].map(async (s) => {
-      const img = new Image();
-      img.src = SHEETS[k][s];
-      await img.decode();
-      let src = img;
-      if (scale < 1 && s !== 'm') {
-        src = document.createElement('canvas');
-        src.width = Math.round(img.width * scale);
-        src.height = Math.round(img.height * scale);
-        src.getContext('2d').drawImage(img, 0, 0, src.width, src.height);
-      }
-      const t = new THREE.Texture(src);
-      t.colorSpace = THREE.NoColorSpace;
-      t.minFilter = s === 'm' ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
-      t.magFilter = THREE.LinearFilter;
-      t.generateMipmaps = s !== 'm';
-      t.needsUpdate = true;
-      film.queue.push([u[`${k}${s.toUpperCase()}`], t]);
-    })));
+    const packed = await packedSheets(small);
+    await Promise.all(kinds.flatMap((k) => ['a', 'b', 'm'].map((s) => openSheet(u[`${k}${s.toUpperCase()}`], SHEETS[k][s],
+      { scale, mips: s !== 'm', rest: s === 'a' ? 0 : 128, queue: film.queue, packed, name: `${k}.${s}` }))));
     return FILM;
   };
   // The blasts', the guns', and the fire's (see flames.js).
-  film.loading = Promise.all([fetch(import('./explosionFilm.data.js'), KINDS.slice(0, 3)), fetch(import('./gunFilm.data.js'), ['gun']), fetch(import('./fireFilm.data.js'), ['fire']).catch((e) => { console.warn('fire film', e); return { kinds: {} }; })])
+  film.loading = Promise.all([fetch(import('./explosionFilm.data.js'), () => import('./explosionFilmAstc.data.js'), KINDS.slice(0, 3)), fetch(import('./gunFilm.data.js'), () => import('./gunFilmAstc.data.js'), ['gun']), fetch(import('./fireFilm.data.js'), () => import('./fireFilmAstc.data.js'), ['fire']).catch((e) => { console.warn('fire film', e); return { kinds: {} }; })])
     .then(([a, g, b]) => {
       film.meta = { ...a, kinds: { ...a.kinds, ...g.kinds, ...b.kinds } };
       film.queue.push(null);
@@ -167,6 +153,7 @@ varying float vUp;     // how far over the sea, for what stands clear of it
 #include <common>
 #include <fog_pars_vertex>
 #include <logdepthbuf_pars_vertex>
+${SMOKE_VERT}
 void main() {
   float kind = abs(iA.z) - 1.0;
   float side = sign(iA.z);
@@ -176,6 +163,9 @@ void main() {
   vec4 mvPosition;
   float near = 1.0;
   vUp = 1.0;
+  vPuff = vec3(0.0, ext, ext);
+  vVoid = vec2(-1.0);
+  vRay = vec3(0.0, 0.0, -1.0);
   if (kind > 4.5) {
     // Lying on the water.
     mvPosition = viewMatrix * vec4(iP.xyz + vec3(q.x, 0.0, -q.y) * ext, 1.0);
@@ -201,8 +191,11 @@ void main() {
     // Brought toward the eye along the line of sight, so the plating it is
     // standing in does not cut a ruled edge across it; the same place and size
     // on the screen.
+    vRay = transpose(mat3(viewMatrix)) * p;
+    vPuff = vec3(-centre.z, ext, ext * (kind < 0.5 ? 0.45 : iC.z < 0.0 ? 0.4 : 0.62));
+    if (kind < 3.5) vVoid = voidsOf(iP.xyz, ext, iC.w);
     float cd = length(centre.xyz);
-    float pull = kind > 3.5 ? 0.9 : 0.55;
+    float pull = kind > 3.5 ? 0.9 : mix(0.55, 0.78, uSoft.x);
     p *= 1.0 - min(ext * pull, cd * 0.5) / max(cd, 1e-3);
     // And let go as the eye goes into it, rather than filling the picture.
     near = smoothstep(0.12, 0.7, cd / max(ext, 1.0));
@@ -255,6 +248,7 @@ vec4 sheet(int s, vec2 at, vec2 dx, vec2 dy) {
   return s == 0 ? textureGrad(airA, at, dx, dy) : s == 1 ? textureGrad(airB, at, dx, dy) : textureGrad(airM, at, dx, dy);
 }
 ${FIRE_LIGHT}
+${SMOKE_FRAG}
 void main() {
   #include <logdepthbuf_fragment>
   float keep = vA.z;
@@ -321,6 +315,7 @@ void main() {
     float gone = 1.0 - keep;
     float tau = -log(1.0 - min(a, 0.992)) * vB.w;
     tau *= exp(-2.7 * gone * gone * (0.55 + 0.9 * (1.0 - n1.r))) * smoothstep(0.0, 0.3, keep);
+    tau *= smokeLeft(min(1.0, dot(vQ, vQ)), n1.g);
     a = 1.0 - exp(-tau);
     // Where it stands on something, it comes up out of it rather than being
     // ruled off along it.
@@ -449,6 +444,9 @@ export class ExplosionSystem {
       blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
     });
+    Object.assign(this.mat.uniforms, SMOKE_U);
+    // The air it goes off in, and what is in its way (see smokeair.js): the scene's, if it has one.
+    this.air = null;
     // The film's own, by reference: every scene plays the same one.
     if (typeof document !== 'undefined') Object.assign(this.mat.uniforms, filmUniforms());
     this.mesh = new THREE.Mesh(g, this.mat);
@@ -458,6 +456,11 @@ export class ExplosionSystem {
     this.mesh.userData.alwaysDraw = true;
     scene.add(this.mesh);
     loadFilm(scale);
+  }
+
+  /** A blast is felt by the smoke already hanging there; see SmokeAir.kick. */
+  shove(x, y, z, size, power, kind) {
+    this.air?.kick(x, y, z, size * 1.9, (9 + 2.4 * Math.sqrt(size)) * (0.8 + 0.6 * power), { draw: size >= 18 && kind !== 'air' ? 3 + 0.4 * Math.sqrt(size) : 0 });
   }
 
   light() { litBy(this); }
@@ -543,6 +546,7 @@ export class ExplosionSystem {
   } = {}) {
     const w = size * 1.45, hold = 11 + 2.8 * Math.sqrt(size);
     const vx = vel?.x || 0, vy = vel?.y || 0, vz = vel?.z || 0;
+    this.shove(x, y, z, size, power, kind);
     if (flash) this.flash(x, y + (kind === 'ground' ? size * 0.3 : 0), z, size * (1.7 + 0.8 * power));
     const c = { x, y, z, vx, vy, vz, w, life: hold * linger, fire: fire * (0.9 + 0.5 * power), rise: kind === 'ground' ? 0 : 0.6 + 0.03 * size };
     if (kind === 'ground') {
@@ -558,6 +562,19 @@ export class ExplosionSystem {
     if (plume) this.smoke(x, y + size * 0.6, z, w * 0.62, { n: 4, life: hold * linger * 1.5, tone: 0.08, rise: 3 + 0.06 * size, over: 2.6, delay: 0.7 });
     if (ring) this.ring(x, z, size * 4.5);
     if (debris > 0 && this.remains) this.remains(x, y, z, Math.min(4, Math.max(0.4, (size - 4) / 5.5)));
+  }
+
+  /**
+   * One card in the air as it really is: round what is solid, shoved by what
+   * goes off by it. The wind on it is not in its own speed, so it is put in
+   * for the asking and taken out again. A fireball is hardly moved: it is the blast.
+   */
+  stir(c, e, mid, up, hold, step) {
+    const W = this.wind, wx = W.x * up * c.drift * hold, wz = W.z * up * c.drift * hold, wy = c.rise * hold;
+    c.vx += wx; c.vy += wy; c.vz += wz;
+    this.air.feel(c, e, step, c.age, mid, c.fire > 0 ? Math.min(1, 0.12 + Math.max(0, c.age - 0.4) * 0.6) : 1);
+    c.vx -= wx; c.vy -= wy; c.vz -= wz;
+    c.cy = c.y + mid;
   }
 
   /** Kept for callers that tell it the window has changed; the film needs no telling. */
@@ -612,9 +629,10 @@ export class ExplosionSystem {
       // What it was thrown with dies away; the wind takes hold as it does.
       const d = Math.exp(-c.drag * step), hold = 1 - Math.exp(-t * 0.9);
       c.vx *= d; c.vy *= d; c.vz *= d;
-      c.x += (c.vx + W.x * c.drift * hold) * step;
+      const up = this.air ? this.air.shear(c.y) : 1;
+      c.x += (c.vx + W.x * up * c.drift * hold) * step;
       c.y += (c.vy + c.rise * hold) * step;
-      c.z += (c.vz + W.z * c.drift * hold) * step;
+      c.z += (c.vz + W.z * up * c.drift * hold) * step;
       c.rot += c.turn * step;
       // A cloud standing on what it came out of leans: its foot stays.
       const lean = c.drift < 1 ? (1 - c.drift) * Math.min(t * 0.55 * hold, 1.4 * e / (Math.hypot(W.x, W.z) + 0.1)) : 0;
@@ -623,6 +641,7 @@ export class ExplosionSystem {
       // The same smoke over more and more air: thinner all the while.
       c.thin = 1 / (1 + 0.45 * after);
       c.cy = c.y + (c.kind === 0 ? e * 0.97 : mid);
+      if (this.air && c.kind > 0 && c.drift > 0 && !c.flat) this.stir(c, e, mid, up, hold, step);
       c.keep = Math.min(1, (c.life - t) / (c.life * 0.62));
       if (c.from > 0) c.keep = Math.min(c.keep, 0.25 + t / 0.9);
       live.push(c);
@@ -641,7 +660,7 @@ export class ExplosionSystem {
       const c = live[i], j = i * 4;
       P[j] = c.x; P[j + 1] = c.cy; P[j + 2] = c.z; P[j + 3] = c.f;
       A[j] = c.e; A[j + 1] = c.rot; A[j + 2] = (c.kind + 1) * c.side; A[j + 3] = c.keep;
-      B[j] = c.tone + c.pale * Math.min(1, 2 * c.age / c.life); B[j + 1] = c.fire; B[j + 2] = c.seed; B[j + 3] = c.thick * (c.thin ?? 1);
+      B[j] = c.tone + c.pale * Math.min(1, 2 * c.age / c.life); B[j + 1] = c.fire; B[j + 2] = c.seed; B[j + 3] = c.thick * (c.thin ?? 1) / (1 + 0.35 * (c.torn || 0));
       C[j] = c.lx; C[j + 1] = c.lz; C[j + 2] = c.flat ? -c.flat : c.kind === 0 ? 1 : 0.35; C[j + 3] = c.age;
       cx += c.x; cy += c.cy; cz += c.z;
     }

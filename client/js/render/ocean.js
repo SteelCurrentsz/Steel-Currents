@@ -25,6 +25,7 @@
 
 import { SHORE_LOW, SHORE_SPAN } from './land.js';
 import * as THREE from '../../../vendor/three.module.js';
+import { MIRROR_GLSL } from './mirror.js';
 import { CLOUD_GLSL } from './cloudsky.js';
 import { SEA_VEIL, SEA_UNIFORMS } from './underwater.js';
 import { NUKE, MAX_BURSTS } from '../../../shared/nuke.js';
@@ -498,6 +499,7 @@ void main() {
 
 const FRAG = /* glsl */`
 uniform float uTime;
+${MIRROR_GLSL}
 uniform vec3 uDeep;
 uniform vec3 uShallow;
 uniform vec3 uSkyTint;
@@ -1208,7 +1210,14 @@ void main() {
   float rs = max(dot(r, l), 0.0);
   sky += uLightColor * (pow(rs, 64.0) * 0.5 + pow(rs, 12.0) * 0.04) * uSpecular * uUltraSun;
 #endif
+#ifdef MIRROR
+  // And whatever stands between that sky and the water: her side, her masts, the hills.
+  vec4 ship = mirrored(vWorld, r, sig, dcam);
+  sky = sky * (1.0 - ship.a) + ship.rgb;
+  sky *= 1.0 - 0.55 * gSide * (1.0 - sig) * (1.0 - ship.a);
+#else
   sky *= 1.0 - 0.55 * gSide * (1.0 - sig);
+#endif
   // The last inch of it over the sand is a wet shine and no mirror.
   vec3 col = mix(body, sky, fres * 0.94 * smoothstep(-0.02, 0.35, wetD));
 
@@ -1453,7 +1462,7 @@ export const OCEAN_PRESETS = {
     lightDir: new THREE.Vector3(-0.6, 0.25, -1).normalize(),
   },
   day: {
-    deep: 0x0b1d28, shallow: 0x274851, sky: 0x828f97, zenith: 0x4a5f6c,
+    deep: 0x08222f, shallow: 0x24535c, sky: 0x82949f, zenith: 0x426078,
     light: 0xe9e7e1, specular: 0.7, amp: 2.4, fog: 0.00004, fogColor: 0x848f96,
     lightDir: new THREE.Vector3(0.4, 0.75, -0.5).normalize(),
   },
@@ -1657,6 +1666,10 @@ export class Ocean {
         uNukeAt: { value: new THREE.Vector4(0, 0, 0, 0) },
         uNukeTint: { value: new THREE.Color(1, 0.5, 0.2) },
         uFogColor: { value: new THREE.Color(p.fogColor) },
+        // The ships and the land in it, where that is drawn (mirror.js).
+        uMirror: { value: null },
+        uMirrorVP: { value: new THREE.Matrix4() },
+        uMirrorK: { value: 0 },
         uGlare: { value: new THREE.Vector2(300, 1400) },
         uGlareSize: { value: 1600 },
         uStreak: { value: 0 },

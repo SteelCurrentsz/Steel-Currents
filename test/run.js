@@ -1,4 +1,8 @@
 // Headless checks for the simulation: ballistics, armour, torpedoes, bots.
+import { SmokeAir, fieldOf, sampleField } from '../client/js/render/smokeair.js';
+import { SMOKE_U, VOIDS } from '../client/js/render/softsmoke.js';
+import { FunnelSmoke, mouthsOf, CARRIERS } from '../client/js/render/funnelsmoke.js';
+import { SmokeScreens } from '../client/js/render/smokescreen.js';
 import { walkStep } from '../client/js/render/bomberInterior.js';
 import { mbText } from '../client/js/loadgate.js';
 import { FD as SUPER_N } from '../client/js/render/nimitz.js';
@@ -66,7 +70,7 @@ import { troopsFor, BREAK_TRIM } from '../shared/sim.js';
 import { holeDeck } from '../shared/sim.js';
 import { EventLog } from '../client/js/eventlog.js';
 import { detonate } from '../shared/sim.js';
-import { setHitboxes, shapeOf, lineIntoShape } from '../shared/hitbox.js';
+import { setHitboxes, shapeOf, lineIntoShape, solidAt as steelAt } from '../shared/hitbox.js';
 import { HITBOXES } from '../client/js/render/hitboxes.data.js';
 import {
   addBarracks, addSoldier, dryLand, footing, woundSoldier, blastInfantry, shootRifle, clearLine, orderSquads,
@@ -357,7 +361,7 @@ import { Audio as AudioClass, audio as theAudio } from '../client/js/audio.js';
 import { RECIPES as SFX_RECIPES, rng as sfxRng, sfxKit } from '../client/js/sfx.js';
 import { Input } from '../client/js/input.js';
 import { pixelRadius } from '../client/js/render/pixelcull.js';
-import { pickLod, buildLodsNow, lodInfo, LOD_PX, setLods } from '../client/js/render/lod.js';
+import { pickLod, buildLodsNow, lodInfo, LOD_PX, setLods, pumpLods, resetLods } from '../client/js/render/lod.js';
 import { shipClass } from '../shared/sim.js';
 import { addCrater as digCrater } from '../shared/world.js';
 import { seaSample as sampleSea, waveTerms as seaTerms } from '../shared/sea.js';
@@ -525,7 +529,7 @@ import { batteryModel, loadBatteries } from '../client/js/render/batteryModel.js
 import {
   Ocean, AMP_SCALE, WAKE_GLSL as OCEAN_WAKE_GLSL, heldTo, MAX_HULLS, HOLD_MARGIN, fanOf,
 } from '../client/js/render/ocean.js';
-import { cascadesFor, startingWaves, windOf } from '../client/js/render/seafft.js';
+import { cascadesFor, startingWaves, windOf, SeaFFT } from '../client/js/render/seafft.js';
 import {
   Breakers, hullPlan, planAt, planOf, holdStrength, FLOAT_Y, SHEET, DROP,
 } from '../client/js/render/breakers.js';
@@ -11786,6 +11790,38 @@ check("a ship's funnels are on her datasheet where her model has them", () => {
   }
 });
 
+check("every funnel smokes from its own mouth: haze at a cruise, dark when she is forced, white steam when way is taken off her", () => {
+  // The mouths stand on her own steel, a carrier's too, which her datasheet does not give.
+  const nuclear = ['nimitz', 'ford', 'cdg'];
+  for (const [id, cls] of Object.entries(SHIP_CLASSES)) {
+    const m = mouthsOf(cls);
+    if (cls.type === 'CV') assert.equal(m.length > 0, !nuclear.includes(id), `${id}: a carrier with ${m.length} funnels`);
+    const S = CARRIERS[id] && shapeOf(cls);
+    for (const [x, z, y, hw, hl] of m) {
+      assert.ok(hw > 0.1 && hw <= 4 && hl > 0.1 && hl <= 14, `${id}: a funnel ${hw} by ${hl}`);
+      if (!CARRIERS[id]) continue;
+      let near = Infinity;
+      for (let a = -2; a <= 2; a += 0.25) for (let b = -2; b <= 2; b += 0.25) for (let c = -2; c <= 2; c += 0.25) if (steelAt(S.hull, x + a, y + c, z + b)) near = Math.min(near, Math.hypot(a, b, c));
+      assert.ok(near < 1.8, `${id}: no funnel of hers within ${near} m of ${x}, ${y}, ${z}`);
+    }
+  }
+  const run = (id, was, now, secs = 6) => {
+    const U = new FunnelSmoke(new THREE.Scene(), 1500), g = new THREE.Group(), cls = SHIP_CLASSES[id];
+    const dt = 1 / 30; let z = 0;
+    const go = (v, T) => { for (let t = 0; t < T; t += dt) { z += v * dt; g.position.z = z; U.steam('s', cls, g, v, 0, dt, g.position); U.boilers.get('s').gout = 99; U.update(dt); } };
+    go(was, 60); go(now, secs);
+    for (const p of U.puffs) assert.ok(Number.isFinite(p.x + p.y + p.z + p.thick + p.e), `${id}: a puff at no place`);
+    const smoke = U.puffs.filter((p) => p.tone < 1 && p.age < 3), sum = (f) => smoke.reduce((a, p) => a + f(p), 0) / smoke.length;
+    return { tone: sum((p) => p.tone), thick: sum((p) => p.thick), steam: U.puffs.length - U.puffs.filter((p) => p.tone < 1).length, n: U.puffs.length };
+  };
+  const top = SHIP_CLASSES.fletcher.maxSpeed, cruise = run('fletcher', top * 0.6, top * 0.6), forced = run('fletcher', 2, top), eased = run('fletcher', top, 3);
+  assert.ok(forced.thick > cruise.thick * 3 && forced.tone < cruise.tone * 0.7, `forced ${JSON.stringify(forced)}, cruising ${JSON.stringify(cruise)}`);
+  assert.ok(eased.steam > 25, `only ${eased.steam} puffs of steam as she slowed`);
+  assert.ok(run('spee', 14, 2).steam === 0, 'a ship on diesels blew off steam');
+  assert.ok(run('ironduke', 6, 6).thick > cruise.thick * 2, 'coal burns as clean as oil');
+  assert.ok(run('iowa', 12, 12).n < 260, 'one ship at a cruise fills the air');
+});
+
 check("no funnel can be looked straight down through", () => {
   // Most models draw a funnel as its outside plating alone: from above, the
   // eye went down past the rim and found her deck, or the backs of her plates.
@@ -22955,6 +22991,33 @@ check('each graphics preset has the shadows, the pixels and the finishing chain 
   }
 });
 
+const { SKIES, SKIES_OF } = await import('../client/js/render/cloudsky.js');
+check('every weather has its kinds of sky, and a fair day more than one', () => {
+  for (const [w, list] of Object.entries(SKIES_OF)) assert(list.length && list.every((k) => SKIES[k]), `${w} asks for a sky there is none of`);
+  assert(SKIES_OF.sunny.length >= 5 && SKIES_OF.cloudy.length >= 3, 'the same sky every battle');
+});
+const { mirrorCamera, SeaMirror, MIRROR_GRADES } = await import('../client/js/render/mirror.js');
+check('the sea mirrors what stands over it: from under the water, cut off at it, and only the nearest ships', () => {
+  const eye = new THREE.PerspectiveCamera(50, 16 / 9, 0.5, 30000);
+  eye.position.set(120, 24, -60);
+  eye.lookAt(0, 8, 0);
+  eye.updateMatrixWorld();
+  const cam = mirrorCamera(new THREE.PerspectiveCamera(), eye);
+  const see = (c, x, y, z) => new THREE.Vector3(x, y, z).project(c);
+  assert(Math.abs(cam.position.y + 24) < 1e-6, 'the mirror\'s eye is not as far under the sea as his is over it');
+  // Where the sea is, both see the same thing, left for right as a mirror has it.
+  for (const [x, z] of [[0, 0], [30, 20], [-40, 60]]) {
+    const a = see(eye, x, 0, z), b = see(cam, x, 0, z);
+    assert(Math.abs(a.x + b.x) < 1e-4 && Math.abs(a.y - b.y) < 1e-4, `the picture does not meet the sea at ${x}, ${z}`);
+  }
+  assert(see(cam, 0, 12, 0).z > -1 && see(cam, 0, 12, 0).z < 1, 'a mast is not in the mirror');
+  assert(see(cam, 0, -4, 0).z < -1, 'her bottom is in the mirror');
+  const box = (x) => { const g = new THREE.Group(); g.add(new THREE.Mesh(new THREE.BoxGeometry(200, 30, 25))); g.position.x = x; g.updateMatrixWorld(true); return g; };
+  const m = Object.assign(Object.create(SeaMirror.prototype), { sizes: new WeakMap(), grade: MIRROR_GRADES.lite });
+  const ships = [9000, 500, 2000, 1200, 300].map(box), got = m.choose(ships, eye.position, 400);
+  assert.deepEqual(got.map((g) => g.position.x), [300, 500, 1200], 'the nearest ships are not the ones in it');
+});
+
 check('a piece smaller than a pixel is not drawn, and nothing that can be seen is lost', () => {
   // A 40 mm mounting, a metre across, at the far side of a fleet action is
   // well under half a pixel on a phone; a battleship there is not.
@@ -24300,6 +24363,115 @@ const withFilm = (fn) => () => {
 };
 /** Whether a card is a gun's smoke. */
 const GUN = (c) => c.kind === 3;
+
+// A box of a deckhouse, 12 m across, 40 long and 20 high, with the air round it.
+const smokeHouse = () => {
+  const nx = 20, nz = 40, cell = 2, top = new Float32Array(nx * nz).fill(-Infinity);
+  for (let k = 10; k < 30; k++) for (let i = 7; i < 13; i++) top[k * nx + i] = 20;
+  const run = fieldOf(top, nx, nz, cell, -nx * cell / 2, -nz * cell / 2, 0);
+  let r; do r = run.next(); while (!r.done);
+  return r.value;
+};
+const smokeShip = (cls = { id: 'x', hull: { length: 40, beam: 12 } }) => {
+  const group = new THREE.Group();
+  const air = new SmokeAir({ ships: () => [{ group, cls }] });
+  air.fields.set('x', smokeHouse());
+  return { air, group };
+};
+
+check('smoke goes round and over what is solid, and is never left inside it', () => {
+  const F = smokeHouse(), out = [0, 0, 0, 0];
+  assert.ok(sampleField(F, 0, 10, 0, out)[0] < -4, 'the middle of the house is well inside it');
+  sampleField(F, 10, 8, 0, out);
+  assert.ok(Math.abs(out[0] - 4) < 1.2 && out[1] > 0.9, `four metres off her side, and outward is outward (${[...out]})`);
+  assert.ok(sampleField(F, 0, 24, 0, out)[0] > 2 && out[2] > 0.9, 'over the roof the way out is up');
+  assert.equal(sampleField(F, 500, 5, 0, out), null, 'nothing far off');
+  // Blown at her side from twenty places: all of it gets past, none through her.
+  const { air } = smokeShip(), wind = { x: 9, z: 1 };
+  let past = 0, moved = 0;
+  for (let n = 0; n < 20; n++) {
+    const p = { x: -45, y: 3 + n * 1.1, z: -18 + n * 1.9, vx: wind.x, vy: 0, vz: wind.z }, z0 = p.z, y0 = p.y;
+    let deep = 0;
+    for (let t = 0; t < 22; t += 1 / 30) {
+      air.begin(1 / 30, null, wind);
+      p.vx += (wind.x - p.vx) / 30; p.vz += (wind.z - p.vz) / 30; p.vy *= 1 - 0.3 / 30;
+      p.x += p.vx / 30; p.y += p.vy / 30; p.z += p.vz / 30;
+      air.feel(p, 5, 1 / 30, 3 + t);
+      const d = sampleField(F, p.x, p.y, p.z, out);
+      if (d) deep = Math.min(deep, d[0]);
+      assert.ok(p.y > -1, 'and never under the sea');
+      assert.ok(Math.hypot(p.vx, p.vy, p.vz) < 25, `nothing is flung (${Math.hypot(p.vx, p.vy, p.vz)})`);
+    }
+    assert.ok(deep > -1.2, `puff ${n} went ${(-deep).toFixed(1)} m into the house`);
+    if (p.x > 12) past++;
+    moved += Math.abs(p.y - y0) + Math.abs(p.z - z0 - 22);
+  }
+  assert.ok(past >= 17, `${past} of 20 got by`);
+  assert.ok(moved / 20 > 4, 'by going round it');
+});
+
+check('a blast shoves the smoke that hung there and not its own, and a shell leaves a tunnel that closes', () => {
+  const air = new SmokeAir({}), dt = 1 / 30, still = { x: 0, z: 0 };
+  const old = { x: 10, y: 20, z: 0, vx: 0, vy: 0, vz: 0 }, own = { ...old }, far = { ...old, x: 200 };
+  const all = (t) => { air.begin(dt, null, still); air.feel(old, 6, dt, 5 + t); air.feel(own, 6, dt, 0.05 + t); air.feel(far, 6, dt, 5); };
+  all(0); all(0);
+  air.kick(0, 20, 0, 40, 20);
+  assert.ok(air.voids.length === 1, 'a hole where it went off');
+  all(dt); all(2 * dt);
+  assert.ok(old.vx > 4, `shoved off (${old.vx})`);
+  assert.ok(own.vx < 0.5 && Math.abs(far.vx) < 0.5, 'and not what the blast is made of, nor what is out of its reach');
+  // A shell through the bank; one where there is no smoke leaves nothing.
+  air.voids.length = 0;
+  for (let i = 0; i < 6; i++) { air.through('a', -60 + i * 24, 20, 4, 2.6, 5); air.through('b', -60 + i * 24, 20, 3000, 2.6, 5); all(1); }
+  assert.equal(air.voids.length, 1, 'one length of tunnel, and none out over the empty sea');
+  const w = air.voids[0];
+  assert.ok(w.bx - w.ax > 60, 'as long as the way it went');
+  assert.equal(SMOKE_U.uVoidN.value, 1);
+  const wide = SMOKE_U.uVoidA.value[0].w;
+  for (let t = 0; t < 1; t += dt) all(1);
+  assert.ok(SMOKE_U.uVoidA.value[0].w > wide, 'it widens');
+  for (let t = 0; t < 4; t += dt) all(1);
+  assert.equal(air.voids.length, 0, 'and closes');
+  for (let i = 0; i < 60; i++) air.void({ ax: 0, ay: 0, az: 0, bx: 9, by: 0, bz: 0, r0: 2, grow: 1, life: 3, k: 1, twist: 0 });
+  assert.ok(air.voids.length <= VOIDS);
+  air.dispose();
+  assert.equal(SMOKE_U.uVoidN.value, 0, 'a battle that is over leaves no holes in the next one');
+});
+
+check('the air round a ship is worked out off the plate she is drawn with, a slice at a time', () => {
+  const group = new THREE.Group();
+  const box = (w, h, l, y) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), new THREE.MeshPhongMaterial()); m.position.y = y; group.add(m); };
+  box(14, 6, 110, 3); box(8, 12, 20, 12); box(0.15, 30, 0.15, 30);
+  group.updateMatrixWorld(true);
+  const cls = { id: 'boxed', hull: { length: 110, beam: 14 } };
+  const air = new SmokeAir({ ships: () => [{ group, cls }] });
+  let frames = 0;
+  while (!air.fields.get('boxed') && frames++ < 4000) air.begin(1 / 60, { x: 0, z: 0 });
+  const F = air.fields.get('boxed'), o = [0, 0, 0, 0];
+  assert.ok(F, 'it is done');
+  assert.ok(frames > 1, 'and not in one frame');
+  assert.ok(sampleField(F, 0, 14, 0, o)[0] < 0 && sampleField(F, 0, 14, 35, o)[0] > 0, 'her bridge is solid, and over her forecastle is not');
+  assert.ok(F.high < 21, `a mast stops nothing (${F.high})`);
+  air.begin(1 / 60, { x: 0, z: 0 });
+  assert.equal(air.hulls.length, 1);
+});
+
+check('a smoke screen is drawn where the simulation has it, thins out and is let go of', withFilm(() => {
+  const scene = new THREE.Scene(), S = new SmokeScreens(scene, 400), camera = new THREE.PerspectiveCamera();
+  S.air = new SmokeAir({});
+  camera.position.set(0, 40, 300); camera.updateMatrixWorld(true);
+  for (let i = 0; i < 60; i++) S.puff(0, 15, 0, 0, 0, 1, 2, 0);
+  for (let t = 0; t < 30; t += 1 / 20) { S.air.begin(1 / 20, null, { x: 6, z: 0 }); S.update(1 / 20, camera); }
+  const mean = S.puffs.reduce((a, p) => a + p.x, 0) / S.puffs.length;
+  assert.ok(Math.abs(mean - 60) < 12, `thirty seconds down a 2 m/s drift (${mean.toFixed(1)} m)`);
+  assert.ok(S.puffs.every((p) => p.y > 0 && p.y < 60), 'on the water');
+  assert.equal(S.geo.instanceCount, S.puffs.length);
+  for (let i = 0; i < 1000; i++) S.puff(0, 15, 0, 0, 0);
+  assert.ok(S.puffs.length <= 400, 'never more than its room');
+  for (let t = 0; t < 62; t += 1 / 4) S.update(1 / 4, camera);
+  assert.equal(S.puffs.length, 0);
+  assert.equal(S.mesh.visible, false);
+}));
 
 check('a gun goes off in a flash, and its smoke hangs on long after', withFilm(() => {
   // What makes it a gun rather than a lamp is the order things happen in and
@@ -29884,6 +30056,64 @@ check('only her bow driven into a sea throws spray; a sea striking her side or q
     assert.ok(p.z > plan.z0 + plan.span * 0.55, `spray was thrown ${p.z.toFixed(1)} m along her, abaft her bow`);
   }
 }));
+
+await check('a bow driven through the sea throws film of water: at speed, off both bows, never inside her, none lying still', async () => {
+  const { film } = await import('../client/js/render/bowspray.js');
+  const { FILM, SHEETS } = await import('../client/js/render/bowFilm.data.js');
+  assert.deepEqual(Object.keys(FILM.kinds).sort(), ['abeamA', 'abeamB', 'aheadA', 'aheadB']);
+  assert.ok(FILM.frames === 48 && SHEETS.a && SHEETS.b && SHEETS.m, 'the bow film is short of a sheet');
+  const was = { meta: film.meta, ready: film.ready };
+  film.meta = FILM; film.ready = true;
+  try {
+    const DT = 1 / 30, eye = new THREE.PerspectiveCamera(), at = {};
+    // A flat calm: all that is thrown is what her own way drives up.
+    const run = (id, speed, slow = 1) => {
+      const view = seaView(id), ocean = new Ocean('day'), b = new Breakers(new THREE.Scene(), ocean), plan = planOf(view);
+      ocean.heightAt = () => 0;
+      const out = { most: 0, top: 0, port: 0, stbd: 0, low: plan.low, held: 0 };
+      for (let i = 0; i < 8 * 30; i++) {
+        const z = speed * i * DT * slow;
+        view.group.position.set(0, -FLOAT_Y, z);
+        if (slow !== 1) view.speedNow = speed;
+        eye.position.set(150, 30, z + 40); eye.lookAt(0, 0, z); eye.updateMatrixWorld();
+        b.update(DT, eye, [view]);
+        out.held = ocean.material.uniforms.uHullCount.value;
+        out.most = Math.max(out.most, b.film.live.length);
+        for (const c of b.film.live) {
+          assert.ok(Number.isFinite(c.x + c.y + c.z + c.h), 'a sheet of spray is nowhere');
+          out.top = Math.max(out.top, c.h);
+          if (c.x > 0) out.port++; else out.stbd++;
+          planAt(plan, c.z - z, at);
+          if (c.life > 0.6) assert.ok(Math.abs(c.x) > Math.min(at.mask, at.side) * 0.75, `${id}: spray ${Math.abs(c.x).toFixed(2)} m off her keel stands inside her`);
+        }
+      }
+      return out;
+    };
+    const fast = run('fletcher', 17), slow = run('fletcher', 8), still = run('fletcher', 0), boat = run('pt', 18);
+    assert.equal(still.most, 0, 'a ship lying still in a calm threw spray');
+    assert.ok(fast.most > 15 && fast.port > 0 && fast.stbd > 0, `a Fletcher at 33 knots threw ${fast.most} sheets`);
+    assert.ok(fast.top > slow.top * 1.5 && fast.top > 1.5 && fast.top < 18, `spray ${fast.top.toFixed(1)} m high at 33 knots and ${slow.top.toFixed(1)} at 16`);
+    // A battle run at five times its pace, or frames longer than the clock allows them, is not a ship thrown about.
+    const quick = run('fletcher', 17, 5);
+    assert.ok(quick.most > 15 && quick.top < fast.top * 1.6, `five times as fast as life she threw ${quick.most} sheets, ${quick.top.toFixed(1)} m high`);
+    // A motor boat's deck is too low for the sea to be held off, but she throws it too, and not over her own mast.
+    assert.ok(boat.low && boat.held === 0, 'the sea is being held off a motor boat');
+    assert.ok(boat.most > 5 && boat.top < 4, `a PT boat threw ${boat.most} sheets, ${boat.top.toFixed(1)} m high`);
+  } finally { Object.assign(film, was); }
+});
+
+await check('graphics lost while a battle loads: the sea still has its waves and the sky its cloud once they are back', async () => {
+  const { CloudSky } = await import('../client/js/render/cloudsky.js');
+  const { QUALITY } = await import('../client/js/settings.js');
+  const asked = [];
+  const away = { getContext: () => ({ isContextLost: () => true, getExtension: (e) => { asked.push(e); return null; } }), properties: { get: () => ({}) } };
+  const sea = new SeaFFT(), sky = new CloudSky().set({});
+  for (let i = 0; i < 60; i++) { sea.update(away, i / 60); sky.prepare(away, 8); }
+  assert.ok(!sea.dead && !sea.work, 'a card that was only away was taken for one that cannot draw waves');
+  assert.ok(!sky.done && sky.at === 0 && !sky.vol, 'the sky was painted on a card that was not there');
+  assert.equal(asked.length, 0, 'a lost card was asked what it can do');
+  assert.ok(QUALITY.ultraLite.floor >= 0.85, 'Ultra Lite may be drawn so coarsely that a ship is all steps');
+});
 
 check('the sea is told about the hulls nearest the eye, and lets go of one that is going down', () => {
   const built = buildShip('fletcher');
@@ -37816,6 +38046,103 @@ check('a coarser copy of a mesh is drawn only where nobody could tell it from th
   // Hit, and her buffer changed: she is drawn in full until fresh copies are made.
   geo.attributes.position.needsUpdate = true;
   assert.equal(pickLod(mesh, geo, 20000, k, 1), geo, 'a changed mesh was drawn with copies of what it used to be');
+});
+
+await check('normals go to the card in a third of the bytes, and come back the way they were', async () => {
+  const { watchCard, cardHolds, roundTrip } = await import('../client/js/render/cardwatch.js');
+  const v = new THREE.Vector3(), q = new THREE.Vector3();
+  for (let i = 0; i < 4000; i++) {
+    v.setFromSphericalCoords(1, Math.acos(1 - 2 * ((i * 0.618034) % 1)), i * 2.39996);
+    q.set(...roundTrip(v.x, v.y, v.z)).normalize();
+    assert.ok(v.angleTo(q) < 0.0025, `a normal came back ${(v.angleTo(q) * 57.3).toFixed(2)} degrees out`);
+  }
+  // A card of paper: what it is handed is written down.
+  const sent = [];
+  let bound = null;
+  const gl = {
+    canvas: { width: 1, height: 1 }, drawingBufferWidth: 1, drawingBufferHeight: 1,
+    bindBuffer: (t, b) => { bound = b; }, bufferData: (t, d, u, from, n) => sent.push(['data', bound.n, d.constructor.name, n ?? d.length]),
+    bufferSubData: (t, off, d, from, n) => sent.push(['sub', off, d.constructor.name, n]),
+    vertexAttribPointer: (...a) => sent.push(['at', ...a]), deleteBuffer() {}, bindVertexArray() {},
+  };
+  watchCard(gl);
+  const g = new THREE.BoxGeometry(1, 1, 1), nrm = g.attributes.normal.array, pos = g.attributes.position.array;
+  const A = { n: 'nrm' }, B = { n: 'pos' };
+  gl.bindBuffer(0x8892, A); gl.bufferData(0x8892, nrm, 0x88E4);
+  gl.vertexAttribPointer(1, 3, 0x1406, false, 0, 0);
+  gl.bufferSubData(0x8892, 6 * 4, nrm, 6, 6);           // two corners of it, from the third
+  gl.bindBuffer(0x8892, B); gl.bufferData(0x8892, pos, 0x88E4);
+  gl.vertexAttribPointer(0, 3, 0x1406, false, 0, 0);
+  assert.deepEqual(sent, [
+    ['data', 'nrm', 'Int32Array', 24], ['at', 1, 4, 0x8D9F, true, 0, 0], ['sub', 8, 'Int32Array', 2],
+    ['data', 'pos', 'Float32Array', 72], ['at', 0, 3, 0x1406, false, 0, 0],
+  ]);
+  assert.equal(cardHolds(gl).buffers, 24 * 4 + 72 * 4, 'the bytes were added up wrong');
+  assert.ok(nrm instanceof Float32Array && nrm.length === 72, "the game's own copy was touched");
+  // Something longer than one is no normal, whatever it is called.
+  const odd = new THREE.BufferGeometry();
+  odd.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0, 4, 0]), 3));
+  gl.bindBuffer(0x8892, { n: 'odd' }); gl.bufferData(0x8892, odd.attributes.normal.array, 0x88E4);
+  assert.equal(sent.at(-1)[2], 'Float32Array', 'a long one was cut short');
+});
+
+check("a ship's own plating comes off the card when she is far off, and goes up again a little at a time", () => {
+  const real = performance.now;
+  let T = real.call(performance);
+  performance.now = () => T;
+  try {
+    const mk = () => {
+      const g = new THREE.TorusKnotGeometry(50, 12, 400, 60), m = new THREE.Mesh(g), o = { g, m, gone: 0 };
+      g.addEventListener('dispose', () => { o.gone++; });
+      return o;
+    };
+    const near = mk(), far = mk(), k = 400;
+    const run = (secs, f) => { for (let i = 0; i < secs * 5; i++) { T += 200; f(); pumpLods(0); } };
+    for (const o of [near, far]) { pickLod(o.m, o.g, 30, k, 1); buildLodsNow(o.m); }
+    run(20, () => { pickLod(near.m, near.g, 30, k, 1); pickLod(far.m, far.g, 20000, k, 1); });
+    assert.deepEqual([near.gone, far.gone], [0, 1], 'the wrong one was taken off the card');
+    assert.ok(lodInfo(far.g)?.levels, 'her copies went with it');
+    assert.notEqual(pickLod(far.m, far.g, 20000, k, 1), far.g, 'she went up again for nothing');
+    // Looked away from for a moment she stays; for long, she does not.
+    run(20, () => {});
+    assert.equal(near.gone, 0, 'a glance away took her off the card');
+    run(15, () => {});
+    assert.equal(near.gone, 1, 'she was never let go of');
+    // Close to again, she is drawn whole.
+    assert.equal(pickLod(near.m, near.g, 30, k, 1), near.g, 'she is still drawn coarse');
+  } finally { performance.now = real; resetLods(); }
+});
+
+await check('the films packed for a phone are of the films there are, and every scene shares them', async () => {
+  const { createHash } = await import('node:crypto');
+  const dir = new URL('../client/js/render/', import.meta.url);
+  for (const f of ['explosion', 'gun', 'fire', 'splash', 'bow']) {
+    const src = readFileRaw(new URL(`${f}Film.data.js`, dir));
+    const { FROM, ASTC } = await import(`../client/js/render/${f}FilmAstc.data.js`);
+    assert.equal(FROM, createHash('sha1').update(src).digest('hex').slice(0, 12), `the ${f} film has changed: run build/prepare-film-astc.py ${f}`);
+    const { SHEETS } = await import(`../client/js/render/${f}Film.data.js`);
+    const names = Object.entries(SHEETS).flatMap(([k, v]) => (typeof v === 'string' ? [k] : Object.keys(v).map((s) => `${k}.${s}`)));
+    assert.deepEqual(Object.keys(ASTC).sort(), names.filter((n) => !/(^|\.)m$/.test(n)).sort(), `${f}: a sheet is missing`);
+    for (const [n, { w, h, data }] of Object.entries(ASTC)) {
+      let bytes = 0;
+      for (let x = w, y = h; ; x = Math.max(1, x >> 1), y = Math.max(1, y >> 1)) { bytes += Math.ceil(x / 5) * Math.ceil(y / 5) * 16; if (x === 1 && y === 1) break; }
+      assert.equal(Buffer.from(data, 'base64').length, bytes, `${f} ${n} is not as long as it should be`);
+    }
+  }
+  const scene = readFileSync(new URL('../client/js/render/scene.js', import.meta.url), 'utf8');
+  assert.ok(/userData\?\.shared\) t\.dispose\(\)/.test(scene), "a battle takes every scene's films off the card with it");
+});
+
+check("the title's battle takes all it had off the card, and a lost picture holds the battle", () => {
+  const menu = readFileSync(new URL('../client/js/menu.js', import.meta.url), 'utf8');
+  const d = menu.slice(menu.lastIndexOf('  dispose() {'));
+  assert.ok(d.indexOf('traverse(free)') > 0 && d.indexOf('traverse(free)') < d.indexOf('strike?.dispose()'),
+    'her ships are taken out of the scene before they are let go of');
+  for (const k of ['ocean', 'wakes']) assert.ok(d.includes(`this.${k}.dispose()`), `the ${k} is kept`);
+  const main = readFileSync(new URL('../client/js/main.js', import.meta.url), 'utf8');
+  const lost = main.slice(main.indexOf("'webglcontextlost'"), main.indexOf("'webglcontextrestored'"));
+  assert.ok(/net\.hold = true/.test(lost) && /hush\(true\)/.test(lost), 'the battle goes on with no picture');
+  assert.equal((main.match(/pictureBack\(\);/g) || []).length, 2, 'it does not go on again both ways the picture comes back');
 });
 
 check("a ship's datasheet kept to hand is nothing anybody copying or sending her can see", () => {

@@ -47,6 +47,10 @@ const DEFAULTS = {
   // keeping the picture sharp.
   // Over whatever the render quality says.
   potato: false,
+  // The most frames a second: 60, 30, or 0 for all the screen will take.
+  fpsCap: 0,
+  // What a frame costs, in the corner (telemetry.js).
+  figures: false,
   // How a carrier is stored, when a captain has re-balanced her in the yard.
   // Null means she sails with what her datasheet says.
   airGroup: null,
@@ -122,9 +126,11 @@ export const QUALITY = {
   // ordinary computer can carry. What makes Ultra too heavy for one is mostly
   // memory and pixels. Lite draws the HDR frame at 1.25 pixels a point, with the
   // shadows redrawn every other frame and a shorter march for the sun's shafts,
-  // and a sea and plating between Medium and High.
+  // and a sea and plating between Medium and High. Never under 0.85 of a pixel
+  // a point: at 0.7 a ship on an iPad was all steps (28 Dec 2026). The shafts' shorter march and
+  // the mirror drawn one frame in four pay toward it.
   ultraLite: { oceanSegments: 320, oceanSize: 30000, pixelRatio: 1.25, shadows: 2048, particles: 1.3, drawDistance: 32000, plating: 2.5, wakeMap: 1024,
-    floor: 0.7, ultra: 'lite' },
+    floor: 0.85, ultra: 'lite' },
 };
 
 /** The name of the preset in force: potato mode over the chosen quality. */
@@ -150,12 +156,12 @@ export function currentQuality(s = getSettings()) {
 
 /**
  * How many times smaller each way a model's own pictures are opened: 2 on the light presets, and on
- * Medium where the screen is a phone's or a small tablet's and could not show the rest (a 2048 picture is 21 MB on the card, half
- * of one 5). High and up have them whole.
+ * any other where what is drawn is a phone's or a small tablet's size and could not show the rest (a 2048 picture is
+ * 21 MB on the card, half of one 5: on Ultra Lite, a tablet's nine were 144 MB more for nothing seen).
  */
 export function pictureShare() {
   const q = currentQuality();
   if (q.particles < 1) return 2;
-  if (q.particles > 1 || typeof window === 'undefined' || !window.innerWidth) return 1;
+  if (typeof window === 'undefined' || !window.innerWidth) return 1;
   return Math.max(window.innerWidth, window.innerHeight) * Math.min(q.pixelRatio, window.devicePixelRatio || 1) < 1500 ? 2 : 1;
 }

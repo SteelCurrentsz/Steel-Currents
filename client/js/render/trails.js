@@ -17,6 +17,7 @@
 
 import * as THREE from '../../../vendor/three.module.js';
 import { film, filmUniforms, litBy, FIRE_LIGHT } from './explosion.js';
+import { SMOKE_U } from './softsmoke.js';
 
 const VERT = /* glsl */`
 uniform float uTime;
@@ -32,6 +33,8 @@ varying float vAge;
 flat varying vec3 vKind;
 flat varying vec4 vTurn;   // cos and sin of its turn, its frame, how wide it is drawn
 flat varying vec3 vSun;
+flat varying vec2 vDeep;   // how far off it is, and how deep
+uniform vec3 uSoft;
 #include <common>
 #include <fog_pars_vertex>
 #include <logdepthbuf_pars_vertex>
@@ -42,6 +45,7 @@ void main() {
   vKind = kind;
   vTurn = vec4(1.0, 0.0, 0.0, 1.0);
   vSun = vec3(0.0, 0.0, 1.0);
+  vDeep = vec2(1.0);
   vec4 mvPosition = vec4(0.0, 0.0, -1.0, 1.0);
   if (age < 0.0 || age > 1.0) {
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -59,7 +63,9 @@ void main() {
     float size = (born.z + born.w * sqrt(t)) * 1.22;
     // A puff is as deep as it is wide. Drawn at its near side rather than its
     // middle, a deck it is rolling over does not rule it off in a straight line.
-    if (uLean > 0.0) gl_Position = projectionMatrix * vec4(mvPosition.xyz * max(0.3, 1.0 - uLean * size * 0.5 / max(1.0, -mvPosition.z)), 1.0);
+    vDeep = vec2(-mvPosition.z, size * 0.3);
+    float lean = max(uLean, 0.75 * uSoft.x);
+    if (lean > 0.0) gl_Position = projectionMatrix * vec4(mvPosition.xyz * max(0.3, 1.0 - lean * size * 0.5 / max(1.0, -mvPosition.z)), 1.0);
     gl_PointSize = clamp(size * uPix / max(1.0, -mvPosition.z), 1.2, uMaxPx);
     float spin = kind.y * 6.2832 + t * (kind.y - 0.5) * 1.1;
     float c = cos(spin), s = sin(spin);
@@ -84,6 +90,9 @@ uniform vec3 uSun;      // the sun on a white wall, over pi
 uniform vec3 uSky;      // the sky's light on it
 uniform vec3 uGround;   // and the sea's
 uniform vec4 uFilm;     // frames across a sheet, frames, em, ep
+uniform highp sampler2D uSceneZ;
+uniform vec3 uSoft;
+flat varying vec2 vDeep;
 varying float vAge;
 flat varying vec3 vKind;
 flat varying vec4 vTurn;
@@ -141,6 +150,12 @@ void main() {
   // the thick of it last.
   float left = 1.0 - vAge;
   float tau = -log(1.0 - min(a, 0.985)) * mix(0.95 * pow(left, 1.5), 1.2, fire);
+  // Only what of it is in front of whatever solid stands there (see softsmoke.js).
+  if (uSoft.x > 0.5) {
+    float z = texelFetch(uSceneZ, ivec2(gl_FragCoord.xy), 0).r, h = vDeep.y * sqrt(max(0.0, 1.0 - r * r)) + 0.1;
+    z = uSoft.y * uSoft.z / (uSoft.z - z * (uSoft.z - uSoft.y));
+    tau *= smoothstep(-h, h, z - vDeep.x);
+  }
   a = 1.0 - exp(-tau);
 
   // Fire: the film's own, white only in a flare's heart.
@@ -209,6 +224,8 @@ export class SmokeTrails {
       transparent: true,
       depthWrite: false,
     });
+    this.mat.uniforms.uSoft = SMOKE_U.uSoft;
+    this.mat.uniforms.uSceneZ = SMOKE_U.uSceneZ;
     // The film's own, by reference: every scene plays the same one.
     if (typeof document !== 'undefined') {
       const u = filmUniforms();

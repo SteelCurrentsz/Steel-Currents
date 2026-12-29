@@ -50,6 +50,7 @@
 import * as THREE from '../../../vendor/three.module.js';
 import { SEA_UNIFORMS, SEA_VEIL } from './underwater.js';
 import { NOISE_FRAG } from './nukevolume.js';
+import { away } from './seafft.js';
 
 const ATM = 10;                 // metres of water the air above weighs
 const SHOCK = 1450;             // m/s, the shock front
@@ -892,6 +893,7 @@ export class UnderwaterBlasts {
 
   /** The block of noise, made on the card; again after it has lost everything. */
   bake(renderer) {
+    if (away(renderer)) return;
     const n = this.grade.cube;
     if (!this.cube) {
       this.cube = new THREE.WebGL3DRenderTarget(n, n, n, { depthBuffer: false });

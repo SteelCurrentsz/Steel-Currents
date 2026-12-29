@@ -1,6 +1,9 @@
 // Boot, screen flow and the single render loop shared by the title scene and
 // the battle.
 
+import { watchCard, cardLost } from './render/cardwatch.js';   // (before anything is built: it knows normals by their being hung)
+import { reopenSheets, sheetsFor } from './render/sheets.js';
+import { telemetry, showFigures, countFrame } from './telemetry.js';
 import { letGoBoards } from './render/boardgl.js';
 import { GPU, setGpuLevel } from './render/gpusafe.js';
 import * as THREE from '../../vendor/three.module.js';
@@ -179,6 +182,7 @@ setGpuLevel(safeState().level);
 const CHECK_SHADERS = /[?&]shaders\b/.test(location.search);
 function quiet(r) {
   if (r && r.debug) r.debug.checkShaderErrors = CHECK_SHADERS;
+  try { if (r) { watchCard(r.getContext()); sheetsFor(r.getContext()); } } catch (e) { console.warn('Steel Currents: card watch', e); }
   return r;
 }
 function makeRenderer(at = document.getElementById('stage')) {
@@ -513,7 +517,10 @@ function applyQuality() {
 // fewer of them on a small, dense screen is the one saving nobody can see.
 // It comes back up as soon as there is time for it.
 const governor = {
-  base: 1, scale: 1, ema: 1 / 60, wait: 0, calm: 0,
+  base: 1, scale: 1, wait: 0, calm: 0,
+  // How long the last two seconds' frames were. It goes by the slowest tenth
+  // of them: an average says all is well through a stutter every few frames.
+  times: new Float32Array(512), sorted: new Float32Array(512), n: 0, span: 0,
   // Never fewer than three drawn pixels for every four on the screen.
   floor: 0.75,
   // How long frames were when it began to give pixels up, and how long to leave
@@ -527,36 +534,45 @@ function govern(interval) {
   const g = governor;
   if (current !== 'battle' && FLAT.has(current)) {
     if (g.scale !== 1) setRenderScale(1);
-    g.ema = 1 / 60;
+    g.n = g.span = 0;
     return;
   }
   // A frame that took a quarter of a second was a stall -- a tab switch, a
   // garbage collection -- not the steady cost of drawing.
-  g.ema += (Math.min(interval, 0.1) - g.ema) * 0.06;
-  if (g.wait > 0) { g.wait -= interval; return; }
+  if (g.wait > 0) { g.wait -= interval; g.n = g.span = 0; return; }
+  if (g.rest > 0) { g.rest -= interval; g.n = g.span = 0; return; }
+  g.span += interval;
+  if (interval < 0.25 && g.n < g.times.length) g.times[g.n++] = Math.min(interval, 0.1);
+  if (g.span < 2 || g.n < 8) return;
+  const { n, span } = g, sorted = g.sorted.subarray(0, n);
+  sorted.set(g.times.subarray(0, n));
+  sorted.sort();
+  const slow = sorted[Math.floor(n * 0.9)], usual = sorted[n >> 1];
+  g.n = g.span = 0;
+  // What a frame has: a sixtieth, or longer if he has asked for fewer of them.
+  const goal = 1 / Math.min(60, getSettings().fpsCap || 60);
   const least = Math.min(1, g.floor / Math.max(0.01, g.base));
-  if (g.rest > 0) { g.rest -= interval; return; }
-  if (g.ema > 1 / 48 && g.scale > least + 1e-3) {
-    if (g.scale > 0.999) g.from = g.ema;
+  if (slow > goal * 1.25 && g.scale > least + 1e-3) {
+    if (g.scale > 0.999) g.from = usual;
     // Two steps down and no quicker for it: it is not the pixels. The screen gives
     // no more than thirty a second (a phone saving its battery), or the time goes
     // on something else. He may as well have the sharp picture.
-    else if (g.scale < 0.82 && g.ema > g.from * 0.95) {
+    else if (g.scale < 0.82 && usual > g.from * 0.95) {
       setRenderScale(1);
       g.rest = g.patience;
       g.patience = Math.min(240, g.patience * 2);
       return;
     }
-    setRenderScale(Math.max(least, g.scale * 0.9));
-    g.wait = 1.0;
+    setRenderScale(Math.max(least, g.scale * 0.92));
+    g.wait = 0.4;   // (the frame that made the new buffers is not one to judge by)
     g.calm = 0;
-  } else if (g.ema < 1 / 57 && g.scale < 1) {
-    g.calm += interval;
+  } else if (slow < goal * 1.08 && g.scale < 1) {
+    g.calm += span;
     // Every change of size is a new drawing buffer and a dropped frame, so it
     // comes back up only after a good long stretch of headroom: stepped up on
     // three seconds of it, a phone on the edge see-sawed up and down all
     // battle, a hitch at every step.
-    if (g.calm > 6) {
+    if (g.calm >= 6) {
       setRenderScale(Math.min(1, g.scale * 1.06));
       g.wait = 1.5;
       g.calm = 0;
@@ -594,6 +610,11 @@ function watchContext(c) {
   c.addEventListener('webglcontextlost', (e) => {
     // Without this the context is never restored.
     e.preventDefault();
+    // Nobody can see to fight: the battle on this device waits, and is silent,
+    // till there is a picture of it again.
+    net.hold = true;
+    audio.hush(true);
+    cardLost(real.getContext());
     forgetLods();
     letGoBoards();
     goSafe();
@@ -607,11 +628,25 @@ function watchContext(c) {
   }, false);
   c.addEventListener('webglcontextrestored', () => {
     clearTimeout(rebuildTimer);
+    pictureBack();
     applyQuality();
     toast('Picture restored.');
   }, false);
 }
 watchContext(canvas);
+
+/** The graphics are there again: what was let go of once it was on the card is sent up afresh. */
+function pictureBack() {
+  reopenSheets();
+  net.hold = false;
+  if (!document.hidden) audio.hush(false);
+}
+// Put away (another app, another tab): no frames are drawn and the battle's
+// thread stops with them, but sound goes on by itself.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) audio.hush(true);
+  else if (!net.hold) audio.hush(false);
+});
 
 /** A new renderer on a new canvas, set up as the old one was, behind the stand-in. */
 function rebuild() {
@@ -642,6 +677,7 @@ function rebuild() {
   canvas = fresh.domElement;
   input.canvas = canvas;
   watchContext(canvas);
+  pictureBack();
   // Lighter from here on: see safeGraphics.
   applyQuality();
   resize();
@@ -2436,6 +2472,8 @@ const optQuality = document.getElementById('opt-quality');
 const optTitle = document.getElementById('opt-title');
 const optShadows = document.getElementById('opt-shadows');
 const optPotato = document.getElementById('opt-potato');
+const optFps = document.getElementById('opt-fps');
+const optFigures = document.getElementById('opt-figures');
 const optRecoil = document.getElementById('opt-recoil');
 const optPenCam = document.getElementById('opt-pencam');
 const optFF = document.getElementById('opt-ff');
@@ -2455,6 +2493,8 @@ optQuality.value = settings.quality;
 if (optTitle) optTitle.value = titleSceneId(settings);
 optShadows.checked = settings.shadows;
 if (optPotato) optPotato.checked = settings.potato === true;
+if (optFps) optFps.value = String(settings.fpsCap || 0);
+if (optFigures) optFigures.checked = settings.figures === true;
 optRecoil.checked = settings.recoil;
 if (optPenCam) optPenCam.checked = settings.penCam !== false;
 if (optFF) optFF.checked = settings.friendlyFire === true;
@@ -2499,6 +2539,8 @@ if (optPotato) {
       : 'Potato mode off from the next battle.');
   };
 }
+if (optFps) optFps.onchange = () => setSettings({ fpsCap: Number(optFps.value) || 0 });
+if (optFigures) optFigures.onchange = () => { setSettings({ figures: optFigures.checked }); showFigures(optFigures.checked); };
 optRecoil.onchange = () => setSettings({ recoil: optRecoil.checked });
 if (optPenCam) optPenCam.onchange = () => setSettings({ penCam: optPenCam.checked });
 if (optUR) optUR.onchange = () => { setSettings({ ultraRealism: optUR.checked }); toast(optUR.checked ? 'Ultra-Realism Mechanics on from the next battle.' : 'Ultra-Realism Mechanics off from the next battle.'); };
@@ -2862,11 +2904,21 @@ let last = performance.now();
 // and the picture froze with no word about why. It is asked for in a `finally`
 // now, so a frame that goes wrong costs a frame.
 let frameErrors = 0;
+let due = 0;
 function frame(now) {
+  // Fewer frames than the screen would take, if he has asked for that: a cooler
+  // device and a battery that lasts.
+  const cap = getSettings().fpsCap;
+  if (cap) {
+    const step = 1000 / cap;
+    if (now < due - 2) { requestAnimationFrame(frame); return; }
+    due = Math.max(due + step, now);
+  }
   const interval = (now - last) / 1000;
   const dt = Math.min(0.05, interval);
   frameInterval = interval;
   last = now;
+  countFrame(interval);
   govern(interval);
   try {
     drawFrame(dt);
@@ -2975,6 +3027,8 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('pointerdown', () => audio.resume(), { once: true });
 
 applyQuality();
+telemetry(() => ({ renderer, scale: governor.scale }));
+if (getSettings().figures || /[?&]perf=1\b/.test(location.search)) showFigures(true);
 
 // Who is at the wheel. Everybody goes straight to the menu: a device with no
 // account on it is given a guest's, without being asked.

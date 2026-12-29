@@ -21,6 +21,9 @@ import { LocalNet } from './localnet.js';
 // back from the loading screen to find himself already under fire. So the
 // room is stepped only while the page is drawing.
 let beat = Date.now();
+// And not at all while the graphics card has dropped the picture: whatever the
+// page sends meanwhile, nobody can see to fight.
+let held = false;
 const STALL = 300;
 
 const host = new LocalNet({ worker: false });
@@ -64,7 +67,7 @@ host.startBattle = (msg, opts) => {
   if (!room) return;
   const tick = room.tick.bind(room);
   room.tick = () => {
-    if (Date.now() - beat > STALL) { room.lastTick = Date.now(); return; }
+    if (held || Date.now() - beat > STALL) { room.lastTick = Date.now(); return; }
     tick();
   };
 };
@@ -73,6 +76,7 @@ self.onmessage = (e) => {
   const d = e.data;
   if (!d) return;
   if (d.k === 'beat') { beat = Date.now(); return; }
+  if (d.k === 'hold') { held = !!d.on; return; }
   if (d.k === 'rest') { sendRest(d.id); return; }
   if (d.k === 'send') {
     beat = Date.now();

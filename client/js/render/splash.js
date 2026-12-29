@@ -32,6 +32,7 @@
 // made spotting the fall of shot possible at all.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { openSheet, packedSheets } from './sheets.js';
 import { noiseTexture, SKIES, SPRAY_TINT } from './muzzleblast.js';
 import { filmScale, filmUniforms, litBy } from './explosion.js';
 
@@ -84,25 +85,9 @@ function loadReels(scale) {
   film.loading = true;
   import('./splashFilm.data.js').then(async ({ FILM, SHEETS }) => {
     const u = reelUniforms();
-    await Promise.all(REELS.flatMap((r, i) => ['a', 'b', 't', 'm'].map(async (s) => {
-      const img = new Image();
-      img.src = SHEETS[r][s];
-      await img.decode();
-      let src = img;
-      if (scale < 1 && s !== 'm') {
-        src = document.createElement('canvas');
-        src.width = Math.round(img.width * scale);
-        src.height = Math.round(img.height * scale);
-        src.getContext('2d').drawImage(img, 0, 0, src.width, src.height);
-      }
-      const t = new THREE.Texture(src);
-      t.colorSpace = THREE.NoColorSpace;
-      t.minFilter = s === 'm' ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
-      t.magFilter = THREE.LinearFilter;
-      t.generateMipmaps = s !== 'm';
-      t.needsUpdate = true;
-      film.queue.push([u[i][`u${s.toUpperCase()}`], t]);
-    })));
+    const packed = await packedSheets(() => import('./splashFilmAstc.data.js'));
+    await Promise.all(REELS.flatMap((r, i) => ['a', 'b', 't', 'm'].map((s) => openSheet(u[i][`u${s.toUpperCase()}`], SHEETS[r][s],
+      { scale, mips: s !== 'm', rest: s === 'a' || s === 't' ? 0 : 128, queue: film.queue, packed, name: `${r}.${s}` }))));
     film.meta = FILM;
     film.queue.push(null);
   }).catch((e) => { console.warn('splash film', e); });
@@ -474,9 +459,6 @@ const KINDS = {
   // side rather than up, with no column in the middle of it. It goes up as
   // torn sheets of white water (see sheet).
   bow: { tall: 0.5, wide: 1.6, drops: 0, maxH: 22, ring: 0, sheets: 14 },
-  // Her bow coming down out of the air onto the back of a sea: a slab of
-  // water flung out on both sides of her, wider than it is high.
-  slam: { tall: 0.42, wide: 2.1, drops: 0, maxH: 18, ring: 0, sheets: 18 },
 };
 
 const rnd = (a, b) => a + Math.random() * (b - a);

@@ -27,6 +27,8 @@ import { Flights } from './planes.js';
 import { Contrails, GunFlashes, PlaneFires } from './airfx.js';
 import { Moorings } from './moorings.js';
 import { SmokeScreens } from './smokescreen.js';
+import { FunnelSmoke } from './funnelsmoke.js';
+import { SmokeAir } from './smokeair.js';
 import { Heavies } from './heavies.js';
 import { Nukes } from './nuke.js';
 import { NukeBlast } from './nukeblast.js';
@@ -46,7 +48,6 @@ import { ShipFall } from './shipfall.js';
 import { letGoGrids, forgetGrids } from './plategrid.js';
 import { Wreckage } from './wreckage.js';
 import { Breakers } from './breakers.js';
-import { BowWaves } from './bowwave.js';
 import { lampPlanAsync, ShipLamps, LampLights } from './searchlights.js';
 import { SCOPES, ScopeMasts } from './scopemasts.js';
 import { ExplosionSystem, filmScale } from './explosion.js';
@@ -63,6 +64,7 @@ import { UltraFX } from './ultrafx.js';
 import { Bolts } from './ultrasky.js';
 import { Halos } from './halos.js';
 import { dressSky, skyGrade } from './cloudsky.js';
+import { SeaMirror, MIRROR_GRADES } from './mirror.js';
 import { SkyLight, HOURS, filmLight } from './skylight.js';
 import { SunShadow, shadowGrade } from './sunshadow.js';
 const BOLT_LOOK = new THREE.Vector3();
@@ -908,7 +910,6 @@ export class ShipView {
     this.cls = SHIP_CLASSES[classId];
     this.team = team;
     this.isSelf = isSelf;
-    this.smokeTimer = 0;
     this.fireTimer = 0;
     this.sinking = 0;
     // Her own motion in the water, which is hers and not the sea's.
@@ -3468,17 +3469,6 @@ export class BattleScene {
       this.breakers.setAtmosphere({
         preset, overcast, sunDir: p.lightDir, wind: { x: dx * speed, z: dz * speed },
       });
-      // The roll of water she heaps up along her sides under way, and the
-      // spray she throws over her bow when she drives it into a sea. Lit by
-      // the same sky and sea as the water it is made of.
-      this.bowWaves = new BowWaves(this.scene, this.effects, { intensity: q.particles });
-      {
-        const ou = this.ocean.material.uniforms;
-        this.bowWaves.setAtmosphere({
-          sky: ou.uSkyTint.value, sun: ou.uLightColor.value, deep: ou.uDeep.value,
-          shallow: ou.uShallow.value, sunDir: p.lightDir,
-        });
-      }
     }
     // Flame is geometry, not a billboard: see flames.js.
     this.flames = new Flames(this.scene, q.particles);
@@ -3530,6 +3520,8 @@ export class BattleScene {
         this.ultra = null;
       }
     }
+    // The ships and the land in the water (mirror.js), under the chain alone.
+    this.mirror = this.ultra ? new SeaMirror(renderer, this.scene, this.ocean, MIRROR_GRADES[plain ? 'high' : lite ? 'lite' : 'ultra']) : null;
     this.shipViews = new Map();
     // The guns ashore. Built the first time one turns up in a snapshot, which
     // is also the first frame of the battle -- both sides sited them before it
@@ -3575,8 +3567,15 @@ export class BattleScene {
     // their engines, and the flash of their guns, on them. See airfx.js.
     this.contrails = new Contrails(this.scene);
     // And a ship making smoke: what comes out of her funnels. See smokescreen.js.
-    this.smokeScreens = new SmokeScreens(this.scene);
-    if (this.ultra) this.ultra.litSmoke(this.smokeScreens.mesh.material);
+    this.smokeScreens = new SmokeScreens(this.scene, 2600, { thrift: this.q.particles < 0.8 });
+    // And what comes up them as she steams, the wind it goes on the fires' own. See funnelsmoke.js.
+    this.funnelSmoke = new FunnelSmoke(this.scene, 1500, { thrift: this.q.particles < 0.8 });
+    this.funnelSmoke.wind = this.flames.wind;
+    this.funnelSmoke.cold = this.world?.weather === 'snow' ? 1 : 0;
+    // The one air all of it goes off in: round the ships, the hills and the
+    // houses, shoved by what goes off and cut by what flies through. See smokeair.js.
+    this.smokeAir = new SmokeAir({ ships: () => this.shipViews.values(), world: this.world });
+    this.effects.airs = this.bursts.air = this.flames.air = this.smokeScreens.air = this.funnelSmoke.air = this.smokeAir;
     this.gunFlashes = new GunFlashes(this.scene);
     // And a burning aeroplane's fire, on her where she was hit.
     this.planeFires = new PlaneFires(this.scene);
@@ -4006,7 +4005,7 @@ export class BattleScene {
       group.add(marker);
 
       v = {
-        group, spin, marker, span: built.span, foot: built.foot, batteryId, team, smokeTimer: 0,
+        group, spin, marker, span: built.span, foot: built.foot, batteryId, team, 
         apron: null, apronY: NaN, apronRev: -1,
         // A rocket launcher's rails and rockets, worked from the wire.
         launcher: built.launcher,
@@ -4174,8 +4173,8 @@ export class BattleScene {
     // After the sea has moved and before anything is drawn on it: where every
     // ship is now is where the sea has to keep out of her this frame.
     this.breakers.update(dt, this.camera, this.shipViews.values());
-    this.bowWaves?.update(dt, this.camera, this.shipViews.values());
     this.nukeBlast.update(dt, eye);
+    this.smokeAir.begin(dt, eye, this.effects.wind);
     this.effects.update(dt, this.camera);
     this.bursts.update(dt, this.camera);
     // The air the smoke goes off on.
@@ -4371,7 +4370,10 @@ export class BattleScene {
     this.skyLight.update();
     this.shadow?.update(this.ultraDt || 1 / 60, this.ultraRoots(), this.groundMeshes());
     if (this.ultra) {
-      renderCulled(this.renderer, this.scene, this.camera, () => this.ultra.render());
+      // Drawn first, it leaves every matrix as the frame wants it: they are not worked out twice.
+      const set = this.mirror?.render(this.camera, this.ultraRoots(), this.groundMeshes(), { off: !!this.under, shadow: this.shadow });
+      this.scene.matrixWorldAutoUpdate = !set;
+      try { renderCulled(this.renderer, this.scene, this.camera, () => this.ultra.render()); } finally { this.scene.matrixWorldAutoUpdate = true; }
     } else {
       renderCulled(this.renderer, this.scene, this.camera);
     }
@@ -4510,8 +4512,9 @@ export class BattleScene {
     if (!this.ultra) return;
     try { this.ultra.dispose(); } catch { /* half built */ }
     this.ultra = null;
+    this.mirror?.dispose();
+    this.mirror = null;
     UltraFX.unboostAdditive(this.scene);
-    if (this.smokeScreens) UltraFX.unlitSmoke(this.smokeScreens.mesh.material);
     const bm = this.effects?.blasts?.mat;
     if (bm && bm.defines && 'HDR' in bm.defines) { delete bm.defines.HDR; bm.needsUpdate = true; }
     if (this.effects) this.effects.flashGain = 1;
@@ -4548,6 +4551,8 @@ export class BattleScene {
     resetLods();
     releaseBatteries();
     if (this.ultra) { this.ultra.dispose(); this.ultra = null; }
+    this.mirror?.dispose();
+    this.mirror = null;
     this.shadow?.dispose();
     this.skyLight?.dispose();
     if (this.bolts) { this.bolts.dispose(); this.bolts = null; }
@@ -4590,7 +4595,7 @@ export class BattleScene {
     texOf(this.scene.environment);
     for (const g of geos) g.dispose();
     for (const m of mats) m.dispose();
-    for (const t of texs) t.dispose();
+    for (const t of texs) if (!t.userData?.shared) t.dispose();   // (the films are every scene's: sheets.js)
     this.scene.clear();
     for (const views of [this.shipViews.values(), this.parked?.values() || []]) for (const v of views) v.empty();
     this.shipViews.clear();

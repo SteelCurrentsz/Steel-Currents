@@ -24,10 +24,13 @@ import { Effects } from './render/effects.js';
 import { ExplosionSystem, filmScale } from './render/explosion.js';
 import { Flak, Bombs } from './render/ordnance.js';
 import { Flames } from './render/flames.js';
+import { FunnelSmoke } from './render/funnelsmoke.js';
+import { getClass } from '../../shared/ships.js';
 import { WakeField } from './render/wakefield.js';
 import { skyDome } from './render/scene.js';
 import { dressSky, skyGrade } from './render/cloudsky.js';
 import { Halos } from './render/halos.js';
+import { SeaMirror, MIRROR_GRADES } from './render/mirror.js';
 import { SkyLight, HOURS, filmLight } from './render/skylight.js';
 import { SunShadow, shadowGrade } from './render/sunshadow.js';
 import { UltraFX } from './render/ultrafx.js';
@@ -153,6 +156,9 @@ export class TitleScene {
     this.effects.blasts.setAtmosphere({ preset: 'day', overcast: 0.25, sunDir: SUN, wind: { x: -4, z: 2 } });
     this.flames = new Flames(this.scene, q.particles);
     this.flames.effects = this.effects;
+    // What their funnels make as they steam.
+    this.funnelSmoke = new FunnelSmoke(this.scene, 900, { thrift: q.particles < 0.8 });
+    this.funnelSmoke.wind = this.flames.wind;
     this.flames.wind.x = -4;
     this.flames.wind.z = 2;
     this.flak = new Flak(this.scene, 1400);
@@ -200,6 +206,7 @@ export class TitleScene {
       this.ultraMode = mode;
       fx.sunShow = this.sunShow ?? 1;
       fx.boostAdditive(this.scene, 2.2);
+      this.mirror = new SeaMirror(this.renderer, this.scene, this.ocean, MIRROR_GRADES[mode] || MIRROR_GRADES.ultra);
       if (mode === 'high') return;
       const om = this.ocean.material;
       om.defines.ULTRA = '';
@@ -218,6 +225,8 @@ export class TitleScene {
       try { this.ultra.dispose(); } catch { /* half built */ }
       this.ultra = null;
     }
+    this.mirror?.dispose();
+    this.mirror = null;
     UltraFX.unboostAdditive(this.scene);
     const om = this.ocean.material;
     if ('ULTRA' in om.defines) {
@@ -362,6 +371,7 @@ export class TitleScene {
         // Round again: everything put back as it was at the start.
         this.clock = 0;
         this.strike.reset();
+        this.funnelSmoke.clear();
         this.shotIx = -1;
       }
       const t = this.clock;
@@ -409,6 +419,10 @@ export class TitleScene {
     this.effects.update(dt, this.camera);
     this.bursts.update(dt, this.camera);
     this.flames.update(dt, this.camera);
+    for (const s of this.strike?.ships || []) {
+      if (!s.gone && s.sink < 2 && Math.abs(s.list) < 0.5) this.funnelSmoke.steam(s.id, getClass(s.cls), s.group, s.pose.speed || 0, s.pose.h || 0, dt, eye);
+    }
+    this.funnelSmoke.update(dt, this.camera);
     this.flak.update(dt, this.camera);
     this.bombs.update(dt, this.camera);
   }
@@ -423,7 +437,9 @@ export class TitleScene {
     this.skyLight.update();
     this.shadow?.update(this.ultraDt || 1 / 60, this.ultraRoots());
     if (this.ultra) {
-      this.ultra.render();
+      const set = this.mirror?.render(this.camera, this.ultraRoots(), [], { shadow: this.shadow });
+      this.scene.matrixWorldAutoUpdate = !set;
+      try { this.ultra.render(); } finally { this.scene.matrixWorldAutoUpdate = true; }
       return;
     }
     this.renderer.render(this.scene, this.camera);
@@ -434,10 +450,20 @@ export class TitleScene {
     this.shadow?.dispose();
     this.skyLight.dispose();
     this.clouds?.dispose();
+    // What is in the scene off the card before the battle takes its ships and
+    // aeroplanes out of it: taken out first they were never found, and an
+    // Essex (35 MB) stayed on the card for every battle fought.
+    const free = (o) => {
+      o.geometry?.dispose();
+      if (o.isInstancedMesh || o.isBatchedMesh) o.dispose();
+    };
+    this.scene.traverse(free);
+    this.wakes.scene.traverse(free);
     this.strike?.dispose();
-    this.scene.traverse((o) => {
-      if (o.geometry) o.geometry.dispose();
-    });
+    // The sea's own maps, and the wakes'.
+    this.ocean.dispose();
+    this.wakes.dispose();
+    this.scene.clear();
   }
 }
 
