@@ -1856,6 +1856,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   and flying" (the Lancaster's insides; no model was touched). Slices of 24 two at a time ran out of memory: a dozen checks a process does not.
 - 28 Dec 2026, after the light, shadows and presets: the 98 checks that touch the page, the scene, the yards and the
   files changed were run, not the full suite. Three fail, all listed above. One test process at a time on a 15 GB machine: two were killed.
+- 29 Dec 2026, after the rounds in the air and their dispersion: some 200 checks that touch guns, shells, tracer or game.js were run, not
+  the full suite. Two fail that are not listed above, both the same without that work: "no piece of a gun stands in mid-air" and "you cannot
+  see straight through a gunhouse". A check that hangs on whether one battle's dice hit goes over several seeds (`shoot`'s `seed`).
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
