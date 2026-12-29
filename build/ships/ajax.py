@@ -309,7 +309,7 @@ def rafthouses(out):
 # ---- her waist: her tubes, the catapult, her crane -------------------------------------------------------------------------------------------
 def waist(out):
     A = P('Waist'); out.append(A); A.crease = 27; w = [(2.2, -6.4), (2.2, ZB-.02)]; o = both(w); A.prism(o, lambda x, z: UP(x, z)-.06, 7.9, 'grey', bottom=False, top=False); footband(A, o, UP); deck_plate(A, both([(2.3, -6.5), (2.3, -.25)]), 7.95, .08, 'deck'); fit(A, w, UP, 6.4, [(0, .3, 'd'), (0, .7, 'g')]); fit(A, w, 6.2, 7.9, [(0, .5, 'p')])
-    A.door(0, UP(0, -6.4)+.1, -6.4, 'z-', .66, 1.6); [A.port(s*1.4, UP(1, -6.4)+1.5, -6.4, 'z-', .15) for s in (1, -1)]; [rails(A, [(s*2.25, -6.4), (s*2.25, -.4)], 7.95, closed=False, every=1.4) for s in (1, -1)]
+    A.door(0, UP(0, -6.4)+.1, -6.4, 'z-', .66, 1.6); [A.port(s*1.4, UP(1, -6.4)+1.5, -6.4, 'z-', .15) for s in (1, -1)]; [rails(A, [(s*2.25, -5.2), (s*2.25, -.4)], 7.95, closed=False, every=1.4) for s in (1, -1)]
     for sg in (1, -1):
         raft_(A, sg*1.15, 7.97, -4.6, 2, 1.3, 2.4); x, z = TU; A.lathe([(1.35, UP(x, z)-.06), (1.35, UP(x, z)+.1), (0, UP(x, z)+.1)], sg*x, 0, z, 'y', 40, 'grey')
         for v in (.5, 1.15): A.lathe([(0, -3.3), (.12, -3.28), (.2, -3.1), (.262, -2.7), (.262, 1.6), (.2, 2.6), (.09, 3.2), (0, 3.22)], sg*2.55, UP(2.5, -10)+v, -13.2 if False else -3.6, 'z', 18, 'dark')
@@ -326,7 +326,7 @@ def catapult(out):
     lines_on(C, [(3.3*math.cos(t), z+3.3*math.sin(t)) for t in [2*pi*i/14 for i in range(15)]], 6.5, h=.95, every=1.2) if False else None; C.rungs(3.24, b+.3, 6.4, z, 'x+', .4, .33, .12)
 
 
-def crane_(out): C = P('Crane'); out.append(C); C.crease = 28; b = UP(0, -21.7); C.lathe([(1.15, b-.1), (1.15, b+1.4), (0, b+1.4)], 0, 0, -21.7, 'y', 36, 'grey'); lattice_crane(C, 0, b+1.4, -21.7, 0, 9.2, 6.0, 1.5)
+def crane_(out): C = P('Crane'); out.append(C); C.crease = 28; b = UP(0, -21.7); C.lathe([(1.15, b-.1), (1.15, b+1.4), (0, b+1.4)], 0, 0, -21.7, 'y', 36, 'grey'); lattice_crane(C, 0, b+1.4, -21.7, 0, 9.2, 6.0, 1.5, fall=(0.0, .6))  # her hooks hoisted clear of her scout
 
 
 def boats(out):
