@@ -17,7 +17,7 @@ def _r(a, b, n=1):
 def _cut(a, b=''):
     """Leaves out the lines that begin so."""
     global _s; q = _s.split('\n'); k = [i for i, l in enumerate(q) if l.strip().startswith(a)]; assert k, a; _s = '\n'.join(l if i not in k else (l[:len(l)-len(l.lstrip())]+b if b else '') for i, l in enumerate(q))
-_r('from nagato_lines import', 'from mutsu_lines import'); _r("KINDS = jn.KINDS", "import ijn_fine as jf; KINDS = {**jn.KINDS, **jf.KINDS}"); _r("(('t41', 't41a', 't41a', 't41')[i]", "('t41r'")
+_r('from nagato_lines import', 'from mutsu_lines import'); _r("(('t41', 't41a', 't41a', 't41')[i]", "('t41r'")
 _s = re.sub(r"\nA3 = \[.*", "\nA3 = []", _s, count=1); _s = re.sub(r"\nA2G = \[.*", "\nA2G = []", _s, count=1); _s = re.sub(r"\nAG1 = \[.*", "\nAG1 = []", _s, count=1); _r('for n, (z, v) in ((2, TT[1]), (3, TT[2])):', 'for n, (z, v) in ():')
 _r('HAG = [(9.35, HA, 27.3), (6.1, 10.2, -16.0)]', 'HAG = [(8.05, 11.95, 25.3), (6.1, 10.2, -16.0)]'); _r('AM, D2, HA, HR = 8.2,', 'AM, D2, HA, HR = 6.75,')
 # the seventh pair of her lower casemates, beside her second turret, that the Nagato lost in her rebuilding

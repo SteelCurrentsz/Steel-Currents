@@ -12,7 +12,7 @@ def _r(a, b, n=1):
     global _s; assert _s.count(a) == n, (_s.count(a), a); _s = _s.replace(a, b)
 _r("TT = [(60.6, 8.05), (47.8, 11.1), (-10.2, 9.1), (-22.7, 6.05), (-53.4, 8.85), (-65.9, 6.05)]", "TT = [(61.8, 8.05), (48.4, 11.3), (-8.9, 9.3), (-21.4, 6.05), (-55.6, 9.3), (-68.6, 6.05)]"); _r("\"('t36'\")", "\"('t41r'\")"); _r("('(z, y1), r = TT[i], 4.62' if False else", '') if False else None; _r('"(z, y1), r = TT[i], 4.7"', '"(z, y1), r = TT[i], 5.05"')
 _r('MD(0, -65.9)', 'MD(0, -68.6)'); _r('barbette(F, 0, FC(60.6)); barbette(F, 1, FC(47.8))', 'barbette(F, 0, FC(61.8)); barbette(F, 1, FC(48.4))'); _r('barbette(A, 2, L.main_y(-10)); barbette(A, 3, MD(0, -22.7))', 'barbette(A, 2, L.main_y(-10)); barbette(A, 3, MD(0, -21.4)); barbette(A, 4, MD(0, -55.6))'); _r('barbette(A, 4, MD(0, -53.4)); f = mirror(B0)', 'f = mirror(B0)')
-_r('HAG = [(5.0, 12.95, 31.2), (10.95, 7.95, 22.7)]', 'HAG = [(5.0, 12.95, 31.2), (10.95, 7.95, 22.7), (9.3, 7.85, .2), (10.6, 5.65, -43.4)]'); _r("way((-106.5, -107.9), (-100, -101.6), (-55, -55.4))", "way((-106.5, -107.9), (-100, -101.6), (-71, -76.4), (-55, -57.4))")
+_r('HAG = [(4.32, 10.95, 32.0), (10.95, 7.95, 22.7)]', 'HAG = [(4.32, 10.95, 32.0), (10.95, 7.95, 22.7), (9.3, 7.85, .2), (10.6, 5.65, -43.4)]'); _r("way((-106.5, -107.9), (-100, -101.6), (-55, -55.4))", "way((-106.5, -107.9), (-100, -101.6), (-71, -76.4), (-55, -57.4))")
 i = _s.index('A2 = [(kb.G1[0]'); j = _s.index('FIT = dict('); _s = _s[:i]+_s[j:]
 _r('sponsons, funnel, after_house, after_control, mainmast, boats, catapult', 'sponsons, gun_floors, long_house, funnel, after_part, mainmast, crane, catapult'); _r("{'t36': 32,", "{'t41r': 32,"); _r('MZ = -42.7', 'MZ = -44.9')
 _r("raft_flat(A, s*10.6, U(10.6, 45)+.24, 45.0, 1.4, 2.6, .18); us.paravane(A, s*7.6, U(7.6, 41)+.5, 41.8, pi)", 'us.paravane(A, s*7.4, U(7.4, 41)+.5, 40.4, pi)'); _r('(10.8, 6.6, .36, 1.0), (9.6, .4, .4, 1.1), ', ''); _r('(13.0, -38.6, .36, .95), (8.6, -40.8, .4, 1.1), (10.6, -48.8, .36, 1.0), (7.4, -51.6, .36, .95)', '(12.6, -37.6, .36, .95), (8.0, -38.4, .4, 1.1), (7.4, -47.4, .36, 1.0), (7.4, -60.6, .36, .95)'); _r('(11.8, -43.6)):', '(8.6, -61.8)):'); _r('(12.2, -46.6)):', '(9.0, -36.4)):'); _r("cowl(A, s*8.8, U(8.8, -46), -46.4, pi, .34, 1.8); ", ''); _r('(9.4, 36.6, .36, 1.0), (8.0, 21.6, .4, 1.1), (11.6, 15.0, .34, .95), ', '(10.0, 38.0, .36, 1.0), '); _r("cowl(A, s*8.8, U(8.8, 18), 18.0, 0, .36, 2.0); ", ''); _r('for z0 in (-29.0, -46.6):', 'for z0 in (-31.0,):')
@@ -27,7 +27,8 @@ DZA = -2.2                                                                      
 FZ, HW, HL, YJ, FTP = 5.0, 2.65, 5.3, 13.0, 24.0; GL, RF_ = 16.2, 10.35                       # her stack: its middle, half breadth, half length, where the uptakes meet, its lip; the gallery round it; the long house's roof
 TB = (3.35, 14.9, 17.6)                                                                  # the tubs on their drums
 T3 = [(11.5, None, 5.6), (11.6, None, 10.2), (11.3, None, 15.0), (4.9, None, 80.4), (TB[0], TB[1], TB[2]), (6.4, RF_, 9.6), (6.4, RF_, 13.4), (6.4, RF_, 17.2), (8.9, None, 32.6), (9.3, None, 43.8), (11.2, None, -49.0), (10.9, None, -53.4)]
-A2 = [(kb.G1[0], kb.GP, kb.G1[1], .9), (kb.G2[0], kb.LG, kb.G2[1], 2.2), (3.15, TP, -39.2+DZA, 1.2)]
+A2 = [(kb.G1[0], kb.GP, kb.G1[1], .9), (kb.G2[0], kb.LG, kb.G2[1], 2.2), (AT[0][0], TP, AT[0][1]+DZA, 1.2)]
+kb.LADDERS = False
 for sg, s in ((1, 'P'), (-1, 'S')):
     for i, (x, v, z, a) in enumerate(A2): SEATS.append(('aa25d', f'Twin25_{s}{i+1}', sg*x, v+.04, z, sg*a))
     for i, (x, v, z) in enumerate(T3): SEATS.append(('aa25t', f'Triple25_{s}{i+1}', sg*x, (U(x, z) if v is None else v)+.04, z, sg*(.6 if z > 40 else 2.0 if z < -40 else 1.57)))
@@ -109,8 +110,8 @@ def after_part(out):
 def crane(out):
     """Her boats' crane at the deck's edge to starboard, her aerials on the pagoda."""
     A = P('Boat_Crane'); A.crease = 34; out.append(A); x = 12.6; ijn_crane(A, -x, U(x, -15.6)-.02, -15.6, -.02, 8.6, 11.8, .3)
-    B = P('Bridge_Aerials'); B.crease = 32; out.append(B); yr = kb.FT_+2.6; z = 27.0; [B.rod((s*.8, yr+1.6, z+.55), (s*.8, yr+2.35, z+.75), .05, 6, 'grey') for s in (1, -1)]; B.box(2.6, .12, .45, 0, yr+2.35, z+.8, .03, 'grey'); radar21(B, 0, yr+2.42, z+.85, 3.3, 1.75)
-    for s in (1, -1): x, z_ = 4.75, 31.4; B.lathe([(0, -.52), (.34, -.5), (.6, -.14), (.6, 0), (0, 0)], s*x, kb.YD, z_, 'y', 24, 'grey'); B.beam((s*3.6, kb.YD-.25, 31.0), (s*4.6, kb.YD-.25, 31.4), .3, .22, 'grey'); horn22(B, s*x, kb.YD, z_, s*.35)
+    B = P('Bridge_Aerials'); B.crease = 32; out.append(B)
+    for s in (1, -1): x, z_ = 5.0, 28.1; B.lathe([(0, -.52), (.34, -.5), (.6, -.14), (.6, 0), (0, 0)], s*x, kb.YD, z_, 'y', 24, 'grey'); B.beam((s*3.9, kb.YD-.25, 28.1), (s*4.9, kb.YD-.25, 28.1), .3, .22, 'grey'); horn22(B, s*x, kb.YD, z_, s*.5)
 
 
 for k in ('gun_floors', 'long_house', 'funnel', 'after_part', 'crane', 'FZ', 'FTP'): _M.__dict__[k] = globals()[k]

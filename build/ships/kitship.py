@@ -10,7 +10,22 @@ from kit import rrect, AX                # noqa: F401,E402
 SIDES = {'z+': 0, 'z-': pi, 'x+': pi/2, 'x-': -pi/2}
 
 
+def breaks(o, c, closed=False, least=6.0, most=100.0):
+    """An outline with each corner between two flat plates taken off by a narrow facet, `c` metres back along each. The plates
+    either side then shade as flat as they are (normals go by area), and the corner itself takes the light. Where an outline
+    is already a curve of short lengths it is left alone."""
+    n = len(o); out = []
+    for i, (x, z) in enumerate(o):
+        if not closed and i in (0, n-1): out.append((x, z)); continue
+        (ax, az), (bx, bz) = o[i-1], o[(i+1) % n]; ux, uz, vx, vz = x-ax, z-az, bx-x, bz-z; l, m = math.hypot(ux, uz), math.hypot(vx, vz)
+        if min(l, m) < c*4: out.append((x, z)); continue
+        t = abs(math.degrees(math.atan2(ux*vz-uz*vx, ux*vx+uz*vz)))
+        out += [(x-ux/l*c, z-uz/l*c), (x+vx/m*c, z+vz/m*c)] if least < t < most else [(x, z)]
+    return out
+
+
 class P(ship.P):
+    brk = 0.0                                                 # how far a plate's corner is taken off (run.py sets it from a ship's CRISP)
     port_seg = 16; door_seg = 3                               # how round a scuttle is, and a door's corners
     def __init__(s, *a, **k): super().__init__(*a, **k); s.rec = []
 
@@ -18,6 +33,7 @@ class P(ship.P):
     def note(s, kind, V, n, *more): w = [tuple(s.stack[-1] @ Vector(v)) for v in V]; s.rec.append((kind, w[:n], w[n:2*n], *more))
 
     def prism(s, poly, y0, y1, mat=None, bottom=True, top=True):
+        if s.brk and len(poly) > 2: poly = breaks([tuple(q) for q in poly], s.brk, True)
         super().prism(poly, y0, y1, mat, bottom, top); n = len(poly)
         if n > 2: s.note('prism', s.ends(poly, y0, y1), n, mat or s.mat, top, bottom, None)
 
@@ -26,6 +42,7 @@ class P(ship.P):
         return [(x, f(y0, (x, z)), z) for x, z in poly]+[(x, f(y1, (x, z)), z) for x, z in poly]
 
     def wall(s, pts, y0, y1, th=.05, mat=None, closed=False):
+        if s.brk and len(pts) > 2: pts = breaks([tuple(q) for q in pts], s.brk, closed)
         k = len(s.V); super().wall(pts, y0, y1, th, mat, closed); V = s.V[k:]; q = lambda j: [tuple(v) for v in V[j::4]]; s.rec.append(('wall', q(0), q(1), closed, q(3), q(2)))
 
     def lathe(s, prof, x=0, y=0, z=0, ax='z', seg=32, mat=None, a0=0, a1=2*pi, r=None):

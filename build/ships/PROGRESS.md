@@ -29,7 +29,7 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Balao (25 Dec 2026)
 - [x] Algérie (25 Dec 2026)
 - [x] Béarn (25 Dec 2026)
-- [x] Nagato (25 Dec 2026)
+- [x] Nagato (25 Dec 2026; pagoda, superstructure, boats and small gear drawn afresh 29 Dec 2026, with crisp plate)
 - [x] Fuso (25 Dec 2026)
 - [x] Musashi (25 Dec 2026)
 - [x] Yukikaze (25 Dec 2026)
@@ -196,3 +196,13 @@ An old model may only go once nothing else is drawn off it.
 - None is left. HMS Implacable has the new Renown's 4.5-inch, the Sōryū the game's own guns, the Illustrious her own.
 - Off the list: the spade rudder hung on the Nimitz, Nakhimov, Sovremenny and Charles de Gaulle
   (`sternGearFits.js`) is the new Kuznetsov's, drawn for the game.
+
+## Third pass: the Japanese battleships (29 Dec 2026, owner's asking)
+
+"Start with the japanese battleships even if they already use new models": crisp plate, open bridges, no closed drums (README, Crisp plate).
+Yamato, Shikishima and Satsuma are left alone.
+
+- [x] Nagato
+- [ ] Fuso
+- [ ] Musashi
+- [ ] Mutsu, Kongo, Amagi, Yumihari, Tosa, Ise, Hyuga, Owari, Aki, B-65 (look each over in clay first; mend what shows)

@@ -16,7 +16,7 @@ import bpy
 from mathutils import Vector
 from math import radians as D
 
-PAINT = {'hull': (.17, .18, .2), 'grey': (.19, .2, .22), 'smooth': (.19, .2, .22), 'slate': (.058, .07, .078), 'dark': (.07, .075, .085), 'deck': (.085, .095, .115), 'wood': (.27, .2, .12), 'canvas': (.24, .23, .2), 'lino': (.12, .075, .055), 'glass': (.02, .03, .04),
+PAINT = {'hull': (.17, .18, .2), 'grey': (.19, .2, .22), 'smooth': (.19, .2, .22), 'slate': (.058, .07, .078), 'dark': (.07, .075, .085), 'deck': (.085, .095, .115), 'wood': (.27, .2, .12), 'canvas': (.24, .23, .2), 'lino': (.12, .075, .055), 'tan': (.24, .212, .15), 'glass': (.02, .03, .04),
          'gun': (.06, .065, .07), 'rail': (.16, .17, .19), 'black': (.012, .012, .014), 'brass': (.45, .33, .12), 'white': (.62, .63, .64), 'red': (.2, .03, .02), 'yellow': (.39, .23, .03), 'blue': (.025, .047, .112), 'bronze': (.36, .24, .1)}
 FLAT = {'glass': .15, 'brass': .35, 'bronze': .4, 'gun': .45}
 
@@ -35,6 +35,7 @@ def place(p, mats, extra=None):
     me.polygons.foreach_set('material_index', p.M); ob = bpy.data.objects.new(p.name, me)
     if extra: ob['seat'], ob['kind'], ob['trunnion'] = extra
     bpy.context.scene.collection.objects.link(ob); me.shade_smooth(); me.set_sharp_from_angle(angle=D(getattr(p, 'crease', 35)))
+    w = ob.modifiers.new('w', 'WEIGHTED_NORMAL'); w.mode = 'FACE_AREA'; w.weight = 50; w.keep_sharp = True                         # flat plates shade flat, as the game's cutter has them
     return sum(len(f)-2 for f in p.F)
 
 
@@ -50,7 +51,7 @@ def built(ship_):
 def main():
     kind, out = sys.argv[1:3]; bpy.ops.wm.read_factory_settings(use_empty=True)
     if kind == '--gun': return gun(out, sys.argv[3])
-    ship_ = importlib.import_module(kind); parts, tr = built(ship_); mats = materials()
+    ship_ = importlib.import_module(kind); P.brk = getattr(ship_, 'CRISP', 0.0); parts, tr = built(ship_); mats = materials()
     total = 0; names = set(); seat = {q[1]: [q[0], q[1], *map(float, q[2:])] for q in ship_.SEATS}
     for p in parts:
         if not getattr(p, 'solid', False) and p.name != 'Hull': turn_out(p)
@@ -75,6 +76,9 @@ def scene(bottom=False):
     sc.render.resolution_x, sc.render.resolution_y = map(int, os.environ.get('SIZE', '1600x900').split('x')); sc.view_settings.view_transform = 'Standard'
     w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.6, .68, .78, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .85
     s = bpy.data.lights.new('s', 'SUN'); s.energy = 4.2; s.angle = .02; so = bpy.data.objects.new('s', s); so.rotation_euler = (D(48), D(14), D(35)); sc.collection.objects.link(so)
+    if os.environ.get('CLAY'):                                                               # one grey, one low hard light along her: whatever bulges, kinks or is only a box shows
+        for m in bpy.data.materials: b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.36, .36, .36, 1); b.inputs['Roughness'].default_value = .5
+        s.energy = 5.5; s.angle = .005; so.rotation_euler = (D(76), 0, D(float(os.environ['CLAY']))); w.node_tree.nodes['Background'].inputs[0].default_value = (.5, .5, .5, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .35; return
     if not bottom: return
     # her boot top and her bottom, by height
     n = bpy.data.materials['hull'].node_tree; b = n.nodes['Principled BSDF']; geo = n.nodes.new('ShaderNodeNewGeometry'); xyz = n.nodes.new('ShaderNodeSeparateXYZ'); r = n.nodes.new('ShaderNodeValToRGB'); mr = n.nodes.new('ShaderNodeMapRange')

@@ -4310,12 +4310,12 @@ check('the Hyuga is a battlecarrier after the Ise: eight 35.6 cm, twenty-two Sui
   assert.equal(P.types.dive, 'suisei');
   assert.ok(SEAPLANES.has(P.types.fighter), 'her other aircraft are not floatplanes');
   assert.ok(oneWay(P), 'she takes her aircraft back aboard');
-  // Her guns: eight twin 12.7 cm, twenty-seven triple and ten single 25 mm.
+  // Her guns: eight twin 12.7 cm, twenty-nine triple and ten single 25 mm.
   const [ha, aa3, aa1] = C.aa.guns;
   assert.equal(ha.mounts.length, 8);
-  assert.equal(aa3.mounts.length, 27);
+  assert.equal(aa3.mounts.length, 29);
   assert.equal(aa1.mounts.length, 10);
-  assert.equal(C.datasheet.tertiary[1].barrels, 27 * 3 + 10);
+  assert.equal(C.datasheet.tertiary[1].barrels, 29 * 3 + 10);
 });
 
 check('the Hyuga, the Ise and the Owari build with every mounting, in the Satsuma\'s look, their guns on their own seats', () => {

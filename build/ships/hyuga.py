@@ -1,6 +1,6 @@
 """Steel Currents: Naval Battles. The battlecarrier Hyuga as she fought at Cape Engaño: the Ise's sister (ise.py), rebuilt in
 1943 with a hangar and a flight deck over her quarter where her two after turrets had stood. Eight 36 cm in four twins, eight
-twin 12.7 cm, twenty-seven triple and ten single 25 mm, six launchers of twenty-eight 12 cm rockets; a T-shaped lift, the rails
+twin 12.7 cm, twenty-nine triple and ten single 25 mm, six launchers of twenty-eight 12 cm rockets; a T-shaped lift, the rails
 her aeroplanes were wheeled along to a catapult at either side; no casemates, her battery plated up.
 
 What she shares with the Ise is read out of ise.py with her own places put in. The flight deck's length and breadth, the lift
@@ -13,11 +13,11 @@ def _r(a, b, n=1):
     global _s; assert _s.count(a) == n, (_s.count(a), a); _s = _s.replace(a, b)
 _r('import ise_bridge as kb', 'import hyuga_bridge as kb'); _r(", (-53.4, 8.85), (-65.9, 6.05)]')", "]')"); _r("barbette(F, 5, MD(0, -65.9))", 'pass')
 _r("C1 = [(8.9, 56.4), (10.4, 49.4), (11.5, 42.2), (12.15, 34.9), (12.5, 27.4), (12.65, 19.6), (12.6, 10.8), (11.7, 3.8)]", 'C1 = []'); _r('XW = [10.15, 11.65, 12.75, 13.4, 13.75, 13.9, 13.85, 12.95]', 'XW = []'); _r("'for i in range(7, -1, -1)'", "'for i in range(0)'"); _r("W1 += [(9.95, 63.4), (9.75, 66.4)]", "W1 += [(13.5, 4.0), (13.95, 14.0), (14.0, 26.0), (13.55, 36.0), (12.6, 45.0), (11.4, 53.0), (10.3, 60.4), (9.75, 66.4)]")
-_r('HAG = [(5.0, 12.95, 31.2), (10.95, 7.95, 22.7)]', 'HAG = [(5.0, 12.95, 31.2), (10.95, 7.95, 22.7), (6.9, 8.15, 40.4), (9.7, 7.85, 1.6)]')
+_r('HAG = [(4.32, 10.95, 32.0), (10.95, 7.95, 22.7)]', 'HAG = [(4.32, 10.95, 32.0), (10.95, 7.95, 22.7), (6.9, 8.15, 40.4), (9.7, 7.85, 1.6)]')
 i = _s.index('A2 = [(kb.G1[0]'); j = _s.index('FIT = dict('); _s = _s[:i]+_s[j:]
 _r('kb.tower, sponsons, funnel, after_house, after_control, mainmast, boats, catapult, quarterdeck, rigging)', 'kb.tower, sponsons, gun_floors, funnel, hangar, flight_deck, galleries, launchers, after_control, mainmast, aerials, catapults, boats, quarterdeck, rigging)')
-_r("x = 8.4; v = U(x, z); fn.chocks(A, s*x, v, z, 8.6, 2.2, .9, 0, .5); fn.open_boat(A, s*x, v+.5, z, 8.6, 2.2, .9, 0)", 'pass'); _r("raft_flat(A, s*12.8, U(12.8, -33)+.24, -32.8, 1.5, 2.7, .18); ", ''); _r("for z0 in (-29.0, -46.6):", "for z0 in (-22.0,):"); _r("(12.2, -46.6)):", "(9.0, -30.0)):"); _r("for x, z in ((4.0, 6.7), (4.9, -2.6)): G.lathe([(.9, 0), (.9, .05), (.8, .06), (0, .06)]", "for x, z in ((4.35, 7.1), (5.25, -2.6)): G.lathe([(1.1, 0), (1.1, .05), (1.0, .06), (0, .06)]")
-_r("x, z = 3.15, -39.2; A.lathe([(.9, 0), (.9, .05), (.8, .06), (0, .06)]", "x, z = 3.3, -39.3; A.lathe([(1.1, 0), (1.1, .05), (1.0, .06), (0, .06)]"); _r("A.locker(s*3.9, TP, -41.4, .8, .7, .45, s*pi/2, 'grey'); big_glasses(A, s*3.6, TP, -43.0, s*1.7, .12); ", ''); _r("TF = [(0, -45.8), (2.6, -45.8), (3.2, -44.6), (4.4, -42.2)", "TF = [(0, -46.2), (3.2, -46.2), (4.6, -45.4), (4.9, -43.8), (4.5, -42.0)"); _r('q if p[1] > -44.2', 'q if p[1] > -46.0', 2)
+_r("for s in (1, -1): x, z = 8.3, 33.4;", "for s in (): x, z = 8.3, 33.4;"); _r('FT1, FT2, TR = (4.1, 6.7), (4.75, -2.7), 1.62', 'FT1, FT2, TR = (4.5, 6.9), (5.0, -2.7), 1.84'); _r('AT = [(3.75, -38.9)]', 'AT = [(3.75, -38.9), (3.8, -44.5)]'); _r("raft_flat(A, s*12.8, U(12.8, -33)+.24, -32.8, 1.5, 2.7, .18); ", ''); _r("for z0 in (-29.0, -46.6):", "for z0 in (-22.0,):"); _r("(12.2, -46.6)):", "(9.0, -30.0)):")
+_r("big_glasses(A, s*3.6, TP, -43.0, s*1.7, .12); ", '')
 _M = types.ModuleType('ise_for_hyuga'); _M.__file__ = _p; exec(compile(_s, _p, 'exec'), _M.__dict__)
 globals().update({k: v for k, v in _M.__dict__.items() if not k.startswith('__')})
 from ijn import ladder13
@@ -32,18 +32,18 @@ GY = 9.35                                                                       
 G4 = [(17.3, -50.4), (16.7, -57.8), (15.0, -72.7), (13.4, -79.7)]                            # the triples on them
 RKT = [(9.59, -93.66), (9.255, -97.1), (8.91, -100.45)]; RY_ = 8.05                          # her rocket launchers
 CP2 = (13.2, 9.43, -32.0)                                                                # the heads of her catapults' columns
-SG = [(8.6, -49.6), (9.4, -60.6), (9.2, -70.4), (8.0, -80.4), (5.6, -92.4)]                   # the single 25 mm on her flight deck
-A3 = [(kb.G1[0], kb.GP, kb.G1[1], .9), (kb.G2[0], kb.LG, kb.G2[1], 2.2), (kb.G3[0], kb.SD, kb.G3[1], 1.9), (4.35, P1, 7.1, 1.3), (5.25, P1, -2.6, 1.75), (3.3, TP, -39.3, 1.0), (3.55, TP, -44.3, 2.1), (9.5, None, 35.2, 1.2)]+[(x, GY, z, 1.57) for x, z in G4]+[(4.2, FD, -104.3, 2.75)]
-SEATS.append(('aa25t', 'Triple25_B', 0, 17.69, kb.G0[1], 0))
+SG = [(9.3, -50.4), (5.4, -60.8), (8.3, -69.6), (5.5, -81.6), (7.0, -92.9)]                   # the single 25 mm on her flight deck
+A3 = [(kb.G1[0], kb.GP, kb.G1[1], .9), (kb.G2[0], kb.LG, kb.G2[1], 2.2), (kb.G3[0], kb.YD, kb.G3[1], 1.2), (kb.G4_[0], kb.SD, kb.G4_[1], 2.0), (FT1[0], P1, FT1[1], 1.3), (FT2[0], P1, FT2[1], 1.75), (AT[0][0], TP, AT[0][1], 1.0), (AT[1][0], TP, AT[1][1], 2.1), (9.5, None, 35.2, 1.2)]+[(x, GY, z, 1.57) for x, z in G4]+[(4.2, FD, -104.3, 2.75)]
+SEATS.append(('aa25t', 'Triple25_B', 0, kb.CP_+.04, kb.G0[1], 0))
 for sg, s in ((1, 'P'), (-1, 'S')):
     for i, (x, v, z, a) in enumerate(A3): SEATS.append(('aa25t', f'Triple25_{s}{i+1}', sg*x, (U(x, z) if v is None else v)+.04, z, sg*a))
     for i, (x, z) in enumerate(SG): SEATS.append(('aa25s', f'Single25_{s}{i+1}', sg*x, FD+.06, z, sg*2.4))
     for i, (x, z) in enumerate(RKT): SEATS.append(('rk12', f'Rocket_{s}{i+1}', sg*x, RY_+.03, z, sg*pi/2))
 SHEET = {'main': ['t36'], 'aa': [
-    ('h127t', '12.7 cm Type 89', 127, 4.0, 6200, 'ha', (-.14, 1.57), ['Her eight twin 12.7 cm Type 89, four a side: abreast her conning tower, on the house at the', 'foot of her pagoda, on sponsons abaft it, and abreast her funnel.'], 'dp'),
-    ('aa25t', '25 mm Type 96 triple', 25, .16, 3000, 'aa', (-.175, 1.396), ['Her twenty-seven triple 25 mm Type 96: about her pagoda, her funnel and her after control, along', 'the galleries either side of her flight deck, and two at its after end.']),
+    ('h127t', '12.7 cm Type 89', 127, 4.0, 6200, 'ha', (-.14, 1.57), ['Her eight twin 12.7 cm Type 89, four a side: abreast her conning tower, within the belt of plate', 'at the foot of her pagoda, on sponsons abaft it, and abreast her funnel.'], 'dp'),
+    ('aa25t', '25 mm Type 96 triple', 25, .16, 3000, 'aa', (-.175, 1.396), ['Her twenty-nine triple 25 mm Type 96: about her pagoda, her funnel and her after control, along', 'the galleries either side of her flight deck, and two at its after end.']),
     ('aa25s', '25 mm Type 96 single', 25, .16, 3000, 'aa25s', (-.175, 1.396), ['And her ten single 25 mm, on her flight deck.'])]}
-VIEWS = {**VIEWS, 'deck': ((40, 44, -128), (0, 9, -78), 44), 'gallery': ((46, 6, -92), (10, 8, -68), 46), 'rockets': ((26, 5, -124), (4, 8, -96), 42), 'cat': ((40, 26, -12), (6, 10, -40), 48), 'afterd': ((-30, 30, -70), (0, 16, -42), 44), 'decktop': ((0, 90, -76), (0, 10, -75.9), 48), 'hside': ((90, 12, -72), (0, 8, -72), 40)}
+VIEWS = {**VIEWS, 'deck': ((40, 44, -128), (0, 9, -78), 44), 'gallery': ((46, 6, -92), (10, 8, -68), 46), 'rockets': ((26, 5, -124), (4, 8, -96), 42), 'cat': ((40, 26, -12), (6, 10, -40), 48), 'afterd': ((-30, 30, -70), (0, 16, -42), 44), 'decktop': ((0, 92, -76), (0, 10, -75.9), 52), 'runway': ((52, 30, -66), (0, 11, -76), 60), 'lift': ((8.5, 15.0, -93), (1.2, 11.9, -84), 40), 'spur': ((21, 15.5, -90), (10.5, 12, -80), 44), 'casing': ((-7, 15.5, -58), (0, 12, -50), 46), 'road': ((9, 17.5, -101), (0, 11.5, -84), 50), 'hside': ((90, 12, -72), (0, 8, -72), 40)}
 
 
 def after_director(A, s): pass
@@ -88,47 +88,132 @@ def hangar(out):
 
 
 # ---- her flight deck ------------------------------------------------------------------------------------------------------------------------------------
-LFT = [(3.35, -84.0), (3.35, -68.0), (6.1, -68.0), (6.1, -61.8), (0, -61.8)]                   # half the T of her lift
-def rail_(A, a, b, w=1.0):
-    """A pair of the rails her aeroplanes ran on, on their trolleys, flush but for the lips."""
-    a, b = Vector((a[0], FD+.012, a[1])), Vector((b[0], FD+.012, b[1])); d = (b-a).normalized(); n = Vector((d.z, 0, -d.x))*w*.5
-    for q in (n, -n): A.beam(tuple(a+q), tuple(b+q), .2, .02, 'grey'); [A.beam(tuple(a+q+n.normalized()*e+Vector((0, .02, 0))), tuple(b+q+n.normalized()*e+Vector((0, .02, 0))), .035, .035, 'dark') for e in (-.055, .055)]
+# half her lift: a narrow stem aft, a broad head forward, its corners cut
+LFT = [(2.9, -88.7), (3.35, -88.2), (3.35, -74.5), (6.2, -72.6), (6.2, -68.9), (4.3, -66.4)]
+LAID = [(2.6, -97.6), (E(-86.0)-1.25, -86.0)]+[(E(z)-1.25, z) for z in (-79.6, -68.0, -57.0, -48.0, -42.1)]      # half of what is laid with linoleum; bare steel all round it
+TA, TB = (0, -95.0), (0, -55.0)                                                        # the turntables on her middle road, and those down either side
+TS = [(7.0, -85.4), (9.4, -74.6), (10.9, -64.6), (12.0, -55.0), (12.7, -46.4)]; TR_ = 1.62
+
+
+def flat(A, outer, holes, y, mat):
+    """A sheet with holes cut in it, no plate of it lying over another."""
+    from mathutils.geometry import tessellate_polygon as tess
+    L_ = [[Vector((x, z, 0)) for x, z in q] for q in [outer]+holes]; V = [(v.x, y, v.y) for q in L_ for v in q]; F = []
+    for a, b, c in tess(L_):
+        (x0, _, z0), (x1, _, z1), (x2, _, z2) = V[a], V[b], V[c]; n = (z1-z0)*(x2-x0)-(x1-x0)*(z2-z0)
+        if abs(n) > 1e-7: F.append((a, b, c) if n > 0 else (a, c, b))
+    A.add(V, F, mat)
+
+
+def circle(x, z, r, n=40): return [(x+r*math.cos(2*pi*(i+.5)/n), z+r*math.sin(2*pi*(i+.5)/n)) for i in range(n)]
+
+
+def road(A, a, b, ra=0.0, rb=0.0, w=1.0):
+    """A pair of the rails her aeroplanes ran on, on their trolleys: a flat bar in the deck with a lip either side of its slot, in lengths, from the rim of one turntable to the rim of the next."""
+    a, b = Vector((a[0], FD, a[1])), Vector((b[0], FD, b[1])); d = (b-a).normalized(); a, b = a+d*ra, b-d*rb; n = Vector((d.z, 0, -d.x)); L_ = (b-a).length; k = max(1, round(L_/3.4))
+    for q in (-w/2, w/2):
+        for i in range(k):
+            u, v = a+d*(L_*i/k+(.03 if i else 0)), a+d*(L_*(i+1)/k-(.03 if i < k-1 else 0)); A.beam(tuple(u+n*q+Vector((0, .008, 0))), tuple(v+n*q+Vector((0, .008, 0))), .24, .022, 'grey')
+            for e in (-.075, .075): A.beam(tuple(u+n*(q+e)+Vector((0, .03, 0))), tuple(v+n*(q+e)+Vector((0, .03, 0))), .04, .03, 'grey')
+            A.beam(tuple(u+n*q+Vector((0, .0225, 0))), tuple(v+n*q+Vector((0, .0225, 0))), .07, .008, 'dark')
+    for t in run_(1.1, L_-1.1, 2.2) if L_ > 3 else (): c = a+d*t; A.beam(tuple(c-n*(w/2-.13)+Vector((0, .006, 0))), tuple(c+n*(w/2-.13)+Vector((0, .006, 0))), .09, .014, 'grey')
+
+
+def turntable(A, x, z, a):
+    """Let into the deck: its rim, the gap round it, its own two lengths of rail, chequered plate, the sockets it was walked round by."""
+    A.lathe([(TR_+.12, 0), (TR_+.12, .018), (TR_+.03, .024), (TR_+.03, .004), (TR_-.03, .004), (TR_-.03, .02), (TR_-.13, .02), (TR_-.13, 0)], x, FD, z, 'y', 40, 'grey'); A.ring(TR_, .022, x, FD+.004, z, 'y', 40, 4, 'dark')
+    A.push(T(x, FD, z) @ RY(a)); c = math.sqrt((TR_-.15)**2-.5**2)
+    for q in (-.5, .5): A.beam((q, .012, -c), (q, .012, c), .24, .024, 'grey'); [A.beam((q+e, .034, -c), (q+e, .034, c), .04, .03, 'grey') for e in (-.075, .075)]; A.beam((q, .0265, -c), (q, .0265, c), .07, .008, 'dark')
+    A.beam((0, .01, -TR_+.2), (0, .01, TR_-.2), .05, .02, 'grey'); [A.lathe([(.1, 0), (.1, .016), (.05, .02), (.05, .004), (0, .004)], q, 0, w, 'y', 10, 'dark') for q in (-1.05, 1.05) for w in (-.55, .55)]; A.lathe([(.16, 0), (.16, .03), (.1, .045), (0, .045)], 0, .01, 0, 'y', 14, 'grey'); A.pop()
+
+
+def trolley(A, x, z, a):
+    """One of the trucks an aeroplane stood on from the hangar to the catapult: a girder frame on four flanged wheels, a raked saddle at either end for her floats or her belly, stays between, a drawbar."""
+    A.push(T(x, FD+.05, z) @ RY(a))
+    for s in (1, -1):
+        A.beam((s*.5, .3, -1.35), (s*.5, .3, 1.35), .1, .16, 'grey'); [A.beam((s*.5, .3+e, -1.35), (s*.5, .3+e, 1.35), .17, .025, 'grey') for e in (-.08, .08)]
+        for w in (-1.0, 1.0): A.lathe([(0, -.05), (.17, -.05), (.17, .03), (.215, .03), (.215, .06), (0, .06)], s*.5, .19, w, 'x' if s < 0 else '-x', 16, 'dark'); A.box(.09, .2, .26, s*.62, .24, w, .02, 'grey')
+        for w, y in ((-.95, .92), (.75, 1.12)):
+            A.rod((s*.5, .38, w), (s*.86, y, w-.12), .045, 8, 'grey'); A.rod((s*.5, .38, w+.42), (s*.86, y, w-.12), .03, 7, 'grey'); A.rod((-s*.5, .38, w), (s*.86, y-.04, w-.12), .022, 6, 'grey'); A.box(.42, .07, .3, s*.92, y+.04, w-.12, .02, 'grey', RZ(s*.22)); A.box(.34, .05, .24, s*.92, y+.1, w-.12, .02, 'canvas', RZ(s*.22))
+    for w in (-1.3, -.4, .4, 1.3): A.beam((-.5, .3, w), (.5, .3, w), .09, .13, 'grey')
+    A.rod((-.5, .3, -.4), (.5, .3, .4), .025, 6, 'grey'); A.rod((.5, .3, -.4), (-.5, .3, .4), .025, 6, 'grey')
+    for w, y in ((-1.07, .95), (.63, 1.15)): A.rod((-.86, y, w), (.86, y, w), .035, 8, 'grey')
+    A.rod((-.3, .3, 1.35), (0, .16, 2.15), .028, 7, 'grey'); A.rod((.3, .3, 1.35), (0, .16, 2.15), .028, 7, 'grey'); A.ring(.07, .02, 0, .16, 2.21, 'y', 12, 6, 'grey'); A.lathe([(.11, 0), (.11, .3), (.13, .32), (0, .34)], .24, .38, -.1, 'y', 14, 'grey'); A.pop()
+
+
+def lifebuoy(A, x, y, z, a):
+    """On its cleat at the rail, in its four quarters."""
+    A.push(T(x, y, z) @ RY(a)); r = [(.3+.062*math.cos(2*pi*k/8), .062*math.sin(2*pi*k/8)) for k in range(9)]
+    for k in range(8): A.lathe(r, 0, 0, .08, 'z', 4, 'red' if k % 2 else 'white', a0=2*pi*k/8, a1=2*pi*(k+1)/8)
+    A.beam((-.2, -.3, .02), (.2, -.3, .02), .05, .06, 'grey'); A.pop()
 
 
 def flight_deck(out):
-    D_ = P('Flight_Deck'); D_.crease = 30; out.append(D_); o = whole(FO[1:-1]); f = mirror(FO); D_.prism(f, FD-.28, FD-.003, 'grey', top=False); D_.prism(f, FD-.003, FD, 'deck', bottom=False); D_.tube([(x, FD-.05, z) for x, z in f], .06, 6, 'grey', closed=True); D_.tube([(x*.995, FD-.27, z) for x, z in f], .05, 5, 'grey', closed=True)
+    D_ = P('Flight_Deck'); D_.crease = 30; out.append(D_); f = mirror(FO); D_.prism(f, FD-.28, FD, 'grey', top=False); D_.tube([(x, FD-.05, z) for x, z in f], .06, 6, 'grey', closed=True); D_.tube([(x*.995, FD-.27, z) for x, z in f], .05, 5, 'grey', closed=True)
+    laid, lift = mirror(LAID), mirror(LFT); tt = [(*TA, 0), (*TB, 0)]
+    for s in (1, -1):
+        for i, (x, z) in enumerate(TS): tt.append((s*x, z, s*(pi/2+.42)))                      # each stands lined up with the spur to her side
+    flat(D_, f, [laid], FD, 'grey'); flat(D_, laid, [lift]+[circle(x, z, TR_+.06) for x, z, _ in tt], FD, 'tan')
+    for x, z, _ in tt: flat(D_, circle(x, z, TR_+.06), [], FD, 'grey')
+    q = [(x-math.copysign(.05, x), z) for x, z in lift]; q = [(x-(math.copysign(.03, x) if abs(x) > 4 and z > -72 else 0), z+(.05 if z < -88 else .03 if z < -72 and abs(x) > 3.4 else 0 if z < -70 else -.05)) for x, z in q]                 # an even gap all round her
+    flat(D_, lift, [q], FD-.03, 'dark'); flat(D_, q, [], FD, 'grey')
     A = P('Deck_Fittings'); A.crease = 34; out.append(A)
-    for z in run_(-106.5, -42.6, 2.6):                                                      # the plates' butts, the beams that show beneath her edge
-        w = E(z)-.1; A.cube(2*w, .006, .05, 0, FD+.002, z, 'grey') if abs(z+42) > 3 else None; x0 = WX(z) if z > HA0 else 0
-        if z > HA0: [A.side([(-.05, 0), (.05, 0), (.05, .01), (-.05, .01)], .01, 0, mat='grey') if False else A.prism([(s*x0, z-.05), (s*(E(z)-.15), z-.05), (s*(E(z)-.15), z+.05), (s*x0, z+.05)][::s], FD-.62, FD-.27, 'grey') for s in (1, -1)]; [A.rod((s*(E(z)-.4), FD-.6, z), (s*(x0-.02), FD-.6-min(1.6, (E(z)-x0)*.7), z), .06, 7, 'grey') for s in (1, -1) if not -89.5 < z < -81]
+    for z in run_(-106.5, -42.6, 2.6):                                                      # the beams that show beneath her edge
+        w = E(z)-.1; x0 = WX(z) if z > HA0 else 0
+        if z > HA0: [A.prism([(s*x0, z-.05), (s*(E(z)-.15), z-.05), (s*(E(z)-.15), z+.05), (s*x0, z+.05)][::s], FD-.62, FD-.27, 'grey') for s in (1, -1)]; [A.rod((s*(E(z)-.4), FD-.6, z), (s*(x0-.02), FD-.6-min(1.6, (E(z)-x0)*.7), z), .06, 7, 'grey') for s in (1, -1) if not -89.5 < z < -81]
         else: A.box(2*w-.3, .55, .12, 0, FD-.55, z, .01, 'grey'); A.box(2*w-.3, .05, .34, 0, FD-.82, z, .01, 'grey')
     for x in (-5.4, -2.2, 0, 2.2, 5.4): A.beam((x, FD-.5, HA0), (x*.55 if abs(x) > 3 else x, FD-.5, -107.0), .1, .44, 'grey')
-    for x in run_(-14.4, 14.4, 2.4): A.beam((x, FD+.004, -47.5 if abs(x) < 5.2 else -41.5), (x*.66, FD+.004, -88.0), .05, .006, 'grey')
-    # the lift: a gap all round, a lip either side of it, its own plates
-    f = mirror([(0, -84.0)]+LFT if False else LFT[:4]); f = mirror(LFT[:4]); A.tube([(x, FD+.008, z) for x, z in f], .05, 5, 'dark', closed=True); [A.tube([(x*k, FD+.012, -72+(z+72)*k2) for x, z in f], .03, 5, 'grey', closed=True) for k, k2 in ((1.03, 1.01), (.97, .99))]; [A.cube(6.5, .006, .04, 0, FD+.003, z, 'dark') for z in run_(-82, -69, 2.2)]
-    [A.box(.34, .08, .34, s*x, FD+.03, z, .02, 'grey') for s in (1, -1) for x, z in ((3.75, -83.6), (3.75, -76), (6.5, -67.6), (6.5, -62.2))]
-    # the rails: one road up her middle over the lift, one to each catapult, the parking roads slantwise off them, turntables where they cross
-    rail_(A, (0, -105.0), (0, -50.6)); T_ = [(0, -56.0), (0, -88.4)]
+    # the batten that holds the linoleum's edge, its strips, and the butts of the bare plates round it
+    LX = lambda z: next((lerp(a[0], b[0], (z-a[1])/(b[1]-a[1])) for a, b in zip(LAID, LAID[1:]) if a[1] <= z <= b[1]), 0)
+    for a, b in zip(laid, laid[1:]+laid[:1]): A.beam((a[0], FD+.004, a[1]), (b[0], FD+.004, b[1]), .12, .016, 'grey')
+    clear = lambda x, z: all(math.hypot(x-a, z-b) > TR_+.2 for a, b, _ in tt) and not (-89.0 < z < -74.0 and abs(x) < 3.5 or -74.6 < z < -66.0 and abs(x) < 6.4)
+    for z in run_(-95.4, -44.6, 2.54):
+        xs = run_(-LX(z)+.1, LX(z)-.1, .3); st = None
+        for x in xs+[None]:
+            if x is not None and clear(x, z): st = x if st is None else st; en = x
+            elif st is not None:
+                if en-st > .5: A.cube(en-st, .008, .035, (st+en)/2, FD+.003, z, 'tan')
+                st = None
+    for z in run_(-107.2, -42.6, 1.9):
+        for s in (1, -1): a, b = (max(LX(z), 0)+.1, E(z)-.08); a = 0 if z < -97.6 else a; A.cube(b-a, .008, .05, s*(a+b)/2, FD+.003, z, 'grey')
+    for s in (1, -1): A.beam((s*1.9, FD+.003, -98.2), (s*1.9, FD+.003, -108.6), .05, .008, 'grey'); A.beam((s*4.4, FD+.003, -98.6), (s*4.0, FD+.003, -106.6), .05, .008, 'grey'); A.tube([(s*(E(z)-.55), FD+.004, z) for z in run_(-96.0, -42.4, 5.0)], .012, 4, 'grey')
+    # the lift: the lip of its well, the joints of its plates, the latches round it
+    A.tube([(x+math.copysign(.05, x), FD+.004, z+(-.05 if z < -88 else .05 if z > -67 else 0)) for x, z in lift], .035, 6, 'grey', closed=True); LW = lambda z: 3.2 if z < -74.4 else 3.2+(z+74.4)/1.8*2.85 if z < -72.6 else 6.05 if z < -68.9 else 6.05-(z+68.9)/2.5*1.9
+    for z in run_(-86.6, -67.6, 2.1): A.cube(2*LW(z), .008, .045, 0, FD+.003, z, 'grey')
+    for x in (-1.6, 1.6): A.cube(.045, .006, 21.6, x, FD+.0025, -77.5, 'grey')
+    [A.box(.36, .07, .3, s*x, FD+.03, z, .02, 'grey') for s in (1, -1) for x, z in ((3.72, -86.8), (3.72, -80.6), (3.72, -75.6), (6.55, -71.6), (6.55, -69.8))]
+    # the roads: one up her middle over the lift, one down either side from turntable to turntable, cross roads between them, one from the
+    # foremost turntable of her middle road to either catapult, and from each turntable at her side a spur out to her edge
+    [turntable(A, *t) for t in tt]; road(A, (0, -106.4), TA, 0, TR_+.13); road(A, TA, (0, -88.75), TR_+.13); road(A, (0, -88.6), (0, -66.55)); road(A, (0, -66.35), TB, 0, TR_+.13)
     for s in (1, -1):
-        rail_(A, (s*.8, -56.8), (s*13.2, -41.5)); rail_(A, (s*.9, -88.0), (s*10.8, -60.0)); [rail_(A, (s*(a+.4), z), (s*(E(z-2.6)-1.1), z-2.6)) for a, z in ((9.4, -64.4), (8.2, -71.4), (7.0, -78.4))]; T_.append((s*6.9, -49.3)) if False else None
-        rail_(A, (s*4.4, -52.4), (s*(E(-56)-1.4), -54.8))
-    for x, z in T_: A.lathe([(1.5, 0), (1.5, .03), (1.42, .035), (1.42, .015), (0, .015)], x, FD+.004, z, 'y', 44, 'grey'); [A.beam((x+q, FD+.035, z-1.36), (x+q, FD+.035, z+1.36), .16, .03, 'dark') for q in (-.5, .5)]
+        q = [(s*x, z) for x, z in TS]; road(A, TA, q[0], TR_+.13, TR_+.13); [road(A, a, b, TR_+.13, TR_+.13) for a, b in zip(q, q[1:])]; road(A, q[-1], (s*13.1, -41.4), TR_+.13); road(A, TB, q[3], TR_+.13, TR_+.13); road(A, TB, (s*11.0, -41.4), TR_+.13)
+        for x, z in TS:
+            d = (E(z-1.2)-.35-x); road(A, (s*x, z), (s*(x+d), z-d*math.tan(.42)), TR_+.13); [A.box(.2, .16, .34, s*(x+d+.05)+q_*math.sin(.42)*s, FD+.09, z-d*math.tan(.42)+q_*math.cos(.42), .03, 'grey', RY(s*.42)) for q_ in (-.5, .5)]
+    for x, z, a in ((0, -92.0, 0), (0, -79.4, 0), (0, -61.2, 0), (0, -55.0, 0)): trolley(A, x, z, a)
     for z in run_(-102.0, -45.0, 3.8):                                                      # lashing eyes, scuppers and lamps along her edge
         for s in (1, -1):
-            for x in run_(1.9, E(z)-1.0, 3.1): A.lathe([(.14, 0), (.14, .012), (.05, .02), (0, .0)], s*x, FD+.002, z, 'y', 10, 'dark')
+            for x in run_(1.9, E(z)-1.0, 3.1):
+                if z < -97 or clear(x, z): A.lathe([(.14, 0), (.14, .012), (.05, .02), (0, .0)], s*x, FD+.002, z, 'y', 10, 'dark')
             A.box(.12, .1, .22, s*(E(z)+.06), FD-.12, z, .02, 'grey')
     for s in (1, -1):
         r = [(x-.12, z) for x, z in FO[1:-1] if z > -103] ; r = [(E(-101.2)-.12, -101.2)]+[p for p in r if p[1] > -101]; lines_on(A, S_(r, s), FD, h=.95, every=1.75); lines_on(A, S_([(3.05, -109.5), (3.75, -107.4), (6.3, -104.6)], s), FD, h=.95, every=1.3)
-        for x, z, a in ((13.6, -44.2, 1.5), (12.6, -61.6, 1.5), (10.4, -83.6, 1.5), (6.3, -98.0, 1.5)): A.locker(s*x, FD, z, 1.1, .8, .5, s*a, 'grey')
-        for z in (-53.0, -66.6, -76.0, -87.0): valve(A, s*(E(z)-.7), FD+.4, z, 0, .12, .08, .5) if False else hosereel(A, s*(E(z)-.9), FD, z, s*pi/2, .34, .5)
+        for z in (-50.6, -60.4, -69.4, -80.6): x = E(z)-.62; A.locker(s*x, FD, z, 1.0, .55, .5, s*pi/2, 'grey') if s < 0 or z > -66 else None                    # along the bare plate at her side: lockers, hoses, lifebuoys at the rail
+        for z in (-52.4, -62.4, -72.2, -83.0): hosereel(A, s*(E(z)-.55), FD, z, s*pi/2, .3, .45) if s < 0 or z > -66 else None
+        for z in (-48.4, -58.0, -78.0, -98.4): lifebuoy(A, s*(E(z)-.2), FD+.56, z, -s*pi/2)
         for x, z in SG: A.lathe([(.8, 0), (.8, .05), (.7, .06), (0, .06)], s*x, FD, z, 'y', 28, 'grey')
-        A.lathe([(1.1, 0), (1.1, .05), (1.0, .06), (0, .06)], s*4.2, FD-.02, -104.3, 'y', 32, 'grey'); [A.box(.8, .62, .45, s*5.7, FD+.31, z, .04, 'grey', RY(pi/2)) for z in (-103.4, -102.3)]
+        for x, z in SG: ready_box(A, s*(x-1.05 if z < -90 else x+.2), FD, z-1.5 if z > -90 else z-1.1, .55, .95, .45, 0)                                          # the boxes her single guns were fed from, one by each
+        A.lathe([(1.1, 0), (1.1, .05), (1.0, .06), (0, .06)], s*4.2, FD-.02, -104.3, 'y', 32, 'grey'); [ready_box(A, s*x, FD, z, .9, .7, .5, 0) for x, z in ((2.55, -101.7), (3.75, -101.7))]
+        A.box(.95, .16, .95, s*1.35, FD+.08, -99.8, .03, 'grey'); A.box(.8, .06, .8, s*1.35, FD+.19, -99.8, .02, 'grey'); [A.cube(.1, .05, .1, s*1.35+e, FD+.2, -99.36, 'dark') for e in (-.25, .25)]; mushroom(A, s*5.9, FD, -99.6, .26, .7)
         A.prism([(s*11.6, -41.35), (s*14.8, -41.35), (s*14.4, -39.4), (s*12.0, -39.4)][::-s], FD-.32, FD-.02, 'grey'); [A.rod((s*x, FD-.3, -39.6), (s*x, MD(x, -41.6)+3.2, -41.7), .07, 8, 'grey') for x in (12.2, 14.2)]; A.stairs((s*7.6, MD(7.6, -38.6), -37.6), (s*7.6, FD, -41.5), .8) if s < 0 else None; A.stairs((s*9.6, MD(9.6, -37), -36.4), (s*9.6, FD, -41.5), .8) if s > 0 else None
+    # abaft the foot of her after control: the low casing over the lift's engine, its louvres, the bent pipe of the davit beside it
+    A.box(1.25, .56, 2.7, 0, FD+.28, -50.5, .06, 'grey'); A.box(1.33, .06, 2.78, 0, FD+.58, -50.5, .02, 'grey'); [A.box(.9, .05, .7, 0, FD+.63, z, .02, 'grey') for z in (-51.3, -49.7)]
+    for s in (1, -1): A.push(T(s*.625, FD+.29, -50.5) @ RY(s*pi/2)); [(A.push(T(x, 0, 0)), louvre(A, .6, .3), A.pop()) for x in (-.8, .8)]; A.pop()
+    A.lathe([(.16, 0), (.16, .06), (.09, .1), (.09, .5), (0, .5)], 1.05, FD, -49.2, 'y', 14, 'grey'); A.tube([(1.05, FD+.05, -49.2), (1.05, FD+1.7, -49.2), (1.05, FD+1.98, -49.32), (1.05, FD+2.1, -49.6), (1.05, FD+2.1, -51.4)], .06, 9, 'grey'); fn.hook(A, 1.05, FD+1.86, -51.3)
     # the crane that lifted floatplanes back aboard, laid down along her port side
-    a, b = Vector((8.6, FD+.55, -91.0)), Vector((12.6, FD+.55, -66.4)); n = 14; A.lathe([(.7, 0), (.7, .08), (.5, .2), (.42, .5), (.42, 1.1), (0, 1.12)], a.x, FD, a.z-.2, 'y', 26, 'grey'); d = (b-a).normalized(); v = Vector((d.z, 0, -d.x)); R_ = [[a.lerp(b, i/n)+(v*e+Vector((0, g, 0)))*(.14+.3*math.sin(pi*max(.05, i/n))) for e, g in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for i in range(n+1)]; [A.tube([tuple(q[k]) for q in R_], .05, 7, 'grey') for k in range(4)]
+    a, b = Vector((8.6, FD+.62, -90.5)), Vector((13.15, FD+.62, -66.9)); n = 16; A.lathe([(.7, 0), (.7, .08), (.5, .2), (.42, .5), (.42, 1.16), (0, 1.18)], a.x, FD, a.z-.2, 'y', 26, 'grey'); d = (b-a).normalized(); v = Vector((d.z, 0, -d.x)); R_ = [[a.lerp(b, i/n)+(v*e+Vector((0, g, 0)))*(.13+.22*math.sin(pi*max(.05, i/n))) for e, g in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for i in range(n+1)]; [A.tube([tuple(q[k]) for q in R_], .05, 7, 'grey') for k in range(4)]
     for i in range(n):
         for k in range(4): A.rod(tuple(R_[i][k]), tuple(R_[i+1][(k+1) % 4]), .024, 4, 'grey'); A.rod(tuple(R_[i][k]), tuple(R_[i][(k+1) % 4]), .024, 4, 'grey')
-    fn.hook(A, b.x, FD+.42, b.z); [A.box(.5, .26, .8, *(a.lerp(b, t)-Vector((0, .42, 0))), .03, 'grey') for t in (.3, .65, .92)]
+    fn.hook(A, b.x, FD+.42, b.z); [A.box(.5, .26, .8, *(a.lerp(b, t)-Vector((0, .49-.1*math.sin(pi*t), 0))), .03, 'grey') for t in (.28, .62, .92)]
 
 
 # ---- the galleries along her hangar, the guns' tubs on them ------------------------------------------------------------------------------------------------------

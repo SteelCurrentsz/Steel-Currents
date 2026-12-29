@@ -552,3 +552,10 @@ def dress_hood(p, W, pr, S1, ft, skip, cols, laps, s=1.0, steps=(), top=None):
                     if lo-ys[-1] > .25*s: p.push(T(-q*z, (ys[-1]+min(lo, y1))/2, 0)); flat_strap(p, .13*s, min(lo, y1)-ys[-1], .18*s, .024, .016*s); p.pop()
                     ys.append(max(ys[-1], hi))
             p.cube(max(zs)-min(zs)-.12, .07, .05, -q*(max(zs)+min(zs))/2, ft+.02, .02, 'grey')
+
+
+def spar(p, a, b, r0, r1, n=10, k=5, mat='grey', bulge=0.0):
+    """A yard, boom or staff, tapering from r0 at a to r1 at b (`bulge`: that much stouter a third of the way), its ends rounded off."""
+    A, B = Vector(a), Vector(b); d = (B-A).normalized(); u = d.cross(Vector((0, 1, 0)) if abs(d.y) < .9 else Vector((1, 0, 0))).normalized(); v = d.cross(u); R = []
+    for i in range(k+1): t = i/k; r = lerp(r0, r1, t)*(1+bulge*math.sin(pi*min(1, t*1.5))); c = A.lerp(B, t); R.append([tuple(c+u*(r*math.cos(2*pi*j/n))+v*(r*math.sin(2*pi*j/n))) for j in range(n)])
+    e = B+d*r1*.7; R.append([tuple(e+u*(r1*.5*math.cos(2*pi*j/n))+v*(r1*.5*math.sin(2*pi*j/n))) for j in range(n)]); p.loft(R, mat)

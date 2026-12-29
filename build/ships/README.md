@@ -28,6 +28,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `algerie_lines.py`, `algerie.py`, `marine.py` | The Algérie as she steamed in 1941: off the US Navy's recognition plate of her (ONI 203, October 1942) and her published sizes, her photographs of 1935 and 1941 looked at for shapes. In metres; no body plan of her is to be had, so her sections are filled out to her displacement. `marine.py` holds the French Navy's guns, tubes, directors and derrick |
 | `bearn_lines.py`, `bearn.py` | Béarn in the winter of 1939-40: off the photograph taken of her starboard side at Le Havre in July 1928, her whole side in 1935, a view of her deck and port side from the air, and her published sizes. In metres; no body plan of her is to be had, so her sections are filled out to her displacement. Her island stands on the chamber that cooled her smoke. Her guns are in `marine.py` |
 | `nagato_lines.py`, `nagato.py`, `ijn.py` | The Nagato as she fought in 1944: off the US Navy's recognition plate of her class (ONI 41-42, October 1942) and her published sizes, her photographs of 1941 to 1946 looked at for shapes. In metres; no body plan of her is to be had, so her sections are filled out to her displacement. `ijn.py` holds the Imperial Navy's guns, directors, radar aerials, crane and the platforms of a pagoda, for every Japanese ship |
+| `nagato_bridge.py`, `nagato_works.py` | Her pagoda, and what stands abaft it, drawn afresh (29 Dec 2026, owner's asking). The pagoda's levels, outlines and leaning legs are measured off a kit maker's advertisement of her bridge as in 1944 (three small views, the owner's; where each was seen from was solved for) and checked against her photograph in Brunei Bay. The rest (flush-sided house with its bulwark drawn in round the 12.7 cm guns, searchlights' dog-bone platforms on trussed legs, derrick topped up, boats, after tower's round sights) is laid out after a picture of a model of her the owner sent: looked at, nothing taken from it. A stairway or ladder joins every deck. |
 | `fuso_lines.py`, `fuso.py` | The Fusō as she was in 1944: off the US Navy's recognition plate of her class (ONI 41-42), its intelligence drawing of 1938 and her published sizes, her photographs of 1933 and 1938 looked at for shapes. In metres; her sections are filled out to her displacement |
 | `musashi_lines.py`, `musashi.py` | The Musashi as she joined the fleet in 1942: her plans were burnt, so what stands where is worked out from two photographs of the Yamato on trials in October 1941, the slant of each allowed for, with her own photographs of 1942 and the class's published sizes. In metres |
 | `yukikaze_lines.py`, `yukikaze.py` | The Yukikaze as she came through 1945, off the US Army's photographs of her at her berth in 1947 and the navy's of her sister Shiranui in dry dock in 1942. Her data file is `yukikaze2Hull.data.js`: `yukikazeHull.*` is an older sculpt whose twin the Satsuma carries. |
@@ -835,3 +836,14 @@ A wall drawn from the wrong end looks right in Blender, and is lit from either s
 offset along the way a face looks: into her, so the wall shades itself and is drawn black (the Iron Duke's battery, the
 Agincourt's side, December 2026). `faceOut` in `prepare.mjs` turns every such patch, judged by what is seen of it from
 abeam, when a ship is cut; a ship cut before it gets it the next time she is cut.
+
+## Crisp plate, and the clay look (29 Dec 2026, owner's asking)
+
+"Anti-blocky, anti-blob": flat plate stays flat, a fold is a fold, only what was rolled or cast is round.
+
+- `CRISP = .07` in a ship's script breaks every hard corner of a wall by a hand's breadth (`breaks`, `P.brk` in `kitship.py`), and
+  `run.py` gives her weighted normals, so the break takes the light and the plate beside it stays flat.
+- `CLAY=<azimuth> VIEW=... python3 build/ships/run.py <ship> - --look <dir>` renders her in one grey under a low raking light from that side.
+  Look at the bow, the main turrets and the bridge so before every export: whatever is pillowy, kinked or toy-thick shows.
+- `B.push(..) or B.port(..) or B.pop()` never pops if the middle answers something: use `pat(B, M, f)` or `with B.at(M)`. It threw half a bridge away.
+- The Mutsu takes the Nagato's `CRISP` and her crest through `nagato.py`, so she is to be cut again when she is next worked on.
