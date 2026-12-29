@@ -20,6 +20,7 @@
 
 import * as THREE from '../../../vendor/three.module.js';
 import { sendUsed } from './sent.js';
+import { noseAlong } from './ordnance.js';
 import { MOTORS } from '../../../shared/rockets.js';
 import { RocketFire } from './rocketfire.js';
 
@@ -430,7 +431,7 @@ export class Rockets {
     }
     const D = this.dir, d = this.dummy;
     d.position.set(x, y, z);
-    d.quaternion.setFromUnitVectors(this.fwd, D);
+    noseAlong(d.quaternion, D.x, D.y, D.z);
     // A spun rocket turns about its own axis as it goes.
     if (K.spin) d.quaternion.multiply(this.roll.setFromAxisAngle(this.fwd, r.seed + age * K.spin));
     const k = this.eye ? rocketScale(this.eye.distanceTo(d.position)) : 1;

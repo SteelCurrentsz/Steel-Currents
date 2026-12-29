@@ -3,6 +3,7 @@
 // between snapshots, so steering feels immediate without desyncing.
 
 import { MOTORS, arcTime, flightTime, motorLag, rippleAt } from './rockets.js';
+import { airGun, dispersionOf, gunError, handGun, tankGun } from './dispersion.js';
 import {
   clamp, lerp, wrapAngle, angleDelta, approachAngle, approach, dist, dist2,
   headingTo, localToWorld, worldToLocal, makeRng, gauss, TAU, KNOTS,
@@ -527,6 +528,26 @@ function fireShell(state, shell) {
   }
   state.shells.push(shell);
   return true;
+}
+
+/**
+ * The tick a round fired now leaves its barrel in, for the word sent of it: the
+ * picture plays the flash and lets the round go at that same moment. One fired
+ * in the course of a tick is moved on by that tick before anybody is told of it.
+ */
+const goneTick = (state) => state.tick - (state.toFly ? 1 : 0);
+
+/**
+ * What a salvo is out by as a whole: the laying, which is the same for every
+ * round fired in that moment at that mark (see dispersion.js). Two draws, of
+ * range and of line, kept for as long as the guns are firing together.
+ */
+function layingOf(state, who, key, reload) {
+  const L = who.laying || (who.laying = {});
+  const at = state.t;
+  const e = L[key];
+  if (e && at - e.t < clamp((reload || 0) * 0.5, 0.6, 3) && at >= e.t) return e;
+  return (L[key] = { t: at, r: clamp(gauss(state.rng), -2.4, 2.4), l: clamp(gauss(state.rng), -2.4, 2.4) });
 }
 
 // ---------------------------------------------------------------------------
@@ -3772,16 +3793,19 @@ export function fireGuns(state, ship, only = null, { assignedOnly = false } = {}
     if (!manning && !orderGiven(state, ship, 'main')) continue;
 
     const bearing = wrapAngle(ship.heading + t.angle);
-    // Dispersion: a cone that widens with range, tightened by the gun's sigma.
-    // With Ultra-Realism on, wider and off in range early on (realismSpread).
-    // And tighter by her radar's solution, on the ship it is on (see
-    // solutionSpread).
-    const spreadBase = (d * 0.0125) / gun.sigma * realismSpread(state, ship, d)
+    // The gun's own dispersion, a round at a time, and the laying, which the
+    // whole salvo is out by together (see dispersion.js). With Ultra-Realism on
+    // the laying is wider and off in range early on (realismSpread), and it is
+    // tighter by her radar's solution, on the ship it is on (see solutionSpread).
+    const err = gunError(gun, d);
+    const all = err.all * realismSpread(state, ship, d)
       * solutionSpread(state, ship, given ? given.foe : null);
-    const bias = realismBias(state, ship, d);
+    const lay = layingOf(state, ship, `main${given && given.foe ? given.foe.id : ''}`, gun.reload);
+    const bias = realismBias(state, ship, d) + lay.r * all;
+    const gone = [];
     for (let g = 0; g < tSpec.guns; g++) {
-      const lat = clamp(gauss(state.rng), -2.4, 2.4) * spreadBase * 0.35;
-      const rng = clamp(gauss(state.rng), -2.4, 2.4) * spreadBase + bias;
+      const lat = (clamp(gauss(state.rng), -2.4, 2.4) * err.each + lay.l * all) * 0.35;
+      const rng = clamp(gauss(state.rng), -2.4, 2.4) * err.each + bias;
       const aimDist = clamp(d + rng, 300, gun.range);
       // Each barrel from its own muzzle: the three shells of a salvo leave
       // three bores a yard apart, not one point in the middle of the turret.
@@ -3791,8 +3815,10 @@ export function fireGuns(state, ship, only = null, { assignedOnly = false } = {}
       // High or low by what she rolled while it was being laid.
       const el = s2.elev + layError(state, ship, t.angle);
       const vh = s2.v * Math.cos(el);
+      const id = eid();
+      gone.push(id);
       fireShell(state, {
-        id: eid(),
+        id,
         owner: ship.id, team: ship.team,
         x: mz.x, z: mz.z, y: mz.y,
         vx: Math.sin(b) * vh, vz: Math.cos(b) * vh, vy: s2.v * Math.sin(el),
@@ -3811,7 +3837,7 @@ export function fireGuns(state, ship, only = null, { assignedOnly = false } = {}
     const mz0 = muzzlePos(ship, cls, tSpec, gun, bearing);
     state.events.push({
       e: 'muzzle', x: mz0.x, z: mz0.z, y: mz0.y, b: bearing,
-      cal: gun.caliber, ship: ship.id, t: t.id,
+      cal: gun.caliber, ship: ship.id, t: t.id, sh: gone, tk: goneTick(state),
     });
   }
   if (fired > 0) ship.lastFiredAt = state.t;
@@ -4518,11 +4544,14 @@ const BULLET_WORKS = 0.0006;
  * strength rather than being one aeroplane's.
  */
 function burstSpread(p) {
-  // A quarter of a milliradian: half a metre at two kilometres. The pilot's
-  // guns go where the ring is, near or far, and the formation round him is
-  // flying on him rather than adding its own spread to his.
-  return 0.00025 + 0.00005 * Math.max(0, (p.count || 1) - 1);
+  // Her own guns' cone, off the gun she carries (see dispersion.js): about the
+  // ring, dense in the middle. The formation round him is flying on him rather
+  // than adding its own spread to his.
+  return coneOf(airGun(p.type).m) + 0.00005 * Math.max(0, (p.count || 1) - 1);
 }
+
+/** A cone of `m` thousandths of a radian, for the draw below: two flat ones added are 0.408 of their reach. */
+const coneOf = (m) => (m * 0.001) / 0.408;
 
 /**
  * The pilot's guns.
@@ -5729,16 +5758,18 @@ function dpAirTarget(state, ship, spec, battery, reach) {
  */
 function dpAirSalvo(state, ship, cls, spec, battery, air, key) {
   const guns = spec.guns || 1;
+  const gone = [];
   let fired = 0;
+  const lay = airLay(state);
   for (let gi = 0; gi < guns; gi++) {
     const mz = muzzlePos(ship, cls, spec, battery, air.b, gi, guns);
     fired += fuzedRound(state, mz, battery, air,
-      { owner: ship.id, team: ship.team, classId: cls.id });
+      { owner: ship.id, team: ship.team, classId: cls.id }, lay, gone);
   }
   const mz0 = muzzlePos(ship, cls, spec, battery, air.b);
   state.events.push({
     e: 'muzzle', x: mz0.x, z: mz0.z, y: mz0.y, b: air.b, cal: battery.caliber,
-    ship: ship.id, up: Math.round(air.up * 1000) / 1000, ...key,
+    ship: ship.id, up: Math.round(air.up * 1000) / 1000, ...key, sh: gone, tk: goneTick(state),
   });
   ship.lastFiredAt = state.t;
   return fired;
@@ -5780,7 +5811,14 @@ function batteryFlakBurst(state, sh) {
   }
 }
 
-function fuzedRound(state, mz, battery, air, who) {
+/** What a mounting's rounds at an aeroplane are out by together: line, height and depth. */
+function airLay(state) {
+  const rng = flakRng(state);
+  const one = () => clamp(gauss(rng), -2.4, 2.4);
+  return [one(), one(), one()];
+}
+
+function fuzedRound(state, mz, battery, air, who, lay = airLay(state), gone = null) {
   const v = effVelocity(battery);
   const g = gravityFor(battery);
   const av = airMotion(air.a);
@@ -5795,19 +5833,26 @@ function fuzedRound(state, mz, battery, air, who) {
     ty = air.y + av.vy * T;
     tz = air.a.z + av.vz * T;
   }
-  // Scattered as a barrage is: a few mils of laying error at the gun, and
-  // the fuse running long or short.
-  const sc = Math.max(8, T * v * 0.012);
-  tx += clamp(gauss(rng), -2.4, 2.4) * sc;
-  ty += clamp(gauss(rng), -2.4, 2.4) * sc * 0.6;
-  tz += clamp(gauss(rng), -2.4, 2.4) * sc;
+  // Scattered as a barrage is: the laying, a dozen thousandths for a wartime
+  // director and less for a radar's, which the mounting's rounds are out by
+  // together; each round's own dispersion on top; and the fuse running long or
+  // short, a good deal less for one that is not clockwork.
+  const D = dispersionOf(battery);
+  const far = T * v;
+  const own = Math.max(1, far * D.m * 0.001);
+  const all = Math.sqrt(Math.max(0, Math.max(8, far * 0.012) ** 2 - own * own)) * D.lay;
+  tx += lay[0] * all + clamp(gauss(rng), -2.4, 2.4) * own;
+  ty += (lay[1] * all + clamp(gauss(rng), -2.4, 2.4) * own) * 0.6;
+  tz += lay[2] * all + clamp(gauss(rng), -2.4, 2.4) * own;
   T = Math.max(0.3, Math.hypot(tx - mz.x, ty - mz.y, tz - mz.z) / v);
+  const id = eid();
+  if (gone) gone.push(id);
   return fireShell(state, {
-    id: eid(), ...who,
+    id, ...who,
     x: mz.x, z: mz.z, y: mz.y,
     vx: (tx - mz.x) / T, vz: (tz - mz.z) / T, vy: (ty - mz.y) / T + (g * T) / 2,
     g, spec: battery.shells.he || battery.shells.ap, caliber: battery.caliber, life: 0,
-    fuse: T * (1 + clamp(gauss(rng), -2, 2) * FUSE_ERROR),
+    fuse: T * (1 + clamp(gauss(rng), -2, 2) * FUSE_ERROR * D.lay),
   }) ? 1 : 0;
 }
 
@@ -5927,18 +5972,22 @@ function stepDpSurface(state, ship, dt) {
     if (!orderGiven(state, ship, 'sec')) continue;
     const aimD = clamp(given.d, 400, B.range);
     // Her surface set's solution, on the ship it is on (see solutionSpread).
-    const spread = (aimD * 0.0125) / B.sigma * realismSpread(state, ship, aimD)
-      * solutionSpread(state, ship, given.foe);
-    const bias = realismBias(state, ship, aimD);
+    const err = gunError(B, aimD);
+    const all = err.all * realismSpread(state, ship, aimD) * solutionSpread(state, ship, given.foe);
+    const lay = layingOf(state, ship, `dp${given.foe ? given.foe.id : ''}`, B.reload);
+    const bias = realismBias(state, ship, aimD) + lay.r * all;
+    const gone = [];
     for (let gi = 0; gi < (spec.guns || 1); gi++) {
-      const lat = clamp(gauss(state.rng), -2.4, 2.4) * spread * 0.35;
-      const rr = clamp(gauss(state.rng), -2.4, 2.4) * spread + bias;
+      const lat = (clamp(gauss(state.rng), -2.4, 2.4) * err.each + lay.l * all) * 0.35;
+      const rr = clamp(gauss(state.rng), -2.4, 2.4) * err.each + bias;
       const mz = muzzlePos(ship, cls, spec, B, b, gi, spec.guns || 1);
       const s2 = solveBallistic(B, clamp(aimD + rr, 300, B.range), mz.y - aimHeight(state, given.x, given.z));
       const bb = b + Math.atan2(lat, Math.max(600, aimD));
       const vh = s2.v * Math.cos(s2.elev);
+      const id = eid();
+      gone.push(id);
       fireShell(state, {
-        id: eid(), owner: ship.id, team: ship.team,
+        id, owner: ship.id, team: ship.team,
         x: mz.x, z: mz.z, y: mz.y,
         vx: Math.sin(bb) * vh, vz: Math.cos(bb) * vh, vy: s2.v * Math.sin(s2.elev),
         g: s2.g, spec: B.shells.he, caliber: B.caliber, classId: cls.id, life: 0,
@@ -5947,7 +5996,8 @@ function stepDpSurface(state, ship, dt) {
     ship.dpCd[i] = B.reload;
     solutionSecondary(state, ship, given.foe, B.reload);
     const mz0 = muzzlePos(ship, cls, spec, B, b);
-    state.events.push({ e: 'muzzle', x: mz0.x, z: mz0.z, y: mz0.y, b, cal: B.caliber, ship: ship.id, dp: i });
+    state.events.push({ e: 'muzzle', x: mz0.x, z: mz0.z, y: mz0.y, b, cal: B.caliber, ship: ship.id, dp: i,
+      el: Math.round(solveBallistic(B, aimD, mz0.y).elev * 1000) / 1000, sh: gone, tk: goneTick(state) });
     ship.lastFiredAt = state.t;
   }
 }
@@ -6062,20 +6112,25 @@ function secondarySalvo(state, ship, m, spec, spec0, lx, lz, cond, foe = null) {
   const at = foe || aimedFoe(state, ship, lx, lz);
   // Her surface set works for the secondaries as for the main battery: on
   // the ship her solution is on, their fall of shot is tighter by it.
-  const spreadBase = (aimD * 0.0125) / S.sigma * realismSpread(state, ship, aimD)
+  const err = gunError(S, aimD);
+  const all = err.all * realismSpread(state, ship, aimD)
     * (at && at.id === ship.solId ? solutionSpread(state, ship, at) : 1);
-  const bias = realismBias(state, ship, aimD);
+  const lay = layingOf(state, ship, `sec${at ? at.id : ''}`, S.reload);
+  const bias = realismBias(state, ship, aimD) + lay.r * all;
+  const gone = [];
   for (let g = 0; g < spec.guns; g++) {
-    const lat = clamp(gauss(state.rng), -2.4, 2.4) * spreadBase * 0.35;
-    const rng = clamp(gauss(state.rng), -2.4, 2.4) * spreadBase + bias;
+    const lat = (clamp(gauss(state.rng), -2.4, 2.4) * err.each + lay.l * all) * 0.35;
+    const rng = clamp(gauss(state.rng), -2.4, 2.4) * err.each + bias;
     const shotD = clamp(aimD + rng, 300, S.range);
     const mz = muzzlePos(ship, cls, spec, S, bearing, g, spec.guns);
     const s2 = solveBallistic(S, shotD, mz.y - up);
     const b = bearing + Math.atan2(lat, Math.max(600, aimD));
     const el = s2.elev + layError(state, ship, m.angle);
     const vh = s2.v * Math.cos(el);
+    const id = eid();
+    gone.push(id);
     fireShell(state, {
-      id: eid(),
+      id,
       owner: ship.id, team: ship.team,
       x: mz.x, z: mz.z, y: mz.y,
       vx: Math.sin(b) * vh, vz: Math.cos(b) * vh, vy: s2.v * Math.sin(el),
@@ -6093,7 +6148,7 @@ function secondarySalvo(state, ship, m, spec, spec0, lx, lz, cond, foe = null) {
   const mz0 = muzzlePos(ship, cls, spec, S, bearing);
   state.events.push({
     e: 'muzzle', x: mz0.x, z: mz0.z, y: mz0.y, b: bearing,
-    cal: S.caliber, ship: ship.id, s: m.id,
+    cal: S.caliber, ship: ship.id, s: m.id, sh: gone, tk: goneTick(state),
   });
   ship.lastFiredAt = state.t;
 }
@@ -7494,16 +7549,18 @@ function stepBatteries(state, dt) {
         bat.angle = approachAngle(bat.angle, want, gun.traverse * 2 * dt * fit.train);
         if (bat.cooldown <= 0 && fit.fires && Math.abs(angleDelta(bat.angle, want)) < 0.05) {
           const at = { x: bat.x + Math.sin(air.b) * 4, z: bat.z + Math.cos(air.b) * 4, y: bat.y + 3 };
+          const lay = airLay(state), gone = [];
           for (let g = 0; g < b.barrels; g++) {
             if (fit.barrels && !fit.barrels[g]) continue;
             fuzedRound(state, at, gun, air,
-              { owner: bat.id, team: bat.team, fromBattery: true, classId: null });
+              { owner: bat.id, team: bat.team, fromBattery: true, classId: null }, lay, gone);
           }
           bat.cooldown = gun.reload;
           bat.lastFiredAt = state.t;
           state.events.push({
             e: 'muzzle', x: bat.x, z: bat.z, y: bat.y + 6, b: air.b,
             cal: gun.caliber, battery: bat.id, up: Math.round(air.up * 1000) / 1000,
+            sh: gone, tk: goneTick(state),
           });
         }
         continue;
@@ -7983,8 +8040,9 @@ function fireMortar(state, bat, b, gun, pin) {
   const v = d / (tof * Math.cos(theta));
   const g = (2 * v * v * Math.cos(theta) ** 2 * (h + d * Math.tan(theta))) / (d * d);
   const vh = v * Math.cos(theta);
+  const id = eid();
   fireShell(state, {
-    id: eid(),
+    id,
     owner: bat.id, team: bat.team, fromBattery: true, mortar: true,
     x: bat.x, z: bat.z, y: y0,
     vx: Math.sin(bb) * vh, vz: Math.cos(bb) * vh, vy: v * Math.sin(theta),
@@ -8002,6 +8060,7 @@ function fireMortar(state, bat, b, gun, pin) {
   state.events.push({
     e: 'muzzle', x: bat.x, z: bat.z, y: y0 + 2, b: bb,
     cal: gun.caliber, battery: bat.id, up: Math.round(theta * 1000) / 1000,
+    sh: [id], tk: goneTick(state),
   });
 }
 
@@ -8132,6 +8191,7 @@ function fireRocket(state, bat, gun, target, s) {
   state.events.push({
     e: 'rocket', x: bat.x, z: bat.z, y: bat.y + 2, b: bearing,
     cal: gun.caliber, battery: bat.id, n: s.fired, el: Math.round(sol.elev * 1000) / 1000,
+    sh: [id], tk: goneTick(state),
   });
 }
 
@@ -8189,7 +8249,8 @@ function fireBattery(state, bat, b, gun, target) {
   const az = target.z + Math.cos(target.heading || 0) * (target.speed || 0) * lead;
   const aimD = clamp(dist(bat.x, bat.z, ax, az), 400, gun.range);
   const aimB = headingTo(bat.x, bat.z, ax, az);
-  const spreadBase = ((aimD * 0.0125) / gun.sigma) * fit.spread;
+  const err = gunError(gun, aimD);
+  const lay = layingOf(state, bat, 'gun', gun.reload);
   if (!fit.fixed || !bat.lastRange) bat.lastRange = aimD;
   // How far above what it is laid on the muzzle is. Solved for the sea, a
   // round laid on a hillside, a house or a gun pit on a headland arrives at
@@ -8203,16 +8264,19 @@ function fireBattery(state, bat, b, gun, target) {
   // Up a hill is further for the gun than the map says: allowed for, or the
   // solver runs out of reach and falls back on a forty-five degree lob.
   const arc = loftedGun(state, gun, aimD + Math.max(0, -drop) * 1.5);
+  const gone = [];
   for (let g = 0; g < b.barrels; g++) {
     if (fit.barrels && !fit.barrels[g]) continue;
-    const lat = clamp(gauss(state.rng), -2.4, 2.4) * spreadBase * 0.35;
-    const rng = clamp(gauss(state.rng), -2.4, 2.4) * spreadBase;
+    const lat = (clamp(gauss(state.rng), -2.4, 2.4) * err.each + lay.l * err.all) * fit.spread * 0.35;
+    const rng = (clamp(gauss(state.rng), -2.4, 2.4) * err.each + lay.r * err.all) * fit.spread;
     const shotD = clamp(aimD + rng, 300, gun.range);
     const sol = solveBallistic(arc, shotD, drop);
     const bb = aimB + Math.atan2(lat, Math.max(600, aimD));
     const vh = sol.v * Math.cos(sol.elev);
+    const id = eid();
+    gone.push(id);
     fireShell(state, {
-      id: eid(),
+      id,
       owner: bat.id, team: bat.team, fromBattery: true,
       x: bat.x + Math.sin(bb) * 14, z: bat.z + Math.cos(bb) * 14,
       y: bat.y + 6,
@@ -8227,7 +8291,7 @@ function fireBattery(state, bat, b, gun, target) {
   bat.lastFiredAt = state.t;
   state.events.push({
     e: 'muzzle', x: bat.x, z: bat.z, y: bat.y + 6, b: bearing,
-    cal: gun.caliber, battery: bat.id,
+    cal: gun.caliber, battery: bat.id, sh: gone, tk: goneTick(state),
     // The barrels that did, when one of them is scrap.
     ...(fit.lost ? { br: fit.barrels.map((q) => (q ? 1 : 0)) } : {}),
   });
@@ -8288,13 +8352,14 @@ function fireTankGun(state, bat, b, gun, target) {
   let elev = disc >= 0 ? Math.atan((V * V - Math.sqrt(disc)) / (TANK_G * est)) : Math.PI / 4;
   // Fired standing, a fraction of a mil each way; on the move, by a man who
   // is not its gunner or with nobody commanding, a good deal more.
-  const mil = 0.0006 * ok.spread * (1 + Math.min(1, Math.abs(bat.speed || 0) / 3) * 3);
+  const mil = tankGun(gun.caliber) * 0.001 * ok.spread * (1 + Math.min(1, Math.abs(bat.speed || 0) / 3) * 3);
   elev += clamp(gauss(state.rng), -2.4, 2.4) * mil;
   const bb = headingTo(bat.x, bat.z, ax, az) + clamp(gauss(state.rng), -2.4, 2.4) * mil;
   bat.lastRange = d;
   const vh = V * Math.cos(elev);
+  const id = eid();
   fireShell(state, {
-    id: eid(),
+    id,
     owner: bat.id, team: bat.team, fromBattery: true,
     x: bat.x + Math.sin(bb) * 3.5, z: bat.z + Math.cos(bb) * 3.5, y: y0,
     vx: Math.sin(bb) * vh, vz: Math.cos(bb) * vh, vy: V * Math.sin(elev),
@@ -8308,7 +8373,7 @@ function fireTankGun(state, bat, b, gun, target) {
   bat.lastFiredAt = state.t;
   state.events.push({
     e: 'muzzle', x: bat.x, z: bat.z, y: y0, b: bearing,
-    cal: gun.caliber, battery: bat.id,
+    cal: gun.caliber, battery: bat.id, sh: [id], tk: goneTick(state),
   });
 }
 
@@ -8692,7 +8757,7 @@ function settleBatteries(state, x, z, reach) {
  * for a gust that arrives while the shell is in flight.
  */
 export const WIND_PUSH = 0.006;
-function windPush(state, bore = 152) {
+export function windPush(state, bore = 152) {
   const w = state.wind;
   if (!w || !w.blow) return 0;
   return WIND_PUSH * w.blow * Math.sqrt(406 / Math.max(20, bore || 152));
@@ -13432,7 +13497,7 @@ function stepAaRockets(state, ship, dt) {
     m.cooldown = AR.reload;
     state.events.push({
       e: 'arFire', ship: ship.id, m: i, b: r(s.b * 1000) / 1000, up: r(m.elev * 1000) / 1000,
-      x: r(w.x), y: r(spec.my ?? 10), z: r(w.z), k: AR.kind,
+      x: r(w.x), y: r(spec.my ?? 10), z: r(w.z), k: AR.kind, tk: goneTick(state),
     });
   });
 }
@@ -18087,7 +18152,8 @@ export function stepDoorGuns(state, dt) {
       const dx = tx - from.x, dy = ty - from.y, dz = tz - from.z;
       const l = Math.hypot(dx, dy, dz) || 1;
       for (let i = 0; i < rounds * n; i++) {
-        const sx = (state.rng() + state.rng() - 1) * 0.006, sy = (state.rng() + state.rng() - 1) * 0.006;
+        const cone = coneOf(handGun(12.7, true).m);
+        const sx = (state.rng() + state.rng() - 1) * cone, sy = (state.rng() + state.rng() - 1) * cone;
         state.bullets.push({
           id: eid(), team: p.team, owner: p.owner, plane: p.id,
           x: from.x, y: from.y, z: from.z,
@@ -18138,8 +18204,8 @@ export function gunRear(state, ship, id, yaw, pitch, dt) {
   const hurt = (20 * (p.count || 1)) / BURST_RATE;
   const el0 = -clamp(pitch, -1.4, 1.4);
   for (let i = 0; i < rounds; i++) {
-    const h = wrapAngle(p.heading + yaw + (state.rng() + state.rng() - 1) * 0.004);
-    const el = el0 + (state.rng() + state.rng() - 1) * 0.004;
+    const h = wrapAngle(p.heading + yaw + (state.rng() + state.rng() - 1) * coneOf(handGun(7.7).m));
+    const el = el0 + (state.rng() + state.rng() - 1) * coneOf(handGun(7.7).m);
     const cp = Math.cos(el);
     state.bullets.push({
       id: eid(),
@@ -21807,7 +21873,7 @@ function jetFire(state, bm, C, at) {
   const up = (bm.machines || []).filter((a) => a.alive && !a.left);
   const hurt = (C.hurt || 300) * JET_ROUND;
   const air = (C.air || 260) * JET_ROUND;
-  const spread = C.bore >= 50 ? 0.0035 : 0.006;
+  const spread = coneOf(airGun(bm.bomberId).m);
   const from = flownFrom(state, bm);
   for (const a of up) {
     const o = heavyOffset(bm, machineSlot(bm, a));
@@ -22350,8 +22416,9 @@ function gsShell(state, bm, gun, mz, t, air) {
   tz += clamp(gauss(state.rng), -2.4, 2.4) * sc;
   if (air) ty += clamp(gauss(state.rng), -2.4, 2.4) * sc * 0.6;
   const vx = (tx - mz.x) / T, vy = (ty - mz.y) / T + (9.81 * T) / 2, vz = (tz - mz.z) / T;
+  const id = eid();
   const ok = fireShell(state, {
-    id: eid(), owner: 0, bomber: bm.id, team: bm.team, gunship: 1,
+    id, owner: 0, bomber: bm.id, team: bm.team, gunship: 1,
     x: mz.x, y: mz.y, z: mz.z, vx, vy, vz,
     g: 9.81, caliber: gun.bore,
     bomb: { bombDamage: gun.hurt, bombPen: gun.pen, bombBore: gun.bore / 1000, bombFire: 0.16 },
@@ -22362,7 +22429,7 @@ function gsShell(state, bm, gun, mz, t, air) {
   if (ok) {
     state.events.push({
       e: 'gsFire', i: bm.id, k: bm.gsAt || 0, c: gun.bore, x: r(mz.x), y: r(mz.y), z: r(mz.z),
-      b: r3(Math.atan2(vx, vz)), up: r3(Math.atan2(vy, Math.hypot(vx, vz))),
+      b: r3(Math.atan2(vx, vz)), up: r3(Math.atan2(vy, Math.hypot(vx, vz))), sh: [id], tk: goneTick(state),
     });
   }
   return ok;
@@ -22374,8 +22441,8 @@ function gsRound(state, bm, gun, mz, t, air) {
   const x0 = air ? t.q.x : t.x, z0 = air ? t.q.z : t.z;
   const tof = t.slant / gun.v;
   const tx = x0 + vel.x * tof, ty = t.y + (air ? airWay(t.q).y * tof : 0), tz = z0 + vel.z * tof;
-  const h = wrapAngle(headingTo(mz.x, mz.z, tx, tz) + (state.rng() + state.rng() - 1) * 0.003);
-  const el = Math.atan2(ty - mz.y, Math.max(1, dist(mz.x, mz.z, tx, tz))) + (state.rng() + state.rng() - 1) * 0.003;
+  const h = wrapAngle(headingTo(mz.x, mz.z, tx, tz) + (state.rng() + state.rng() - 1) * coneOf(airGun('ac130').m));
+  const el = Math.atan2(ty - mz.y, Math.max(1, dist(mz.x, mz.z, tx, tz))) + (state.rng() + state.rng() - 1) * coneOf(airGun('ac130').m);
   const cp = Math.cos(el);
   state.bullets.push({
     id: eid(), team: bm.team, owner: 0, plane: 0, bomber: bm.id,
@@ -22514,8 +22581,9 @@ function gsShellAt(state, bm, gun, mz, t, air) {
   const ty = t.y;
   T = Math.max(0.2, Math.hypot(tx - mz.x, ty - mz.y, tz - mz.z) / gun.v);
   const vx = (tx - mz.x) / T, vy = (ty - mz.y) / T + (9.81 * T) / 2, vz = (tz - mz.z) / T;
+  const id = eid();
   const ok = fireShell(state, {
-    id: eid(), owner: 0, bomber: bm.id, team: bm.team, gunship: 1,
+    id, owner: 0, bomber: bm.id, team: bm.team, gunship: 1,
     x: mz.x, y: mz.y, z: mz.z, vx, vy, vz,
     g: 9.81, caliber: gun.bore,
     bomb: { bombDamage: gun.hurt, bombPen: gun.pen, bombBore: gun.bore / 1000, bombFire: 0.16 },
@@ -22525,7 +22593,7 @@ function gsShellAt(state, bm, gun, mz, t, air) {
   if (ok) {
     state.events.push({
       e: 'gsFire', i: bm.id, k: bm.gsAt || 0, c: gun.bore, x: r(mz.x), y: r(mz.y), z: r(mz.z),
-      b: r3(Math.atan2(vx, vz)), up: r3(Math.atan2(vy, Math.hypot(vx, vz))),
+      b: r3(Math.atan2(vx, vz)), up: r3(Math.atan2(vy, Math.hypot(vx, vz))), sh: [id], tk: goneTick(state),
     });
   }
   return ok;
@@ -26965,6 +27033,7 @@ export function fieldReport(state, team) {
 export function step(state, dt = DT) {
   state.t += dt;
   state.tick++;
+  state.toFly = true;
   state.wind = windAt(state.world, state.t);
   // Smoke that has thinned out is gone.
   if (state.smokes && state.smokes.length && state.t - state.smokes[0].t > SMOKE_LIFE) {
@@ -27022,6 +27091,7 @@ export function step(state, dt = DT) {
   stepHeld(state, dt, MONSTER_HOOKS);
   stepBatteries(state, dt);
   stepShells(state, dt);
+  state.toFly = false;
   stepBombsDown(state);
   stepBullets(state, dt);
   stepTorpedoes(state, dt);

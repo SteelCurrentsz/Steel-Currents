@@ -435,6 +435,22 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `build/gunshot.html?cal=&n=&turrets=&t=&night=1&dusk=1` (static server on :8765) photographs a salvo, `film=1` a card of each film;
   `rocketshot.html` takes `follow=1`.
 
+## Rounds in the air, and how closely each gun shoots (29 Dec 2026, owner's asking: no twitching, out of the barrel, real dispersion)
+
+- **The picture flies every shell itself** along the battle's own curve: `flightOf` (protocol.js) tells a round's velocity, pull, fuse and
+  the gale's push as it leaves and once in 12 snapshots after; `client/js/shellflight.js` (`ShellFlight`, no three.js in it) flies it on. Never draw
+  a round from one snapshot to the next again: that was the twitch. A recording with no `v` in it is drawn the old way.
+- **A round starts at the drawn muzzle.** `muzzle` and `gsFire` carry `sh` (the rounds gone) and `tk` (`goneTick`: the tick they left in), are held
+  back to that moment (`GUNS_LATE` in game.js), and `shellFlight.fired(ids, points, st)` pairs each round with a barrel; it is on the battle's line 1.1 s
+  later. **A new gun that fires shells must send both.** Aeroplanes' rockets: `offRails`.
+- `noseAlong` (ordnance.js) turns a round with no roll. Not `setFromUnitVectors`: it has no answer for -z and flicks.
+- **Dispersion is `shared/dispersion.js`**, a line for each gun by name (a test asks that every ship's gun has one): `p` in range, `m` the cone, `aim` how
+  its laying wanders, `lay` a modern gun's share of laying error. `gunError` splits it into each round's own and the salvo's together (`layingOf`).
+  Lines marked (r) are trials; **the rest are estimates**. Anti-aircraft damage and the odds of a Phalanx's kill are as they were.
+- `Flak.salvo` is all tracer: `mouth(i, out)` is asked as each round goes, so a late one leaves the barrel where it then is. Light guns are laid
+  ahead of the target by their own rounds' speed (`lightLay`, scene.js) and only those round on it fire (`lightOn`); `engage` puts a battery on
+  what the battle says it is shooting at, `trackLight` a Phalanx on its missile. A jet's guns fire off every machine as drawn (`heavyDrawn`).
+
 ## Splashes (24 Dec 2026, owner's asking: real life, WW2)
 
 - Every splash (shells, bombs, near misses, depth charges, torpedoes, bullets, wreckage, wrecks)

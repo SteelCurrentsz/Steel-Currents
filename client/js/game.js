@@ -4,7 +4,7 @@
 import { GUN_PARTS, GUN_PART_NAMES, gunReport } from '../../shared/gunparts.js';
 import * as THREE from '../../vendor/three.module.js';
 import { findSeats, holeSeats } from './render/fireseats.js';
-import { BattleScene } from './render/scene.js';
+import { BattleScene, markOf } from './render/scene.js';
 import { glide } from './render/mounts.js';
 import { loadShips, shipReady } from './render/ships.js';
 import { recoilAt } from './render/gunfire.js';
@@ -86,6 +86,9 @@ import { launchOfKind } from '../../shared/launch.js';
 import { rocketKind } from './render/rockets.js';
 import { rippleAt } from '../../shared/rockets.js';
 import { EventLog } from './eventlog.js';
+import { ShellFlight } from './shellflight.js';
+import { muzzleWorld } from './render/mounts.js';
+import { airGun, dispersionOf, handGun } from '../../shared/dispersion.js';
 
 /** What each missile code is called on the banner. */
 const MISSILE_NAMES = Object.fromEntries(Object.entries(MISSILE_SHAPES).map(([k, S]) => [k, S.name]));
@@ -111,8 +114,23 @@ const LATE_EVENTS = new Set([
   'hit',
   // A missile's lid, its going and its end, for the same reason: it does a
   // hundred metres and more in that moment.
+  // A gun going off, and a rocket off its rail: with the round, which is drawn
+  // from the moment it leaves the barrel (see shellflight.js).
+  'muzzle', 'gsFire', 'rocket', 'arFire',
   'mslOrder', 'mslLaunch', 'mslHit', 'mslDown', 'samBurst', 'asrocDrop',
 ]);
+const SHELL_END = {};
+const AA_AT = new THREE.Vector3();
+const AA_LIST = [];
+/** Tracer from a ship that is not drawn with guns of her own. */
+const AA_PLAIN = { m: 2.2, aim: 6, v: 850 };
+/** Which side of a helicopter, as she is drawn, a burst out of her door came from: -1 or 1. */
+function doorSide(m, ev) {
+  const e = m.elements;
+  return (ev.tx - e[12]) * e[0] + (ev.ty - e[13]) * e[1] + (ev.tz - e[14]) * e[2] >= 0 ? 1 : -1;
+}
+/** Of those, the ones that go with a round drawn at the picture's own moment, whoever is flying her. */
+const GUNS_LATE = new Set(['muzzle', 'gsFire', 'rocket', 'arFire']);
 /** What a loss is called on the alert line, by how she went. */
 function downSay(ev, what) {
   switch (ev.hw) {
@@ -1372,6 +1390,9 @@ export class Battle {
     this.shellIsBomb = false;
     this.shellWas = null;
     this.shellsNow = [];
+    this.shellFlight = new ShellFlight();
+    // Where the machines of a formation were last drawn, by formation: a jet's guns are on them.
+    this.heavyDrawn = new Map();
 
     // Tapping a hull or a gun on the plot puts the camera on it; tapping it
     // again, or tapping open water, brings the view back to your own bridge.
@@ -1718,7 +1739,9 @@ export class Battle {
       this.renderST = null;
       this.ownST = null;
       this.ownTrack = [];
+      this.shellFlight.clear();
     }
+    this.shellFlight.read(snap.shells, st, this.renderST ?? st);
     this.snapshots.push({ ...snap, at: now, st });
     while (this.snapshots.length > 12) this.snapshots.shift();
     this.paintEscort();
@@ -4283,7 +4306,7 @@ export class Battle {
       if (!late && this.holdBack(ev)) continue;
       this.eventLog?.note(ev);
       // Felt, close to the man or the tank in hand: see immersion.js.
-      if (!late) this.feelEvent(ev);
+      if (!late || GUNS_LATE.has(ev.e)) this.feelEvent(ev);
       const d = this.distanceFade(ev.x, ev.z);
       switch (ev.e) {
         // The word a second before a weapon goes: nothing is heard of it.
@@ -4313,13 +4336,14 @@ export class Battle {
             const which = ev.t != null ? ev.t : ev.s != null ? ev.s : ev.dp;
             // And it is laid where it fired, not on whatever aeroplane is
             // nearest: a dual-purpose gun shooting at a ship points at her.
-            if (ev.dp != null) view.holdLight(ev.dp, ev.b, ev.up ?? null, 4);
+            if (ev.dp != null) view.holdLight(ev.dp, ev.b, ev.up ?? ev.el ?? null, 4);
             if (kind) {
               // And which way each barrel is laid, elevation and all: the
               // blast goes out along the bore, and a gun cocked up at twenty
               // degrees for a long shot throws its smoke up into the air.
               const aims = [];
               const pts = view.muzzles(kind, which, [], aims);
+              this.shellFlight.fired(ev.sh, pts, (ev.tk ?? 0) * DT);
               for (let i = 0; i < pts.length; i++) {
                 const p = pts[i];
                 fx.muzzle(p.x, p.y, p.z, ev.b, ev.cal, aims[i]);
@@ -4330,7 +4354,8 @@ export class Battle {
           }
           // A coast gun: out of the muzzles of its model, which run back.
           const shore = !lit && ev.battery ? this.scene.batteryViews.get(ev.battery) : null;
-          if (shore && shore.guns?.length && !(this.commandBat?.tank && ev.battery === this.commandBat.id)) {
+          if (shore && shore.guns?.length) {
+            const ends = [];
             for (let gi = 0; gi < shore.guns.length; gi++) {
               const gun = shore.guns[gi];
               // Shot off, or split: that one says nothing any more.
@@ -4342,7 +4367,9 @@ export class Battle {
               const up = ev.up ?? Math.asin(clamp(d.y, -1, 1)), c = Math.cos(up);
               fx.muzzle(p.x, p.y, p.z, ev.b, ev.cal, { x: Math.sin(ev.b) * c, y: Math.sin(up), z: Math.cos(ev.b) * c });
               heard ||= { x: p.x, y: p.y, z: p.z };
+              ends.push(p);
             }
+            this.shellFlight.fired(ev.sh, ends, (ev.tk ?? 0) * DT);
             shore.fired = 0;
             shore.laid = ev.up;
             lit = true;
@@ -4358,7 +4385,7 @@ export class Battle {
           } else if (!lit) fx.muzzle(ev.x, ev.y ?? 18, ev.z, ev.b, ev.cal);
           audio.gun(ev.cal, heard || { x: ev.x, y: ev.y ?? 18, z: ev.z }, ev.b || 1);
           if (ev.ship === this.shipId && getSettings().recoil) this.kick(ev.cal);
-          if (this.commandBat && this.commandBat.tank && ev.battery === this.commandBat.id && !late) {
+          if (this.commandBat && this.commandBat.tank && ev.battery === this.commandBat.id) {
             this.tankFired(ev);
             const own = this.scene.batteryViews.get(ev.battery);
             if (own) own.fired = 0;
@@ -4379,7 +4406,7 @@ export class Battle {
             const p = r.node.getWorldPosition(new THREE.Vector3());
             const back = new THREE.Vector3(0, 0, -1).transformDirection(r.node.matrixWorld);
             // It starts from where it lay on its rail, and is seen to run up it.
-            this.scene.rockets.origin(p.x, p.y, p.z);
+            this.shellFlight.fired(ev.sh, [p], (ev.tk ?? 0) * DT);
             p.addScaledVector(back, 0.7);
             fx.rocketBlast(p.x, p.y, p.z, back.x, back.y, back.z, 1.5, ev.y - 2);
             at.x = p.x; at.y = p.y; at.z = p.z;
@@ -4412,46 +4439,43 @@ export class Battle {
           //
           // The simulation counts the barrels that bear and works out what
           // they do to the squadron; the model knows which mountings those
-          // are, because they are the ones it has just laid on her. So the
-          // tracer leaves those muzzles -- a stream from each -- instead of
-          // one stream from a point in the middle of the ship fourteen metres
-          // up, which is where it used to come from and looked it.
-          let fired = 0;
-          let mounts = [];
+          // are. Her battery is put on what the word names, and each mounting
+          // that is round on it sends its tracer down its own barrels, as close
+          // and as fast as that gun shoots. One still coming round fires nothing
+          // yet, rather than out of the side of its shield.
           if (view) {
-            const bearing = Math.atan2(ev.tx - view.group.position.x,
-              ev.tz - view.group.position.z);
+            const missile = ev.ty != null ? (this.missilesNow || []).find((q) => Math.hypot(q.x - ev.tx, q.y - ty, q.z - ev.tz) < 320) : null;
+            const at = this.markFinder(missile ? 'm' : pl ? 'p' : hv ? 'b' : null, (missile || pl || hv || {}).i, { x: ev.tx, y: ty, z: ev.tz });
+            const E = view.engage(missile ? `m${missile.i}` : pl ? `p${pl.i}` : hv ? `b${hv.i}` : 'at', at, 1.4);
+            const mark = E.at();
             // The automatic guns only. A dual-purpose mounting fires its own
-            // rounds, a reload at a time, and they come on their own events.
-            const dpAt = new Set(dpMounts(view.cls).map((q) => q.i));
-            mounts = view.bearingOn('aa', bearing, 0.85)
-              .filter((m) => !dpAt.has(view.aaMounts.indexOf(m)));
-            // How much of the burst each barrel is responsible for, so a ship
-            // with eighty guns bearing does not send eighty times the tracer
-            // of one with four -- the simulation has already decided how much
-            // fire there is, and this only decides where it comes out.
+            // rounds, a reload at a time, and they come on their own events, and
+            // a close-in weapon's come on its own as well.
+            view.notAuto ||= new Set([...dpMounts(view.cls).map((q) => q.i),
+              ...view.aaGuns.flatMap((g, k) => (g.ciws || /Phalanx|Kashtan|AK-630/.test(g.name || '') ? [k] : []))]);
+            const on = mark ? view.lightOn(mark, 0.16, [], view.notAuto) : [];
             let bores = 0;
-            for (const m of mounts) bores += (m.userData.muzzles || []).length;
-            const share = Math.max(3, Math.round((ev.n * 3) / Math.max(1, bores)));
-            for (const m of mounts) {
-              for (const p of view.muzzles('aa', view.aaMounts.indexOf(m))) {
-                // A gun the sea has closed over fires nothing, whatever it
-                // was laid on.
-                if (p.y < 0.4) continue;
-                this.scene.flak.fire(p.x, p.y, p.z, ev.tx, ty, ev.tz,
-                  ev.cal, share, fx);
-                fired++;
-              }
+            for (const k of on) bores += view.aaMounts[k].userData.muzzles.length;
+            // So many rounds a burst and no more, however many guns are up.
+            const each = clamp(Math.round(36 / Math.max(1, bores)), 1, 4), part = Math.min(1, 44 / Math.max(1, bores));
+            const aim = { x: mark?.x, y: mark?.y, z: mark?.z }, way = { x: mark?.vx || 0, y: mark?.vy || 0, z: mark?.vz || 0 };
+            let fired = 0;
+            for (const k of on) {
+              if (part < 1 && Math.random() > part) continue;
+              const m = view.aaMounts[k], g = view.aaGuns[k];
+              // A gun the sea has closed over fires nothing, whatever it was laid on.
+              if (muzzleWorld(m, 0, AA_AT).y < 0.4) continue;
+              this.scene.flak.salvo((q, out) => muzzleWorld(m, q, out), aim, dispersionOf(g), {
+                cal: g?.caliber || ev.cal, barrels: m.userData.muzzles.length, each, gap: 0.28 / each, way, drop: true, effects: fx,
+              }, m.userData.wander ||= {});
+              fired++;
             }
-          }
-          const gy = view ? view.group.position.y + 14 : 16;
-          // And no tracer out of the middle of a ship that is under.
-          if (!fired && (!view || (!mounts.length && gy > 1))) {
-            this.scene.flak.fire(ev.x, gy, ev.z, ev.tx, ty, ev.tz, ev.cal, ev.n, fx);
-          }
-          if (!fired && view && mounts.length) break;
-          audio.aa(ev.cal, ev.n, { x: ev.x, y: gy, z: ev.z });
-
+            // A ship with no light guns of her model's own still puts it up.
+            if (!fired && !view.aaMounts.some((m) => m?.userData.muzzles?.length) && view.group.position.y + 14 > 1) {
+              this.scene.flak.fire(ev.x, view.group.position.y + 14, ev.z, ev.tx, ty, ev.tz, AA_PLAIN, ev.cal, clamp(Math.round(ev.n / 3), 2, 12), fx);
+            } else if (!fired) break;
+          } else this.scene.flak.fire(ev.x, 16, ev.z, ev.tx, ty, ev.tz, AA_PLAIN, ev.cal, clamp(Math.round(ev.n / 3), 2, 12), fx);
+          audio.aa(ev.cal, ev.n, { x: ev.x, y: view ? view.group.position.y + 14 : 16, z: ev.z });
           break;
         }
         // A missile's launcher getting ready: on her own bridge, the word.
@@ -4561,13 +4585,19 @@ export class Battle {
           // missile it is on, laid on it while it fires.
           const view = this.scene.shipViews.get(ev.ship);
           if (!view) break;
-          const ox = view.group.position.x, oz = view.group.position.z;
-          view.holdLight(ev.m, Math.atan2(ev.x - ox, ev.z - oz),
-            Math.atan2(ev.y - 20, Math.max(1, Math.hypot(ev.x - ox, ev.z - oz))), 0.4);
-          const ps = view.muzzles('aa', ev.m);
-          const p = ps[0] || { x: ox, y: view.group.position.y + 22, z: oz };
-          this.scene.flak.fire(p.x, p.y, p.z, ev.x, ev.y, ev.z, 20, 14, fx);
-          audio.aa(20, 30, { x: p.x, y: p.y, z: p.z });
+          const at = this.markFinder('m', ev.i, ev);
+          view.trackLight(ev.m, at, 0.5);
+          const m = view.aaMounts[ev.m], mark = at();
+          if (!m || !mark || !m.userData.muzzles?.length) break;
+          // Not till it is round on it: the rod of tracer leaves its barrels.
+          if (!view.lightOn(mark, 0.12, AA_LIST).includes(ev.m)) break;
+          const n = m.userData.muzzles.length;
+          let k = 0;
+          this.scene.flak.salvo((q, out) => muzzleWorld(m, k++ % n, out), mark, dispersionOf(view.aaGuns[ev.m]), {
+            cal: view.aaGuns[ev.m]?.caliber || 20, each: 8, gap: 0.015, first: true,
+            way: { x: mark.vx || 0, y: mark.vy || 0, z: mark.vz || 0 }, drop: true, effects: fx,
+          }, m.userData.wander ||= {});
+          audio.aa(20, 30, muzzleWorld(m, 0, AA_AT));
           break;
         }
         case 'alcmAway': {
@@ -5922,7 +5952,8 @@ export class Battle {
           // A gunship's 30 mm, out of the port she has it in.
           if (ev.gs) {
             const mz = this.gunshipMuzzle(ev.i, 2, ev);
-            this.scene.flak.fire(mz.x, mz.y, mz.z, ev.tx, ty, ev.tz, ev.c || 30, 10, fx);
+            this.scene.flak.salvo((k, out) => out.copy(this.gunshipMuzzle(ev.i, 2, ev)), { x: ev.tx, y: ty, z: ev.tz },
+              airGun('ac130'), { cal: ev.c || 30, each: 2, gap: 0.05, effects: fx });
             const d = { x: ev.tx - mz.x, y: ty - mz.y, z: ev.tz - mz.z };
             // Not in the eye of whoever is looking down her sight.
             if (!(this.gsSight && this.gsSight.id === ev.i)) fx.muzzle(mz.x, mz.y, mz.z, Math.atan2(d.x, d.z), 40, d);
@@ -5930,11 +5961,11 @@ export class Battle {
             break;
           }
           if (ev.hv) {
-            this.scene.flak.fire(ev.x, y - 1, ev.z, ev.tx, ty, ev.tz, ev.c || 30, 10, fx);
+            this.jetGunsDrawn(ev, y, ty, fx);
             break;
           }
           if (!this.airGunsDrawn(ev.i, ev.tx, ty, ev.tz, fx)) {
-            this.scene.flak.fire(ev.x, y - 1, ev.z, ev.tx, ty, ev.tz, 12.7, 10, fx);
+            this.scene.flak.fire(ev.x, y - 1, ev.z, ev.tx, ty, ev.tz, airGun(from && typeOf(from.k, from.r)), 12.7, 3, fx, false);
           }
           // The flicker at her muzzles, off her own model: a strike coming in
           // has guns going on the wings of the machines flying it.
@@ -5947,6 +5978,7 @@ export class Battle {
           // One of a gunship's 105s: the blast out of her side along the
           // way it was laid, and the crack of it.
           const mz = this.gunshipMuzzle(ev.i, ev.k || 0, ev);
+          this.shellFlight.fired(ev.sh, [mz], (ev.tk ?? 0) * DT);
           const c = Math.cos(ev.up || 0);
           const aim = { x: Math.sin(ev.b || 0) * c, y: Math.sin(ev.up || 0), z: Math.cos(ev.b || 0) * c };
           if (!(this.gsSight && this.gsSight.id === ev.i)) fx.muzzle(mz.x, mz.y, mz.z, ev.b || 0, ev.c || 105, aim);
@@ -5958,7 +5990,11 @@ export class Battle {
         case 'doorGun': {
           // A Caiman's door guns, firing on their own out of her cabin door:
           // tracer from the door to whatever they are on.
-          this.scene.flak.fire(ev.x, ev.y, ev.z, ev.tx, ev.ty, ev.tz, 12.7, 10, fx);
+          const d = this.planeDrawn.get(ev.i);
+          const side = d && d.n && this.time - d.at < 1 && doorSide(d.mats[0], ev);
+          const from = side ? (k, out) => out.set(side * 1.75, 0.1, 1.2).applyMatrix4(d.mats[k % d.n]) : (k, out) => out.set(ev.x, ev.y, ev.z);
+          this.scene.flak.salvo(from, { x: ev.tx, y: ev.ty, z: ev.tz }, handGun(12.7, true),
+            { cal: 12.7, barrels: side ? d.n : 1, each: 2, gap: 0.055, vel: side ? d.v : null, effects: fx });
           break;
         }
         case 'rearGun': {
@@ -5978,7 +6014,8 @@ export class Battle {
           for (let i = 0; i < d.n; i++) {
             const mz = this.rearMuzzle(d, g, i, RG_V);
             if (!mz) continue;
-            this.scene.flak.stream(mz.x, mz.y, mz.z, tx, ty, tz, 7.7, 2, fx, d.v, 7);
+            this.scene.flak.salvo((k, out) => this.rearMuzzle(d, g, i, out), { x: tx, y: ty, z: tz }, handGun(7.7),
+              { cal: 7.7, each: 2, gap: 0.055, vel: d.v, effects: fx });
           }
           break;
         }
@@ -5998,7 +6035,8 @@ export class Battle {
           const tz = mine ? mine.z : tgt ? tgt.z : ev.z;
           const cal = /12\.7|0\.5|\.50/.test((BOMBERS[bm.b] || {}).calibre || '') ? 12.7 : 7.7;
           const hv = { x: Math.sin(bm.h) * (bm.s || 0), y: 0, z: Math.cos(bm.h) * (bm.s || 0) };
-          this.scene.flak.stream(mz.x, mz.y, mz.z, tx, ty, tz, cal, 2, fx, hv, 7);
+          this.scene.flak.salvo((k, out) => out.copy(mountWorld(this.heavyPose(ev.i) || at, spec)), { x: tx, y: ty, z: tz },
+            handGun(cal), { cal, barrels: 2, each: 1, gap: 0.05, vel: hv, effects: fx });
           break;
         }
         case 'turretOut': {
@@ -10109,6 +10147,46 @@ export class Battle {
     return bombOf(bm ? bm.k : this.planeDrawn.get(id)?.kind);
   }
 
+  /** The same of a formation with guns fixed in it or rockets under it, the moment it is drawn. */
+  noteHeavy(bm, vx, vy, vz) {
+    if (!BOMBERS[bm.b]?.cannon) return;
+    const hv = this.scene.heavies;
+    let d = this.heavyDrawn.get(bm.i);
+    if (!d) this.heavyDrawn.set(bm.i, d = { kind: bm.b, mats: [], v: new THREE.Vector3(), n: 0, at: 0 });
+    d.v.set(vx, vy, vz);
+    d.at = this.time;
+    d.n = 0;
+    for (let i = 0; i < 8; i++) {
+      if (!((hv.stSeen >> i) & 1)) continue;
+      (d.mats[d.n] ||= new THREE.Matrix4()).copy(hv.stM[i]);
+      d.n++;
+    }
+  }
+
+  /**
+   * An aeroplane's rocket, new in the air: off the rails or out of the pods under
+   * her wings as she is drawn, a side in turn, rather than off the point the
+   * battle has her at. All of one ripple go off one set of them.
+   */
+  offRails(sh, st) {
+    const F = this.shellFlight;
+    const k = F.tracks.get(sh.i);
+    if (!k || k.drawn || F.births.has(sh.i)) return;
+    const h = this.heavyDrawn.get(sh.bm);
+    const d = h || this.planeDrawn.get(sh.bm);
+    if (!d || !d.n || this.time - d.at > 1) return;
+    const lot = [];
+    for (const [i, q] of F.tracks) if (!q.drawn && q.bm === sh.bm && Math.abs(q.born - k.born) < 0.02) lot.push(i);
+    if (!lot.length) return;
+    const pts = [];
+    for (let i = 0; i < (h ? d.n : 1); i++) {
+      for (let j = 0; j < (h ? 1 : 4); j++) for (const side of [-1, 1]) {
+        pts.push(new THREE.Vector3(side * (h ? 6.2 : 1.6 + j * 0.42), h ? -1.3 : -0.3, h ? 0.9 : 0.6).applyMatrix4(d.mats[i]));
+      }
+    }
+    F.fired(lot, pts, st);
+  }
+
   /** Keep where each machine of a flight was just drawn; see `releaseOf`. */
   noteDrawn(id, kind, vx, vy, vz) {
     const f = this.scene.flights;
@@ -10406,6 +10484,7 @@ export class Battle {
     // Through the harmonisation point and on: the line from the muzzle to
     // where the guns cross, run out to where the tracer dies.
     const k = R / CONVERGE;
+    const gun = airGun(f.kind);
     for (const m of gunsOf(f.kind)) {
       v.set(m[0], m[1], m[2]).applyQuaternion(q);
       const mx = p.x + v.x;
@@ -10414,10 +10493,56 @@ export class Battle {
       const ex = mx + (nose.x - mx) * k;
       const ey = my + (nose.y - my) * k;
       const ez = mz + (nose.z - mz) * k;
-      this.scene.flak.stream(mx, my, mz, ex, ey, ez, f.calibre, 2, this.scene.effects, vel, 6);
+      this.scene.flak.salvo(this.boreOf(p, m), { x: ex, y: ey, z: ez }, { m: gun.m, v: GUN_V },
+        { cal: f.calibre, each: 2, gap: 0.045, vel, reach: R, effects: this.scene.effects });
       // The flash at the muzzle and the smoke off it are drawn on her every
       // frame the trigger is held -- see airFx -- not left in the air here.
     }
+  }
+
+  /** Where one of the guns of the aeroplane in hand is, whenever it is asked. */
+  boreOf(p, m) {
+    const q = new THREE.Quaternion();
+    return (k, out) => {
+      if (typeof p.body === 'function') q.copy(attitudeOf(p));
+      else q.setFromEuler(this.gunEuler.set(-p.attitude, p.heading, -(p.bank || 0)));
+      out.set(m[0], m[1], m[2]).applyQuaternion(q);
+      out.x += p.x; out.y += p.y; out.z += p.z;
+      return out;
+    };
+  }
+
+  /**
+   * A jet's burst off the wire, out of the guns in the nose of every one of her
+   * formation as she is drawn, each down the line the leader's went.
+   */
+  jetGunsDrawn(ev, y, ty, fx) {
+    const d = this.heavyDrawn.get(ev.i);
+    const way = { x: ev.tx - ev.x, y: ty - y, z: ev.tz - ev.z };
+    const kind = d ? d.kind : (this.bombersNow || []).find((q) => q.i === ev.i)?.b;
+    const gun = { m: airGun(kind).m, v: GUN_V };
+    if (!d || !d.n || this.time - d.at > 1) {
+      this.scene.flak.fire(ev.x, y - 1, ev.z, ev.tx, ty, ev.tz, gun, ev.c || 30, 3, fx, false);
+      return;
+    }
+    const guns = gunsOf(kind);
+    for (let i = 0; i < d.n; i++) for (const g of guns) {
+      const m = d.mats[i], at = AA_AT.set(g[0], g[1], g[2]).applyMatrix4(m);
+      this.scene.flak.salvo((k, out) => out.set(g[0], g[1], g[2]).applyMatrix4(m), { x: at.x + way.x, y: at.y + way.y, z: at.z + way.z },
+        gun, { cal: ev.c || 30, each: guns.length > 1 ? 1 : 3, gap: 0.033, vel: d.v, reach: 1600, effects: fx });
+    }
+  }
+
+  /** Something the picture is drawing, found again each time it is asked for: `k` a plane, a bomber or a missile. */
+  markFinder(k, id, at) {
+    return () => {
+      const list = k === 'm' ? this.missilesNow : k === 'b' ? this.bombersNow : k === 'p' ? this.planesNow : null;
+      const q = list && list.find((x) => x.i === id);
+      if (!q) return k === null ? { x: at.x, y: at.y, z: at.z } : null;
+      if (k === 'm') return { x: q.x, y: q.y, z: q.z, vx: q.vx || 0, vy: q.vy || 0, vz: q.vz || 0 };
+      const m = markOf(q);
+      return { x: m.x, y: k === 'p' ? this.planeHeight(q) : m.y, z: m.z, vx: m.vx, vy: m.vy, vz: m.vz };
+    };
   }
 
   /**
@@ -10434,6 +10559,7 @@ export class Battle {
     if (!d || !d.n || this.time - d.at > 1) return false;
     const kind = d.kind;
     const guns = gunsOf(kind);
+    const gun = { m: airGun(kind).m, v: GUN_V };
     const cal = kind === 'zero' ? guns.map((m) => (Math.abs(m[0]) < 0.6 ? 7.7 : 20))
       : (GUN_CALIBRE[kind] ?? 12.7);
     const P = this.agP || (this.agP = new THREE.Vector3());
@@ -10456,8 +10582,8 @@ export class Battle {
         } else {
           ex = P.x + B.x * reach; ey = P.y + B.y * reach; ez = P.z + B.z * reach;
         }
-        this.scene.flak.stream(P.x, P.y, P.z, ex, ey, ez, Array.isArray(cal) ? cal[j] : cal, per, fx,
-          d.v, 5);
+        this.scene.flak.salvo((k, out) => out.set(g[0], g[1], g[2]).applyMatrix4(m), { x: ex, y: ey, z: ez }, gun,
+          { cal: Array.isArray(cal) ? cal[j] : cal, each: per, gap: 0.045, vel: d.v, reach: 1500, effects: fx });
       });
     }
     return true;
@@ -10500,7 +10626,8 @@ export class Battle {
       const n = pathOf(fp);
       return { x: n.x * fp.v, y: n.y * fp.v, z: n.z * fp.v };
     })() : null;
-    this.scene.flak.stream(eye.x, eye.y, eye.z, ex, ey, ez, cal, 3, this.scene.effects, fv, 6);
+    this.scene.flak.salvo((k, out) => out.copy(k ? this.turretEye() || eye : eye), { x: ex, y: ey, z: ez },
+      { m: handGun(cal).m, v: GUN_V }, { cal, each: 3, gap: 0.045, vel: fv, reach: R, effects: this.scene.effects });
     this.scene.effects.wingGun(eye.x, eye.y, eye.z, dx, dy, dz, cal);
   }
 
@@ -11892,8 +12019,23 @@ export class Battle {
     const nations = new Map();
     for (const q of a.ships || []) nations.set(q.i, SHIP_CLASSES[q.c]?.nation);
     for (const q of a.batteries || []) nations.set(q.i, q.b === 'drum' || q.b === 'townsley' ? 'usa' : 'ger');
-    for (const sh of a.shells) try {
-      const prev = b ? b.shells.find((x) => x.i === sh.i) : null;
+    const flight = this.shellFlight;
+    const later = new Map();
+    if (b) for (const q of b.shells) later.set(q.i, q);
+    // And those the next word has and the last had not, which go off in between.
+    const air = a.shells.slice();
+    if (b && Number.isFinite(nowST)) {
+      const had = new Set();
+      for (const q of a.shells) had.add(q.i);
+      for (const q of b.shells) if (!had.has(q.i) && q.v && b.st - q.v[7] > a.st - DT * 1.5) air.push(q);
+    }
+    const aloft = new Set();
+    for (const sh of air) try {
+      aloft.add(sh.i);
+      const prev = later.get(sh.i) === sh ? null : later.get(sh.i);
+      if (sh.rk && sh.bm && sh.v) this.offRails(sh, a.st);
+      const on = Number.isFinite(nowST) ? flight.at(sh.i, nowST) : null;
+      if (on && on.hold) continue;
       let x = prev ? lerp(sh.x, prev.x, t) : sh.x;
       let y = prev ? lerp(sh.y, prev.y, t) : sh.y;
       let z = prev ? lerp(sh.z, prev.z, t) : sh.z;
@@ -11912,9 +12054,21 @@ export class Battle {
           const p = q.l && this.pointOn(q.on, q.l);
           if (p) { q.x = p.x; q.y = p.y; q.z = p.z; }
           const f = clamp((nowST - a.st) / Math.max(1e-3, q.st - a.st), 0, 1);
-          dx = q.x - sh.x; dy = q.y - sh.y; dz = q.z - sh.z;
-          x = sh.x + dx * f; y = sh.y + dy * f; z = sh.z + dz * f;
+          if (on) {
+            // Along her own line, and over to the very point as she gets there.
+            const end = flight.point(flight.tracks.get(sh.i), q.st, SHELL_END);
+            const k = f * f;
+            on.x += (q.x - end.x) * k; on.y += (q.y - end.y) * k; on.z += (q.z - end.z) * k;
+          } else {
+            dx = q.x - sh.x; dy = q.y - sh.y; dz = q.z - sh.z;
+            x = sh.x + dx * f; y = sh.y + dy * f; z = sh.z + dz * f;
+          }
         }
+      }
+      if (on) {
+        ({ x, y, z, dx, dy, dz } = on);
+        // Gone into the sea, and the word of it not in yet.
+        if (y < -1 && !prev) continue;
       }
       // A heavy's bomb is a bomb, drawn as one and at her own size beside
       // the formation that let her go -- not as a gun's round of the same
@@ -11930,12 +12084,13 @@ export class Battle {
         }
         bombsNow.push({ x, y, z, dx, dy, dz, round: this.bombOfPlane(sh.bm, a) });
       } else if (sh.rk || sh.hh) nr = rockets.set(nr, sh.i, x, y, z, dx, dy, dz, rocketKind(sh.rk, sh.hh),
-        sh.ra === undefined ? Infinity : sh.ra + Math.max(0, Number.isFinite(nowST) ? nowST - a.st : 0));
+        on ? on.age : sh.ra === undefined ? Infinity : sh.ra + Math.max(0, Number.isFinite(nowST) ? nowST - a.st : 0));
       else n = this.scene.shells.set(n, x, y, z, dx, dy, dz, sh.c, sh.k || 'ap', nations.get(sh.o));
       // A tunnel through whatever smoke she goes through (see smokeair.js).
       if (sh.c >= 120) this.scene.smokeAir?.through(sh.i, x, y, z, 0.6 + sh.c * 0.0055, 5);
       shells.push({ i: sh.i, x, y, z, c: sh.c, o: sh.o, tm: sh.tm, bm: sh.bm });
     } catch (e) { this.fault('a shell', e); }
+    if (Number.isFinite(nowST)) flight.sweep(aloft, nowST);
     this.scene.bombs.carry(bombsNow);
     this.shellsNow = shells;
     // And heard: the shriek of the rounds going over, nearest first.
@@ -11976,8 +12131,9 @@ export class Battle {
     this.missilesNow = (a.missiles || []).map((m) => {
       const prev = b ? (b.missiles || []).find((x) => x.i === m.i) : null;
       if (!prev || m.a) return m;
+      const T = Math.max(1e-3, b.st - a.st);
       return {
-        ...m,
+        ...m, vx: (prev.x - m.x) / T, vy: (prev.y - m.y) / T, vz: (prev.z - m.z) / T,
         x: lerp(m.x, prev.x, t), y: lerp(m.y, prev.y, t), z: lerp(m.z, prev.z, t),
         h: m.h + angleDelta(m.h, prev.h) * t, p: lerp(m.p, prev.p, t), ag: lerp(m.ag || 0, prev.ag || 0, t),
       };
@@ -12394,6 +12550,7 @@ export class Battle {
           const n = pathOf(mine);
           this.throwOff(bm.i, bm.b || 'lancaster', bm.cu, (st) => ((hv.stSeen >> st) & 1 ? hv.stM[st] : null),
             { x: n.x * mine.v, y: n.y * mine.v, z: n.z * mine.v }, true, true);
+          this.noteHeavy(bm, n.x * mine.v, n.y * mine.v, n.z * mine.v);
         }
         heavies.push({
           ...bm, x: mine.x, y: mine.y, z: mine.z, h: mine.heading, bank: mine.bank,
@@ -12443,6 +12600,7 @@ export class Battle {
         const hv = this.scene.heavies;
         this.throwOff(bm.i, bm.b || 'lancaster', bm.cu, (st) => ((hv.stSeen >> st) & 1 ? hv.stM[st] : null),
           { x: Math.sin(h) * gs, y: 0, z: Math.cos(h) * gs }, true);
+        this.noteHeavy(bm, Math.sin(h) * Math.cos(pitch) * gs, Math.sin(pitch) * gs, Math.cos(h) * Math.cos(pitch) * gs);
       }
       // What the camera, the gunners' tracer and everything else that asks
       // where she is are given: her leading machine, the first of her still
@@ -12520,7 +12678,7 @@ export class Battle {
     if (!LATE_EVENTS.has(ev.e) || !Number.isFinite(ev.tk)) return false;
     if (this.renderST === null || !Number.isFinite(this.renderST)) return false;
     const f = this.flight;
-    if (f && (ev.i === f.id || ev.a === f.id || ev.b === f.id || ev.air === f.id
+    if (f && !GUNS_LATE.has(ev.e) && (ev.i === f.id || ev.a === f.id || ev.b === f.id || ev.air === f.id
       || (ev.f && ev.f === f.fallerId))) return false;
     if (ev.tk * DT <= this.renderST) return false;
     this.lateEvents.push({ ev, at: this.time });
