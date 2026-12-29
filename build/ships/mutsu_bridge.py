@@ -44,6 +44,9 @@ def legs(B, y0, y1, r=.46):
     for a, rr in ((2.1, .05), (2.25, .03), (2.36, .03), (-2.1, .07), (-2.3, .035)): x, z = 1.24*math.sin(a), SH+1.24*math.cos(a); B.tube([(x, y0, z), (x, y1, z)], rr, 7, 'dark' if rr < .05 else 'grey'); [B.box(.16, .05, .16, x, y, z, .01, 'grey') for y in run_(y0+.5, y1-.4, 1.5)]
 
 
+CLOTH = 'awning'                                                                         # the pale canvas she is dressed in
+
+
 def deckp(B, o, y, th=.1, step=.62):
     """A platform's plate, steel with raised treads, its rolled edge."""
     f = mirror(o); B.prism(f, y-th, y-.002, 'grey', top=False); B.prism(f, y-.002, y, 'deck', bottom=False); tread(B, f, y, step); B.tube([(x, y-th*.5, z) for x, z in f], th*.55, 6, 'grey', closed=True)
@@ -80,6 +83,12 @@ def shut_sight(B, x, y, z, yaw=0.0, k=1.0):
         B.push(RY(pi)); B.door(0, .14, R-.02, 'z+', .5, 1.2); B.pop(); B.lathe([(.13, 0), (.13, .16), (.19, .2), (.19, .3), (.12, .36), (0, .37)], .3, 1.78, -.4, 'y', 14, 'grey'); B.box(.36, .05, .36, -.28, 1.83, -.36, .02, 'grey')
 
 
+def sight_arms(B, x, y, z, yaw=0.0, l=2.0):
+    """The tubes of the rangefinder inside a shut sight, standing out of it either side."""
+    with B.at(T(x, y, z) @ RY(yaw)):
+        for q in (1, -1): B.lathe([(.17, 1.3), (.15, l-.3), (.19, l-.28), (.19, l), (.12, l+.03), (0, l+.03)], 0, 1.12, .16, 'x' if q > 0 else '-x', 18, 'grey'); B.box(.2, .16, .07, q*(l-.14), 1.12, .35, .012, 'grey'); B.cube(.13, .1, .02, q*(l-.14), 1.12, .39, 'glass')
+
+
 def hooded(B, x, y, z, yaw=0.0, R=.74, h=1.62):
     """One of her hooded night sights: a round shell of plate on the platform's edge, split up its face and over its brow, the fat glasses behind the slot."""
     with B.at(T(x, y, z) @ RY(yaw)):
@@ -103,7 +112,7 @@ def foot(out):
     B = P('Bridge_House'); B.crease = 34; out.append(B); o = rnd(HO, 1); y0 = 8.95
     # the house's walls, up to its deck and on past it as the bulwark; the bay for the uptake cut round behind
     bay_ = [(2.95*math.cos(a), 21.9+2.75*math.sin(a)) for a in [pi*i/16 for i in range(17)]]; f = whole(o); B.wall(f, y0, TB-.05, .05); full = f+bay_[::-1][1:-1]
-    B.wall(bay_, y0, TB-.05, .05); B.prism(full, TB-.1, TB-.002, 'grey', top=False); B.prism(full, TB-.002, TB, 'deck', bottom=False); tread(B, full, TB, .66)
+    B.wall(bay_, y0, TB-.05, .05); B.prism(full, TB-.1, TB-.002, 'grey', top=False); B.prism(full, TB-.002, TB, 'wood', bottom=False)
     screen(B, f, TB-.06, TB+1.1, .85, plates=True); screen(B, bay_[::-1], TB-.06, TB+.9, .85, plates=False); L_ = Line(o)
     for y in (y0+.06, 10.6, 12.2): B.tube([(x*1.003, y, z) for x, z in f], .03 if y > 9.1 else .05, 5, 'grey')
     for s in (1, -1):
@@ -118,7 +127,7 @@ def foot(out):
         # the lamp cage and the lookouts' things on the deck, ladders down
         B.push(T(s*5.0, TB, 33.8)); [B.tube([(a*.32, 0, b*.32), (a*.32, 2.3, b*.32)], .02, 5, 'rail') for a in (-1, 1) for b in (-1, 1)]; [B.tube([(a*.32, v, b*.32) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))], .018, 5, 'rail', closed=True) for v in (1.0, 1.6, 2.3)]; B.box(.6, .04, .6, 0, 1.0, 0, .01, 'dark'); B.lathe([(.17, 1.04), (.2, 1.1), (.2, 1.45), (.12, 1.56), (0, 1.58)], ax='y', seg=16, mat='grey'); B.lathe([(.202, 1.14), (.202, 1.4)], ax='y', seg=16, mat='glass'); B.pop()
         for z, a in ((29.4, 1.6), (30.9, 1.45)): big_glasses(B, s*5.1, TB+.02, z, s*a, .12)
-        stand_box(B, s*4.6, TB, 27.2, s*pi/2, 1); B.locker(s*3.75, TB, 23.4, 1.3, .8, .5, s*pi/2, 'grey'); B.locker(s*3.8, TB, 25.0, 1.0, .7, .5, s*pi/2, 'grey'); voicepipes(B, s*3.3, TB, 35.4, s*.6, 3, 1.1); ladderway(B, s*3.75, 26.8, TB, 28.3, CB+.35, .56) if False else None
+        stand_box(B, s*4.6, TB, 27.2, s*pi/2, 1); B.locker(s*3.95, TB, 25.6, 1.0, .7, .5, s*pi/2, 'grey'); voicepipes(B, s*3.3, TB, 35.4, s*.6, 3, 1.1); ladderway(B, s*3.75, 26.8, TB, 28.3, CB+.35, .56) if False else None
     # the round trunk of her conning tower that the bridge block stands on, its slits, its door
     z, r = 37.6, 3.05; B.lathe([(r, y0), (r, CB-.05)], 0, 0, z, 'y', 60, 'grey'); [B.ring(r+.014, .032, 0, y, z, 'y', 60, 5, 'grey') for y in (y0+.08, 11.0, 13.5, CB-.35)]
     for a in (0, .5, 1.0, -.5, -1.0): B.push(T(0, 12.6, z) @ RY(a)); B.box(.82, .34, .12, 0, 0, r, .03, 'grey'); B.cube(.6, .13, .03, 0, 0, r+.06, 'black'); B.pop()
@@ -130,10 +139,14 @@ def foot(out):
     legs(B, TB, PA-.05); ladderway(B, 1.75, 30.5, TB, 33.0, 16.0, .6); B.prism([(2.9, 33.0), (2.9, 34.4), (.9, 34.4), (.9, 33.0)], 15.92, 16.0, 'dark'); lines_on(B, [(2.85, 33.1), (2.85, 34.3), (1.0, 34.3)], 16.0, every=.7); ladderway(B, -1.75, 34.2, 16.0 if False else TB, 30.8, PA, .6)
 
 
+FLANK = [(5.1, 26.0), (7.3, 27.4), (7.55, 28.6), (6.75, 30.6), (5.0, 33.4)]                    # the flat plates under that deck, out from the house and back
+
+
 def gun_deck(B, s):
     """The deck abreast the house that her fore high-angle twins stand on: a round tub each side on its bracketed bowl, the bulwark run forward along the house to a point."""
     x, y, z = GUN; o = [(4.4, 22.4), (x-.6, z-TUB+.06)]+[(x+TUB*math.sin(a), z-TUB*math.cos(a)) for a in [lerp(.05, 2.25, i/16) for i in range(17)]]+[(8.0, 29.4), (6.9, 32.0), (5.4, 34.6), (4.6, 35.7)]; q = S_(o, s)
     B.prism(q, y-.1, y-.002, 'grey', top=False); B.prism(q, y-.002, y, 'deck', bottom=False); tread(B, q, y, .6); w = S_(o[1:], s); screen(B, w, y-.1, y+1.05, .85, plates=True); B.wall(S_([(4.45, 22.4), (x-.6, z-TUB+.06)], s), y-.1, y+.02, .06); lines_on(B, S_([(4.6, 22.45), (x-.75, z-TUB+.12)], s), y, every=1.0)
+    f = S_(FLANK, s); B.prism(f, 8.95, y-.1, 'grey', top=False, bottom=False); [B.tube([(a, v, b) for a, b in f], .03, 5, 'grey') for v in (9.02, 10.4)]; e = Line(S_(FLANK[1:-1], s)); g = lambda t: t if s > 0 else e.L-t; [(B.push(e.frame(g(t), 0, .0)), strap(B, .12, y-9.2, 0, (y+8.95)/2, -.006, .022), B.pop()) for t in run_(.5, e.L-.4, 1.3)]; [(B.push(e.frame(g(t), 10.3, .02)), B.port(0, 0, 0, 'z+', .17), B.pop()) for t in run_(1.15, e.L-1.0, 1.3)]
     B.lathe([(1.75, 8.95), (1.75, 9.9), (1.95, 10.4), (TUB-.08, y-.14), (TUB-.08, y-.1), (0, y-.1)], s*x, 0, z, 'y', 44, 'grey'); [B.ring(r+.012, .025, s*x, v, z, 'y', 44, 5, 'grey') for r, v in ((1.75, 9.0), (1.75, 9.88))]
     for k in range(10):
         a = s*lerp(-.5, 2.6, k/9)+s*.5; B.push(T(s*x, 0, z) @ RY(a)); web(B, [(1.72, 9.4), (TUB-.12, y-.12), (1.9, y-.12)], .04); B.pop()
@@ -142,12 +155,13 @@ def gun_deck(B, s):
     B.lathe([(1.75, 0), (1.75, .05), (1.6, .06), (0, .06)], s*x, y-.02, z, 'y', 44, 'grey')
     for a in (.35, .85, 1.35, 1.85): B.locker(s*(x+(TUB-.24)*math.sin(a)), y, z-(TUB-.24)*math.cos(a), .82, .82, .34, s*(-a+pi), 'grey')
     B.locker(s*6.0, y, 30.6, 1.2, .8, .5, s*(pi/2-.35), 'grey'); B.box(.5, .5, .3, s*5.75, y+1.0, 28.0, .03, 'grey', RY(s*pi/2)); hosereel(B, s*5.3, y, 25.6, s*pi/2, .38, .6)
-    B.rungs(s*(4.62), y+.1, TB+1.0, 24.0, 'x+' if s > 0 else 'x-', .42, .33, .12)
+    B.rungs(s*(4.62), y+.1, TB+1.0, 25.8, 'x+' if s > 0 else 'x-', .42, .33, .12)
+    import mutsu_works as mw; mw.rack(B, s*4.72, y+.62, 23.75, s*pi/2, 8, 2); mw.rack(B, s*3.72, TB, 23.7, -s*pi/2, 8, 2)            # her signal flags: one locker hung outside the bulwark, one inside it
 
 
 # ---- the armoured block, the compass bridge on it ------------------------------------------------------------------------------------------------------
 BL = [(4.5, 35.9), (4.62, 36.3), (4.62, 40.0), (4.35, 40.9), (3.75, 41.7), (3.1, 42.05), (0, 42.2)]
-WH = [(2.86, 37.7), (2.95, 38.1), (2.95, 40.9), (2.6, 41.75), (1.45, 42.12), (0, 42.18)]
+WH = [(2.86, 37.7), (2.95, 38.0), (2.95, 40.75), (1.5, 42.12), (0, 42.18)]                       # flat sided, its corners sharp
 
 
 def block(out):
@@ -156,9 +170,9 @@ def block(out):
     B.loft([[(x*.93, CB, 37.6+(z-37.6)*.93) for x, z in f], [(x, CB+.28, z) for x, z in f], [(x, WB-.02, z) for x, z in f]], 'grey', caps=False); B.prism([(x*.93, 37.6+(z-37.6)*.93) for x, z in f], CB-.02, CB, 'grey')
     B.prism(f, WB-.08, WB-.002, 'grey', top=False); B.prism(f, WB-.002, WB, 'deck', bottom=False); tread(B, f, WB, .6); B.tube([(x*1.002, WB, z) for x, z in f], .05, 6, 'grey'); B.tube([(x, CB+.28, z) for x, z in f], .03, 6, 'grey')
     B.add([(4.5, CB, 36.0), (-4.5, CB, 36.0), (-4.5, WB, 36.0), (4.5, WB, 36.0)], [(0, 1, 2, 3), (3, 2, 1, 0)], 'grey')
-    for y in (WB-.95, WB-1.62):
+    for y, m in ((WB-.95, 'grey'), (WB-1.62, CLOTH)):
         for s in (1, -1):
-            q = outset(S_(cut(o, lambda x, z: x > 3.0), s), .01); g = [[(x, y+.02, z) for x, z in q], [(x, y-.02, z) for x, z in outset(q, .17)], [(x, y-.09, z) for x, z in outset(q, .17)], [(x, y-.16, z) for x, z in q]]; grid(B, g, 'grey'); B.tube([(x, y-.055, z) for x, z in outset(q, .17)], .035, 6, 'grey')
+            q = outset(S_(cut(o, lambda x, z: x > 3.0), s), .01); g = [[(x, y+.02, z) for x, z in q], [(x, y-.02, z) for x, z in outset(q, .17)], [(x, y-.09, z) for x, z in outset(q, .17)], [(x, y-.16, z) for x, z in q]]; grid(B, g, m); B.tube([(x, y-.055, z) for x, z in outset(q, .17)], .035, 6, m)
     for s in (1, -1):
         L_ = Line(S_(o, s)); g = lambda t: t if s > 0 else L_.L-t
         for t in (1.1, 2.4, 3.7, 5.0, 6.2):
@@ -183,17 +197,18 @@ def block(out):
 
 def compass(out):
     """Her compass bridge: plated to the breast, a run of framed windows round its front and sides, a flat roof with a lip, the two shut sights on it."""
-    B = P('Compass_Bridge'); B.crease = 34; out.append(B); o = rnd(WH, 1); f = whole(o); L_ = Line(f); y0 = WB+1.02; h = .56
+    B = P('Compass_Bridge'); B.crease = 34; out.append(B); o = list(WH); f = whole(o); L_ = Line(f); y0 = WB+1.02; h = .56
     B.wall(f, WB-.01, y0, .05); B.wall(f, y0+h, RB-.08, .05); B.tube([(x*1.004, y0-.02, z) for x, z in f], .035, 5, 'grey'); B.tube([(x*1.004, WB+.05, z) for x, z in f], .04, 5, 'grey'); framed(B, L_, y0, h, .62, visor=.17)
     B.wall(outset(f, -.12), y0-.02, y0+h+.02, .012, 'black') if False else None; plated(B, outset(f, .02), WB+.02, y0-.05, .95)
     r = [(x+.16, z+(.14 if z > 40 else -.12 if z < 38 else 0)) for x, z in o]; r[-1] = (0, r[-1][1]); rf_ = mirror(r); B.prism(rf_, RB-.1, RB, 'grey'); B.tube([(x, RB-.05, z) for x, z in rf_], .055, 6, 'grey', closed=True); B.tube([(x*.97, RB+.02, 40+(z-40)*.97) for x, z in rf_], .02, 5, 'grey', closed=True); [B.beam((-2.7, RB+.0, z), (2.7, RB+.0, z), .08, .025, 'grey') for z in (39.0, 40.4, 41.5)]
+    B.prism([(x*.985, 40+(z-40)*.985) for x, z in rf_], RB+.001, RB+.016, CLOTH, bottom=False); import mutsu_works as mw; mw.valance(B, rf_, RB-.04, .07, .8)
     # shut across behind, its doors; what stands within
     z = 37.75; B.add([(2.86, WB, z), (-2.86, WB, z), (-2.86, RB-.05, z), (2.86, RB-.05, z)], [(0, 1, 2, 3), (3, 2, 1, 0)], 'grey')
     for x in (-1.9, 1.9): B.push(T(x, WB+.06, z-.02) @ RY(pi)); B.door(0, 0, 0, 'z+', .68, 1.6); B.pop()
     B.push(T(0, WB+1.35, z-.02) @ RY(pi)); [B.port(x, 0, 0, 'z+', .16) for x in (-.7, .7)]; B.pop(); tb.compass_stand_(B, 0, WB, 41.2); [voicepipes(B, x, WB, 41.75, 0, 3, 1.0) for x in (-1.0, 1.0)]; stand_box(B, 1.9, WB, 40.6, .4, 1)
     for s in (1, -1):                                                                        # the lamp's niche in either side
         B.push(T(s*2.98, WB+.55, 38.9) @ RY(s*pi/2)); B.box(1.0, .66, .06, 0, 0, .0, .02, 'grey'); B.cube(.8, .48, .02, 0, 0, .035, 'black'); [B.cube(.02, .3, .02, a, -.04, .09, 'rail') for a in (-.14, 0, .14)]; B.lathe([(.12, -.18), (.12, .1), (.07, .17), (0, .18)], 0, 0, .07, 'y', 12, 'glass'); B.add([(-.5, .36, .02), (.5, .36, .02), (.42, .3, .3), (-.42, .3, .3)], [(0, 3, 2, 1), (0, 1, 2, 3)], 'grey'); B.pop()
-    shut_sight(B, 1.62, RB, 39.0, .0); B.lathe([(.98, RB), (.98, RB+.5)], -1.62, 0, 39.5, 'y', 40, 'grey'); shut_sight(B, -1.62, RB+.5, 39.5, .0); [B.ring(1.0, .022, -1.62, RB+v, 39.5, 'y', 40, 5, 'grey') for v in (.06, .44)]
+    shut_sight(B, 1.62, RB, 39.0, .0); sight_arms(B, 1.62, RB, 39.0); sight_arms(B, -1.62, RB+.5, 39.5); B.lathe([(.98, RB), (.98, RB+.5)], -1.62, 0, 39.5, 'y', 40, 'grey'); shut_sight(B, -1.62, RB+.5, 39.5, .0); [B.ring(1.0, .022, -1.62, RB+v, 39.5, 'y', 40, 5, 'grey') for v in (.06, .44)]
 
 
 # ---- the platforms round the legs -----------------------------------------------------------------------------------------------------------------------
@@ -205,7 +220,7 @@ OW = [(0, 28.5), (3.2, 28.5), (4.5, 29.1), (5.0, 30.6), (4.95, 33.0), (4.7, 35.2
 
 
 def tier_a(out):
-    B = P('Signal_Deck'); B.crease = 34; out.append(B); o = rnd(OA, 2); deckp(B, o, PA); under(B, [q for q in o if q[1] < 36], PA, .45, SH, 1.05); bulwark(B, o, PA, 1.22, closed=False); legs(B, PA, PB-.05)
+    B = P('Signal_Deck'); B.crease = 34; out.append(B); o = rnd(OA, 2); deckp(B, o, PA); under(B, [q for q in o if q[1] < 36], PA, .45, SH, 1.05); bulwark(B, o, PA, 1.22, closed=False); legs(B, PA, PB-.05); import mutsu_works as mw; mw.floor_(B, o, PA, 'lino', .95)
     # shut to the block's after wall forward; the cape of plate that slopes from the bridge's roof up to the deck over
     for s in (1, -1):
         for z, a in ((28.9, 1.9), (30.2, 1.6), (33.0, 1.4)): big_glasses(B, s*(4.25 if z < 31 else 3.55), PA, z, s*a, .12)
@@ -214,11 +229,11 @@ def tier_a(out):
         B.push(T(s*4.1, PA+.75, 34.0) @ RY(-s*pi/2)); B.box(1.5, 1.1, .4, 0, 0, .1, .02, 'grey'); [B.box(.2, .2, .04, -.6+.24*i, -.38+.25*j, .3, 0, 'black') for i in range(6) for j in range(4)]; B.pop()
         B.tube([(s*5.0, PA+1.2, 28.4), (s*5.0, PA+2.3, 28.3)], .03, 6, 'grey'); B.lathe([(.05, 0), (.11, .06), (.11, .9), (.05, .98), (0, 1.0)], s*5.0, PA+2.0, 28.3, 'y', 12, 'dark')
     n = 14; a = [(x, RB+.02, z) for x, z in [(lerp(-2.95, 2.95, i/n), 37.75) for i in range(n+1)]]; b = [(lerp(-4.0, 4.0, i/n), PB+.25-.0, 35.3+.62*(1-abs(2*i/n-1)**2.2)) for i in range(n+1)]; m = [(lerp(p[0], q[0], .45), lerp(p[1], q[1], .34), lerp(p[2], q[2], .5)) for p, q in zip(a, b)]
-    grid(B, [a, m, b], 'grey', flip=True); grid(B, [[(x, y-.05, z) for x, y, z in r] for r in (a, m, b)], 'grey'); [B.tube([r[i] for r in (a, m, b)], .02, 5, 'grey') for i in range(0, n+1, 2)]; [B.tube(r, .035, 6, 'grey') for r in (a, b)]; [B.tube([a[i], m[i], b[i]], .04, 6, 'grey') for i in (0, n)]
+    grid(B, [a, m, b], CLOTH, flip=True); grid(B, [[(x, y-.05, z) for x, y, z in r] for r in (a, m, b)], 'grey'); [B.tube([r[i] for r in (a, m, b)], .02, 5, 'grey') for i in range(0, n+1, 2)]; [B.tube(r, .035, 6, 'grey') for r in (a, b)]; [B.tube([a[i], m[i], b[i]], .04, 6, 'grey') for i in (0, n)]
 
 
 def tier_b(out):
-    B = P('Lamp_Deck'); B.crease = 34; out.append(B); o = rnd(OB, 2); deckp(B, o, PB); under(B, o, PB, .42, SH, 1.05); bulwark(B, o, PB, 1.18, deflect=34.4); legs(B, PB, PC-.05)
+    B = P('Lamp_Deck'); B.crease = 34; out.append(B); o = rnd(OB, 2); deckp(B, o, PB); under(B, o, PB, .42, SH, 1.05); bulwark(B, o, PB, 1.18); legs(B, PB, PC-.05); import mutsu_works as mw; mw.floor_(B, o, PB, 'lino', .95); mw.dodger(B, whole(o), PB+.1, PB+1.18, .055, 1.0)
     for s in (1, -1):
         x, z = 4.35, 30.5; B.lathe([(.62, 0), (.62, .08), (.5, .14), (.5, .7), (.62, .76), (.62, .84), (0, .84)], s*x, PB, z, 'y', 30, 'grey'); fn.lamp110(pu(B, T(s*x, PB+.8, z) @ RY(s*1.35) @ Matrix.Scale(.82, 4)) and B, 0, 0, 0, 0, .06); B.pop()
         tb.lamp_sight(B, s*3.9, PB, 32.9, s*1.3); big_glasses(B, s*2.7, PB, 34.8, s*.5, .1); voicepipes(B, s*1.4, PB, 35.4, 0, 3, 1.1); B.locker(s*3.0, PB, 29.2, 1.0, .7, .42, pi, 'grey'); phone(B, s*1.2, PB+1.3, SH-.4, s*pi/2)
@@ -229,10 +244,10 @@ def tier_b(out):
 
 def tier_c(out):
     B = P('Lookout_Deck'); B.crease = 34; out.append(B); o = rnd(OC, 2); deckp(B, o, PC); under(B, o, PC, .42, SH+.6, 1.05); side_ = cut(o, lambda x, z: z < 36.6); nose = cut(o, lambda x, z: z > 35.9); B.tube([(x, PC+1.2, z) for x, z in []], .02, 5) if False else None
-    q = side_; bulwark(B, q, PC, 1.2, closed=False); screen(B, whole(nose), PC-.1, PC+1.92, .7, plates=True); legs(B, PC, PD-.05)
+    q = side_; bulwark(B, q, PC, 1.2, closed=False); screen(B, whole(nose), PC-.1, PC+1.92, .7, plates=True); legs(B, PC, PD-.05); import mutsu_works as mw; mw.floor_(B, o, PC, 'lino', .95, SH+.6); [mw.dodger(B, S_(q, s), PC+.1, PC+1.2, .055, 1.0) for s in (1, -1)]
     for s in (1, -1):
         B.tube([(s*nose[0][0], PC-.05, nose[0][1]), (s*nose[0][0], PC+1.92, nose[0][1])], .05, 6, 'grey')
-        shut_sight(B, s*4.35, PC, 32.8, s*1.3, .92); big_glasses(B, s*4.5, PC, 30.7, s*1.75, .12); big_glasses(B, s*3.6, PC, 34.9, s*.9, .12); big_glasses(B, s*3.9, PC, 29.7, s*2.4, .12)
+        shut_sight(B, s*4.35, PC, 32.8, s*1.3, .92); sight_arms(B, s*4.35, PC, 32.8, s*1.3, 1.75); big_glasses(B, s*4.5, PC, 30.7, s*1.75, .12); big_glasses(B, s*3.6, PC, 34.9, s*.9, .12); big_glasses(B, s*3.9, PC, 29.7, s*2.4, .12)
         # posts of the awning's height round the nose, that carry the deck over; the pair of great glasses standing in it on a grating
         for x, z in [q for i, q in enumerate(nose) if i % 3 == 1]: B.tube([(s*x*.98, PC+1.9, z), (s*x*.98, PD-.1, z)], .035, 7, 'grey')
         big_glasses(B, s*1.35, PC+.5, 37.9, s*.5, .1); big_glasses(B, s*.45, PC+.5, 38.4, s*.1, .1)
@@ -244,7 +259,7 @@ def tier_c(out):
 
 def tier_d(out):
     B = P('Night_Glass_Deck'); B.crease = 34; out.append(B); o = rnd(OD, 2); deckp(B, o, PD); under(B, o, PD, .4, SH+.7, 1.05); nose = cut(o, lambda x, z: z > 37.05 and x < 2.9); pod = cut(o, lambda x, z: 33.2 < z and x > 2.5 and z < 37.2); aft = cut(o, lambda x, z: z < 33.6 and (z < 33.3 or x < 4.6))
-    bulwark(B, aft, PD, 1.2, closed=False); screen(B, whole(nose), PD-.1, PD+2.1, .7, plates=True); legs(B, PD, RG-.1)
+    bulwark(B, aft, PD, 1.2, closed=False); screen(B, whole(nose), PD-.1, PD+2.1, .7, plates=True); legs(B, PD, RG-.1); import mutsu_works as mw; mw.floor_(B, o, PD, 'lino', .95, SH+.7)
     for s in (1, -1):
         p = S_(pod, s); screen(B, p, PD-.1, PD+.5, .7, plates=True); B.tube([(s*nose[0][0], PD-.05, nose[0][1]), (s*nose[0][0], PD+2.1, nose[0][1])], .05, 6, 'grey')
         # the pod's own bowl of plate under the pair of hooded glasses
@@ -257,7 +272,7 @@ def tier_d(out):
     for x, z in whole(nose)[1::3]: B.tube([(x*.98, PD+2.08, z), (x*.98, AW-.05, z)], .032, 7, 'grey')
     big_glasses(B, .5, PD+.9, 38.7, .1, .1); big_glasses(B, -.5, PD+.9, 38.7, -.1, .1); B.prism(mirror([(1.75, 37.6), (1.5, 38.9), (.8, 39.3)]), PD, PD+.9, 'grey', bottom=False); B.push(T(0, PD+1.1, 39.72)); B.box(.4, 1.1, .3, 0, 0, .1, .04, 'grey'); B.box(.5, .1, .42, 0, .6, .12, .03, 'grey'); [B.cube(.3, .02, .02, 0, -.35+.2*k, .26, 'dark') for k in range(4)]; B.pop()
     # the thin awning of plate over it all, dished a little, stiffened under
-    w = mirror(rnd(OW, 2)); r = lambda k, y: [(x*k, y, 33.2+(z-33.2)*k) for x, z in w]; B.loft([r(1.0, AW-.04), r(1.0, AW), r(.62, AW+.2), r(.3, AW+.26)], 'grey'); B.prism(w, AW-.05, AW-.04, 'grey'); B.tube(r(1.0, AW-.02), .035, 6, 'grey', closed=True)
+    w = mirror(rnd(OW, 2)); r = lambda k, y: [(x*k, y, 33.2+(z-33.2)*k) for x, z in w]; B.loft([r(1.0, AW-.04), r(1.0, AW), r(.62, AW+.2), r(.3, AW+.26)], CLOTH); mw.valance(B, w, AW-.03, .2, 1.15); B.prism(w, AW-.05, AW-.04, 'grey'); B.tube(r(1.0, AW-.02), .035, 6, 'grey', closed=True)
     for z in run_(29.6, 38.6, 1.5): x = max((abs(a) for a, b in w if abs(b-z) < .5), default=0)*.95; B.beam((-x, AW-.09, z), (x, AW-.09, z), .05, .09, 'grey')
 
 
@@ -270,7 +285,7 @@ def ring(out):
     q = an+[2*pi]; grid(B, [[(c(a, RR-.03)[0], sc(a), c(a, RR-.03)[1]) for a in q], [(c(a, RR-.03)[0], RG-.05, c(a, RR-.03)[1]) for a in q]], 'grey'); grid(B, [[(c(a, RR-.07)[0], sc(a), c(a, RR-.07)[1]) for a in q], [(c(a, RR-.07)[0], RG-.05, c(a, RR-.07)[1]) for a in q]], 'grey', flip=True); B.tube([(c(a, RR-.05)[0], sc(a), c(a, RR-.05)[1]) for a in an], .028, 5, 'grey', closed=True)
     for i in range(16): a = 2*pi*i/16; knee(B, c(a, 1.5), c(a, RR-.08), RG-.1, .62, .045, True, .12)
     B.lathe([(3.5, RG), (3.5, RG+.52), (3.42, RG+.52), (3.42, RG+.02)], 0, 0, RZ, 'y', N, 'grey'); B.lathe([(2.75, RG), (2.75, RG+.52), (2.67, RG+.52), (2.67, RG)], 0, 0, RZ, 'y', N, 'grey'); [B.ring(r, .03, 0, RG+.53, RZ, 'y', N, 5, 'grey') for r in (3.46, 2.71)]; [B.beam(((r)*math.sin(a), RG+.03, RZ+r*math.cos(a)), ((r)*math.sin(a), RG+.5, RZ+r*math.cos(a)), .05, .05, 'grey') for r in (3.53, 2.64) for a in [2*pi*k/24 for k in range(24)]]
-    B.lathe([(3.34, RG+.03), (3.34, RG+.12), (2.84, RG+.12), (2.84, RG+.03)], 0, 0, RZ, 'y', N, 'dark'); lines_on(B, [c(a, RR-.08) for a in an]+[c(0, RR-.08)], RG, h=1.0, wires=2, every=1.35)
+    B.lathe([(3.34, RG+.03), (3.34, RG+.12), (2.84, RG+.12), (2.84, RG+.03)], 0, 0, RZ, 'y', N, 'dark'); screen(B, [c(a, RR-.06) for a in an][::-1], RG-.05, RG+.82, 1.0, closed=True, plates=True)
     # her ten-metre rangefinder on its carriage at the fore side of the ring, the house for its men, the smaller set beside it
     z = RZ+3.05; B.box(2.2, .32, 1.5, 0, RG+.42, z, .05, 'grey'); [B.lathe([(0, -.1), (.17, -.1), (.17, .1), (0, .1)], x, RG+.24, z+e, 'x', 16, 'dark') for x in (-.85, .85) for e in (-.35, .35)]; B.box(1.5, 1.2, 1.35, 0, RG+1.1, z, .1, 'grey'); arm_rf(B, 0, 32.95, z+.1, 10.4, .37); B.box(1.7, 1.0, 1.1, 0, 32.95, z-.25, .12, 'grey'); [B.box(.34, .3, .1, x, 33.1, z+.62, .02, 'grey') for x in (-.5, .5)]; [B.cube(.22, .18, .02, x, 33.1, z+.68, 'glass') for x in (-.5, .5)]
     for x in (-3.6, -2.2, 2.2, 3.6): B.tube([(x-.06, 32.95, z+.1), (x+.06, 32.95, z+.1)], .47, 22, 'grey'); B.box(.3, .1, .3, x, 33.38, z+.1, .02, 'grey')
@@ -286,12 +301,12 @@ def ring(out):
 
 
 FO = [(1.5, 28.4), (1.85, 28.75), (1.95, 29.7), (2.7, 30.2), (2.95, 31.2), (2.85, 32.5), (2.45, 33.5), (2.15, 34.4), (2.0, 36.4), (1.85, 36.85), (0, 36.95)]
-FP = [(1.3, 30.1), (1.75, 30.4), (2.0, 31.4), (2.0, 33.6), (1.75, 34.6), (1.1, 35.2), (0, 35.35)]
+FP = [(1.95, 29.95), (2.15, 32.5), (1.95, 33.8), (0, 35.5)]
 
 
 def foretop(out):
     """The foretop: a flared stool off the ring, the lower storey with its wedge of windows ahead and an open lookouts' bay in either flank, a conical roof, the control storey over it open all round under its own cap."""
-    B = P('Foretop'); B.crease = 34; out.append(B); o = rnd(FO, 1); f = mirror(o)
+    import mutsu_works as mw; B = P('Foretop'); B.crease = 34; out.append(B); o = rnd(FO, 1); f = mirror(o)
     st = [(1.5, 30.4), (2.05, 31.6), (1.95, 33.4), (1.35, 34.5)]; g = lambda k, y: [(x*k, y, 32.4+(z-32.4)*k) for x, z in mirror(rnd(st, 1))]; B.loft([g(.92, RG-.05), g(.8, RG+1.3), g(1.0, FA-.35), g(1.3, FA-.06)], 'grey', caps=False); [B.tube(g(k*1.004, y), .028, 5, 'grey', closed=True) for k, y in ((.92, RG+.05), (.8, RG+1.3), (1.0, FA-.35))]
     for x, z in mirror(rnd(st, 1))[::2]: e = (x*1.02, 32.4+(z-32.4)*1.02); d = (x*1.42, 32.4+(z-32.4)*1.42); knee(B, (x*.98, 32.4+(z-32.4)*.98), d, FA-.08, .75, .045, True, .1)
     for s in (1, -1): B.push(T(s*1.62, 0, 32.4) @ RY(s*pi/2)); B.port(0, RG+1.75, .0, 'z+', .15); B.door(0, RG+.1, -.05, 'z+', .56, 1.35) if s > 0 else None; B.pop(); B.tube([(s*1.0, RG, 29.4), (s*1.0, FA-.05, 29.2)], .06, 8, 'grey')
@@ -305,7 +320,7 @@ def foretop(out):
         big_glasses(B, s*2.3, FA, 31.4, s*1.5, .15); big_glasses(B, s*2.2, FA, 32.6, s*1.2, .15); B.push(T(s*1.95, FA+1.6, 29.2) @ RY(s*pi/2)); B.port(0, 0, 0, 'z+', .15); B.pop()
     B.push(T(0, FA+1.6, o[0][1]) @ RY(pi)); [B.port(x, 0, 0, 'z+', .15) for x in (-.9, .9)]; B.door(0, -1.52, 0, 'z+', .6, 1.45); B.pop()
     # the roof over it, sloped up to the storey above
-    e = [(x+.14, z+(.12 if z > 36 else -.12 if z < 28.8 else 0)) for x, z in o]; e[-1] = (0, e[-1][1]); E_ = mirror(e); n = len(E_); u = mirror(rnd(FP, 1)); U_ = Line(u+[u[0]]); mid = lambda q: q; an = [math.atan2(x, z-32.6) for x, z in E_]
+    e = [(x+.14, z+(.12 if z > 36 else -.12 if z < 28.8 else 0)) for x, z in o]; e[-1] = (0, e[-1][1]); E_ = mirror(e); n = len(E_); u = mirror(FP); U_ = Line(u+[u[0]]); mid = lambda q: q; an = [math.atan2(x, z-32.6) for x, z in E_]
     def on_(o_, a):                                                                       # where a ray from the middle leaves an outline
         best = None
         for (ax, az), (bx, bz) in zip(o_, o_[1:]+o_[:1]):
@@ -314,11 +329,11 @@ def foretop(out):
             t = (ax*(-ez)+ex*(az-32.6))/det; v = (dx*(az-32.6)-dz*ax)/det
             if t > 0 and -1e-6 <= v <= 1+1e-6: best = t if best is None else max(best, t)
         return (best or 1)*math.sin(a), 32.6+(best or 1)*math.cos(a)
-    y3 = y2+.1; U = [on_(u, a) for a in an]; B.loft([[(x, y3, z) for x, z in E_], [(x, y3+.07, z) for x, z in E_], [(x*1.0, FB-.35, z) for x, z in U]], 'grey', caps=False); B.prism(E_, y3-.03, y3, 'grey'); B.tube([(x, y3+.03, z) for x, z in E_], .045, 6, 'grey', closed=True); [B.tube([(E_[i][0], y3+.08, E_[i][1]), (U[i][0], FB-.34, U[i][1])], .02, 5, 'grey') for i in range(0, n, 2)]
+    y3 = y2+.1; U = [on_(u, a) for a in an]; B.loft([[(x, y3, z) for x, z in E_], [(x, y3+.07, z) for x, z in E_], [(x*1.0, y3+.24, z) for x, z in U]], CLOTH, caps=False); B.prism(E_, y3-.03, y3, 'grey'); B.tube([(x, y3+.03, z) for x, z in E_], .045, 6, 'grey', closed=True); [B.tube([(E_[i][0], y3+.08, E_[i][1]), (U[i][0], y3+.25, U[i][1])], .02, 5, CLOTH) for i in range(0, n, 2)]; mw.valance(B, E_, y3+.02, .1, .9)
     # the control storey
-    v = FB-.42; y4 = FB+1.02; B.prism(u, v, FB, 'grey', top=False); B.tube([(x*1.01, FB-.33, 32.6+(z-32.6)*1.01) for x, z in u], .05, 6, 'grey', closed=True); B.prism(u, FB-.05, FB, 'deck'); B.wall(u, v, y4, .045, closed=True); B.tube([(x*1.003, y4, z) for x, z in u], .036, 5, 'grey', closed=True); plated(B, u, v+.05, y4-.05, .85, closed=True)
-    for i in range(0, len(u), 2): x, z = u[i]; k_ = 1.16; B.tube(bend([(x*.99, y4-.1, 32.6+(z-32.6)*.99), (x*1.0, FR-.35, 32.6+(z-32.6)*1.0), (x*k_, FR-.04, 32.6+(z-32.6)*k_)], .25, 4), .032, 6, 'grey')
-    cp = lambda k, y: [(x*k, y, 32.6+(z-32.6)*k) for x, z in u]; B.loft([cp(1.2, FR-.04), cp(1.2, FR+.02), cp(.62, FR+.32), cp(.6, FR+.44), cp(.2, FR+.52)], 'grey'); B.tube(cp(1.2, FR-.01), .035, 6, 'grey', closed=True)
+    v = y3+.16; y4 = FB+1.02; B.prism(u, v, FB, 'grey', top=False); [B.tube([(x*1.01, q, 32.6+(z-32.6)*1.01) for x, z in u], .04, 6, 'grey', closed=True) for q in (y3+.3, FB-.02)]; B.prism(u, FB-.05, FB, 'lino'); B.wall(u, v, y4, .045, closed=True); B.tube([(x*1.003, y4, z) for x, z in u], .036, 5, 'grey', closed=True); plated(B, u, v+.05, y4-.05, .85, closed=True)
+    for x, z in [U_.at(U_.L*(i+.5)/11) for i in range(11)]: k_ = 1.16; B.tube(bend([(x*.99, y4-.1, 32.6+(z-32.6)*.99), (x*1.0, FR-.35, 32.6+(z-32.6)*1.0), (x*k_, FR-.04, 32.6+(z-32.6)*k_)], .25, 4), .032, 6, 'grey')
+    cp = lambda k, y: [(x*k, y, 32.6+(z-32.6)*k) for x, z in u]; B.loft([cp(1.2, FR-.04), cp(1.2, FR+.02), cp(.9, FR+.12), cp(.3, FR+.17)], CLOTH); mw.valance(B, [(x, z) for x, _, z in cp(1.2, 0)], FR-.0, .1, .8); B.lathe([(1.05, FR+.08), (1.05, FR+.3), (.98, FR+.36), (0, FR+.38)], 0, 0, 32.3, 'y', 40, 'grey'); B.ring(1.06, .025, 0, FR+.28, 32.3, 'y', 40, 5, 'grey'); B.tube([(0, FR+.26, 31.4), (-.0, FR+.26, 30.3)], .1, 12, 'grey'); B.box(.3, .24, .3, 0, FR+.26, 30.2, .03, 'grey')
     for s in (1, -1): big_glasses(B, s*1.35, FB, 32.0, s*1.5, .12); big_glasses(B, s*1.25, FB, 33.8, s*.8, .12); big_glasses(B, s*1.0, FB, 30.9, s*2.4, .12)
     B.lathe([(.62, FB), (.62, FB+.85), (.74, FB+.92), (.74, FB+1.0), (0, FB+1.0)], 0, 0, 32.7, 'y', 28, 'grey'); rf15(B, 0, FB, 34.5, 0, 1.6); B.locker(.0, FB, 30.6, 1.0, .6, .4, pi, 'grey')
     # the direction finder's lattice behind it, its loop at its head

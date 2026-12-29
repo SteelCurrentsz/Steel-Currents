@@ -183,3 +183,27 @@ def side_port(p, L, sg, z, y, r=.17):
     """A scuttle in her side, laid to her plating's flare."""
     h = .6; x = L.half(z, y); a = math.atan2(L.half(z-h, y)-L.half(z+h, y), 2*h); b = math.atan2(L.half(z, y+.3)-L.half(z, y-.3), .6)
     with p.at(T(sg*x, y, z) @ RY(sg*(pi/2-a)) @ RX(b)): p.port(0, 0, .014, 0, r)
+
+
+class Scuttles:
+    """Her scuttles, seated on her side as it is drawn (H, her hull): each square to the plate there and clear of every
+    bend in it under the rim. On her smooth lines alone a flat plate bows out past the glass and swallows part of it.
+    Called as `scuttle` while her side is drawn, and put in by `done` when all else is on it: one that would come behind a
+    ladder, a pipe or an anchor moves along or a little up to clear it, or is left out."""
+    def __init__(s, H): s.hull = s.tree(H); s.want = []
+    def __call__(s, F, sg, z, v, r=.16): s.want.append((F, sg, z, v, r))
+    @staticmethod
+    def tree(p):
+        from mathutils.bvhtree import BVHTree
+        return BVHTree.FromPolygons([Vector(v) for v in p.V], p.F)
+    def at(s, t, sg, z, v): h = t.ray_cast(Vector((sg*40, v, z)), Vector((-sg, 0, 0))); return h[0] if h[0] and h[0][0]*sg > .3 else None
+    def done(s):
+        U = Vector((0, 1, 0)); on = {}
+        for F, sg, z0, v, r in s.want:
+            t = on.setdefault(id(F), None) or on.__setitem__(id(F), s.tree(F)) or on[id(F)]; ring = lambda z, v, k, n: [(z+r*k*math.cos(2*pi*i/n), v+r*k*math.sin(2*pi*i/n)) for i in range(n)]
+            z, v = next(((z0+d, v+e) for e in (0, .35, -.35) for d in (0, .55, -.55, .85, -.85) if not any(s.at(t, sg, *p) for k in (.4, 1, 1.7) for p in ring(z0+d, v+e, k, 16))), (None, v))
+            if z is None: continue
+            q = [s.at(s.hull, sg, *p) for p in ring(z, v, 1.25, 12)]; c = s.at(s.hull, sg, z, v)
+            if c is None or None in q: continue
+            n = (q[0]-q[6]).cross(q[3]-q[9]).normalized(); n = n if n[0]*sg > 0 else -n; c = c+n*max((p-c).dot(n) for p in q+[c]); x = U.cross(n).normalized(); y = n.cross(x)
+            with F.at(Matrix(((x[0], y[0], n[0], c[0]), (x[1], y[1], n[1], c[1]), (x[2], y[2], n[2], c[2]), (0, 0, 0, 1)))): F.port(0, 0, 0, 'z+', r)

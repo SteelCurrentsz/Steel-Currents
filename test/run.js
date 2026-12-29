@@ -38359,13 +38359,13 @@ check('the Amagi is armed as she was designed and as her model arms her', () => 
   assert.equal(C.secondary.role, 'surface');
   assert.equal(C.secondary.mounts.length, 16);
   assert.ok(C.secondary.mounts.every((m) => m.guns === 1));
-  // Eight twin 100 mm dual-purpose, and her 25 mm in eighteen triples, ten twins and twelve singles.
-  const dp = C.aa.guns.find((g) => g.caliber === 100);
+  // Eight twin 12.7 cm dual-purpose, and her 25 mm in eight triples, eight twins and twenty-two singles.
+  const dp = C.aa.guns.find((g) => g.caliber === 127);
   assert.equal(dp.role, 'dp');
   assert.equal(dp.mounts.length, 8);
   assert.ok(dp.mounts.every((m) => m.guns === 2));
   const light = C.aa.guns.filter((g) => g.caliber === 25).flatMap((g) => g.mounts);
-  assert.deepEqual([3, 2, 1].map((n) => light.filter((m) => m.guns === n).length), [18, 10, 12]);
+  assert.deepEqual([3, 2, 1].map((n) => light.filter((m) => m.guns === n).length), [8, 8, 22]);
   assert.equal(C.torpedoes, null);
 });
 

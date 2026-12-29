@@ -50,7 +50,7 @@ satsuma 35.2 3.5 c
 musashi 26.35 6.35 c
 yamato 33.0 3.3 c
 aki 21.9 8.2 c
-amagi 19.3 44.2 c
+amagi 16.45 43.4 c
 yumihari 19.3 40.9 c
 tosa 17.3 32.5 c
 nagato 19.32 41.0 c

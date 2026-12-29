@@ -206,4 +206,5 @@ Yamato, Shikishima and Satsuma are left alone.
 - [ ] Fuso
 - [ ] Musashi
 - [x] Ise, Hyuga, Owari
-- [ ] Mutsu, Kongo, Amagi, Yumihari, Tosa, Aki, B-65 (look each over in clay first; mend what shows)
+- [x] Amagi, Mutsu (laid over the owner's pictures of them, 29 Dec 2026)
+- [ ] Kongo, Yumihari, Tosa, Aki, B-65 (look each over in clay first; mend what shows)

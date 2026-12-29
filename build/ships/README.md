@@ -585,6 +585,10 @@ hull is hers before it was lengthened. *Worked out*: the fittings inside the pag
 Every tier is its own shape: a platform's plate with rounded corners, the holed knees that carry it, its bulwark, and the sights and
 glasses on it. The parts that make them (`mutsu_bridge.py`) serve the other pagodas.
 
+Since 29 December 2026 she is laid over a picture the owner sent, through that picture's own camera (`run.py` takes a fourth value in a
+view: the roll): canvas dodgers and awnings (`awning` paint), black funnel tops, and a hexagonal after tower with a black two-legged
+mainmast and its star-shaped top (`mutsu_works.py`).
+
 Her searchlights and her catapult's girder are the game's own.
 
 ## IJN Kongō
@@ -602,8 +606,12 @@ Her searchlights are the game's own.
 
 The Amagi was never finished and the Yumihari never existed, so neither can be measured. *Off published figures*: the Amagi's length,
 beam, draught, guns and armour. *Off photographs*: the run of the hull, from the Akagi. *Off pictures of models others have made of the
-Amagi*: the two funnels, the shut fighting bridge with its two rows of windows, the shape of the pagoda. *The game's own*: the make-up of
+Amagi*: the one great swept funnel, the bridge with its two rows of windows, the mast and legs the tower stands on. *The game's own*: the make-up of
 every platform, the after tower's place, the light guns, and all of the Yumihari but her guns' sizes.
+
+The Amagi was laid over the owner's picture on 29 December 2026 as the Mutsu was: `amagi_bridge.py` is her tower, `amagi_works.py` her
+funnel and all abaft it, and her heavy flak is the 12.7 cm. The Yumihari keeps the older tower in frozen copies (`yumihari_base.py`,
+`yumihari_tower.py`, `yumihari_aft.py`), so nothing done to the Amagi moves her.
 
 Their searchlights and the Yumihari's catapult girder are the game's own shared pieces.
 
@@ -846,7 +854,9 @@ abeam, when a ship is cut; a ship cut before it gets it the next time she is cut
 - `CLAY=<azimuth> VIEW=... python3 build/ships/run.py <ship> - --look <dir>` renders her in one grey under a low raking light from that side.
   Look at the bow, the main turrets and the bridge so before every export: whatever is pillowy, kinked or toy-thick shows.
 - `B.push(..) or B.port(..) or B.pop()` never pops if the middle answers something: use `pat(B, M, f)` or `with B.at(M)`. It threw half a bridge away.
-- The Mutsu takes the Nagato's `CRISP` and her crest through `nagato.py`, so she is to be cut again when she is next worked on.
+
+- `Scuttles` in `common.py` seats portholes on the hull as it is drawn. Set off her smooth lines alone, near half the glass on the Amagi and the
+  Mutsu was swallowed by plates bowing out past it. The other ships read out of `ijn_rebuilt.py` and `nagato.py` have not been moved to it yet.
 
 ## Guns: one master each, proved by itself (29 Dec 2026, owner's asking)
 

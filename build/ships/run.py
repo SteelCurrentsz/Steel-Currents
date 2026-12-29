@@ -14,10 +14,10 @@ import kitship                    # noqa: F401
 from kitship import P, T, RY, turn_out
 from kit import G2B
 import bpy
-from mathutils import Vector
+from mathutils import Vector, Matrix
 from math import radians as D
 
-PAINT = {'hull': (.17, .18, .2), 'grey': (.19, .2, .22), 'smooth': (.19, .2, .22), 'slate': (.058, .07, .078), 'dark': (.07, .075, .085), 'deck': (.085, .095, .115), 'wood': (.27, .2, .12), 'canvas': (.24, .23, .2), 'lino': (.12, .075, .055), 'tan': (.24, .212, .15), 'glass': (.02, .03, .04),
+PAINT = {'hull': (.17, .18, .2), 'grey': (.19, .2, .22), 'smooth': (.19, .2, .22), 'slate': (.058, .07, .078), 'dark': (.07, .075, .085), 'deck': (.085, .095, .115), 'wood': (.27, .2, .12), 'canvas': (.24, .23, .2), 'awning': (.56, .54, .45), 'lino': (.12, .075, .055), 'tan': (.24, .212, .15), 'glass': (.02, .03, .04),
          'gun': (.06, .065, .07), 'rail': (.16, .17, .19), 'black': (.012, .012, .014), 'brass': (.45, .33, .12), 'white': (.62, .63, .64), 'red': (.2, .03, .02), 'yellow': (.39, .23, .03), 'blue': (.025, .047, .112), 'bronze': (.36, .24, .1)}
 FLAT = {'glass': .15, 'brass': .35, 'bronze': .4, 'gun': .45}
 
@@ -100,8 +100,8 @@ def six(parts):
 def look(d, kind, views):
     sc = bpy.context.scene; os.makedirs(d, exist_ok=True)
     for v in os.environ.get('VIEW', ','.join(views)).split(','):
-        e, a, f = views[v] if v in views else json.loads(os.environ['EYE']); c = bpy.data.cameras.new(v); c.lens_unit = 'FOV'; c.angle = D(f); c.clip_end = 12000
-        o = bpy.data.objects.new(v, c); sc.collection.objects.link(o); E, A = (G2B @ Vector(q) for q in (e, a)); o.location = E; o.rotation_euler = (A-E).to_track_quat('-Z', 'Y').to_euler()
+        e, a, f, *ro = views[v] if v in views else json.loads(os.environ['EYE']); c = bpy.data.cameras.new(v); c.lens_unit = 'FOV'; c.angle = D(f); c.clip_end = 12000
+        o = bpy.data.objects.new(v, c); sc.collection.objects.link(o); E, A = (G2B @ Vector(q) for q in (e, a)); o.location = E; o.rotation_euler = ((A-E).to_track_quat('-Z', 'Y') @ Matrix.Rotation(ro[0] if ro else 0, 3, 'Z').to_quaternion()).to_euler()
         sc.camera = o; sc.render.filepath = os.path.join(d, f'{kind}-{v}.png'); bpy.ops.render.render(write_still=True)
 
 

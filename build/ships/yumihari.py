@@ -2,12 +2,12 @@
 have built next, eight 41 cm in four twins, fourteen 14 cm in casemates, eight twin 12.7 cm, one trunked funnel whose two
 uptakes straddle her deck, and an open deck abaft it for her aeroplanes and their catapult.
 
-She is the Amagi's near relation, so amagi.py is read here with her own places put in: the lines (yumihari_lines.py), the
+She is the Amagi's near relation, so yumihari_base.py is read here with her own places put in: the lines (yumihari_lines.py), the
 turrets, casemates and gear, the tower bridge moved to stand abaft her No.2 and the after tower moved to stand before her
 No.3. Her funnel, the long tubs of light guns at the foot of the bridge, the guns down her forecastle and her quarterdeck,
 the aircraft deck and the boats are her own. Metres: x to port, z ahead of her middle, y over her waterline."""
 import os, re, types
-_pd = os.path.dirname(os.path.abspath(__file__)); _pa = os.path.join(_pd, 'amagi.py'); _t = open(_pa).read()
+_pd = os.path.dirname(os.path.abspath(__file__)); _pa = os.path.join(_pd, 'yumihari_base.py'); _t = open(_pa).read()
 def _q(a, b, n=1):
     global _t; assert _t.count(a) == n, (_t.count(a), a); _t = _t.replace(a, b)
 _q("'from amagi_lines import'", "'from yumihari_lines import'"); _q("'TT = [(66.3, 7.6), (51.9, 10.85), (-27.9, 8.7), (-56.0, 8.05), (-70.4, 4.75)]'", "'TT = [(61.3, 7.6), (48.5, 10.85), (-55.1, 8.0), (-70.9, 4.75)]'")
