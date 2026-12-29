@@ -85,7 +85,7 @@ def forward(out):
             for z in [lerp(b, a, i/n) for i in range(n+1)]:
                 y0, y1 = K_.L.sheer(z)-.03, FH(z)
                 for y, t in ((y0, 0), (lerp(y0, y1, .5), .5), (y1, 1)): q = z-(1-t)*.42*max(0, (z-86)/6.9); w0 = min(FE(z), ME(min(q, 92.3))) if z > 46 else FE(z); V.append((sg*lerp(w0, FE(z), t**1.25), y, q))
-            F_ = [(3*i+j, 3*i+j+1, 3*i+j+4, 3*i+j+3) for i in range(n) for j in (0, 1)]; F.add(V, F_ if sg > 0 else [f[::-1] for f in F_], 'grey')
+            F_ = [(3*i+j, 3*i+j+1, 3*i+j+4, 3*i+j+3) for i in range(n) for j in (0, 1)]; F.add(V, F_ if sg > 0 else [f[::-1] for f in F_], 'grey'); F.add([(x-sg*.07, y, q) for x, y, q in V], F_ if sg < 0 else [f[::-1] for f in F_], 'grey')                    # and the back of it
         zz = [z for z in dz if z > 46]+[lerp(46, -39.8, i/120) for i in range(121)]; F.tube([(sg*(FE(z)+.012), FH(z)+.01, z) for z in zz], .05, 6, 'grey'); F.tube([(sg*(FE(z)-.3), fc(FE(z)-.3, z)+.045, z) for z in zz[6:]], 1, mat='grey', sq=(.06, .09))
         F.tube([(sg*(ME(z)+.02), K_.L.sheer(z)+.012, z) for z in [lerp(56, -92.2, i/190) for i in range(191)]], .06, 6, 'grey'); F.tube([(sg*(ME(z)+.05), K_.L.sheer(z)-.22, z) for z in [lerp(54, -36, i/90) for i in range(91)]], 1, mat='grey', sq=(.09, .07))
         for z in (88.4, 85, 81.6, 78, 74.4, 71, 67.4, 63.8, 60, 56.4, 52.4, 48.6, 43.6, 39.8, 36, 31.4, 27.6, 23.6): scuttle_lid(F, sg*face(z, FH(z)-.95), FH(z)-.95, z, sg*yaw_(z), .19)

@@ -30284,6 +30284,10 @@ check('every ship has her searchlights, and a lit one gives her away', () => {
   for (const [id, n] of [['fletcher', 4], ['iowa', 4], ['enterprise', 2], ['shinano', 3], ['type7c41', 1], ['surcouf', 1], ['sboat', 1]]) {
     assert.equal(lampCount(SHIP_CLASSES[id]), n, `${id} has the wrong number of searchlights`);
   }
+  // Each of a kind the game has a model of: a ship with a lamp it hasn't comes up with none at all, and an error.
+  const kit = readFileSync(new URL('../client/js/render/lampKit.data.js', import.meta.url), 'utf8');
+  const seats = readFileSync(new URL('../shared/lampSeats.js', import.meta.url), 'utf8');
+  for (const k of new Set(seats.match(/sl_[a-z0-9]+/g))) assert.ok(kit.includes(k), `no searchlight is modelled as ${k}`);
   const world = generateWorld(5, 'open_ocean', 'night', 9000, null, 'sunny');
   const st = createState(world);
   const a = addShip(st, { name: 'A', classId: 'fletcher', team: 0, index: 0 });
@@ -37851,8 +37855,7 @@ check('the height of the sea alone is the height the full sample gives', () => {
 });
 
 // ---- the Amagi, the Type VIICs and the U-class --------------------------------------------
-// A battlecruiser of the game's own, and three submarines, each off the owner's model of her
-// by build/kriss-hull.mjs, all put together by krissShip.js.
+// A battlecruiser of the game's own, and three submarines (build/ships/), all put together by krissShip.js.
 const AMAGI_SUB_MODELS = [
   { id: 'amagi' },
 ];
@@ -37940,18 +37943,6 @@ check('each new boat goes down, fires her bow tubes under the sea, and her guns 
     for (let i = 0; i < 400; i++) step(state, DT);
     assert.ok(submerged(boat) && gunsDrowned(boat), `${id}: under and her guns are not drowned`);
     assert.ok(fireTorpedoes(state, boat, 0) > 0, `${id}: her bow tubes will not fire submerged`);
-  }
-});
-
-check('the Credits screen credits the three boats\' models', () => {
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const screen = html.slice(html.indexOf('id="screen-credits"'));
-  for (const m of AMAGI_SUB_MODELS.filter((x) => x.link)) {
-    const at = screen.indexOf(`${m.title}</a>`);
-    assert.ok(at >= 0, `${m.title} is not credited`);
-    const credit = screen.slice(screen.lastIndexOf('<p class="credit">', at), screen.indexOf('</p>', at));
-    assert.ok(credit.includes(`https://skfb.ly/${m.link}`) && credit.includes(m.by)
-      && credit.includes('http://creativecommons.org/licenses/by/4.0/'), `${m.title}'s credit is not as its licence asks`);
   }
 });
 
