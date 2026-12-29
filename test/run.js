@@ -40321,6 +40321,46 @@ check('the event log keeps ships, aircraft and guns ashore in books of their own
   for (const w in HIT_KINDS) { now += 60; log.note({ ...pen, w }); assert.ok(!/undefined|NaN/.test(last('sea')), w); }
 });
 
+await check('the damage board and the targeting panel draw a light copy of her, never a second ship, and hold none of her', async () => {
+  // Opening the damage board built a whole ship again in the middle of a battle: four
+  // hundred megabytes for a moment, and iPads closed the page on it.
+  const { hologram, forgetHolograms } = await import('../client/js/render/boardhull.js');
+  const { lightModel } = await import('../client/js/render/targetview.js');
+  for (const id of ['iowa', 'enterprise', 'fletcher', 'gato']) {
+    const built = buildShip(id), len = SHIP_CLASSES[id].hull.length;
+    built.group.updateMatrixWorld(true);
+    const lines = measureLines(built.group);
+    let whole = 0, full = 0;
+    const hers = new Set();
+    built.group.traverse((o) => { if (o.geometry) { hers.add(o.geometry); whole += (o.geometry.index?.count || o.geometry.attributes.position?.count || 0) / 3; } });
+    const h = hologram(id, null, Infinity);
+    assert.ok(h.tris > 5000 && h.tris < 260000, `${id}'s board is ${h.tris} triangles`);
+    assert.ok(h.bytes < 5e6, `${id}'s board is ${(h.bytes / 1e6).toFixed(1)} MB`);
+    for (const z of [-0.35, 0, 0.35]) {
+      const was = halfBeamAt(lines, z * len, -0.4), is = halfBeamAt(h.lines, z * len, -0.4);
+      assert.ok(Math.abs(was - is) < 0.35, `${id} is ${is.toFixed(2)} m in the half-beam on the board, ${was.toFixed(2)} on the water`);
+    }
+    const box = new THREE.Box3().setFromObject(built.group);
+    const m = lightModel(built, len, true);
+    m.group.updateMatrixWorld(true);
+    const seen = new THREE.Box3().setFromObject(m.group);
+    for (const k of ['min', 'max']) assert.ok(box[k].distanceTo(seen[k]) < len / 300, `${id}'s light copy is another size`);
+    m.group.traverse((o) => {
+      if (!o.geometry) return;
+      assert.ok(!hers.has(o.geometry), `${id}'s light copy holds her own plates`);
+      full += (o.geometry.index?.count || o.geometry.attributes.position?.count || 0) / 3;
+    });
+    assert.ok(full <= whole, `${id}: ${full} of ${whole}`);
+    for (const k of ['turrets', 'secMounts', 'aaMounts']) {
+      assert.equal(m[k].length, (built[k] || []).length, `${id}'s ${k}`);
+      m[k].forEach((o, i) => assert.ok(!o || (o !== built[k][i] && o.position.equals(built[k][i].position)), `${id}'s ${k} ${i}`));
+    }
+  }
+  forgetHolograms();
+  const src = readFileRaw(new URL('../client/js/render/damageboard.js', import.meta.url), 'utf8');
+  assert.ok(!/buildShip\(/.test(src), 'the damage board builds a ship');
+});
+
 check('the server never reads every hull to start: what a data file imports is in the head of it', () => {
   // Over two gigabytes of hulls, read before the port was opened, had Render give a deploy up.
   const src = readFileRaw(new URL('../server/index.js', import.meta.url), 'utf8');

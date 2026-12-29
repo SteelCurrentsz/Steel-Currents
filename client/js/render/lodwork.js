@@ -9,7 +9,8 @@
 //
 // What it is given: { attrs: [{ name, array, itemSize, normalized, count }],
 // index, box: [x0, y0, z0, x1, y1, z1], radius, cells, shrink }, and `only`, one
-// of the cells, where just that copy of it is wanted again.
+// of the cells, where just that copy of it is wanted again; `paints`, where it is
+// to be looked at close to, keeps corners of different colours apart.
 
 export function lodWork() {
   // A fingerprint of a buffer's whole contents, for finding the same buffer on
@@ -65,11 +66,15 @@ export function lodWork() {
     const n = P.count;
     const p = P.array;
     const nrm = N ? N.array : null;
+    const C = g.paints ? g.attrs.find((a) => a.name === 'color' && a.itemSize >= 3) : null;
+    const col = C ? C.array : null, cs = C ? C.itemSize : 0;
+    const full = !C || !C.normalized ? 1 : col instanceof Uint8Array ? 255 : col instanceof Uint16Array ? 65535 : 127;
+    const shade = (v) => Math.min(8, Math.round(Math.sqrt(Math.max(0, v / full)) * 8));
     const [ox, oy, oz, hx, hy, hz] = g.box;
     const nx = Math.floor((hx - ox) / c) + 1;
     const ny = Math.floor((hy - oy) / c) + 1;
     const nz = Math.floor((hz - oz) / c) + 1;
-    if (nx * ny * nz > 2 ** 45 || n * 128 > 2 ** 31) return null;
+    if (nx * ny * nz * (C ? 729 : 1) > 2 ** 53 || n * 128 > 2 ** 31) return null;
 
     // Which cube each vertex is in, and which vertex of the copy it becomes:
     // two open-addressed tables, because a Map keyed on numbers was most of the
@@ -89,8 +94,14 @@ export function lodWork() {
     for (let i = 0; i < n; i++) {
       const x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
       const ix = Math.floor((x - ox) / c), iy = Math.floor((y - oy) / c), iz = Math.floor((z - oz) / c);
-      const key = (ix * ny + iy) * nz + iz;
-      let h = (Math.imul(ix, 73856093) ^ Math.imul(iy, 19349663) ^ Math.imul(iz, 83492791)) & mask;
+      let key = (ix * ny + iy) * nz + iz;
+      let h = Math.imul(ix, 73856093) ^ Math.imul(iy, 19349663) ^ Math.imul(iz, 83492791);
+      if (col) {
+        const s = (shade(col[i * cs]) * 9 + shade(col[i * cs + 1])) * 9 + shade(col[i * cs + 2]);
+        key = key * 729 + s;
+        h ^= Math.imul(s + 1, 40503);
+      }
+      h &= mask;
       while (ck[h] !== -1 && ck[h] !== key) h = (h + 1) & mask;
       let ci;
       if (ck[h] === -1) { ck[h] = key; ci = cv[h] = nCells++; } else ci = cv[h];

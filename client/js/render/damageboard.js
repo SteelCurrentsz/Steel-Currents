@@ -19,12 +19,13 @@
 
 import * as THREE from '../../../vendor/three.module.js';
 import { BoardRenderer } from './boardgl.js';
-import { buildShip } from './ships.js';
+import { hologram, deckAt, halfBeamAt, STATIONS, LEVELS } from './boardhull.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { SECTIONS, freeboardOf } from '../../../shared/sim.js';
 import { compartmentsOf, roomsOf } from '../../../shared/bulkheads.js';
 import { ROW, LOG_CAP, HIT_KINDS } from '../../../shared/hitlog.js';
-import { meshSection } from './interior.js';
+
+export { measureLines, halfBeamAt } from './boardhull.js';
 
 // Sound, hurt, gone. Read straight off the compartment, so the board says the
 // same thing the simulation does.
@@ -37,13 +38,6 @@ const NEUTRAL = new THREE.Color(0x2f6d84);
 // A compartment the sea has got into, and how a room drawn inside her goes as
 // the water comes up over it.
 const FLOODED = new THREE.Color(0x1b5fc4);
-
-// How finely her lines are measured for the water: stations along her, levels
-// up her side. Enough that the sea in her narrows into her bow and follows her
-// bilge; few enough that the whole grid is a few thousand samples taken once,
-// when the board is built.
-const STATIONS = 64;
-const LEVELS = 12;
 
 /**
  * What the hit did, in one word, from the simulation's own name for it.
@@ -92,8 +86,10 @@ export class DamageBoard {
    * wants -- a ship to point at, not a damage board -- and it is the same
    * hull, the same lighting and the same drag-to-turn, so the two panels look
    * like two views of one ship rather than two different toys.
+   *
+   * `lazy` leaves her to be built by whoever shows the board (see build).
    */
-  constructor(canvas, classId, { plain = false } = {}) {
+  constructor(canvas, classId, { plain = false, lazy = false } = {}) {
     this.plain = plain;
     this.canvas = canvas;
     // One context shared by every board: see boardgl.js.
@@ -113,6 +109,10 @@ export class DamageBoard {
     this.zoom = 1;
     this.held = false;
     this.time = 0;
+    this.nine = new Float64Array(9);
+    this.facing = new THREE.Vector3();
+    this.sinceDrawn = 0;
+    this.drawn = false;   // on the canvas she is on now
     // What every hologram material on her reads: the clock, the scan running
     // along her, and the rig's own frame, so a band down her length stays on
     // her length however she is turned.
@@ -124,9 +124,31 @@ export class DamageBoard {
       cellZ: { value: new Float32Array(CELLS_MAX).fill(-1e6) },
       cellY: { value: new Float32Array(CELLS_MAX).fill(-1e4) },
     };
+    this.water = {};
+    this.fires = {};
+    this.flow = {};
     this.grabbed(canvas);
-    this.build(classId);
+    if (!lazy) this.build(classId);
   }
+
+  /**
+   * Put her up on another canvas: the panel makes a fresh one each time it is
+   * raised, and she is the same ship. She stands as she did the first time.
+   */
+  moveTo(canvas) {
+    if (canvas === this.canvas) return;
+    this.canvas = canvas;
+    this.renderer.moveTo(canvas);
+    this.renderer.setClearColor(0x000000, 0);
+    this.spin = 0.6; this.tilt = 0.34; this.zoom = 1;
+    this.held = false;
+    this.turnTo = null;
+    this.drawn = false;
+    this.grabbed(canvas);
+  }
+
+  /** Have the card make ready all she is drawn with, before anybody is waiting for it. */
+  warm() { if (this.rig) this.renderer.warm(this.scene, this.camera); }
 
   /**
    * Take hold of her and turn her.
@@ -153,6 +175,7 @@ export class DamageBoard {
 
     const turn = (dx, dy) => {
       this.held = true;
+      this.turned = true;
       this.spin -= dx * 0.011;
       // Not over the top: she tips from looking up at her keel to looking
       // straight down on her deck and stops there, because past either end
@@ -231,19 +254,30 @@ export class DamageBoard {
    * Called again when the board is asked to show somebody else's ship -- a
    * captain watching another ship from her own bridge reads her condition,
    * and reading a Fletcher's compartments off a drawing of an Iowa is worse
-   * than useless. Only the model is rebuilt; the renderer and the canvas it
-   * is drawing into are kept, because a WebGL context is not a thing to throw
-   * away and make again every time somebody taps the chart.
+   * than useless. Only what stands on it is made again; the renderer is kept.
+   *
+   * Her shape is a hologram (boardhull.js) made once off `view`, the ship as
+   * she stands in the battle. One not made yet is made a few milliseconds a
+   * frame, `ms` of them, and the board is empty till she is in.
    */
-  build(classId) {
-    if (this.classId === classId) return;
+  build(classId, view = null, ms = Infinity) {
+    if (this.classId === classId && this.rig) return;
     this.classId = classId;
     if (this.rig) {
       this.scene.remove(this.rig);
       this.rig.traverse((o) => {
-        if (o.isMesh) { o.geometry?.dispose?.(); }
+        if (!o.isMesh && !o.isLineSegments) return;
+        if (o !== this.glass && o !== this.solid) o.geometry?.dispose?.();
+        o.material?.dispose?.();
       });
+      this.rig = null;
+      this.blasts = this.fires = this.flow = null;
+      this.markLayers = null;
+      this.mountPins = null;
     }
+    const holo = hologram(classId, view, ms);
+    if (!holo) return;
+    this.holoOf = holo;
 
     const cls = SHIP_CLASSES[classId];
     this.cells = compartmentsOf(cls);
@@ -251,83 +285,39 @@ export class DamageBoard {
     this.beam = cls.hull.beam;
     this.draft = cls.hull.draft;
 
+    this.drawn = false;
     this.rig = new THREE.Group();
     this.scene.add(this.rig);
-    const built = buildShip(classId);
-    this.hull = built.group;
-    // Her lines, measured off the buffers she is drawn with, before she is put
-    // in the rig -- once the rig is turning, a mesh's world matrix carries the
-    // turn with it and every reading comes out somewhere else.
-    this.hull.updateMatrixWorld(true);
-    this.lines = measureLines(this.hull);
+    this.lines = holo.lines;
     // Her main deck: how much of her stands out of the water, worked out the
     // way the simulation works it out, so the board and the ship agree. It is
     // where her fires burn and where her upperworks begin; the water in her
     // has nothing to do with it and is measured off her keel and her waterline
     // instead.
     this.deck = freeboardOf(cls);
+    const deck = this.deck;
 
     // Her own model, drawn as a hologram: her shape in outline, lit from
     // within rather than by the sun. It is the ship, not a diagram of one --
     // and the compartment a piece of her belongs to is what colours it, so her
     // condition is drawn on her plating instead of on a box standing inside
     // her.
-    this.painted = [];
-    const deck = this.deck;
     // Glass, and only one thickness of it: her depth is laid down first and
     // then the nearest of her plating drawn over that, thin, brightest at its
     // edges. Whatever is inside her is drawn before either, so her bulkheads
     // and the sea in her are seen through her side. Drawn as a wire frame she
-    // was a solid slug of colour at this size -- her models are hundreds of
-    // thousands of plates -- and nothing inside her could be made out.
-    const depthOnly = new THREE.MeshBasicMaterial({
-      colorWrite: false, transparent: true, side: THREE.DoubleSide,
-      polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1,
-    });
-    const firsts = [];
-    this.hull.traverse((o) => {
-      // Not her lamps' beams, nor the ring round her on the plot.
-      if (o.userData.marker || o.userData.lamp !== undefined) { o.visible = false; return; }
-      if (!o.isMesh) return;
-      // Her insides are drawn as her bulkheads and her rooms instead.
-      if (o.userData.mergeKey && o.userData.mergeKey.startsWith('in')) { o.visible = false; return; }
-      const mat = new THREE.MeshBasicMaterial({
-        color: NEUTRAL, transparent: true, opacity: 0.5, side: THREE.DoubleSide,
-      });
-      o.material = mat;
-      o.renderOrder = 1;
-      holoize(mat, this.U, true);
-      firsts.push(o);
-      let k = meshSection(o);
-      if (k) {
-        // Her upperworks are welded into whichever length of hull they stand
-        // over, because that is where they are; but a bridge tower is not part
-        // of the compartment under it, and a captain reading the board wants
-        // to see the upperworks light up when the upperworks are hit. So
-        // anything standing clear above her main deck takes its colour from
-        // the superstructure instead of from the deck it is bolted to.
-        o.geometry.computeBoundingBox();
-        const mid = o.geometry.boundingBox.getCenter(new THREE.Vector3());
-        o.localToWorld(mid);
-        if (mid.y > deck + 1.5) k = 'works';
-        this.painted.push({ mat, k });
-      }
-    });
-    for (const o of firsts) {
-      const d = o.clone(false);
-      d.material = depthOnly;
-      d.renderOrder = 0;
-      o.parent.add(d);
-    }
+    // was a solid slug of colour at this size, and nothing inside her could be
+    // made out.
+    this.solid = new THREE.Mesh(holo.geometry, glassMaterial(this.U, holo, true));
+    this.solid.renderOrder = 0;
+    this.glass = new THREE.Mesh(holo.geometry, glassMaterial(this.U, holo, false));
+    this.glass.renderOrder = 1;
+    for (const m of [this.solid, this.glass]) { m.frustumCulled = false; this.rig.add(m); }
     // Where each of her spaces begins, for the shaders that tint her plating
     // where there is sea behind it.
     this.U.cellZ.value.fill(-1e6);
     this.U.cellY.value.fill(-1e4);
     this.cells.cells.slice(0, CELLS_MAX - 1).forEach((c, i) => { this.U.cellZ.value[i] = i === this.cells.cells.length - 1 ? -1e5 : c.z0; });
-    // The arsenal's hologram never shows a hole, so it does not pay for this.
-    this.plateBins = null;
-    if (!this.plain) this.indexPlating();
-    this.rig.add(this.hull);
 
     this.parts = {};
     for (const sec of SECTIONS) {
@@ -349,6 +339,7 @@ export class DamageBoard {
       this.mounts = new THREE.Group();
       this.rig.add(this.mounts);
       this.frame(this.len);
+      if (this.wantMounts) this.markMounts(...this.wantMounts);
       return;
     }
 
@@ -534,7 +525,8 @@ export class DamageBoard {
    * marker flat on the deck is invisible from anywhere but straight above.
    */
   markMounts(specs, cond) {
-    if (!this.mounts) return;
+    this.wantMounts = [specs, cond];
+    if (!this.rig || !this.mounts) return;
     for (const o of [...this.mounts.children]) {
       this.mounts.remove(o);
       o.geometry?.dispose?.();
@@ -645,7 +637,7 @@ export class DamageBoard {
    * number of them, coloured a bulkhead at a time.
    */
   buildBulkheads() {
-    const up = this.upperLines();
+    const up = this.holoOf.upper;
     const verts = [], edges = [];
     this.headRuns = [];
     for (const h of this.cells.heads) {
@@ -684,50 +676,14 @@ export class DamageBoard {
   }
 
   /** How high her deck is at a station: her own sheer where her insides were built to it. */
-  deckAt(z) {
-    const L = this.hull.userData.lines;
-    const y = L && L.sheer ? L.sheer(Math.max(-1, Math.min(1, z / (this.len / 2)))) : NaN;
-    return Number.isFinite(y) ? Math.max(this.lines.wl + 0.5, Math.min(y, this.deck + 6)) : this.deck;
-  }
-
-  /** How wide she is above her waterline, up to her deck: what `lines` leaves out, measured the same way. */
-  upperLines() {
-    const levels = 5;
-    const grid = new Float32Array(STATIONS * levels);
-    const { minZ, maxZ, wl } = this.lines;
-    const tops = Array.from({ length: STATIONS }, (_, s) => this.deckAt(minZ + ((s + 0.5) / STATIONS) * (maxZ - minZ)));
-    const v = new THREE.Vector3();
-    this.hull.traverse((o) => {
-      if (!o.isMesh || !o.geometry?.attributes?.position || !meshSection(o)) return;
-      const P = o.geometry.attributes.position;
-      for (let i = 0; i < P.count; i++) {
-        v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld);
-        if (v.y <= wl) continue;
-        const s = Math.min(STATIONS - 1, Math.max(0, Math.floor((v.z - minZ) / (maxZ - minZ) * STATIONS)));
-        if (v.y > tops[s] + 0.2) continue;
-        const l = Math.min(levels - 1, Math.floor(((v.y - wl) / Math.max(0.5, tops[s] - wl)) * levels));
-        const a = Math.min(Math.abs(v.x), this.beam * 0.62);
-        if (a > grid[s * levels + l]) grid[s * levels + l] = a;
-      }
-    });
-    for (let s = 0; s < STATIONS; s++) {
-      let last = halfBeamAt(this.lines, minZ + ((s + 0.5) / STATIONS) * (maxZ - minZ), wl);
-      for (let l = 0; l < levels; l++) {
-        const at = s * levels + l;
-        // A level with no corner of hers in it, or only a fitting's, stands on the one under it.
-        if (grid[at] < last * 0.7) grid[at] = last;
-        else last = grid[at];
-      }
-    }
-    return { levels, grid };
-  }
+  deckAt(z) { return deckAt(this.holoOf.sheer, this.lines, this.deck, this.len, z); }
 
   /**
    * The state of each of her bulkheads, off the wire (`bh`, hundredths hurt,
    * bow to stern): sound, strained and weeping, or open to the sea.
    */
   setBulkheads(bh) {
-    if (!this.headPlates) return;
+    if (!this.rig || !this.headPlates) return;
     const key = bh ? bh.join() : '';
     if (key === this.headKey) return;
     this.headKey = key;
@@ -851,7 +807,7 @@ export class DamageBoard {
   /** Which hit is under this point on the canvas: its number, or 0. The nearest within a finger's breadth. */
   hitAt(clientX, clientY) {
     const r = this.canvas.getBoundingClientRect();
-    if (!r.width || !r.height || !this.marked) return 0;
+    if (!r.width || !r.height || !this.rig || !this.marked) return 0;
     this.camera.updateMatrixWorld();
     this.rig.updateMatrixWorld(true);
     const v = new THREE.Vector3();
@@ -889,7 +845,8 @@ export class DamageBoard {
    */
   stepMarks(dt) {
     if (!this.markLayers) return;
-    for (let n = 0; n < 10 && this.toPlace.length; n++) {
+    const until = performance.now() + 3;
+    for (let n = 0; n < 10 && this.toPlace.length && performance.now() < until; n++) {
       const row = this.toPlace.shift();
       const m = this.place(row);
       m.age = this.old ? 9 : 0;
@@ -927,7 +884,7 @@ export class DamageBoard {
     // As far as a hit can stand off the plate it is marked on: an explosion
     // inside her is where it is, and is not dragged out to her side.
     const inside = kind === 'cook' || kind === 'magazine';
-    const near = inside ? null : this.nearestPlate(at, 6);
+    const near = inside ? null : this.nearestPlate(at, 6, /^bomb/.test(kind));
     const n = near ? near.n : new THREE.Vector3(0, 1, 0);
     const p = near ? near.p : at;
     // Looking out of her: away from her centreline, or up off her deck.
@@ -943,36 +900,50 @@ export class DamageBoard {
     return { id: row[ROW.id], row, p, n, q, what, size, tris, r, wet: p.y < 0.7, age: 9 };
   }
 
-  /** The point of her plating nearest this one, and the way it faces. */
-  nearestPlate(at, reach) {
-    if (!this.plateBins) return null;
-    const { BIN, bins } = this.plateBins;
-    let best = reach * reach, tri = -1, from = null;
-    const T = new THREE.Triangle(), c = new THREE.Vector3(), out = new THREE.Vector3();
+  /**
+   * The point of her plating nearest this one, and the way it faces. On an
+   * edge, where a deck and a side are both as near, it is the one that faces
+   * the way the blow came: down on her (`above`), or from where it struck.
+   */
+  nearestPlate(at, reach, above = false) {
+    const holo = this.holoOf;
+    if (!holo) return null;
+    const T = new THREE.Triangle(), c = new THREE.Vector3(), n = new THREE.Vector3(), out = new THREE.Vector3(), face = new THREE.Vector3(), t = this.nine;
     // How far a coordinate is outside the span of a plate's three corners.
     const off = (a, p, q, r) => Math.max(0, Math.min(p, q, r) - a, a - Math.max(p, q, r));
     // From the place itself outward, so what is near is found first and all
     // but a handful of the rest are passed over on their boxes.
-    const home = Math.floor(at.z / BIN), wide = Math.ceil(reach / BIN) + 1;
-    for (let k = 0; k <= wide * 2; k++) {
-      const list = bins.get(home + (k % 2 ? 1 : -1) * Math.ceil(k / 2));
-      if (!list) continue;
-      for (let i = 0; i < list.length; i += 9) {
-        const dy = off(at.y, list[i + 1], list[i + 4], list[i + 7]);
-        if (dy * dy >= best) continue;
-        const dx = off(at.x, list[i], list[i + 3], list[i + 6]), dz = off(at.z, list[i + 2], list[i + 5], list[i + 8]);
-        if (dx * dx + dy * dy + dz * dz >= best) continue;
-        T.a.fromArray(list, i); T.b.fromArray(list, i + 3); T.c.fromArray(list, i + 6);
-        T.closestPointToPoint(at, c);
-        const e = c.distanceToSquared(at);
-        if (e < best) { best = e; tri = i; from = list; out.copy(c); }
+    const home = holo.binAt(at.z), wide = Math.ceil(reach / holo.bin) + 1;
+    const near = (within, each) => {
+      for (let k = 0; k <= wide * 2; k++) {
+        const r = holo.range(home + (k % 2 ? 1 : -1) * Math.ceil(k / 2));
+        if (!r) continue;
+        for (let i = r[0]; i < r[1]; i++) {
+          holo.triangle(i, t);
+          const dy = off(at.y, t[1], t[4], t[7]);
+          if (dy * dy >= within) continue;
+          const dx = off(at.x, t[0], t[3], t[6]), dz = off(at.z, t[2], t[5], t[8]);
+          if (dx * dx + dy * dy + dz * dz >= within) continue;
+          T.a.fromArray(t, 0); T.b.fromArray(t, 3); T.c.fromArray(t, 6);
+          T.closestPointToPoint(at, c);
+          const e = c.distanceToSquared(at);
+          if (e < within) within = each(e, within);
+        }
       }
-    }
-    if (tri < 0) return null;
-    T.a.fromArray(from, tri); T.b.fromArray(from, tri + 3); T.c.fromArray(from, tri + 6);
-    const n = T.getNormal(new THREE.Vector3());
-    if (n.lengthSq() < 0.5) n.set(0, 1, 0);
-    return { p: out, n };
+    };
+    let best = -1;
+    near(reach * reach, (e) => { best = e; return e; });
+    if (best < 0) return null;
+    const least = Math.sqrt(best);
+    let most = -Infinity;
+    near((least + 0.2) ** 2, (e, within) => {
+      if (T.getNormal(n).lengthSq() < 0.5) return within;
+      const d = Math.sqrt(e);
+      const on = above ? Math.abs(n.y) : d > 0.05 ? Math.abs(n.dot(face.subVectors(at, c))) / d : 1;
+      if (on - (d - least) > most) { most = on - (d - least); out.copy(c); this.facing.copy(n); }
+      return within;
+    });
+    return most === -Infinity ? null : { p: out, n: this.facing.clone() };
   }
 
   /** The rings, where they are and in their colours. */
@@ -1014,16 +985,18 @@ export class DamageBoard {
       // The newest have it if there is more than a phone should be given.
       const lots = [];
       let n = 0;
-      for (let i = this.marked.length - 1; i >= 0 && n < 600000; i--) {
+      for (let i = this.marked.length - 1; i >= 0 && n < 66000; i--) {
         const m = this.marked[i];
         if (m.what === what && m.tris && m.tris.length) { lots.push(m); n += m.tris.length; }
       }
-      const all = new Float32Array(n), at = new Float32Array((n / 3) * 4);
+      const all = new Float32Array(n * 9), at = new Float32Array(n * 12);
       let o = 0;
       for (const m of lots) {
-        all.set(m.tris, o);
-        for (let k = o / 3; k < (o + m.tris.length) / 3; k++) { at[k * 4] = m.p.x; at[k * 4 + 1] = m.p.y; at[k * 4 + 2] = m.p.z; at[k * 4 + 3] = m.r; }
-        o += m.tris.length;
+        for (const f of m.tris) {
+          this.holoOf.triangle(f, all, o * 9);
+          for (let k = o * 3; k < o * 3 + 3; k++) { at[k * 4] = m.p.x; at[k * 4 + 1] = m.p.y; at[k * 4 + 2] = m.p.z; at[k * 4 + 3] = m.r; }
+          o++;
+        }
       }
       mesh.geometry.dispose();
       mesh.geometry.setAttribute('position', new THREE.BufferAttribute(all, 3));
@@ -1032,59 +1005,29 @@ export class DamageBoard {
     }
   }
 
-  /**
-   * Her plating, filed by where it is along her, so the triangles round a hole
-   * can be found without going through every triangle in the ship.
-   */
-  indexPlating() {
-    const BIN = 4;
-    const bins = new Map();
-    const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
-    this.hull.traverse((o) => {
-      if (!o.isMesh || !o.geometry?.attributes?.position || !meshSection(o)) return;
-      const P = o.geometry.attributes.position;
-      const I = o.geometry.index;
-      const n = I ? I.count : P.count;
-      for (let t = 0; t + 2 < n; t += 3) {
-        for (let j = 0; j < 3; j++) v[j].fromBufferAttribute(P, I ? I.getX(t + j) : t + j).applyMatrix4(o.matrixWorld);
-        const b = Math.floor((v[0].z + v[1].z + v[2].z) / 3 / BIN);
-        let list = bins.get(b);
-        if (!list) bins.set(b, list = []);
-        list.push(v[0].x, v[0].y, v[0].z, v[1].x, v[1].y, v[1].z, v[2].x, v[2].y, v[2].z);
-      }
-    });
-    // Kept as plain floats: a battleship's plating is a couple of hundred
-    // thousand triangles, and a phone has the memory for them that way.
-    for (const [b, list] of bins) bins.set(b, Float32Array.from(list));
-    this.plateBins = { BIN, bins };
-  }
-
-  /**
-   * The plating round a hole: the triangles of her own hull within `r` of it.
-   * That piece of her, and nothing round it.
-   */
+  /** The plating round a hole: which triangles of her own hull have any part within `r` of it. */
   platesNear(p, r) {
-    if (!this.plateBins || r <= 0) return null;
-    const { BIN, bins } = this.plateBins;
-    const out = [];
+    const holo = this.holoOf;
+    if (!holo || r <= 0) return null;
+    const out = [], t = this.nine, a = [p.x, p.y, p.z];
     const r2 = r * r;
-    for (let b = Math.floor((p.z - r) / BIN) - 1; b <= Math.floor((p.z + r) / BIN) + 1; b++) {
-      const list = bins.get(b);
-      if (!list) continue;
-      for (let i = 0; i < list.length && out.length < 45000; i += 9) {
+    for (let b = holo.binAt(p.z - r) - 1; b <= holo.binAt(p.z + r) + 1; b++) {
+      const lot = holo.range(b);
+      if (!lot) continue;
+      for (let i = lot[0]; i < lot[1] && out.length < 5000; i++) {
+        holo.triangle(i, t);
         // Any part of the plate, not only its corners: a strake forty metres
         // long goes past a hole with neither end of it near.
         let d = 0;
         for (let k = 0; k < 3; k++) {
-          const a = [p.x, p.y, p.z][k], u = list[i + k], v = list[i + k + 3], w = list[i + k + 6];
-          const e = Math.max(0, Math.min(u, v, w) - a, a - Math.max(u, v, w));
+          const u = t[k], v = t[k + 3], w = t[k + 6];
+          const e = Math.max(0, Math.min(u, v, w) - a[k], a[k] - Math.max(u, v, w));
           d += e * e;
         }
-        const near = d < r2;
-        if (near) for (let j = 0; j < 9; j++) out.push(list[i + j]);
+        if (d < r2) out.push(i);
       }
     }
-    return Float32Array.from(out);
+    return Uint32Array.from(out);
   }
 
   /** Her half-beam at a station and a height, off her own plating. */
@@ -1101,7 +1044,7 @@ export class DamageBoard {
    * keel up and stopping at the bulkheads that are holding it.
    */
   setWater(wt, cw) {
-    if (!wt || !this.cellWater) return;
+    if (!wt || !this.rig || !this.cellWater) return;
     this.wt = wt;
     SECTIONS.forEach((sec, i) => {
       if (this.water[sec.k]) this.water[sec.k].level = Math.max(0, Math.min(1, (wt[i] || 0) / 100));
@@ -1143,7 +1086,7 @@ export class DamageBoard {
    * which her parties are on (`pa`, her own ship's only).
    */
   setFires(fr, fd, fh, pa) {
-    if (!this.fires) return;
+    if (!this.rig || !this.fires) return;
     const on = new Set();
     for (const p of pa || []) {
       const m = /^fire:(\w+)/.exec(p[1] || '');
@@ -1166,7 +1109,7 @@ export class DamageBoard {
    * of light thrown out across her deck from it, and the rooms there lit.
    */
   flash(k, lz) {
-    if (!this.rig || !this.blastGeo) return;
+    if (!this.rig || !this.blasts || !this.blastGeo) return;
     const sec = SECTIONS.find((q) => q.k === k);
     const z = Number.isFinite(lz) ? lz
       : sec && this.parts[k] ? (this.parts[k].z0 + this.parts[k].z1) / 2 : 0;
@@ -1237,7 +1180,6 @@ export class DamageBoard {
    * room inside her lights up only for the rounds that got into that room.
    */
   setCondition(sec) {
-    if (!this.painted) return;
     void sec;
     // How hot each length of her plating is: a fire on her deck lights the
     // plating it is on, a fire down in her the rooms it is in, and a fire put
@@ -1248,12 +1190,8 @@ export class DamageBoard {
       if (f.level > 0.02) return Math.min(1, f.level * (inside ? 0.3 + f.deep : 0.95 - f.deep * 0.3));
       return f.hot ? 0.18 + 0.1 * Math.sin(this.time * 2.2) : 0;
     };
-    for (const p of this.painted) {
-      p.mat.color.copy(SOUND);
-      p.mat.opacity = 0.62;
-      p.mat.userData.heat.value = heat(p.k, false);
-      p.mat.userData.wet.value = p.k !== 'works' ? 1 : 0;
-    }
+    const hot = this.glass.material.uniforms.uHeats.value;
+    SECTIONS.forEach((q, i) => { hot[i + 1] = heat(q.k, false); });
     for (const r of this.rooms || []) {
       const f = Math.min(1, (r.hits || 0) / 3);
       const col = f <= 0 ? SOUND.clone()
@@ -1293,6 +1231,15 @@ export class DamageBoard {
 
   /** `sec` is the wire's [integrity 0-100, penetrations] per compartment. */
   update(sec, dt) {
+    if (!this.rig) return;
+    // Thirty pictures of her a second, but every frame while she is being
+    // turned by hand.
+    this.sinceDrawn += dt;
+    if (this.drawn && this.sinceDrawn < 0.022 && !this.turned) return;
+    this.drawn = true;
+    dt = Math.min(this.sinceDrawn, 0.25);
+    this.sinceDrawn = 0;
+    this.turned = false;
     this.time += dt;
     // She turns herself slowly until somebody takes hold of her.
     if (!this.held) this.spin += dt * 0.24;
@@ -1453,78 +1400,6 @@ export class DamageBoard {
 }
 
 /**
- * Her lines, off the buffers she is drawn with.
- *
- * A grid: how far out her plating stands at every station along her and every
- * level up her, so the water inside her can be cut to the inside of the ship
- * instead of to a box. Taken once when the board is built, from the same
- * welded meshes the hull is drawn from, so it is her shape and not a guess at
- * it -- a hull with a fine bow and a transom stern comes out with a fine bow
- * and a transom stern.
- *
- * From her keel up to her waterline, and no further, because that is what the
- * water in her is measured against: a compartment the wire calls full holds
- * the volume the simulation gives it, and that is her underwater box (see
- * sectionVolume). Water standing to her waterline is a compartment pressed
- * full, which is the right thing for the board to draw.
- */
-export function measureLines(hull) {
-  let minZ = Infinity, maxZ = -Infinity, minY = Infinity, maxY = -Infinity;
-  const meshes = [];
-  const v = new THREE.Vector3();
-  hull.traverse((o) => {
-    if (!o.isMesh || !o.geometry?.attributes?.position) return;
-    if (!meshSection(o)) return;
-    meshes.push(o);
-    const pos = o.geometry.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld);
-      if (v.z < minZ) minZ = v.z;
-      if (v.z > maxZ) maxZ = v.z;
-      if (v.y < minY) minY = v.y;
-      if (v.y > maxY) maxY = v.y;
-    }
-  });
-  if (!meshes.length) return { minZ: -1, maxZ: 1, keel: -1, wl: 0, top: 1, grid: null };
-  const keel = minY;
-  const wl = 0;
-  const grid = new Float32Array(STATIONS * LEVELS);
-  for (const o of meshes) {
-    const pos = o.geometry.attributes.position;
-    for (let p = 0; p < pos.count; p++) {
-      v.fromBufferAttribute(pos, p).applyMatrix4(o.matrixWorld);
-      if (v.y > wl) continue;
-      const s = Math.min(STATIONS - 1, Math.max(0,
-        Math.floor((v.z - minZ) / (maxZ - minZ) * STATIONS)));
-      const l = Math.min(LEVELS - 1, Math.max(0,
-        Math.floor((v.y - keel) / Math.max(0.001, wl - keel) * LEVELS)));
-      const a = Math.abs(v.x);
-      if (a > grid[s * LEVELS + l]) grid[s * LEVELS + l] = a;
-    }
-  }
-  // A level with nothing in it -- a station where her plating happens to have
-  // no vertex at that height -- takes the one below it, so the section is
-  // continuous from the keel up rather than pinching to nothing in the middle.
-  // Then downward as well, because the flat of her bottom is drawn with far
-  // fewer vertices than her side and the lowest levels are the sparse ones.
-  for (let s = 0; s < STATIONS; s++) {
-    let last = 0;
-    for (let l = 0; l < LEVELS; l++) {
-      const at = s * LEVELS + l;
-      if (grid[at] <= 0.01) grid[at] = last;
-      else last = grid[at];
-    }
-    last = 0;
-    for (let l = LEVELS - 1; l >= 0; l--) {
-      const at = s * LEVELS + l;
-      if (grid[at] <= 0.01) grid[at] = last * 0.6;
-      else last = grid[at];
-    }
-  }
-  return { minZ, maxZ, keel, wl, top: maxY, grid };
-}
-
-/**
  * How high the water stands in a compartment that is `f` full.
  *
  * Between her keel and her waterline, because that is what the wire's figure
@@ -1536,16 +1411,6 @@ export function measureLines(hull) {
 export function waterTop(lines, f) {
   const k = Math.max(0, Math.min(1, f));
   return lines.keel + (lines.wl - lines.keel) * k;
-}
-
-/** How far out her plating stands at a station and a height. */
-export function halfBeamAt(lines, z, y) {
-  if (!lines.grid) return 1;
-  const s = Math.min(STATIONS - 1, Math.max(0,
-    Math.floor((z - lines.minZ) / (lines.maxZ - lines.minZ) * STATIONS)));
-  const l = Math.min(LEVELS - 1, Math.max(0,
-    Math.floor((y - lines.keel) / Math.max(0.001, lines.wl - lines.keel) * LEVELS)));
-  return lines.grid[s * LEVELS + l];
 }
 
 /**
@@ -1628,32 +1493,10 @@ function setPositions(geo, verts) {
 }
 
 /**
- * Make one of her hologram materials a hologram: a scan of light that runs
- * down her length, faint scanlines up her, plating that glows where a fire is
- * on it (`userData.heat`, 0 to 1) and goes the colour of the sea below the
- * water standing in the space inside her there (`cellZ`, `cellY`), where
- * `userData.wet` is 1.
- * Still a MeshBasicMaterial, so its colour and opacity are set as before.
+ * What is done to a colour of hers to make it a hologram's: the scan, the
+ * lines, the sea behind it and the fire on it. `glass` is her own plating.
  */
-function holoize(mat, U, glass = false) {
-  mat.userData.heat = { value: 0 };
-  mat.userData.wet = { value: 0 };
-  mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uTime = U.time;
-    sh.uniforms.uScan = U.scan;
-    sh.uniforms.uSpan = U.span;
-    sh.uniforms.uRigInv = U.rigInv;
-    sh.uniforms.uHeat = mat.userData.heat;
-    sh.uniforms.uWet = mat.userData.wet;
-    sh.uniforms.uCellZ = U.cellZ;
-    sh.uniforms.uCellY = U.cellY;
-    sh.vertexShader = `uniform mat4 uRigInv;\nuniform float uWet, uCellZ[${CELLS_MAX}], uCellY[${CELLS_MAX}];\nvarying vec3 vHP;\nvarying float vSea;\nvarying vec3 vEye;\n` + sh.vertexShader.replace(
-      '#include <begin_vertex>',
-      '#include <begin_vertex>\n  vHP = (uRigInv * modelMatrix * vec4(transformed, 1.0)).xyz;\n  vEye = (modelViewMatrix * vec4(transformed, 1.0)).xyz;'
-      + `\n  vSea = -1e4;\n  if (uWet > 0.5) for (int i = 0; i < ${CELLS_MAX}; i++) if (vHP.z >= uCellZ[i]) { vSea = uCellY[i]; break; }`);
-    sh.fragmentShader = 'uniform float uTime, uScan, uSpan, uHeat;\nvarying vec3 vHP;\nvarying float vSea;\nvarying vec3 vEye;\n'
-      + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-  float band = exp(-pow((vHP.z - uScan) / max(0.5, uSpan), 2.0));
+const wash = (glass) => `  float band = exp(-pow((vHP.z - uScan) / max(0.5, uSpan), 2.0));
   float lines = 0.78 + 0.22 * step(0.45, fract(vHP.y * 0.8 - uTime * 0.35));
   ${glass ? `// The way this plate faces, off the plate itself: lit from over the eye's
   // shoulder, and bright where she turns away.
@@ -1678,9 +1521,92 @@ function holoize(mat, U, glass = false) {
     float h = smoothstep(${glass ? '0.45, 1.1' : '0.0, 1.0'}, uHeat);
     diffuseColor.rgb = mix(diffuseColor.rgb, hot, min(0.92, h * 1.25));
     diffuseColor.a = mix(diffuseColor.a, 0.22 + 0.35 * fl, h * 0.8);
-  }`);
+  }`;
+
+/**
+ * Make one of her hologram materials a hologram: a scan of light that runs
+ * down her length, faint scanlines up her, plating that glows where a fire is
+ * on it (`userData.heat`, 0 to 1) and goes the colour of the sea below the
+ * water standing in the space inside her there (`cellZ`, `cellY`), where
+ * `userData.wet` is 1.
+ * Still a MeshBasicMaterial, so its colour and opacity are set as before.
+ */
+function holoize(mat, U) {
+  mat.userData.heat = { value: 0 };
+  mat.userData.wet = { value: 0 };
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uTime = U.time;
+    sh.uniforms.uScan = U.scan;
+    sh.uniforms.uSpan = U.span;
+    sh.uniforms.uRigInv = U.rigInv;
+    sh.uniforms.uHeat = mat.userData.heat;
+    sh.uniforms.uWet = mat.userData.wet;
+    sh.uniforms.uCellZ = U.cellZ;
+    sh.uniforms.uCellY = U.cellY;
+    sh.vertexShader = `uniform mat4 uRigInv;\nuniform float uWet, uCellZ[${CELLS_MAX}], uCellY[${CELLS_MAX}];\nvarying vec3 vHP;\nvarying float vSea;\nvarying vec3 vEye;\n` + sh.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\n  vHP = (uRigInv * modelMatrix * vec4(transformed, 1.0)).xyz;\n  vEye = (modelViewMatrix * vec4(transformed, 1.0)).xyz;'
+      + `\n  vSea = -1e4;\n  if (uWet > 0.5) for (int i = 0; i < ${CELLS_MAX}; i++) if (vHP.z >= uCellZ[i]) { vSea = uCellY[i]; break; }`);
+    sh.fragmentShader = 'uniform float uTime, uScan, uSpan, uHeat;\nvarying vec3 vHP;\nvarying float vSea;\nvarying vec3 vEye;\n'
+      + sh.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+${wash(false)}`);
   };
-  mat.customProgramCacheKey = () => (glass ? 'dmg-glass-3' : 'dmg-holo-3');
+  mat.customProgramCacheKey = () => 'dmg-holo-4';
+}
+
+/**
+ * Her own plating, all of it in one: each corner says which length of her it
+ * belongs to, which lights it for the fire on that length (`uHeats`) and lets
+ * the sea in there be seen through it. What belongs to none (her guns, her masts) is
+ * duller. `solid` lays down her depth alone, first, so one thickness of her is drawn.
+ */
+function glassMaterial(U, holo, solid) {
+  const n = SECTIONS.length + 1;
+  const works = SECTIONS.findIndex((q) => q.k === 'works') + 1;
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: U.time, uScan: U.scan, uSpan: U.span, uCellZ: U.cellZ, uCellY: U.cellY,
+      uAt0: { value: holo.at0 }, uSize: { value: holo.span },
+      uHeats: { value: new Float32Array(n) },
+      uSound: { value: SOUND }, uNone: { value: NEUTRAL },
+    },
+    vertexShader: `attribute vec4 aAt;
+uniform vec3 uAt0, uSize;
+${solid ? '' : `uniform vec3 uSound, uNone;
+uniform float uHeats[${n}], uCellZ[${CELLS_MAX}], uCellY[${CELLS_MAX}];
+varying vec3 vHP;
+varying vec3 vEye;
+varying float vSea;
+varying float vHeat;
+varying vec4 vPaint;`}
+void main() {
+  vec3 p = uAt0 + aAt.xyz * uSize;
+  vec4 eye = modelViewMatrix * vec4(p, 1.0);
+  gl_Position = projectionMatrix * eye;
+${solid ? '' : `  vHP = p;
+  vEye = eye.xyz;
+  int sec = int(aAt.w + 0.5);
+  vHeat = uHeats[sec];
+  vPaint = sec > 0 ? vec4(uSound, 0.62) : vec4(uNone, 0.5);
+  vSea = -1e4;
+  if (sec > 0 && sec != ${works}) for (int i = 0; i < ${CELLS_MAX}; i++) if (p.z >= uCellZ[i]) { vSea = uCellY[i]; break; }`}
+}`,
+    fragmentShader: solid ? 'void main() { gl_FragColor = vec4(0.0); }' : `uniform float uTime, uScan, uSpan;
+varying vec3 vHP;
+varying vec3 vEye;
+varying float vSea;
+varying float vHeat;
+varying vec4 vPaint;
+void main() {
+  float uHeat = vHeat;
+  vec4 diffuseColor = vPaint;
+${wash(true)}
+  gl_FragColor = diffuseColor;
+  #include <colorspace_fragment>
+}`,
+    transparent: true, side: THREE.DoubleSide, forceSinglePass: true, colorWrite: !solid,
+    polygonOffset: solid, polygonOffsetFactor: solid ? 1 : 0, polygonOffsetUnits: solid ? 1 : 0,
+  });
 }
 
 /** Her plating burnt round a hit: brightest at the hole, gone at the edge of what it tore. `aHit` is the place and how far. */
