@@ -4,18 +4,201 @@
 // panel, and a drag turns the view round her and a pinch or the wheel brings
 // it in; the mounting picked on the bar over it is ringed where it stands.
 //
-// It carries a renderer of its own, built the first time the key is pressed,
-// and builds a model of each class the first time it is asked to show one.
+// She is a light copy of the ship (lightModel): the same pieces and paint, their
+// plates welded no coarser than the panel can show, and drawn with the ship's
+// own plates, every one, once she is brought in close. The captain's own is taken
+// off his ship as she is built, behind the loading screen; a second whole ship built when the
+// key was pressed was a hundred megabytes and half a second, and every class
+// ever shown was kept so for good.
 
 import * as THREE from '../../../vendor/three.module.js';
 import { BoardRenderer } from './boardgl.js';
 import { buildShip, loadShips, shipReady } from './ships.js';
+import { lodWork } from './lodwork.js';
+import { SHIP_CLASSES } from '../../../shared/ships.js';
 import { MARK_KIND, MARK_COLOUR } from './damageboard.js';
 import { ROW, LOG_CAP } from '../../../shared/hitlog.js';
 
-// Her models, one a class, kept across the panel being raised and put away:
-// building a hull is the slow part, and she does not change.
+// Her models, one a class, the last few shown.
 const MODELS = new Map();
+const KEEP = 2;
+/** Brought in closer than this, the welded plates would be seen to be welded. */
+const CLOSE = 1.25;
+/** Most of her own plates handed to the card in a frame, bytes (one piece at least). */
+const HAND = 4e6;
+
+/** Without what hangs on it, which may lead anywhere: a copy would go after it. */
+function bare(o, copy) {
+  const u = o.userData;
+  o.userData = {};
+  try { return copy(o); } finally { o.userData = u; }
+}
+
+/**
+ * A built ship copied light: every piece of her on a node of its own as she has
+ * them, so her mountings still train, with the big ones' plates welded in cubes
+ * `cube` metres on a side. `lasting`: the ship goes on without it (she is the one in
+ * the battle), so it holds none of her, and asks her for her own plates only while she is there.
+ */
+export function lightModel(built, len, lasting = false, cube = len / 1400) {
+  const { levels } = lodWork();
+  const near = [];
+  const nodes = new Map(), paints = new Map(), plates = new Map(), welded = new Set();
+  const plate = (g) => {
+    if (plates.has(g)) return plates.get(g);
+    let out = g;
+    const tris = (g.index ? g.index.count : g.attributes.position?.count || 0) / 3;
+    const plain = Object.values(g.attributes).every((a) => a.isBufferAttribute && !a.isInterleavedBufferAttribute && !a.isInstancedBufferAttribute);
+    if (tris > 400 && plain && !g.groups.length && !Object.keys(g.morphAttributes).length && g.drawRange.count === Infinity) {
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      if (!g.boundingBox) g.computeBoundingBox();
+      const { min, max } = g.boundingBox, radius = g.boundingSphere.radius;
+      const it = levels({
+        attrs: Object.entries(g.attributes).map(([name, a]) => ({ name, array: a.array, itemSize: a.itemSize, normalized: a.normalized, count: a.count })),
+        index: g.index ? g.index.array : null, box: [min.x, min.y, min.z, max.x, max.y, max.z], radius, only: cube / radius, paints: true,
+      });
+      let r = it.next();
+      while (!r.done) r = it.next();
+      const made = r.value[0];
+      if (made && made.index.length / 3 < tris * 0.9) {
+        out = new THREE.BufferGeometry();
+        for (const a of made.attrs) out.setAttribute(a.name, new THREE.BufferAttribute(a.array, a.itemSize, a.normalized));
+        out.setIndex(new THREE.BufferAttribute(made.index, 1));
+        out.boundingBox = g.boundingBox.clone();
+        out.boundingSphere = g.boundingSphere.clone();
+      }
+    }
+    // (One left whole is a copy too: what a hit does to the ship is not done to her picture.)
+    if (out !== g) welded.add(out);
+    else out = bare(g, (q) => q.clone());
+    plates.set(g, out);
+    return out;
+  };
+  const paint = (m) => {
+    if (Array.isArray(m)) return m.map(paint);
+    if (!paints.has(m)) {
+      const c = bare(m, (q) => q.clone());
+      c.userData = { ...m.userData };
+      for (const k of ['onBeforeCompile', 'customProgramCacheKey']) if (Object.hasOwn(m, k)) c[k] = m[k];
+      paints.set(m, c);
+    }
+    return paints.get(m);
+  };
+  const copy = (o) => {
+    // Nothing of the battle on her: no plot ring, no searchlight beams.
+    if (o.userData.marker || o.userData.lamp !== undefined) return null;
+    const c = bare(o, (q) => q.clone(false));
+    nodes.set(o, c);
+    if (c.geometry) {
+      const g = c.geometry = plate(o.geometry);
+      if (welded.has(g)) {
+        const ref = lasting ? new WeakRef(o) : null;
+        near.push({ node: c, far: g, own: null, of: ref ? () => ref.deref()?.geometry : () => o.geometry });
+      }
+    }
+    if (c.material) c.material = paint(o.material);
+    for (const k of ['onBeforeRender', 'onAfterRender']) if (Object.hasOwn(o, k)) c[k] = o[k];
+    for (const q of o.children) { const d = copy(q); if (d) c.add(d); }
+    return c;
+  };
+  const group = copy(built.group);
+  const list = (l) => (l || []).map((o) => {
+    const c = o && nodes.get(o);
+    if (c && o.userData.gunNode) c.userData.gunNode = nodes.get(o.userData.gunNode);
+    return c || null;
+  });
+  const torps = built.torpMounts && built.torpMounts.length ? built.torpMounts : built.group.userData.torpMounts;
+  return { near, group, turrets: list(built.turrets), secMounts: list(built.secMounts), aaMounts: list(built.aaMounts), torpMounts: list(torps) };
+}
+
+/** What the view asks of a model: how big she is, and points of her to fit her to the panel by. */
+function measured(m) {
+  // Measured on what is drawn of her: anything hidden would make her box
+  // bigger than she is.
+  m.group.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  m.group.traverseVisible((o) => {
+    if (!o.isMesh || !o.geometry) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
+  });
+  m.size = box.getSize(new THREE.Vector3());
+  // And a scatter of points off her own surfaces, which is what is fitted
+  // to the panel: her box seen across a corner is far wider than she is.
+  m.points = [];
+  const v = new THREE.Vector3();
+  m.group.traverseVisible((o) => {
+    const pos = o.isMesh && o.geometry?.attributes?.position;
+    if (!pos) return;
+    const step = Math.max(1, Math.floor(pos.count / 60));
+    for (let i = 0; i < pos.count; i += step) m.points.push(v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).clone());
+  });
+  m.mid = box.getCenter(new THREE.Vector3());
+  return m;
+}
+
+/** Her own plates put away again, off the card too. */
+function stepBack(m) {
+  for (const q of m.near) if (q.own) { q.node.geometry = q.far; q.own.dispose(); q.own = null; }
+}
+
+/**
+ * Her own plates put on her, some a frame: the very arrays the ship has, in
+ * buffers of this panel's own, so letting go of them here takes nothing from
+ * the battle.
+ */
+function comeClose(m) {
+  let sent = 0;
+  for (const q of m.near) {
+    if (q.own) continue;
+    const g = q.of();
+    if (!g || !g.attributes.position?.count) continue;
+    // (Forty mountings of a kind have one set of plates between them.)
+    const same = m.near.find((r) => r.own && r.own.userData.of === g.uuid);
+    if (same) { q.node.geometry = q.own = same.own; continue; }
+    const own = q.own = new THREE.BufferGeometry();
+    for (const [name, a] of Object.entries(g.attributes)) {
+      own.setAttribute(name, new THREE.BufferAttribute(a.array, a.itemSize, a.normalized));
+      sent += a.array.byteLength;
+    }
+    if (g.index) { own.setIndex(new THREE.BufferAttribute(g.index.array, 1)); sent += g.index.array.byteLength; }
+    own.userData.of = g.uuid;
+    own.boundingBox = q.far.boundingBox;
+    own.boundingSphere = q.far.boundingSphere;
+    q.node.geometry = own;
+    if (sent > HAND) return;
+  }
+}
+
+function letGo(m) {
+  stepBack(m);
+  m.group.traverse((o) => { o.geometry?.dispose?.(); for (const q of [o.material].flat()) q?.dispose?.(); });
+}
+
+function keep(classId, built, lasting) {
+  const m = measured(lightModel(built, SHIP_CLASSES[classId].hull.length, lasting));
+  MODELS.set(classId, m);
+  for (const [id, old] of MODELS) { if (MODELS.size <= KEEP) break; letGo(old); MODELS.delete(id); }
+  return m;
+}
+
+// The class whose next ship built is to be copied for this panel.
+let wanted = null;
+export function wantModel(classId) { wanted = classId && !MODELS.has(classId) ? classId : null; }
+
+/** A ship just built, before the battle has done anything to her: copied if she is the one wanted. */
+export function offerModel(classId, built) {
+  if (wanted !== classId) return;
+  wanted = null;
+  if (shipReady(classId)) keep(classId, built, true);
+}
+
+/** The battle is over: they go with it. */
+export function forgetModels() {
+  wanted = null;
+  for (const m of MODELS.values()) letGo(m);
+  MODELS.clear();
+}
 
 export class TargetingView {
   constructor(canvas) {
@@ -46,6 +229,7 @@ export class TargetingView {
     this.ring.renderOrder = 10;
     this.ring.visible = false;
     this.scene.add(this.ring);
+    this.last = 0;
     this.bindDrag();
   }
 
@@ -74,6 +258,7 @@ export class TargetingView {
       }
       const dx = e.clientX - last.x, dy = e.clientY - last.y;
       last = { x: e.clientX, y: e.clientY };
+      this.last = 0;
       this.yaw -= dx * 0.01;
       this.pitch = THREE.MathUtils.clamp(this.pitch + dy * 0.008, -0.15, 1.45);
       e.preventDefault();
@@ -108,37 +293,9 @@ export class TargetingView {
     if (classId === this.classId) return;
     // Not fetched yet: asked for, and shown on a later frame once it is in.
     if (!shipReady(classId)) { loadShips([classId], null, { quiet: true }).catch(() => {}); return; }
-    if (this.shown) this.scene.remove(this.shown.group);
+    if (this.shown) { this.rest(); this.scene.remove(this.shown.group); }
     let m = this.models.get(classId);
-    if (!m) {
-      m = buildShip(classId);
-      // Nothing of the battle on her: no plot ring, no searchlight beams.
-      m.group.traverse((o) => {
-        if (o.userData && (o.userData.marker || o.userData.lamp !== undefined)) o.visible = false;
-      });
-      // Measured on what is drawn of her: the plot ring and anything else
-      // hidden would make her box half again her size.
-      m.group.updateMatrixWorld(true);
-      const box = new THREE.Box3();
-      m.group.traverseVisible((o) => {
-        if (!o.isMesh || !o.geometry) return;
-        if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
-        box.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));
-      });
-      m.size = box.getSize(new THREE.Vector3());
-      // And a scatter of points off her own surfaces, which is what is fitted
-      // to the panel: her box seen across a corner is far wider than she is.
-      m.points = [];
-      const v = new THREE.Vector3();
-      m.group.traverseVisible((o) => {
-        const pos = o.isMesh && o.geometry?.attributes?.position;
-        if (!pos) return;
-        const step = Math.max(1, Math.floor(pos.count / 60));
-        for (let i = 0; i < pos.count; i += step) m.points.push(v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld).clone());
-      });
-      m.mid = box.getCenter(new THREE.Vector3());
-      this.models.set(classId, m);
-    }
+    if (!m) m = keep(classId, buildShip(classId), false);
     this.scene.add(m.group);
     this.shown = m;
     this.classId = classId;
@@ -213,6 +370,11 @@ export class TargetingView {
   render() {
     const m = this.shown;
     if (!m) return;
+    // Thirty pictures a second, but every frame while she is being turned.
+    const at = performance.now();
+    if (at - this.last < 22) return;
+    this.last = at;
+    this.resting = false;
     const w = this.canvas.clientWidth || 300;
     const h = this.canvas.clientHeight || 150;
     const pr = this.renderer.getPixelRatio();
@@ -269,10 +431,20 @@ export class TargetingView {
     } else {
       this.ring.visible = false;
     }
+    if (this.zoom > CLOSE) comeClose(m); else if (this.zoom < CLOSE * 0.9) stepBack(m);
     this.renderer.render(this.scene, this.camera);
   }
 
+  /** The panel is down: what it had on the card is let go of, but her pictures. */
+  rest() {
+    if (!this.shown || this.resting) return;
+    this.resting = true;
+    stepBack(this.shown);
+    this.shown.group.traverse((o) => o.geometry?.dispose?.());
+  }
+
   dispose() {
+    this.rest();
     if (this.shown) this.scene.remove(this.shown.group);
     this.shown = null;
     this.renderer.dispose();

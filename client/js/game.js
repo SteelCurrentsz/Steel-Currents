@@ -12,10 +12,11 @@ import { BATTERIES, batteryGun } from '../../shared/batteries.js';
 import { nukeScale, NUKE } from '../../shared/nuke.js';
 import { Hud, readTarget, THROTTLE_MAX, MISSILE_KEYS } from './hud.js';
 import { DamageBoard, MARK_KIND } from './render/damageboard.js';
+import { hologram, forgetHolograms } from './render/boardhull.js';
 import { HitBook, damageBySource, whereOf, whatOf } from './hitbook.js';
 import { ROW } from '../../shared/hitlog.js';
 import { compartmentsOf } from '../../shared/bulkheads.js';
-import { TargetingView } from './render/targetview.js';
+import { TargetingView, wantModel, forgetModels } from './render/targetview.js';
 import { PlaneBoard, PART_NAME } from './render/planeboard.js';
 import { kitLoadFor } from './render/kitPlane.js';
 import { holeRadius } from './render/plating.js';
@@ -1046,14 +1047,15 @@ export class Battle {
     // The event log in the corner: what is done to ships, aircraft and guns ashore.
     this.eventLog = new EventLog({ team, who: (id) => this.whoIs(id), planes: PLANE_NAME, missiles: MISSILE_NAMES });
     this.hud.setSelected(shipId);
-    // The damage board builds its own little renderer the first time the
-    // wrench is pressed, and is fed her compartments every frame after.
+    // The damage board is made ready behind the loading screen (prebuild), and
+    // is fed her compartments while the panel is up.
     this.hud.onDamageBoard?.((canvas) => {
-      // A fresh canvas every time the panel opens: the last board's context
-      // goes first, or a captain who opens it twenty times runs the page out
-      // of contexts and the battle's own is the one the browser takes back.
-      this.board?.dispose();
-      this.board = new DamageBoard(canvas, classId);
+      // A fresh canvas every time the panel opens, and the same board put up
+      // on it: made again each time she was half a second of work and a
+      // hundred megabytes, and that is when an iPad closed the page.
+      if (this.board) this.board.moveTo(canvas);
+      else this.board = new DamageBoard(canvas, classId, { lazy: true });
+      this.board.select(0);
       this.hitPicked = 0;
       this.reportKey = null;
       this.board.onHit((id) => this.pickHit(id, false));
@@ -1093,8 +1095,7 @@ export class Battle {
     // And the arsenal's own hologram: the same hull with no damage on it, and
     // the battery that was pressed lit up where it stands on her.
     this.hud.onArsenalBoard?.((canvas, specs, row) => {
-      if (!this.armsBoard) this.armsBoard = new DamageBoard(canvas, classId, { plain: true });
-      this.armsBoard.build(this.shownShip()?.c || classId);
+      if (!this.armsBoard) this.armsBoard = new DamageBoard(canvas, classId, { plain: true, lazy: true });
       this.armsRow = row;
       this.armsBoard.markMounts(specs, this.mountCondition(row));
       // Pressing one of the circles on her is asking to stand at that gun.
@@ -5388,7 +5389,7 @@ export class Battle {
             view.shudder = { t: 0, a: 0.22 * big, p: 0.006 * big * Math.sign(lz || 1), r: 0.004 * big };
           }
           this.shake = Math.max(this.shake, ev.ship === this.shipId ? 0.45 : 0.15);
-          if (this.board && ev.ship === this.conned()) this.board.flash(ev.at, lz);
+          if (this.board && this.hud.panel === 'dmg' && ev.ship === this.conned()) this.board.flash(ev.at, lz);
           if (ev.ship === this.shipId) {
             let gun = '';
             if (ev.g && cls) {
@@ -11176,9 +11177,11 @@ export class Battle {
       // Live, because a gun's condition is a thing that changes while you are
       // looking at it: a turret goes out under a shell and the marker for that
       // turret and no other turns red where the captain is watching.
+      this.buildBoard(this.armsBoard, shown);
       this.armsBoard.setMountCondition(this.mountCondition(this.armsRow));
       this.armsBoard.update(null, dt);
     }
+    if (this.targetView && this.hud.panel !== 'targeting') this.targetView.rest();
     if (this.targetView && this.hud.panel === 'targeting') {
       // Whoever is being read out: your own ship, or the one you are watching.
       const id = this.conned();
@@ -11219,7 +11222,7 @@ export class Battle {
       }
     }
     if (this.board && this.hud.panel === 'dmg') {
-      if (shown) this.board.build(shown.c);
+      this.buildBoard(this.board, shown);
       // Every hit she has taken, where it struck, out of her damage book.
       const id = this.conned();
       this.board.setHits(id, this.hitBook.of(id));
@@ -13960,8 +13963,10 @@ export class Battle {
         if (this.disposed || !this.scene || i >= list.length) return finish();
         const r = list[i++];
         try {
+          if (r.id === this.shipId) wantModel(r.cls);
           const v = shipReady(r.cls) ? this.scene.prebuild(r.id, r.cls, r.team, r.id === this.shipId) : null;
           if (v?.lampsDue) due.push(v.lampsDue);
+          if (v && r.id === this.shipId) this.readyBoard(r.cls, v);
         } catch (e) {
           console.warn('Steel Currents: a ship could not be built ahead', e);
         }
@@ -13973,6 +13978,30 @@ export class Battle {
       // looking all through her plating for the grey to paint them was a hitch.
       Promise.race([loadLampKit(), new Promise((r) => { setTimeout(r, 3000); })]).then(next, next);
     });
+  }
+
+  /**
+   * Her own damage board, made now, behind the loading screen: her shape read
+   * off the ship just built, and the card given what it is drawn with. Then
+   * raising the panel in a fight is nothing but showing it.
+   */
+  readyBoard(classId, view) {
+    try {
+      hologram(classId, view);
+      if (this.board || typeof document === 'undefined') return;
+      this.board = new DamageBoard(document.createElement('canvas'), classId);
+      this.board.onHit((id) => this.pickHit(id, false));
+      this.board.warm();
+    } catch (e) {
+      console.warn('Steel Currents: the damage board could not be made ahead', e);
+    }
+  }
+
+  /** The ship being read out put on a board: three milliseconds a frame of the work, if she is not made yet. */
+  buildBoard(board, shown) {
+    const id = this.conned();
+    const c = shown?.c || (id === this.shipId ? this.cls.id : null);
+    if (c) board.build(c, this.scene.shipViews.get(id) || this.scene.parked?.get(id) || null, 3);
   }
 
   dispose() {
@@ -14012,6 +14041,8 @@ export class Battle {
     this.abort?.abort();
     for (const b of [this.board, this.armsBoard, this.planeBoard]) { try { b?.dispose(); } catch { /* gone */ } }
     this.board = this.armsBoard = this.planeBoard = null;
+    forgetHolograms(this.cls?.custom ? null : this.cls?.id);
+    forgetModels();
     // A button's onclick on the page can still reach this battle until the
     // next one takes the button over; let it reach nothing heavy.
     this.snapshots = [];

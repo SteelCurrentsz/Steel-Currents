@@ -16,6 +16,7 @@
 // sizes. The shared context is let go when the last board is.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { watchCard } from './cardwatch.js';
 
 let shared = null;
 let users = 0;
@@ -27,6 +28,8 @@ function context() {
   if (!canvas) return null;
   try {
     shared = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    // Her normals go up packed here too (see cardwatch.js).
+    watchCard(shared.getContext());
     // No compile log read back on first draw: see CHECK_SHADERS in main.js.
     if (!/[?&]shaders\b/.test(location.search)) shared.debug.checkShaderErrors = false;
     shared.setPixelRatio(1);
@@ -51,6 +54,15 @@ export class BoardRenderer {
     this.outputColorSpace = THREE.SRGBColorSpace;
     this.gone = false;
     users++;
+  }
+
+  /** Draw on another canvas from here on. */
+  moveTo(canvas) { this.domElement = canvas; this.ctx = canvas.getContext('2d'); }
+
+  /** Everything in a scene made ready on the card, a shader at a time in the background where it can. */
+  warm(scene, camera) {
+    const r = this.gone ? null : context();
+    r?.compileAsync(scene, camera).catch(() => {});
   }
 
   setClearColor(color, alpha = 1) { this.clearColor.set(color); this.clearAlpha = alpha; }
