@@ -18,9 +18,9 @@ warspite 23.0 28.3 o
 revenge 24.05 17.2 c
 ironduke 21.8 22.5 o
 leviathan 20.0 34.4 o
-county 16.3 40.2 o
+county 17.45 39.4 c
 fiji 18.4 36.0 o
-ajax 13.7 37.3 o
+ajax 15.6 36.9 c
 dido 15.6 28 o
 tribal 11.5 19.9 c
 hclass 11.4 20 c

@@ -1,5 +1,5 @@
 agincourt F 20.37 Z 41.95 o D 6
-ajax D 5
+ajax F 14.0 Z 37.25 o D 6
 akizuki o D 3.4
 algerie o D 6
 amagi F 19.25 Z 44.6 o D 8
@@ -13,7 +13,7 @@ borgia o D 4
 brooklyn F 13.32 Z 24.45 o D 6
 cleveland F 12.92 Z 28.15 o D 6
 conde Z 18 D 4
-county o W 3.2 D 3.6
+county F 15.9 Z 39.75 o D 6
 desmoines F 16.82 Z 26.35 o D 6
 dido D 4.2
 doria o D 4

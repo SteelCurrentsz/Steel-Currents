@@ -5,7 +5,7 @@
 export const LAMP_SEATS = {
   agano: [['sl_jpn60',3.70,12.12,18.60,1,'Bridge port'],['sl_jpn60',-3.70,12.12,18.60,-1,'Bridge starboard'],['sl_jpn110',2.95,10.68,10.40,1,'Funnel port'],['sl_jpn110',-2.95,10.68,10.40,-1,'Funnel starboard'],['sl_jpn110',0.00,12.70,-48.97,1,'Mainmast']],
   agincourt: [['sl_gb24',2.30,15.00,-31.00,1,'Lamps aft port'],['sl_gb24',-2.30,15.00,-31.00,-1,'Lamps aft starboard'],['sl_gb24',3.35,16.75,33.60,1,'Bridge port'],['sl_gb24',-3.35,16.75,33.60,-1,'Bridge starboard']],
-  ajax: [['sl_gb44',1.88,15.61,36.05,1,'Bridge, port'],['sl_gb44',-1.88,15.61,36.05,-1,'Bridge, starboard'],['sl_gb20',1.43,13.46,22.84,1,'Amidships, port'],['sl_gb20',-1.57,13.46,22.55,-1,'Amidships, starboard']],
+  ajax: [['sl_gb44',3.40,10.75,5.70,1,'Funnel port'],['sl_gb44',-3.40,10.75,5.70,-1,'Funnel starboard'],['sl_gb44',0.00,12.35,-35.30,1,'After house']],
   akagi: [['sl_jpn110',18.16,18.47,-11.50,1,'Deck edge, port'],['sl_jpn110',-13.17,18.47,87.50,-1,'Deck edge, starboard'],['sl_jpn110',18.90,24.65,23.60,1,'Island']],
   aki: [['sl_jpn110',5.30,19.42,-13.40,1,'Funnel, forward port'],['sl_jpn110',6.10,21.22,-16.20,1,'Funnel, fore port'],['sl_jpn110',5.90,21.02,-26.40,1,'Funnel, after port'],['sl_jpn110',5.20,19.22,-29.40,1,'Funnel, aftermost port'],['sl_jpn110',5.60,22.28,-6.60,1,'Wing deck port'],['sl_jpn110',-5.30,19.42,-13.40,-1,'Funnel, forward starboard'],['sl_jpn110',-6.10,21.22,-16.20,-1,'Funnel, fore starboard'],['sl_jpn110',-5.90,21.02,-26.40,-1,'Funnel, after starboard'],['sl_jpn110',-5.20,19.22,-29.40,-1,'Funnel, aftermost starboard'],['sl_jpn110',-5.60,22.28,-6.60,-1,'Wing deck starboard']],
   akizuki: [['sl_jpn110',0.00,7.80,-16.40,0,'Lamp tower']],
@@ -31,7 +31,7 @@ export const LAMP_SEATS = {
   chapayev: [['sl_eu75',2.95,15.45,22.80,1,'Fore funnel, port'],['sl_eu75',-2.95,15.45,22.80,-1,'Fore funnel, starboard'],['sl_eu120',3.55,14.65,-18.00,1,'After funnel, port'],['sl_eu120',-3.55,14.65,-18.00,-1,'After funnel, starboard']],
   cleveland: [['sl_us36',3.35,15.07,6.10,1,'Fore funnel port'],['sl_us36',-3.35,15.07,6.10,-1,'Fore funnel starboard'],['sl_us36',3.30,16.92,-6.30,1,'After funnel port'],['sl_us36',-3.30,16.92,-6.30,-1,'After funnel starboard']],
   conde: [['sl_modern',2.32,30.08,12.92,1,'Bridge, port'],['sl_modern',-2.32,30.08,12.92,-1,'Bridge, starboard'],['sl_eu120',10.12,13.45,0.77,1,'Amidships, port'],['sl_eu120',-10.12,13.45,0.77,-1,'Amidships, starboard']],
-  county: [['sl_gb44',4.22,15.5,32.98,1,'Bridge, port'],['sl_gb44',-4.18,15.5,32.98,-1,'Bridge, starboard'],['sl_gb44',6.02,11.69,3.13,1,'Amidships, port'],['sl_gb44',-5.98,11.69,3.13,-1,'Amidships, starboard']],
+  county: [['sl_gb44',3.35,15.20,-3.40,1,'Funnel port'],['sl_gb44',-3.35,15.20,-3.40,-1,'Funnel starboard'],['sl_gb44',0.00,13.75,-35.20,1,'After house']],
   deruyter: [['sl_eu75',3.62,10.81,29.22,1,'Bridge, port'],['sl_eu75',-3.58,10.81,29.22,-1,'Bridge, starboard'],['sl_eu120',3.32,11.47,-16.08,1,'After platform, port'],['sl_eu120',-3.27,11.47,-16.08,-1,'After platform, starboard']],
   desmoines: [['sl_us24',3.50,16.87,10.60,1,'Navigating bridge, her sides port'],['sl_us24',-3.50,16.87,10.60,-1,'Navigating bridge, her sides starboard']],
   dido: [['sl_gb44',3.93,10.64,29.91,1,'Bridge, port'],['sl_gb44',-3.87,10.64,29.91,-1,'Bridge, starboard'],['sl_gb20',1.53,12.2,12.51,1,'Amidships, port'],['sl_gb20',-1.47,12.2,12.51,-1,'Amidships, starboard']],

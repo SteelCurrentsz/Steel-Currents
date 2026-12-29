@@ -36,13 +36,12 @@ export const SEAPLANE_FITS = {
   warspite: {
     aero: 'walrus', cross: true, one: true, at: [0, 7.81, -20.3], gauge: 2.0, front: 13.7, draw: false,
   },
-  // A Leander: the girder on its turntable on her centreline between her
-  // funnel and her mainmast, under the crane.
-  ajax: {
-    deep: 0.959, aero: 'walrus', at: [0, 10.5, -17.3], rest: 0.25, a: 6.3, base: 0, back: -1.2, front: 15.3, out: 1.2,
-    cut: [[-1.4, 1.4, 9.4, 11.4, -21.5, -0.5]],
-  },
 
+  // The Ajax's on its drum on her middle line between her funnel and her crane (build/ships/ajax.py), stowed
+  // fore and aft and trained out over her side.
+  ajax: {
+    deep: 0.55, aero: 'walrus', at: [0, 9.42, -10.6], base: 0, back: -8, front: 8.6, a: 2.2, out: 1.2,
+  },
   // ------------------------------------------- the Royal Netherlands Navy ----
   // The De Ruyter's Heinkel, on its turntable amidships abaft her funnel,
   // stowed fore and aft with a Fokker C.XI-W on it. (Her model's own is left
