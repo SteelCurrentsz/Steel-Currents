@@ -1,29 +1,23 @@
-// DONOTREDO: the Revenge is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// HMS Revenge, drawn from the owner's model of her.
+// HMS Revenge as she was completed in 1916: eight 15-inch in four twin turrets, twelve 6-inch set back in steps
+// along the sides of her forecastle with two more behind shields on the deck above, her three bridges stacked round
+// one leg of her tripod, her one broad funnel and her boats on the deck abaft it.
 //
-// The last of the Grand Fleet's battleships, completed in 1916: eight 15-inch in
-// four twin turrets and twelve 6-inch in casemates. At Jutland a month after
-// she commissioned.
-//
-// Her hull, her upperworks and her mountings are the model -- "HMS Revenge 1915" by martyn169,
-// under Creative Commons Attribution 4.0 -- cut by build/prepare-revenge-hull.mjs
-// (see build/kriss-hull.mjs), and put together by krissShip.js with her
-// armour and her insides.
+// Her hull, her upperworks and every gun of hers were modelled in Blender (build/ships/revenge.py), cut
+// for the game by build/prepare-revenge-hull.mjs, and are put together by krissShip.js with her armour
+// and her insides.
 import * as D from './revengeHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'revenge', data: D,
+  holdBottom: true,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
-  // Her belt over her machinery and her magazines, her armour deck over it,
-  // and her barbettes.
-  armour: { citadel: [-66, 60], deck: 6.0, foot: -3.6, inset: 0.5, barbette: 5.2 },
+  armour: { citadel: [-64, 58], deck: 3.4, foot: -2.8, inset: 0.6, barbette: 4.9 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;

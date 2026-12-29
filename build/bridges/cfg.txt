@@ -1,5 +1,5 @@
-agincourt D 3.4
-ajax D 5
+agincourt F 20.37 Z 41.95 o D 6
+ajax F 14.0 Z 37.25 o D 6
 akizuki o D 3.4
 algerie o D 6
 amagi F 19.25 Z 44.6 o D 8
@@ -13,9 +13,9 @@ borgia o D 4
 brooklyn F 13.32 Z 24.45 o D 6
 cleveland F 12.92 Z 28.15 o D 6
 conde Z 18 D 4
-county o W 3.2 D 3.6
+county F 15.9 Z 39.75 o D 6
 desmoines F 16.82 Z 26.35 o D 6
-dido D 4.2
+dido F 15.4 Z 27.95 o D 6
 doria o D 4
 dunkerque o D 4.5
 enterprise o D 6
@@ -29,14 +29,14 @@ grafzeppelin o D 6
 guangzhou o D 5
 hagen F 14.97 Z 28.75 o D 6
 hannover F 16.12 Z 31.4 o D 5.5
-hclass D 5
+hclass F 9.75 Z 20.35 o D 6
 hildebrand F 13.37 Z 33.65 o D 6
 hipper F 13.99 Z 43.9 o D 6
 hornet o D 6
 hosho F 9.50 Z 58.9 o D 3.4
 hyuga F 18.47 Z 35.6 o D 6
 illustrious F 16.5 Z 30.2 o D 5
-implacable o D 5
+implacable F 19.5 Z 31.5 X -12.5 D 6
 iowa o D 6
 ironduke F 20.15 Z 23.3 o D 3.5
 ise F 18.47 Z 35.6 o D 6
@@ -75,7 +75,7 @@ ranger o D 5
 renown F 20.8 Z 38.5 o D 5
 warspite F 23.0 Z 29.6 o D 3.5
 repulse F 22.3 Z 28.7 o D 5
-revenge D 5
+revenge F 22.65 Z 19.1 o D 6
 richelieu Z 8.8 o D 5
 roma o D 4
 ryujo o W 6 D 5
@@ -97,7 +97,7 @@ tennessee F 15.92 Z 19.35 o D 6
 tillman F 15.27 Z 45.35 o D 6
 tirpitz F 15.7 Z 35.8 o D 5
 tone o D 5.5
-tribal o W 2.2 D 4.4
+tribal F 9.92 Z 20.25 o D 6
 ushakov o D 5
 vanguard F 22.5 Z 33.4 o D 4.4
 victory F 12.29 Z 5.75 o D 6
@@ -107,7 +107,7 @@ yubari F 11.35 Z 23 o D 3.4
 yugumo F 9.20 Z 29.85 o D 3.4
 yukikaze o D 3.4
 yumihari F 19.25 Z 41.3 o D 8
-z1 F 11.12 Z 30.45 o D 6
+z1 F 9.5 Z 30.45 o D 6
 z57 F 12.07 Z 23.2 o D 6
 frithjof F 16.87 Z 34.85 o D 6
 hood F 18.1 Z 38.95 o D 5.5

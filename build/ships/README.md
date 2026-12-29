@@ -110,6 +110,10 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `superdeck.py` | `Deck`: how a big American carrier's flight deck is painted, and the writer of its data. |
 | `nimitz_lines.py`, `nimitz.py`, `nimitz_deck.py` | The Nimitz: her lines, her model, her deck's paint. |
 | `ford_lines.py`, `ford.py`, `ford_deck.py` | The Gerald R. Ford: the Nimitz's lines drawn out over a greater bulb, her model, her deck's paint. |
+| `agincourt_lines.py`, `agincourt.py`; `revenge_lines.py`, `revenge.py`; `implacable_lines.py`, `implacable.py` | HMS Agincourt, Revenge and Implacable: their lines and their models. |
+| `county_lines.py`, `county.py`; `ajax_lines.py`, `ajax.py`; `dido_lines.py`, `dido.py` | HMS County (the Sussex), Ajax and Dido. |
+| `tribal_lines.py`, `tribal.py`; `hclass_lines.py`, `hclass.py`; `uclass3.py` | HMS Tribal and H-class, the U-class III submarine. |
+| `rndd.py`, `rncr.py` | British destroyers' guns, pom-poms, tubes and directors; the cruisers' 8-inch and 6-inch twins. |
 | `catapult.py` | The Kure Type 2 No.5 catapult that every ship's working catapult is drawn as: girder, turntable and car, filed by `build/prepare-catapult.mjs`. |
 | `yodo_lines.py`, `yodo.py` | The Yodo, never built: the Tone's hull drawn out to 221 m and her upperworks, with the Suzuya's turrets at either end; what she shares is read out of `tone.py` and `suzuya.py`. |
 | `oyodo_lines.py`, `oyodo.py` | The Ōyodo in 1943, off the photograph of her at Kure square off her side: her hull the Tone's lines brought to her size, her hangar and one great catapult; her masts and the head of her tower are the Tone's, read out of `tone.py`. |
@@ -818,3 +822,16 @@ Her island's walls lean and carry her radars' flat faces (`array_`, `walls_`).
 *Worked out*: the shapes of the Hagen, the Hildebrand, the Beowulf, the Frithjof and the Z-57 above their published figures, since none was
 finished; the Graf Zeppelin's fittings that were never fitted. *Off published plans and figures*: lengths, breadths, draughts, guns and where
 they stood. The older models of them in the game, and pictures of others, were looked at for arrangement; nothing of theirs is in these files.
+
+## The British ships of December 2026
+
+*Worked out*: every one's sections, from her length, breadth, draught and what she weighed; what is on the walls of her houses; the backs of
+mountings that no picture shows. *Off published plans, figures and photographs*: where her guns, funnels, masts and houses stand, and the year
+she is drawn as. The older models of them in the game, and pictures of others, were looked at for arrangement; nothing of theirs is in these files.
+
+## Plating that faces the wrong way
+
+A wall drawn from the wrong end looks right in Blender, and is lit from either side in the game, but the sun's shadow is
+offset along the way a face looks: into her, so the wall shades itself and is drawn black (the Iron Duke's battery, the
+Agincourt's side, December 2026). `faceOut` in `prepare.mjs` turns every such patch, judged by what is seen of it from
+abeam, when a ship is cut; a ship cut before it gets it the next time she is cut.

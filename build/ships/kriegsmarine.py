@@ -439,11 +439,12 @@ def flak20q(b, g):
     slate(b, g); return ty, tz
 
 
-def tubes533(b, g, n_=4, cab=True):
+def tubes533(b, g, n_=4, cab=True, dz=0.0):
     """A quadruple (or triple) bank of 53.3 cm tubes, as the light cruisers' and the Tirpitz's: four tubes side by side on a low
     carriage, spoons at their mouths, the training number's plated cab over their after half."""
     h, d, r = 1.12, .66, .3; X = [(i-(n_-1)/2)*d for i in range(n_)]; e = (4-n_)*d/2; k_ = X[-1]; Z0, Z1 = -2.62, 5.4
     b.lathe([(0, 0), (1.3, 0), (1.3, .08), (1.16, .12), (1.16, .3), (1.24, .34), (1.24, .46), (0, .46)], ax='y', seg=44, mat='grey'); b.bolts(28, 1.23, 0, .08, 0, r=.024)
+    if dz: b.push(T(0, 0, dz))                                               # the tubes set further aft or ahead on their ring
     # her bed: two long girders, cross frames with a cradle under each tube
     for q in (-1, 1): b.beam((q*(.95-e), .58, -2.3), (q*(.95-e), .58, 3.0), .12, .24, 'grey'); b.beam((q*(.95-e), .58, 3.0), (q*(.95-e), .72, 3.7), .1, .14, 'grey')
     for z in (-2.0, -.75, .75, 2.1, 3.3): b.front([(-1.4+e, h-.06), (-1.34+e, .7), (-1.0+e, .52), (1.0-e, .52), (1.34-e, .7), (1.4-e, h-.06)], .1, z, mat='grey')
@@ -467,6 +468,7 @@ def tubes533(b, g, n_=4, cab=True):
         b.lathe([(0, 2.35), (.06, 2.37), (.085, 2.42), (.085, 3.3), (.06, 3.36), (0, 3.38)], x+.0, h+.38, 0, 'z', 12, 'grey') if i in (0, n_-1) else None
     for z in (-1.35, .77, 2.12): b.tube([(X[0]-.34, h-.06, z)]+[(x+.335*math.cos(a), h+.335*math.sin(a), z) for x in X for a in (2.2, pi/2, .94)]+[(X[-1]+.34, h-.06, z)], .03, 5, 'grey')
     b.cyl(.035, 2.7-2*e, 0, h+.42, 1.4, 'x', 8, .005, 'dark')
+    if dz: b.pop()
     if not cab: return h, 0.0
     # the cab: plated sides, a sloped face with its sight ports, open behind but for a rail
     t = h+.33; S = mirror([(1.18, -2.25), (1.18, -.55), (.8, -.05)]); b.prism(S, t-.02, t+.03, 'dark')

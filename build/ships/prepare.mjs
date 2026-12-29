@@ -91,7 +91,7 @@ const GUNS = {
   t100: { as: 'main', guns: 2, tris: 8000, barrelTris: 1600 },
   s127: { as: 'main1', guns: 1, tris: 8000, barrelTris: 1600 },
   // The Kriegsmarine's destroyers' guns (zerstoerer.py).
-  s88u: { as: 'main', guns: 1, tris: 7000, barrelTris: 2200 }, m37u: { as: 'aa37', guns: 1, tris: 7000, barrelTris: 2200 },
+  q3u: { as: 'main', guns: 1, tris: 7000, barrelTris: 2200 }, s88u: { as: 'main', guns: 1, tris: 7000, barrelTris: 2200 }, m37u: { as: 'aa37', guns: 1, tris: 7000, barrelTris: 2200 },
   g127k: { as: 'main', guns: 1, tris: 9000, barrelTris: 1800 }, t128z: { as: 'main', guns: 2, tris: 15000, barrelTris: 3000 },
   h127m: { as: 'main', guns: 2, tris: 7000, barrelTris: 2400 },
   // The finer mounts of the second pass (ijn_fine.py); a ship asks for more faces for her other kinds with `budgets`.
@@ -163,6 +163,10 @@ const GUNS = {
   tri4: { as: 'sec', guns: 3, tris: 6500, barrelTris: 2800 }, ha4: { as: 'dp', guns: 1, tris: 4500, barrelTris: 2200 }, vick05: { as: 'mg', guns: 4, tris: 3000, barrelTris: 2600 },
   qf45: { as: 'dp', guns: 2, tris: 7000, barrelTris: 2500 },
   bl15m: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, bl15mu: { as: 'main', guns: 2, tris: 18000, barrelTris: 5000 },
+  bl8t: { as: 'main', guns: 2, tris: 15000, barrelTris: 5000 }, bl6l: { as: 'main', guns: 2, tris: 13000, barrelTris: 4500 },
+  qf47t: { as: 'main', guns: 2, tris: 14000, barrelTris: 5000 }, pom4: { as: 'pom', guns: 4, tris: 6000, barrelTris: 6000 },
+  qf47: { as: 'main', guns: 1, tris: 9000, barrelTris: 2500 }, qr4: { as: 'tubes', tubes: 4, tris: 20000 },
+  bl12e: { as: 'main', guns: 2, tris: 14000, barrelTris: 4000 }, bl6d: { as: 'sec', guns: 1, tris: 4000, barrelTris: 1200 }, bl6p: { as: 'dp2', guns: 1, tris: 5000, barrelTris: 1600 }, qf3c: { as: 'aa3', guns: 1, tris: 2600, barrelTris: 700 },
   bl135: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, bl6c: { as: 'sec', guns: 1, tris: 4500, barrelTris: 1600 }, ha3: { as: 'aa', guns: 1, tris: 4500, barrelTris: 1600 },
   bl6t: { as: 'main', guns: 3, stagger: 0.8, tris: 9000, barrelTris: 3500 }, bl6x: { as: 'main', guns: 3, stagger: 0.8, tris: 10000, barrelTris: 3500 },
   tt3b: { as: 'tubes', tubes: 3, tris: 13000 },
@@ -208,7 +212,7 @@ export async function cutShip({ name, id, src, loa, draught, credit, deckFallbac
   const PAINT = { dark: 'dark', deck: 'deck', wood: 'wood', canvas: 'canvas', glass: 'glass', gun: 'gun', black: 'black', brass: 'brass', white: 'white', red: 'red', yellow: 'yellow', blue: 'blue', lino: 'lino', ...mats };      // `mats`: a material of hers in a paint of its own
   await prepare({
     name, script: `build/prepare-${id}-hull.mjs`, src, out: `client/js/render/${id}Hull.data.js`, credit, brand: true,
-    loa, draught, bow: '+z', reshape: (m) => trueSize(m, j, loa, draught, asMade),
+    loa, draught, bow: '+z', reshape: (m) => { trueSize(m, j, loa, draught, asMade); faceOut(m); },
     paints: PAINTS, deckPaints: ['wood'], paintLines: [0, BOOT], deckFallback,
     // By the model's own materials, in the Satsuma's colours; steel decks. Her bottom and her boot top by height.
     paint: (f) => {
@@ -242,4 +246,49 @@ function trueSize(model, j, loa, draught, asMade) {
   const s = (b - a) / (z1 - z0), mid = (z0 + z1) / 2 - (a + b) / 2 / s, ctr = (x0 + x1) / 2 - (l + r) / 2 / s;
   for (let i = 0; i < P.length; i += 3) { P[i] = (P[i] - ctr) * s; P[i + 1] = (P[i + 1] - low) * s - draught; P[i + 2] = (P[i + 2] - mid) * s; }
   console.log(`true size: x${s.toFixed(5)} (${z0.toFixed(2)} to ${z1.toFixed(2)})`);
+}
+
+/** Plating that shows its back to whoever looks at her side is turned to face him. A wall drawn from the wrong end looks
+ *  right in Blender and lit from either side, but the sun's shadow is offset along the way it faces: into her, so that it
+ *  shades itself and is drawn black. Judged a smooth patch at a time, by what is seen of it from either side. */
+function faceOut({ P, T }) {
+  const C = 0.12, n = T.length / 3, up = new Int32Array(P.length / 3).map((_, i) => i);
+  const root = (i) => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; };
+  for (let t = 0; t < n; t++) for (const k of [1, 2]) up[root(T[t * 3 + k])] = root(T[t * 3]);
+  let z0 = Infinity, z1 = -Infinity, y1 = -Infinity; const y0 = -1;
+  for (let i = 0; i < P.length; i += 3) { z0 = Math.min(z0, P[i + 2]); z1 = Math.max(z1, P[i + 2]); y1 = Math.max(y1, P[i + 1]); }
+  const W = Math.ceil((z1 - z0) / C) + 1, H = Math.ceil((y1 - y0) / C) + 1, right = new Map(), wrong = new Map();
+  for (const s of [1, -1]) {
+    const deep = new Float32Array(W * H).fill(-1e9), who = new Int32Array(W * H).fill(-1);
+    for (let t = 0; t < n; t++) {
+      const [a, b, c] = [T[t * 3] * 3, T[t * 3 + 1] * 3, T[t * 3 + 2] * 3];
+      const za = (P[a + 2] - z0) / C, zb = (P[b + 2] - z0) / C, zc = (P[c + 2] - z0) / C, ya = (P[a + 1] - y0) / C, yb = (P[b + 1] - y0) / C, yc = (P[c + 1] - y0) / C;
+      const area = (zb - za) * (yc - ya) - (zc - za) * (yb - ya);
+      if (Math.abs(area) < 1e-6) continue;
+      for (let i = Math.max(0, Math.ceil(Math.min(za, zb, zc))); i <= Math.min(W - 1, Math.max(za, zb, zc)); i++) for (let j = Math.max(0, Math.ceil(Math.min(ya, yb, yc))); j <= Math.min(H - 1, Math.max(ya, yb, yc)); j++) {
+        const u = ((i - za) * (yc - ya) - (zc - za) * (j - ya)) / area, w = ((zb - za) * (j - ya) - (i - za) * (yb - ya)) / area;
+        if (u < 0 || w < 0 || u + w > 1) continue;
+        const x = s * (P[a] * (1 - u - w) + P[b] * u + P[c] * w), k = j * W + i;
+        if (x > deep[k]) { deep[k] = x; who[k] = t; }
+      }
+    }
+    for (const t of who) {
+      if (t < 0) continue;
+      const [a, b, c] = [T[t * 3] * 3, T[t * 3 + 1] * 3, T[t * 3 + 2] * 3];
+      // Only from the side it stands on: over her deck, a tub's far wall shows its inside.
+      if (s * (P[a] + P[b] + P[c]) < 0.6) continue;
+      const u = [0, 1, 2].map((k) => P[b + k] - P[a + k]), v = [0, 1, 2].map((k) => P[c + k] - P[a + k]);
+      const x = u[1] * v[2] - u[2] * v[1], l = Math.hypot(x, u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]);
+      if (Math.abs(x) < 0.2 * l) continue;
+      const m = s * x > 0 ? right : wrong, r = root(T[t * 3]);
+      m.set(r, (m.get(r) || 0) + 1);
+    }
+  }
+  let turned = 0;
+  for (let t = 0; t < n; t++) {
+    const r = root(T[t * 3]), bad = wrong.get(r) || 0;
+    if (bad < 2 || bad < 4 * (right.get(r) || 0)) continue;
+    const b = T[t * 3 + 1]; T[t * 3 + 1] = T[t * 3 + 2]; T[t * 3 + 2] = b; turned++;
+  }
+  console.log(`faceOut: ${turned} of ${n} faces turned to look out`);
 }

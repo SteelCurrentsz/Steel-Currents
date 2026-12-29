@@ -175,6 +175,20 @@ The owner's list of 27 December 2026.
 - [x] Z-57, the Type 1944 that was never finished (`z57.py`, her hull in `z57_lines.py`, with `zerstoerer.py`)
 - [x] Type VIIC and Type VIIC/41 (`type7c.py`, `type7c41.py`, their hull and tower in `type7.py`)
 
+## The next British ships
+
+The owner's list of 28 December 2026.
+
+- [x] Agincourt, as she was at Jutland (`agincourt.py`, her hull in `agincourt_lines.py`)
+- [x] Revenge, as she was in 1916 (`revenge.py`, her hull in `revenge_lines.py`)
+- [x] Implacable (`implacable.py`, her hull in `implacable_lines.py`)
+- [x] County, drawn as the Sussex of 1943 (`county.py`, her hull in `county_lines.py`)
+- [x] Ajax (`ajax.py`, her hull in `ajax_lines.py`)
+- [x] Dido (`dido.py`, her hull in `dido_lines.py`)
+- [x] Tribal (`tribal.py`, her hull in `tribal_lines.py`)
+- [x] H-Class, drawn as the Harvester (`hclass.py`, her hull in `hclass_lines.py`)
+- [x] U-class III (`uclass3.py`, with `type7.py`'s small parts)
+
 ## Who borrows from the old models
 
 An old model may only go once nothing else is drawn off it.
