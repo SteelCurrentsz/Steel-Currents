@@ -4948,7 +4948,7 @@ check('the U-48 is gone from the game', () => {
 // Each off the owner's model of her by build/prepare-<ship>-hull.mjs, put
 // together by krissShip.js.
 const NOV26 = [
-  { id: 'revenge', type: 'BB', nation: 'gbr', era: 'wwi' },
+  { id: 'revenge', type: 'BB', nation: 'gbr', era: 'wwii' },
   // The Furutaka's model is the game's own, so nobody is credited for her.
   { id: 'furutaka', type: 'CA', nation: 'jpn', era: 'wwii' },
   { id: 'kitakami', type: 'CL', nation: 'jpn', era: 'wwii' },
@@ -8613,8 +8613,8 @@ check('every gun on the Mutsu trains inside its stops and fires only where her f
   surveyedArcsHold('mutsu');
 });
 
-check('HMS Agincourt is in the Great War\'s yard with the Revenge, armed with seven twin 12-inch', () => {
-  assert.deepEqual([...WWI_ORDER].sort(), ['agincourt', 'ironduke', 'revenge'], 'the Great War yard is not the Iron Duke, the Agincourt and the Revenge');
+check('HMS Agincourt is in the Great War\'s yard with the Iron Duke, armed with seven twin 12-inch', () => {
+  assert.deepEqual([...WWI_ORDER].sort(), ['agincourt', 'ironduke'], 'the Great War yard is not the Iron Duke and the Agincourt');
   assert.ok(!WWII_ORDER.includes('agincourt'), 'she is in the Second World War yard');
   assert.ok(!MODERN_ORDER.includes('agincourt'), 'she is in the Modern yard');
   // And the ship icon offers the Great War first, left of the Second.
