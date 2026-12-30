@@ -5,8 +5,9 @@ and names one in her SEATS.
   oer20   20 mm Oerlikon, single, on the Mark 4 pedestal with its shield     on no ship yet
   bof40t  40 mm Bofors twin, Mark 1 mount, platform and rail round it        on no ship yet
   bof40q  40 mm Bofors quadruple, Mark 2 mount, the same                      on no ship yet
+  dp538   5-inch/38 twin in its enclosed gun house, Marks 28 and 32           on no ship yet
 
 Pictures of the outside only: gun, drum and pedestal are plain solids."""
 from ijn_mounts import take
 
-KINDS = {'oer20': (take('oerlikon20'), 1), 'bof40t': (take('bofors2'), 2), 'bof40q': (take('bofors4'), 4)}
+KINDS = {'oer20': (take('oerlikon20'), 1), 'bof40t': (take('bofors2'), 2), 'bof40q': (take('bofors4'), 4), 'dp538': (take('gun538'), 2)}

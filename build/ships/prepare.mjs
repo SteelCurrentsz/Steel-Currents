@@ -72,6 +72,7 @@ const GUNS = {
   g127h: { as: 'ha', fine: true, guns: 2, tris: 24000, barrelTris: 2400 }, g25h: { as: 'aa', fine: true, guns: 3, tris: 16000, barrelTris: 3600 }, rk28: { as: 'rk', fine: true, guns: 28, tris: 9000, barrelTris: 10000, mouths: RACK },
   // The United States Navy's, drawn the same way (usn_mounts.py): on no ship yet.
   oer20: { as: 'oer', fine: true, guns: 1, tris: 7000, barrelTris: 10000 }, bof40t: { as: 'twin', fine: true, guns: 2, tris: 22000, barrelTris: 17000 }, bof40q: { as: 'quad', fine: true, guns: 4, tris: 29000, barrelTris: 30000 },
+  dp538: { as: 'sec', fine: true, guns: 2, tris: 20000, barrelTris: 5000 },
   t36: { as: 'main', guns: 2, tris: 17000, barrelTris: 3200 },
   t36a: { as: 'main', guns: 2, tris: 19000, barrelTris: 3200 },
   c15: { as: 'sec', guns: 1, tris: 4000, barrelTris: 1100 },
