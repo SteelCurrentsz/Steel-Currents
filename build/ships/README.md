@@ -307,6 +307,9 @@ opened. `bismarck.py` stays as it was because the Tirpitz is built on it.
 
 576,000 faces with her mountings.
 
+Her deck's outline abaft her mainmast, and her sister's, was drawn again the same day off a picture from over her
+that the owner supplied: one even curve in to a narrow, rounded stern (`EDGE` and `plan` in `bismarck_lines.py`).
+
 ## KMS Tirpitz
 
 As she lay in the Altafjord in the winter of 1943-44. Her hull, houses and turrets are her sister's
