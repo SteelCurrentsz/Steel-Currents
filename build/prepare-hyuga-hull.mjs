@@ -11,7 +11,7 @@ await cutShip({
   name: 'Hyuga', id: 'hyuga', src: 'assets/models/IJN-Hyuga-blender.glb',
   credit: 'IJN Hyuga, made for Steel Currents', loa: 215.8, draught: 9.2, deckFallback: 6.4, deckFromAbove: true,
   // Her rocket launchers go by the name shared/ships.js has them under (aaRockets).
-  as: { rk12: 'rocket' },
+  as: { rk28: 'rocket' },
   // Her high-angle guns are the finer ones first drawn for the Shinano, in their riveted shields.
   budgets: { ha: { tris: 13000, barrelTris: 3600 } },
 });

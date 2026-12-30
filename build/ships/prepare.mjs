@@ -6,6 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { prepare } from '../kriss-hull.mjs';
 import { SATSUMA_PAINTS, BOOT } from '../kriss-paints.mjs';
 
+/** The mouths of the finer 12 cm launcher's twenty-eight tubes, off its trunnion: shelves of six, six, six, five and five. */
+const RACK = [6, 6, 6, 5, 5].flatMap((n, r) => [...Array(n)].map((_, k) => [+(0.155 * (2.5 - k)).toFixed(4), +(0.205 * (2 - r) + 0.02).toFixed(3)]));
+
 /** How each kind of mounting is cut: what the game's sheet calls its piece, its barrels, how many faces it may keep. */
 const GUNS = {
   s38e: { as: 'sec', guns: 1, tris: 6500, barrelTris: 2600 }, s38o: { as: 'sec', guns: 1, tris: 6500, barrelTris: 1700 },
@@ -65,6 +68,8 @@ const GUNS = {
   aa25d: { as: 'aa25d', guns: 2, tris: 4200, barrelTris: 2200 },
   aa25s: { as: 'aa25s', guns: 1, tris: 2000, barrelTris: 1300 },
   rk12: { as: 'rk', guns: 28, tris: 6000, barrelTris: 3000 },
+  // Drawn rivet by rivet off photographs (ijn_mounts.py): the gun houses are on no ship yet.
+  g127h: { as: 'ha', fine: true, guns: 2, tris: 24000, barrelTris: 2400 }, g25h: { as: 'aa', fine: true, guns: 3, tris: 16000, barrelTris: 3600 }, rk28: { as: 'rk', fine: true, guns: 28, tris: 9000, barrelTris: 10000, mouths: RACK },
   t36: { as: 'main', guns: 2, tris: 17000, barrelTris: 3200 },
   t36a: { as: 'main', guns: 2, tris: 19000, barrelTris: 3200 },
   c15: { as: 'sec', guns: 1, tris: 4000, barrelTris: 1100 },

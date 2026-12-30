@@ -785,6 +785,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   launcher into house (trains) and tubes (elevate on a trunnion). The Hood's
   five UPs are one drawing (`up20` in royalnavy.py), the four on her shelter
   deck copies (`copy: true`) on the model's seats; B's stands first.
+- The Hyuga's six are the finer launcher (`rk28` in `build/ships/ijn_mounts.py`, 30 Dec 2026, the owner's asking): shelves of
+  6, 6, 6, 5 and 5 tubes, trunnion 1.17 m up. The Shinano keeps the old `rk12`.
 - Client: `render/thermite.js` (pellet trails, path solved in the vertex
   shader), `render/airmines.js` (canopy, canister, drogue, wire),
   `render/uwblast.js` (see Blasts under the sea). `fx.underwaterBlast(x, y, z, kg)` is called for
@@ -3098,3 +3100,16 @@ untouched.
   between two walls of her own.
   A pagoda is made with the kit in `mutsu_bridge.py` (`deckp` a platform's plate, `under` the holed knees below it,
   `bulwark`, `hooded`, `shut_sight`, `legs`).
+
+## Finer mountings, drawn off photographs (30 Dec 2026, owner's asking)
+
+- `build/ships/ijn_mounts.py` turns the weapons drawn in `build/ships/mounts/` into the ship kit's kinds: `g127h` (12.7 cm twin in
+  its closed gun house), `g25h` (25 mm triple in its), `rk28` (12 cm rockets). **The owner wants the first two on no ship until told;
+  `rk28` is on the Hyuga alone.** A ship takes one with `KINDS.update(ijn_mounts.KINDS)` and its name in her SEATS; how each is
+  cut is in `GUNS` (`prepare.mjs`). Outsides only; what is behind a plate is a plain solid.
+- `fine: true` in `GUNS` packs a mounting in millimetres (0x20000000 in its head, `packPieceCompact` and `decodePiece`): in the usual
+  centimetres rivets, window frames and 12 mm plates run into one another and show black. `mouths` gives muzzles that all but touch.
+- A finished ship is given new mountings with nothing else of her touched: `python build/ships/refit.py hyuga rk28 <her .glb>`, then
+  `brand.mjs`, then `node build/refit-data.mjs hyuga rocket` (GUNS and MOUNTS of that kind spliced into her data module), then
+  `prepare-hitboxes.mjs hyuga`. Used because the scripts on this branch are older than the Hyuga's model of 29 Dec: do not
+  rebuild her from `hyuga.py` here.

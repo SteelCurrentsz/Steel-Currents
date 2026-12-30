@@ -39785,6 +39785,12 @@ check("the Hyuga's six 12 cm rocket launchers: 28 tubes each, three a side, twen
   assert.ok(AR.mounts.every((m) => m.z < -80), 'a launcher is not on her after deck');
   const seats = HYUGA_DATA.MOUNTS.rocket;
   assert.equal(seats.length, 6, 'the model does not draw six launchers');
+  const rack = HYUGA_DATA.GUNS.rocket;
+  assert.equal(new Set(rack.muzzles.map((m) => m.join())).size, 28, 'her launcher is not drawn with twenty-eight tubes');
+  const at = decodeSculptPiece(rack.house).attributes.position;
+  let high = 0;
+  for (let i = 0; i < at.count; i++) high = Math.max(high, at.getY(i));
+  assert.ok(high > 1.9 && high < 2.1, `her launcher stands ${high.toFixed(2)} m high (drawn in millimetres, read in centimetres?)`);
   for (const m of AR.mounts) {
     const s = seats.find((q) => Math.hypot(q.x - m.x, q.z - m.z) < 0.05);
     assert.ok(s, `no launcher drawn at (${m.x}, ${m.z})`);

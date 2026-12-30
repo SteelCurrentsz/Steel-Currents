@@ -1,0 +1,103 @@
+"""Steel Currents: Naval Battles. Three mountings of the Imperial Navy's drawn for the game off photographs and wartime
+arrangement drawings, rivet by rivet, ready for any ship to take: her file says `KINDS.update(ijn_mounts.KINDS)` and names
+one in her SEATS.
+
+  g127h   12.7 cm twin Type 89 in its closed gun house            on no ship yet
+  g25h    25 mm triple Type 96 in its closed gun house            on no ship yet
+  rk28    12 cm 28-tube rocket launcher, its two men behind shields    the Hyuga
+
+They are drawn in `mounts/` in metres with x to starboard, y ahead and z up; here they are turned into the game's frame and
+given its paints. Pictures of the outside only: whatever is behind a plate is a plain solid."""
+import math, os, sys
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mounts'))
+import mountkit
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+from mathutils.geometry import tessellate_polygon
+
+PAINT = {'paint': 'grey', 'hoop': 'grey', 'slat': 'grey', 'rail': 'rail', 'gun': 'gun', 'bore': 'black', 'glass': 'glass', 'dark': 'dark', 'brass': 'brass', 'canvas': 'canvas', 'wood': 'wood'}
+MADE = {}; BACKS = [0]
+
+
+def drawn(name):
+    """What `name` builds, once, every face of it turned to the side it can be seen from."""
+    if name not in MADE: MADE[name] = W = __import__(name).build(); seen_side(W['parts'])
+    return MADE[name]
+
+
+def seen_side(parts, rays=24, far=12.0):
+    """Every separate skin is wound one way round, then turned whole: one that shuts by its volume, an open one (a plate here has a
+    skin either side of it) to the side the daylight reaches it from."""
+    V, F = [], []
+    for p in parts: n = len(V); V += p.v; F += [tuple(n+i for i in f) for f in p.f]
+    n = len(V); V += [Vector((x, y, -.001)) for x, y in ((-9, -9), (9, -9), (9, 9), (-9, 9))]; F.append((n, n+1, n+2, n+3))            # and the deck it stands on
+    tree = BVHTree.FromPolygons(V, F, epsilon=0.0); g = math.pi*(3-math.sqrt(5)); D = []
+    for i in range(rays): u = 1-(i+.5)/rays*.97; q = math.sqrt(1-u*u); D.append(Vector((q*math.cos(g*i), q*math.sin(g*i), u)))
+    for p in parts:
+        key, rep = {}, []
+        for v in p.v: rep.append(key.setdefault(tuple(round(c, 4) for c in v), len(key)))
+        nb = {}; E, W_ = ({}, {})
+        for k, f in enumerate(p.f):
+            for a, b in zip(f, f[1:]+f[:1]):
+                for M_, a, b in ((E, a, b), (W_, rep[a], rep[b])):
+                    if a != b: M_.setdefault((min(a, b), max(a, b)), []).append((k, a < b))
+        two = lambda M_: [q for q in M_.values() if len(q) == 2]                              # joined at an edge that is theirs and no other's: solids whose corners only meet stay apart
+        for (k, x), (l, y) in two(E)+two(W_): nb.setdefault(k, []).append((l, x == y)); nb.setdefault(l, []).append((k, x == y))
+        shut = {k: False for M_ in (W_,) for q in M_.values() if len(q) == 1 for k, _ in q}
+        flip, skins = {}, []
+        for k in range(len(p.f)):
+            if k in flip: continue
+            flip[k] = False; todo = [k]; skin = []
+            while todo:
+                a = todo.pop(); skin.append(a)
+                for b, same in nb.get(a, ()):
+                    if b not in flip: flip[b] = flip[a] != same; todo.append(b)
+            skins.append(skin)
+        for skin in skins:
+            tri = []
+            for k in skin:
+                f = p.f[k][::-1] if flip[k] else p.f[k]; q = [p.v[i] for i in f]
+                for a, b, c in tessellate_polygon([q]) if len(q) > 3 else [(0, 1, 2)]:
+                    n = (q[b]-q[a]).cross(q[c]-q[a]); m = sum((q[i].cross(q[(i+1) % len(q)]) for i in range(len(q))), Vector())
+                    if n.length > 1e-9: tri.append((q[a], q[b], q[c], n if n.dot(m) >= 0 else -n))
+            if not tri: continue
+            if all(shut.get(k, True) for k in skin): o = tri[0][0]; w = sum((a-o).dot(n) for a, b, c, n in tri)
+            else:
+                w = 0
+                for a, b, c, n in tri[::max(1, len(tri)//90)]:
+                    A = n.length; n = n/A; R_ = Vector((0, 0, 1)).rotation_difference(n)
+                    for o in ((a+b+c)/3, a*.6+b*.2+c*.2, a*.2+b*.6+c*.2, a*.2+b*.2+c*.6):
+                        for d in D:
+                            r = R_ @ d
+                            for s in (1, -1): h = tree.ray_cast(o+n*s*.0006, r*s, far)[3]; w += s*A*(1 if h is None else .02*min(h, 1.0))
+            if w < 0:
+                for k in skin: flip[k] = not flip[k]
+        p.f = [tuple(reversed(f)) if flip[k] else f for k, f in enumerate(p.f)]
+        for k in range(len(p.f)):                                         # a single sheet that is seen from behind too has a back put to it
+            if shut.get(k, True): continue
+            f = p.f[k]; q = [p.v[i] for i in f]; n = sum((q[i].cross(q[(i+1) % len(q)]) for i in range(len(q))), Vector())
+            if n.length < .003: continue
+            n.normalize(); R_ = Vector((0, 0, -1)).rotation_difference(n); m = sum(q, Vector())/len(q); up = 0
+            for o in [m*.4+v*.6 for v in q]+[m]: up += sum(tree.ray_cast(o-n*.0006, R_ @ d, far)[3] is None for d in D)
+            if up > .06*rays*(len(q)+1): p.f.append(tuple(reversed(f))); p.m.append(p.m[k]); BACKS[0] += 1
+
+
+def take(name):
+    def kind(b, g):
+        """What trains goes to b, what lifts to g."""
+        W = drawn(name)
+        for p in W['parts']:
+            to = b if p.name in ('Base_Static', 'Housing_Static') else g; fr = lambda V: [(-v[0], v[2], v[1]) for v in V]
+            for i, m in enumerate(p.mats): to_faces(to, fr(p.v), [f for f, k in zip(p.f, p.m) if k == i], PAINT[m])
+            if p.riv: v, f = mountkit.rivet_geo(p.riv); to_faces(to, fr(v), f, 'grey')
+        b.sided = g.sided = True; t = W['trunnion']; return round(t[2], 4), round(t[1], 4)
+    kind.__doc__ = name; return kind
+
+
+def to_faces(to, V, F, mat):
+    """Those faces and the points they stand on."""
+    use = sorted({i for f in F for i in f}); at = {i: k for k, i in enumerate(use)}
+    if F: to.add([V[i] for i in use], [tuple(at[i] for i in f) for f in F], mat)
+
+
+KINDS = {'g127h': (take('gunhouse127'), 2), 'g25h': (take('gunhouse25'), 3), 'rk28': (take('rockets12'), 28)}

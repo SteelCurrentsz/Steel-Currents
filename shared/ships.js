@@ -14208,7 +14208,7 @@ export const SHIP_CLASSES = {
     // its line.
     aaRockets: {
       name: '12 cm 28-tube rocket launcher', short: '12cm ROCKETS', kind: 'thermite', caliber: 120,
-      tubes: 28, cols: 7, pitch: 0.17, piece: 'rocket',
+      tubes: 28, cols: 6, pitch: 0.18, piece: 'rocket',
       // Twenty seconds to load again; the twenty-eight away in a second and a half.
       reload: 20, ripple: 0.05,
       traverse: 0.5, climb: 0.5, elev: { min: 0.52, max: 1.40 }, stow: 0.785,
@@ -14218,12 +14218,12 @@ export const SHIP_CLASSES = {
       burst: { r: 32, hit: 300, fire: 0.45 },
       shells: shells(120, 400, 400, 6, 200, 0.05),
       mounts: [
-        { id: 0, x: 9.59, z: -93.66, angle: Math.PI / 2, arc: 1.6, rest: Math.PI / 2, my: 9.58 },
-        { id: 1, x: 9.255, z: -97.1, angle: Math.PI / 2, arc: 1.6, rest: Math.PI / 2, my: 9.58 },
-        { id: 2, x: 8.91, z: -100.45, angle: Math.PI / 2, arc: 1.6, rest: Math.PI / 2, my: 9.58 },
-        { id: 3, x: -9.59, z: -93.66, angle: -Math.PI / 2, arc: 1.6, rest: -Math.PI / 2, my: 9.58 },
-        { id: 4, x: -9.255, z: -97.1, angle: -Math.PI / 2, arc: 1.6, rest: -Math.PI / 2, my: 9.58 },
-        { id: 5, x: -8.91, z: -100.45, angle: -Math.PI / 2, arc: 1.6, rest: -Math.PI / 2, my: 9.58 },
+        { id: 0, x: 9.59, z: -93.66, angle: Math.PI / 2, arc: 1.6, rest: Math.PI / 2, my: 9.27 },
+        { id: 1, x: 9.255, z: -97.1, angle: Math.PI / 2, arc: 1.6, rest: Math.PI / 2, my: 9.27 },
+        { id: 2, x: 8.91, z: -100.45, angle: Math.PI / 2, arc: 1.6, rest: Math.PI / 2, my: 9.27 },
+        { id: 3, x: -9.59, z: -93.66, angle: -Math.PI / 2, arc: 1.6, rest: -Math.PI / 2, my: 9.27 },
+        { id: 4, x: -9.255, z: -97.1, angle: -Math.PI / 2, arc: 1.6, rest: -Math.PI / 2, my: 9.27 },
+        { id: 5, x: -8.91, z: -100.45, angle: -Math.PI / 2, arc: 1.6, rest: -Math.PI / 2, my: 9.27 },
       ],
     },
     planes: {
