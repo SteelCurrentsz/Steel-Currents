@@ -8,7 +8,7 @@
 // along her boat deck and the radar's cabin on her foretop.
 //
 // Her hull, her upperworks and every gun of hers were modelled in Blender for the game
-// (build/ships/tirpitz.py), cut for it by build/prepare-tirpitz-hull.mjs, and are put
+// (build/ships/tirpitz43.py: her sister's new upperworks, her own tubes, flak and radar), cut for it by build/prepare-tirpitz-hull.mjs, and are put
 // together by krissShip.js with her armour and her insides. Her Arados are thrown off the
 // catapult athwart her abaft her funnel (seaplaneFits.js).
 import * as D from './tirpitzHull.data.js';

@@ -249,7 +249,7 @@ export const SEAPLANE_FITS = {
   },
   // Her sister's is the same, with four aboard.
   tirpitz: {
-    aero: 'arado', cross: true, at: [0, 9.5, -7.4], gauge: 1.9, front: 17, a: 6.75, draw: false,
+    aero: 'arado', cross: true, at: [0, 9.5, -10], gauge: 1.9, front: 17, a: 6.75, draw: false,
   },
   // Hers on their columns at the fore end of her flight deck (build/ships/aki.py).
   aki: { deep: 0.7, aero: 'suisei', pair: true, at: [13.9, 14.95, -47.7], base: 0, out: 1.0, back: -7.0, front: 16.4, a: -1 },

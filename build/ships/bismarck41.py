@@ -20,9 +20,9 @@ HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'may41')
 CZ = -10.0                                                       # her catapult
 S15 = [(10.4, 29.6, 0), (14.0, 9.4, 0), (13.9, -23.6, pi)]
 S10 = [(11.4, 19.2, pi/2), (13.3, .6, pi/2), (11.7, -17.0, pi/2), (10.4, -33.2, pi/2)]
-S37 = [(6.3, 44.9, 8.3, .5), (3.5, 22.1, 19.7, .5), (6.7, -36.6, 10.8, pi/2), (6.9, -49.2, 8.3, 2.2)]
-S2 = [(10.6, 47.5, None, .7), (5.6, 23.2, 16.1, pi/2), (5.0, -43.6, 10.8, 2.0), (14.0, -50.5, None, 2.2), (5.35, 97.6, None, .3), (3.7, -92.5, None, 2.8)]
-S2Q = (4.95, 19.2, 25.2, .9)
+S37 = [(6.3, 44.9, 8.3, .5), (5.5, 23.4, 16.1, .9), (6.7, -36.6, 10.8, pi/2), (6.9, -49.2, 8.3, 2.2)]
+S2 = [(10.6, 47.5, None, .7), (5.0, 30.0, 16.1, pi/2), (5.0, -43.6, 10.8, 2.0), (14.0, -50.5, None, 2.2), (5.35, 97.6, None, .3), (3.7, -92.5, None, 2.8)]
+S2Q = (5.2, 16.75, 22.15, 1.2)
 bk.S15, bk.S10, bk.S37, bk.S2 = S15, S10, S37, S2
 SEATS = SEATS[:4]
 for sg, s in ((1, 'P'), (-1, 'S')):
@@ -39,19 +39,25 @@ game = lambda v: (-v[0], v[2], v[1])
 LAMPS41 = []                                                     # where her searchlights stand: the game hangs its own there (shared/lampSeats.js)
 
 
-def upperworks():
-    """may41's own modules run, and what they drew as this kit's pieces."""
+def upperworks(sister=None):
+    """may41's own modules run, and what they drew as this kit's pieces. sister(C): what her sister changes in
+    their specs before they are drawn; her mainmast, its rigging and her cranes are then left to tirpitz43.py."""
     keep = {n: sys.modules.pop(n, None) for n in ('utils', 'specs', 'hull')}; sys.path.insert(0, HERE)
     try:
-        import utils as U, specs as C, superstructure_bridge as sb
+        for n in ('superstructure_bridge', 'bridge_tower', 'masts_funnels', 'armament', 'deck_props'): sys.modules.pop(n, None)
+        import utils as U, specs as C
+        if sister: sister(C)
+        import superstructure_bridge as sb
         C.F37[:] = [(x, z, v, a) for x, z, v, a in S37]; C.F20[:] = [(x, z, v, a) for x, z, v, a in S2]; B = U.B
         def lamp(x, y, z, rz=0, r=.42): LAMPS41.append((game(B.tp((x, y, z))), r))
         sb.searchlamp = lamp
         import bridge_tower, masts_funnels as mf, armament as ar, deck_props as dp
         for m in (bridge_tower, mf): m.searchlamp = lamp
         sb.barbettes = lambda: None
-        import hull as mh; mh.reel_proto(); sb.build(); mf.build(); ar.ha_directors(); ar.directors(); dp.boats(); dp.stow(); dp.cranes()
-        for i, (x, y, z, f) in enumerate(C.F20C): U.inst(f'HA_Director_Centre_{i+1}', 'HA_Director', x, y, z, f)
+        import hull as mh; mh.reel_proto()
+        if sister: mf.mainmast = mf.rigging = lambda: None
+        sb.build(); mf.build(); ar.ha_directors(); ar.directors(); dp.boats(); dp.stow(); sister or dp.cranes()
+        for i, (x, y, z, f) in enumerate(C.F20C): U.inst(f'HA_Director_Centre_{i+1}', 'HA_Dome' if sister else 'HA_Director', x, y, z, f)
     finally:
         sys.path.remove(HERE)
         for n, m in keep.items():

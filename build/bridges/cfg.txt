@@ -95,7 +95,7 @@ maya F 17.55 Z 30.3 o D 5.5
 takao F 17.45 Z 30.7 o D 5.5
 tennessee F 15.92 Z 19.35 o D 6
 tillman F 15.27 Z 45.35 o D 6
-tirpitz F 15.7 Z 35.8 o D 5
+tirpitz F 16.1 Z 35.3 o D 5
 tone o D 5.5
 tribal F 9.92 Z 20.25 o D 6
 ushakov o D 5

@@ -5,10 +5,10 @@ from math import pi
 SHIP = "KMS Bismarck, May 1941"
 LOA, BEAM, DRAFT = 250.5, 36.0, 9.3
 # deck elevations
-D1, D2, D3, D4 = 8.3, 10.8, 13.4, 19.7      # superstructure deck, lower bridge, bridge deck, chart-house top
+D1, D2, D3, D4 = 8.3, 10.8, 13.4, 19.1      # superstructure deck, lower bridge, bridge deck, chart-house top
 W2, W3 = 13.4, 16.1                           # forward: walkway round the armoured front, conning-tower deck
-AB, MB, TB = 22.1, 25.2, 28.2               # admiral's bridge, searchlight/flak platform, foretop
-CT_ROOF, FUNNEL_PLAT, FUNNEL_TOP = 19.4, 18.4, 27.2
+AB, MB, TB = 22.15, 25.55, 28.78               # admiral's bridge, searchlight/flak platform, foretop
+CT_ROOF, FUNNEL_PLAT, FUNNEL_TOP = 19.1, 18.4, 27.2
 MASTHEAD = 50.0
 # main battery: (name, y, z of the training ring, facing)
 MAIN = [("A", 71.5, 7.55, 0), ("B", 53.3, 11.0, 0), ("C", -56.6, 11.0, pi), ("D", -74.8, 7.45, pi)]
@@ -20,14 +20,17 @@ SEC_Z = 7.05; SEC_TRUNNION = (0, 1.4, 1.35); SEC_GUN_X = .95
 HA = [(11.4, 19.2, 0), (13.3, .6, 0), (11.7, -17.0, pi), (10.4, -33.2, pi)]
 HA_Z = D1 + .06; HA_TRUNNION = (0, .1, 1.75)
 # 3.7 cm twins (x, y, z, facing) and 2 cm singles, 2 cm fourfold
-F37 = [(6.0, 43.8, D1, .5), (3.55, 21.1, D4, .5), (6.7, -36.6, D2, pi/2), (6.9, -49.2, D1, 2.2)]
+F37 = [(6.0, 43.8, D1, .5), (5.5, 23.4, W3, .9), (6.7, -36.6, D2, pi/2), (6.9, -49.2, D1, 2.2)]
 F20C = [(0, -28.2, 17.1, pi), (0, -48.4, 14.4, pi)]           # centreline tubs aft
-F20 = [(9.6, 46.8, None, .6), (5.6, 23.2, W3, 1.2), (5.0, -43.6, D2, 2.0), (3.6, -94.0, None, 2.7)]
-F20Q = [(4.95, 19.2, MB, .9)]
+F20 = [(9.6, 46.8, None, .6), (5.0, 30.0, W3, .7), (5.0, -43.6, D2, 2.0), (3.6, -94.0, None, 2.7)]
+F20Q = [(5.2, 16.75, AB, 1.2)]
 # directors: (name, x, y, z of ring, rangefinder half length, facing)
-DIRECTORS = [("Director_Fwd", 0, 27.6, CT_ROOF+.3, 3.9, 0), ("Director_Foretop", 0, 16.4, 30.82, 5.6, 0), ("Director_Aft", 0, -38.3, 16.2, 5.6, pi)]
+DIRECTORS = [("Director_Fwd", 0, 27.6, CT_ROOF+.3, 3.9, 0), ("Director_Foretop", 0, 16.4, 31.7, 5.6, 0), ("Director_Aft", 0, -38.3, 16.2, 5.6, pi)]
 DOMES = [(7.9, 16.4, 16.3, 2.55, "column"), (5.35, 1.9, 19.7, 2.55, "funnel")]
 AFT_HA_DIRECTORS = [(4.7, -27.6, 14.6)]
+# the Tirpitz is drawn by the same scripts (tirpitz43.py sets these): her tubes want the superstructure deck cut back in her waist,
+# her second 10.5 cm pair stands further out, and what stood on her after drums was changed
+SISTER = False; WAIST = 14.3; S3A = 86; H2R = 3.7
 FUNNEL_Y = -.4; FOREMAST_Y = 10.1; MAINMAST_Y = -22.4
 CATAPULT_Y = -10.0; CRANE = (14.6, -5.9)
 LIMITS = {"main": {"traverse_deg": 145, "elevation_deg": [-5.5, 30]}, "secondary": {"traverse_deg": 135, "elevation_deg": [-10, 40]},
