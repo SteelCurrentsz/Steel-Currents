@@ -3107,8 +3107,8 @@ untouched.
   its closed gun house), `g25h` (25 mm triple in its), `rk28` (12 cm rockets). **The owner wants the first two on no ship until told;
   `rk28` is on the Hyuga alone.** A ship takes one with `KINDS.update(ijn_mounts.KINDS)` and its name in her SEATS; how each is
   cut is in `GUNS` (`prepare.mjs`). Outsides only; what is behind a plate is a plain solid.
-- `build/ships/usn_mounts.py` holds the American ones made the same way: `oer20` (20 mm Oerlikon, Mark 4 pedestal and shield). **On no
-  ship until the owner names one.**
+- `build/ships/usn_mounts.py` holds the American ones made the same way: `oer20` (20 mm Oerlikon, Mark 4 pedestal and shield), `bof40t`
+  (40 mm Bofors twin, Mark 1). **On no ship until the owner names one.**
 - `fine: true` in `GUNS` packs a mounting in millimetres (0x20000000 in its head, `packPieceCompact` and `decodePiece`): in the usual
   centimetres rivets, window frames and 12 mm plates run into one another and show black. `mouths` gives muzzles that all but touch.
 - A finished ship is given new mountings with nothing else of her touched: `python build/ships/refit.py hyuga rk28 <her .glb>`, then
