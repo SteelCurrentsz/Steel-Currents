@@ -8,7 +8,7 @@ aquila o D 4
 b65 F 16.17 Z 30.1 o D 6
 bearn D 3.6
 beowulf F 15.67 Z 37.2 o D 6
-bismarck F 16.0 Z 36.6 o D 5
+bismarck F 16.1 Z 35.3 o D 5
 borgia o D 4
 brooklyn F 13.32 Z 24.45 o D 6
 cleveland F 12.92 Z 28.15 o D 6

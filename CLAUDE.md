@@ -2862,8 +2862,11 @@ The Bismarck is the game's own model too (`build/ships/bismarck.py`, her guns an
 and her middle 15 cm turrets have rangefinder arms the others lack (`s15c28r`), one battery with
 them in `SHEET`. Her Arados' wings clear her hangars and cranes by a hand (`seaplaneFits.js`): run
 `build/catapult-audit.mjs bismarck` if any of the three moves.
-The Tirpitz (`build/ships/tirpitz.py`, `render/tirpitz.js`) is built on her: it imports bismarck.py and draws
-anew what differed on her, so a change to the Bismarck's hull or houses is a change to both (run both). Two of
+Since 30 Dec 2026 her model is `build/ships/bismarck41.py`: bismarck.py's hull, decks and guns under new
+upperworks (`build/ships/may41/`, drawn in Blender's axes, +Y her bow), laid out off three pictures the owner
+supplied, at the owner's asking. Write her sheet with `sheet.py bismarck:bismarck41`.
+The Tirpitz (`build/ships/tirpitz.py`, `render/tirpitz.js`) is still built on bismarck.py, which the Bismarck shares only
+for her hull, decks and guns: a change to those is a change to both (run both). Two of
 her fourfold 2 cm ride on Bruno's and Caesar's roofs (`on` in her SHEET).
 The Scharnhorst (`build/ships/scharnhorst.py`, lines in `scharnhorst_lines.py`, `render/scharnhorst.js` on
 `scharnhorstHull.data.js`) borrows bismarck.py's helpers for walls, screens and platforms and sets `bk.on` to

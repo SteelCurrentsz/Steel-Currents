@@ -295,6 +295,18 @@ was not downloaded, opened or used.
 
 946,000 faces with her mountings. Her kit is `kriegsmarine.py`, for every German ship.
 
+### Her new upperworks (30 December 2026)
+
+What the game draws is now `bismarck41.py`: `python build/ships/run.py bismarck41
+assets/models/KMS-Bismarck-blender.glb`, then `sheet.py bismarck:bismarck41`. Her hull, bottom,
+forecastle, quarterdeck, rings and guns are still `bismarck.py`'s and `kriegsmarine.py`'s, as above; her
+superstructure, bridge tower, conning tower, funnel, after house, masts, directors, boats and cranes are
+new, in `may41/`. Their heights and outlines were worked out from three reference pictures of a model of
+her that the owner supplied, at the owner's asking, by solving where each picture's camera stood; no model file was
+opened. `bismarck.py` stays as it was because the Tirpitz is built on it.
+
+576,000 faces with her mountings.
+
 ## KMS Tirpitz
 
 As she lay in the Altafjord in the winter of 1943-44. Her hull, houses and turrets are her sister's

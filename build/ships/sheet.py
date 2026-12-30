@@ -2,6 +2,7 @@
 (shared/ships.js) off the seats she is modelled with, so the two never differ.
 
   python3 build/ships/sheet.py neworleans                 seats, every arc open: what survey-arcs.mjs starts from
+  python3 build/ships/sheet.py bismarck:bismarck41          a ship drawn by a script of another name
   python3 build/ships/sheet.py neworleans a.json b.json   the same, with the arcs it measured (its --json, one line each)
 
 The ship's module says what is what in SHEET: main and sec are lists of kinds;
@@ -11,7 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import run  # noqa: F401  (Blender's modules first)
 from kitship import P
 
-name = sys.argv[1]; ship = importlib.import_module(name); arcs = {}
+name, _, mod = sys.argv[1].partition(':'); ship = importlib.import_module(mod or name); arcs = {}
 for f in sys.argv[2:]:
     for m in json.loads(open(f).read().strip().split('\n')[-1]): arcs[m['kind'] if m['kind'] != 'secondary' else 'sec', round(m['x'], 2), round(m['z'], 2)] = m
 TY = {k: fn(P('b'), P('g'))[0] for k, (fn, _) in ship.KINDS.items()}; pi = math.pi

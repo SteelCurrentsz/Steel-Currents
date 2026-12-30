@@ -7,7 +7,7 @@
 // single and fourfold, on a hull two hundred and fifty metres long and thirty-six across.
 //
 // Her hull, her upperworks and every gun of hers were modelled in Blender for the game
-// (build/ships/bismarck.py), cut for it by build/prepare-bismarck-hull.mjs, and are put
+// (build/ships/bismarck41.py, her upperworks new on 30 December 2026), cut for it by build/prepare-bismarck-hull.mjs, and are put
 // together by krissShip.js with her armour and her insides. Her Arados are thrown off the
 // catapult athwart her abaft her funnel (seaplaneFits.js).
 import * as D from './bismarckHull.data.js';

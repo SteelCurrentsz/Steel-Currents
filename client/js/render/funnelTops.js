@@ -37,7 +37,7 @@ export const FUNNEL_TOPS = {
   richelieu: [[3.1,3.1]],
   scharnhorst: [[1.7,4.5]],
   hagen: [[2.5,5.4],[1.7,5.1]],
-  bismarck: [[3,5.1]],
+  bismarck: [[3.9,4.9]],
   tirpitz: [[2.7,5.3]],
   soyuz: [[2.3,4.9],[2.4,4.4]],
   tiger: [[2.6,5.6]],
