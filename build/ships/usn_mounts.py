@@ -1,0 +1,10 @@
+"""Steel Currents: Naval Battles. The United States Navy's mountings drawn for the game off its photographs and pamphlets, made and
+turned into the ship kit's frame as the Imperial Navy's are (ijn_mounts.py): a ship's file says `KINDS.update(usn_mounts.KINDS)`
+and names one in her SEATS.
+
+  oer20   20 mm Oerlikon, single, on the Mark 4 pedestal with its shield     on no ship yet
+
+Pictures of the outside only: gun, drum and pedestal are plain solids."""
+from ijn_mounts import take
+
+KINDS = {'oer20': (take('oerlikon20'), 1)}
