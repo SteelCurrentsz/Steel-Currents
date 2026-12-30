@@ -8,6 +8,8 @@ import { SATSUMA_PAINTS, BOOT } from '../kriss-paints.mjs';
 
 /** The mouths of the finer 12 cm launcher's twenty-eight tubes, off its trunnion: shelves of six, six, six, five and five. */
 const RACK = [6, 6, 6, 5, 5].flatMap((n, r) => [...Array(n)].map((_, k) => [+(0.155 * (2.5 - k)).toFixed(4), +(0.205 * (2 - r) + 0.02).toFixed(3)]));
+// The five mouths of the 21-inch quintuple tubes (tubes21.py).
+const LANES21 = [-1.4, -0.7, 0, 0.7, 1.4].map((x) => [x, 1.06, 4.35]);
 
 /** How each kind of mounting is cut: what the game's sheet calls its piece, its barrels, how many faces it may keep. */
 const GUNS = {
@@ -73,6 +75,7 @@ const GUNS = {
   // The United States Navy's, drawn the same way (usn_mounts.py): on no ship yet.
   oer20: { as: 'oer', fine: true, guns: 1, tris: 7000, barrelTris: 10000 }, bof40t: { as: 'twin', fine: true, guns: 2, tris: 22000, barrelTris: 17000 }, bof40q: { as: 'quad', fine: true, guns: 4, tris: 29000, barrelTris: 30000 },
   dp538: { as: 'sec', fine: true, guns: 2, tris: 20000, barrelTris: 5000 },
+  tt21h: { as: 'tubes', fine: true, tubes: 5, tris: 50000, mouths: LANES21 }, tt21o: { as: 'tubes', fine: true, tubes: 5, tris: 47000, mouths: LANES21 },
   t36: { as: 'main', guns: 2, tris: 17000, barrelTris: 3200 },
   t36a: { as: 'main', guns: 2, tris: 19000, barrelTris: 3200 },
   c15: { as: 'sec', guns: 1, tris: 4000, barrelTris: 1100 },

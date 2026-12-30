@@ -82,14 +82,15 @@ def seen_side(parts, rays=24, far=12.0):
             if up > .06*rays*(len(q)+1): p.f.append(tuple(reversed(f))); p.m.append(p.m[k]); BACKS[0] += 1
 
 
-def take(name):
+def take(name, one=False):
+    """`one`: nothing of it lifts (torpedo tubes), so it is all one piece."""
     def kind(b, g):
         """What trains goes to b, what lifts to g."""
         W = drawn(name)
         for p in W['parts']:
-            to = b if p.name in ('Base_Static', 'Housing_Static') else g; fr = lambda V: [(-v[0], v[2], v[1]) for v in V]
+            to = b if one or p.name in ('Base_Static', 'Housing_Static') else g; fr = lambda V: [(-v[0], v[2], v[1]) for v in V]
             for i, m in enumerate(p.mats): to_faces(to, fr(p.v), [f for f, k in zip(p.f, p.m) if k == i], PAINT[m])
-            if p.riv: v, f = mountkit.rivet_geo(p.riv); to_faces(to, fr(v), f, 'grey')
+            if p.riv: v, f = mountkit.rivet_geo(p.riv, getattr(p, 'dome', 5)); to_faces(to, fr(v), f, 'grey')
         b.sided = g.sided = True; t = W['trunnion']; return round(t[2], 4), round(t[1], 4)
     kind.__doc__ = name; return kind
 

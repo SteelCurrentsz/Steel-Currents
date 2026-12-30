@@ -3634,7 +3634,7 @@ export async function prepare(cfg) {
       console.log(`${kind}: bank of ${tubes}, ${hd.T.length / 3} triangles, mouths ${muzzles.map((m) => m.join(',')).join(' ')}, breech ${zMin.toFixed(2)}`);
       DEBUG[kind] = { hd, bd: { P: [], N: [], T: [], C: [] }, trunnion: [0, 0, 0], pitch: 0 };
       return {
-        house: packPieceCompact(hd, paintOf(hd)).toString('base64'), guns: null,
+        house: packPieceCompact(hd, paintOf(hd), spec.fine).toString('base64'), guns: null,
         trunnion: [0, 0, 0], muzzles, pitch: 0, roof: +roof.toFixed(3), breech: +zMin.toFixed(3),
       };
     }
@@ -3803,7 +3803,7 @@ export async function prepare(cfg) {
       const muzzles = [[0, +(tip[1] - trunnion[1]).toFixed(3), +tip[2].toFixed(3)]];
       console.log(`${kind}: whole, ${hd.T.length / 3} triangles, muzzle ${muzzles[0].join(',')}, roof ${roof.toFixed(2)}`);
       DEBUG[kind] = { hd, bd: { P: [], N: [], T: [], C: [] }, trunnion, pitch: 0 };
-      return { house: packPieceCompact(hd, paintOf(hd)).toString('base64'), guns: null, trunnion, muzzles, pitch: 0, roof: +roof.toFixed(3) };
+      return { house: packPieceCompact(hd, paintOf(hd), spec.fine).toString('base64'), guns: null, trunnion, muzzles, pitch: 0, roof: +roof.toFixed(3) };
     }
     // `faceFirst`: the face given (`face`/`faces`) is the one barrels are
     // told by too, not only the bores and bags (a face read far forward,
