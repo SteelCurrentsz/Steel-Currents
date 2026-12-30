@@ -66,7 +66,7 @@ def pair(g, T, x0, tag):
     for x, t in ((.030, .060), ): g.plate([at(x, R1*math.cos(a), R1*math.sin(a)) for a in A]+[at(x, R0*math.cos(a), R0*math.sin(a)) for a in A[::-1]], X, t, 'paint')
     if hi:
         for k in range(32): a = lerp(A[0]+.02, A[-1]-.02, k/31); d = V((0, math.cos(a), math.sin(a))); g.box((.060, .022, .016), frame(at(0, 0, 0)+d*(R1-.003), d, X)@Matrix.Rotation(pi/2, 4, 'Z'), 'gun')
-        for a in (A[0], A[-1]): d = V((0, math.cos(a), math.sin(a))); g.bar([at(0, 0, 0)+d*.16, at(0, 0, 0)+d*(R1-.01)], d.cross(X), .07, .02)
+        for a in (A[0], A[-1]): d = V((0, math.cos(a), math.sin(a))); g.bar([at(.03, 0, 0)+d*.16-d.cross(X)*.010, at(.03, 0, 0)+d*(R1-.01)-d.cross(X)*.010], d.cross(X), .07, .02)
     return bars
 def sight(g, T, x0, q, xs):
     """A ring sight inside its guard, on a pipe from the top of the slide out to the side."""
@@ -91,7 +91,7 @@ def carriage(h, T, x0, front=True):
         if hi:
             m = [p-V((q*.016, 0, 0)) for p in o]; h.bar(m[1:17], lambda i, m=m: (m[min(i+2, 17)]-m[i]).cross(V((q, 0, 0)))*q, .075, .010); c = sum(hl, V())/len(hl); m = [p-V((q*.016, 0, 0)) for p in hl]; h.bar(m+[m[0]], lambda i, m=m, c=c: c-m[i % len(m)], .06, .008, cap=False)
             for y, z in ((.34, .56), (.34, .74), (.34, .92), (.34, 1.10), (-.12, .56), (-.12, .72), (-.16, .92), (-.16, 1.12), (.10, 1.40), (-.05, 1.40)): bolt(h, at(x, y, z), (q, 0, 0), .013, .012)
-        t = V((x0+q*.340, T.y, T.z-.02)); h.lathe([(.046, 0), (.112, 0), (.112, .075), (.100, .085), (.060, .087), (.056, .105), (.030, .108), (0, .108)] if hi else [(.046, 0), (.11, 0), (.11, .08), (.05, .09), (0, .105)], t, (q, 0, 0), U.sg(22)); bolts(h, t+V((q*.086, 0, 0)), (q, 0, 0), .080, 8, .010, .010)
+        t = V((x0+q*.340, T.y, T.z-.02)); h.lathe([(.046, -.004), (.112, -.004), (.112, .075), (.100, .085), (.060, .087), (.056, .105), (.030, .108), (0, .108)] if hi else [(.046, -.004), (.11, -.004), (.11, .08), (.05, .09), (0, .105)], t, (q, 0, 0), U.sg(22)); bolts(h, t+V((q*.086, 0, 0)), (q, 0, 0), .080, 8, .010, .010)
         cub(h, V((x0+q*.335, T.y-.135, T.z-.035)), V((x0+q*.410, T.y+.135, T.z-.005)), c=.004); hi and [bolt(h, V((x0+q*.372, T.y+e*.123, T.z-.005)), Z, .013, .022) for e in (-1, 1)]
     cub(h, at(-.40, .43, .43), at(.40, -.62, .475), c=.006); h.plate([at(x, .425, z) for x, z in ((-.36, .47), (.36, .47), (.36, 1.18), (.27, 1.30), (-.27, 1.30), (-.36, 1.18))], (0, 1, 0), .020); h.plate([at(x, .26, z) for x, z in ((-.36, .47), (.36, .47), (.36, .80), (-.36, .80))], (0, -1, 0), .02)
     if front:                                                  # the round stop-firing casing on its face, the boxes and shafts below it (as the quad's picture has them)
@@ -157,7 +157,7 @@ def platform(h, loops, runs, z=.80, rail=1.06):
             if (b-a).length > 1.15: m = (a+b)/2; hbar(h, [m-Z*.10, m+Z*rail])
 def rack(h, o, n, w=.30, k=3):
     """A box of ready clips hung on the rail: open at the top, the noses of the shells in it."""
-    F = frame(o, n); hi = not U.LOD; h.box((w-.006, .190, .014), F @ Matrix.Translation(V((0, .002, .003))), c=0); h.box((w-.004, .012, .108), F @ Matrix.Translation(V((0, -.092, .001))), c=0); [h.box((.012, .20, .114), F @ Matrix.Translation(V((e*(w/2-.006), 0, 0))), c=0) for e in (-1, 1)]; h.box((w-.004, .13, .012), F @ Matrix.Translation(V((0, -.033, .10))), c=0)
+    F = frame(o, n); hi = not U.LOD; h.box((w-.006, .190, .014), F @ Matrix.Translation(V((0, .002, .003))), c=0); h.box((w-.004, .012, .104), F @ Matrix.Translation(V((0, -.092, .004))), c=0); [h.box((.012, .20, .114), F @ Matrix.Translation(V((e*(w/2-.006), 0, 0))), c=0) for e in (-1, 1)]; h.box((w-.004, .13, .012), F @ Matrix.Translation(V((0, -.029, .10))), c=0)
     for i in range(k if hi else 0):
         x = lerp(-w/2+.06, w/2-.06, i/max(1, k-1)); p = F @ V((x, -.09, .056)); u = (F.to_3x3() @ Y); h.lathe([(0, 0), (.0285, 0), (.0285, .20), (.021, .245), (.020, .285)], p, u, 8, 'brass'); h.lathe([(.020, .285), (.020, .32), (.008, .405), (0, .407)], p, u, 8, 'dark')
 def tank(h, o, sx=.42, sy=.30, sz=.50):
