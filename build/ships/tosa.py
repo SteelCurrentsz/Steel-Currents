@@ -4,11 +4,11 @@ on a tripod before her after control. The treaty stopped her in 1922, and she we
 
 Her published figures give her size and her guns; photographs of her hull under tow in 1922 and 1925, of the Nagato and the Mutsu
 as new, and pictures of models of the Kaga class show what those figures leave out. The gear all battleships of her navy had
-alike is read out of fuso.py with her own places put in; her hull stands on tosa_lines.py. What is under her decks' edge between
+alike is read out of fuso42.py with her own places put in; her hull stands on tosa_lines.py. What is under her decks' edge between
 the guns, and where her boats lay, is worked out. Metres: x to port, z ahead of her middle, y over her waterline."""
 import os, re, types
 import tosa_bridge as kb, mutsu_bridge as mb
-_d = os.path.dirname(os.path.abspath(__file__)); _p = os.path.join(_d, 'fuso.py'); _s = open(_p).read()
+_d = os.path.dirname(os.path.abspath(__file__)); _p = os.path.join(_d, 'fuso42.py'); _s = open(_p).read()
 def _r(a, b, n=1):
     global _s; assert _s.count(a) == n, (_s.count(a), a); _s = _s.replace(a, b)
 NUM = r'(?<![\w.])-?\d+\.\d+|(?<![\w.])-?\d\d+(?![\w.])'

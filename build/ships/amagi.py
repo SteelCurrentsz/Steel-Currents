@@ -4,12 +4,12 @@ sixteen 14 cm in casemates, eight twin 10 cm of the Akizukis' pattern about her 
 
 Nothing of her is to be measured. Her hull is her design's and her sister Akagi's (amagi_lines.py); her tower bridge
 stands in amagi_bridge.py; what battleships of her navy had alike (anchors and cables, casemates, scuttles, quarterdeck
-gear) is read out of fuso.py, and the make-up of her after tower and her mainmast out of mutsu.py and nagato.py, with
+gear) is read out of fuso42.py, and the make-up of her after tower and her mainmast out of mutsu.py and nagato.py, with
 her own places put in. Her funnels, platforms, boats and light guns are the game's own, after those ships and after
 pictures of models others have made of her. Metres: x to port, z ahead of her middle, y over her waterline."""
 import os, re, types
 import amagi_bridge as ab, mutsu_bridge as mb
-_d = os.path.dirname(os.path.abspath(__file__)); _p = os.path.join(_d, 'fuso.py'); _s = open(_p).read()
+_d = os.path.dirname(os.path.abspath(__file__)); _p = os.path.join(_d, 'fuso42.py'); _s = open(_p).read()
 def _r(a, b, n=1):
     global _s; assert _s.count(a) == n, (_s.count(a), a); _s = _s.replace(a, b)
 NUM = r'(?<![\w.])-?\d+\.\d+|(?<![\w.])-?\d\d+(?![\w.])'

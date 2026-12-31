@@ -3145,7 +3145,7 @@ check('the Kongo carries the guns her model draws, each where it can be trained 
   // And every mounting she carries is one her model draws: built on its seat.
   assert.equal(built.turrets.length, 4);
   assert.equal(built.secMounts.length, 14);
-  assert.equal(built.aaMounts.length, 4 + 10);
+  assert.equal(built.aaMounts.length, 4 + 12);
   const close = solveBallistic(cls.gun, 2500, 12).elev;
   cls.turrets.forEach((t, i) => {
     const behind = i < 2 ? Math.PI : 0;

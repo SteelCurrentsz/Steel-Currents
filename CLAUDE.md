@@ -3106,6 +3106,10 @@ untouched.
   between two walls of her own.
   A pagoda is made with the kit in `mutsu_bridge.py` (`deckp` a platform's plate, `under` the holed knees below it,
   `bulwark`, `hooded`, `shut_sight`, `legs`).
+- **Musashi, Kongō and Fusō drawn again over the owner's pictures** (31 Dec 2026, owner's asking: "trace exact", heights
+  and scale first, weapons last). A picture's camera is worked out from points of known place, then anything seen in two
+  pictures can be measured. `musashi42.py` and `fuso42.py` (with `fuso_lines.py`) are the old scripts: **leave them**, the
+  Aki, B-65, Amagi, Ise, Kongō and Tosa are read out of them.
 
 ## Finer mountings, drawn off photographs (30 Dec 2026, owner's asking)
 

@@ -4,10 +4,10 @@ catapult amidships. Two were asked for in 1942 and dropped after Midway.
 
 The published figures of the design give her length, her breadth, her guns and how they stood; the rest is worked out from the
 Yamato's class, whose office and whose years were the same, and from pictures of detailed models of her. Her weather deck is
-read out of musashi.py with its places drawn in to her length; her tower is b65_bridge.py. Metres: x to port, z ahead of her
+read out of musashi42.py with its places drawn in to her length; her tower is b65_bridge.py. Metres: x to port, z ahead of her
 middle, y over her waterline."""
 import os, re, types
-_p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'musashi.py'); _s = open(_p).read()
+_p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'musashi42.py'); _s = open(_p).read()
 def _r(a, b, n=1):
     global _s; assert _s.count(a) == n, (_s.count(a), a); _s = _s.replace(a, b)
 NUM = r'(?<![\w.])-?\d+\.\d+|(?<![\w.])-?\d\d+(?![\w.])'

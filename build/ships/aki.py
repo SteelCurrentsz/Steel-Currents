@@ -3,11 +3,11 @@ triple 46 cm and a triple 15.5 cm forward of a closed tower (aki_bridge.py), and
 have stood, a hangar under a flight deck a hundred paces long, a catapult at either side of its fore end. Six twin 12.7 cm in
 round shields, four twin 10 cm, eight triple and twelve twin 25 mm. No such ship was ever laid down.
 
-Her hull, houses, funnel, after tower and mainmast are read out of musashi.py with her own places put in; how her hangar, its
+Her hull, houses, funnel, after tower and mainmast are read out of musashi42.py with her own places put in; how her hangar, its
 galleries, her flight deck, its lift and its rails are put together is the Hyuga's (hyuga.py), stood on this hull. Metres:
 x to port, z ahead of her middle, y over her waterline."""
 import os, types, inspect
-_p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'musashi.py'); _s = open(_p).read()
+_p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'musashi42.py'); _s = open(_p).read()
 def _r(a, b, n=1):
     global _s; assert _s.count(a) == n, (_s.count(a), a); _s = _s.replace(a, b)
 _r("TT = [(53.2, 8.0), (30.5, 11.95), (-63.5, 9.4)]", "TT = [(53.2, 8.0), (30.5, 11.95)]")

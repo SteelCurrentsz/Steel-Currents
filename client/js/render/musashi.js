@@ -6,11 +6,12 @@
 // their round shields and twelve triple 25 mm. She was sunk by aircraft alone in the Sibuyan
 // Sea on 24 October 1944, after nineteen torpedoes and seventeen bombs.
 //
-// Her plans were burnt with the navy's papers. Her hull, her upperworks and every gun of
-// hers were modelled in Blender off two photographs of the class on trials in 1941, worked
-// out for their slant, her own photographs of 1942 and the class's published sizes
-// (build/ships/musashi.py), cut for the game by build/prepare-musashi-hull.mjs, and are put
-// together by krissShip.js with her armour and her insides.
+// Her hull, her upperworks and every gun of hers were modelled in Blender: her tower
+// bridge, funnel, after tower and decks drawn over pictures of the class the owner chose,
+// each picture's camera worked out so that heights and places could be read off it in
+// metres (build/ships/musashi.py, musashi_bridge.py), and her own photographs of 1942. Cut
+// for the game by build/prepare-musashi-hull.mjs, put together by krissShip.js with her
+// armour and her insides.
 import * as D from './musashiHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';

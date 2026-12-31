@@ -3,13 +3,13 @@ twelve 36 cm in six twins, two forward, two together abaft her funnel, two aft; 
 and ten twin 25 mm; the pagoda (ise_bridge.py), one funnel with its lamps and light guns round it on lattice legs, her after
 control in its great plated trunk with the mainmast rising out of it, and her aeroplanes' catapult at her starboard quarter.
 
-What battleships of her navy had alike is read out of fuso.py with her own places put in; her hull stands on ise_lines.py.
+What battleships of her navy had alike is read out of fuso42.py with her own places put in; her hull stands on ise_lines.py.
 Her bridge, funnel, after control, mast and boats are hers, off photographs of her and her sister of 1937 to 1942 and off
 pictures of detailed models of the two; sizes no figure gives are the game's own reading of them. Metres: x to port, z ahead
 of her middle, y over her waterline."""
 import os, re, types
 import ise_bridge as kb, mutsu_bridge as mb
-_p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fuso.py'); _s = open(_p).read()
+_p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fuso42.py'); _s = open(_p).read()
 def _r(a, b, n=1):
     global _s; assert _s.count(a) == n, (_s.count(a), a); _s = _s.replace(a, b)
 NUM = r'(?<![\w.])-?\d+\.\d+|(?<![\w.])-?\d\d+(?![\w.])'

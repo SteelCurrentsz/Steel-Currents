@@ -16,8 +16,8 @@ import bpy
 from mathutils import Vector
 from math import radians as D
 
-PAINT = {'hull': (.17, .18, .2), 'grey': (.19, .2, .22), 'smooth': (.19, .2, .22), 'slate': (.058, .07, .078), 'dark': (.07, .075, .085), 'deck': (.085, .095, .115), 'wood': (.27, .2, .12), 'canvas': (.24, .23, .2), 'lino': (.12, .075, .055), 'glass': (.02, .03, .04),
-         'gun': (.06, .065, .07), 'rail': (.16, .17, .19), 'black': (.012, .012, .014), 'brass': (.45, .33, .12), 'white': (.62, .63, .64), 'red': (.2, .03, .02), 'yellow': (.39, .23, .03), 'blue': (.025, .047, .112), 'bronze': (.36, .24, .1)}
+PAINT = {'hull': (.17, .18, .2), 'grey': (.19, .2, .22), 'smooth': (.19, .2, .22), 'slate': (.058, .07, .078), 'dark': (.07, .075, .085), 'deck': (.15, .165, .18), 'wood': (.27, .2, .12), 'canvas': (.24, .23, .2), 'lino': (.12, .075, .055), 'glass': (.02, .03, .04),
+         'gun': (.06, .065, .07), 'rail': (.16, .17, .19), 'black': (.012, .012, .014), 'brass': (.45, .33, .12), 'white': (.62, .63, .64), 'red': (.2, .03, .02), 'yellow': (.39, .23, .03), 'blue': (.025, .047, .112), 'bronze': (.36, .24, .1), 'amber': (.9, .52, .12), 'lit': (.3, .32, .32)}
 FLAT = {'glass': .15, 'brass': .35, 'bronze': .4, 'gun': .45}
 
 
@@ -47,19 +47,31 @@ def built(ship_):
     return parts, tr
 
 
+def settle(ship_, parts):
+    """Every plate's face outward."""
+    [turn_out(p) for p in parts if not getattr(p, 'solid', False) and p.name != 'Hull']
+    if hasattr(ship_, 'FACE_OUT'): import faceout; print('turned about:', faceout.face_out([p for p in parts if p.name != 'Hull' or True], *ship_.FACE_OUT))
+
+
 def main():
     kind, out = sys.argv[1:3]; bpy.ops.wm.read_factory_settings(use_empty=True)
     if kind == '--gun': return gun(out, sys.argv[3])
     ship_ = importlib.import_module(kind); parts, tr = built(ship_); mats = materials()
     total = 0; names = set(); seat = {q[1]: [q[0], q[1], *map(float, q[2:])] for q in ship_.SEATS}
+    settle(ship_, parts)
     for p in parts:
-        if not getattr(p, 'solid', False) and p.name != 'Hull': turn_out(p)
         assert p.name not in names, p.name; names.add(p.name)
         n = place(p, mats, (seat[p.name][2:6], seat[p.name][0], list(tr[seat[p.name][0]])) if p.name in seat else None); total += n
         if not getattr(p, 'solid', False): print(f'{p.name}: {n} faces')
     print('all told', total, 'faces')
     if out != '-': bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_yup=True, export_texcoords=False, export_apply=True, export_extras=True)
-    if '--look' in sys.argv: scene(bottom=True); look(sys.argv[sys.argv.index('--look')+1], kind, ship_.VIEWS)
+    if '--look' in sys.argv: scene(bottom=True); mooded(ship_); look(sys.argv[sys.argv.index('--look')+1], kind, ship_.VIEWS)
+
+
+def mooded(ship_):
+    """MOOD=1: her paint worn and a dark light (mood.py)."""
+    if os.environ.get('FACE'): import mood; return mood.wrong()
+    if os.environ.get('MOOD'): import mood; mood.mood(getattr(ship_, 'SOOT', None), getattr(ship_, 'KEY', (40, 56)))
 
 
 def gun(spec, d):
