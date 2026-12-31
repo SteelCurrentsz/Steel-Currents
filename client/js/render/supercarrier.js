@@ -1090,6 +1090,32 @@ export function supercarrier(cfg) {
 
   // ---------------------------------------------------- shields and tracks --
 
+  /** Everything in `g`, plain-coloured boxes, as one mesh with its colours on its points: one draw. */
+  let painted = null;
+  function oneMesh(g) {
+    const pos = [], nor = [], col = [], v = new THREE.Vector3(), c = new THREE.Color(), n = new THREE.Matrix3();
+    g.updateMatrixWorld(true);
+    const inv = g.matrixWorld.clone().invert(), m = new THREE.Matrix4();
+    for (const o of g.children.slice()) {
+      const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, P0 = geo.attributes.position, N0 = geo.attributes.normal;
+      m.multiplyMatrices(inv, o.matrixWorld);
+      n.getNormalMatrix(m);
+      c.copy(o.material.color);
+      for (let i = 0; i < P0.count; i++) {
+        pos.push(...v.fromBufferAttribute(P0, i).applyMatrix4(m).toArray());
+        nor.push(...v.fromBufferAttribute(N0, i).applyMatrix3(n).normalize().toArray());
+        col.push(c.r, c.g, c.b);
+      }
+      g.remove(o);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nor), 3));
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
+    painted ||= new THREE.MeshLambertMaterial({ vertexColors: true });
+    g.add(new THREE.Mesh(geo, painted));
+  }
+
   /**
    * A shield behind each of her catapults, flush in her deck until there is a jet on it: three
    * plates side by side, hinged along the edge nearest her, that stand up on their rams to throw her
@@ -1120,7 +1146,7 @@ export function supercarrier(cfg) {
         // The girders behind it, and its lugs.
         for (const u of [-0.36, 0, 0.36]) box(hinge, mat(back), 0.16, 0.26, D0 - 0.5, u * W, -0.22, -D0 / 2);
         for (const v of [0.3, 0.72]) box(hinge, mat(back), W - 0.2, 0.2, 0.14, 0, -0.2, -D0 * v);
-        mergeStatic(hinge);
+        oneMesh(hinge);
         // Its two rams, from the well up to the back of it.
         const rams = [-0.3, 0.3].map((u) => {
           const ram = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 1, 10), mat(0x9aa0a4));
@@ -1137,7 +1163,7 @@ export function supercarrier(cfg) {
         shuttle.userData.dynamic = true;
         box(shuttle, mat(0x8c8f90), 0.34, 0.14, 1.1, 0, 0.07, 0);
         box(shuttle, mat(0x55595b), 0.6, 0.2, 0.32, 0, 0.12, 0.28);
-        mergeStatic(shuttle);
+        oneMesh(shuttle);
         g.add(shuttle);
       }
       return { J, set, well, plates, shuttle, up: 0, at: 0, vent: 0, seat: i };
@@ -1189,10 +1215,10 @@ export function supercarrier(cfg) {
         // Steam: a wisp out of the slot under her while the strain is on, a wall of it behind her as
         // she goes, and what is left leaking up out of the length of the track.
         S.due = T && T.run ? 0.03 : 0.12 + (5 - S.vent) * 0.05;
-        const s = T && T.run ? Math.max(0, S.at - 1) : S.vent > 0 ? Math.random() * STROKE : 3 + Math.random() * 3;
+        const s = T && T.run ? Math.max(0, S.at - 1 - Math.random() * 4) : S.vent > 0 ? Math.random() * STROKE : 3 + Math.random() * 3;
         const q = put(deck, catX(cat, s) + (Math.random() - 0.5) * 0.5, FD + 0.25, cat.z + s);
         fx.spawn({ x: q.x, y: q.y, z: q.z, vx: (Math.random() - 0.5) * 1.6, vy: 0.9 + Math.random() * 1.2, vz: (Math.random() - 0.5) * 1.6,
-          size: T && T.run ? 1.3 : 0.7, grow: 2.2, ttl: 1.5 + Math.random() * 0.9, color: 0xeef1f2, opacity: T && T.run ? 0.4 : 0.24, drag: 0.7, lift: 0.7, billow: true });
+          size: T && T.run ? 1 + Math.random() * 1.3 : 0.7, grow: 2 + Math.random() * 2.4, ttl: 1.5 + Math.random() * 1.1, color: 0xeef1f2, opacity: T && T.run ? 0.22 + Math.random() * 0.16 : 0.24, drag: 0.7, lift: 0.7, billow: true });
       }
       // Her exhaust, thrown up off the shield.
       S.haze = (S.haze || 0) - dt;
