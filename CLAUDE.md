@@ -3110,6 +3110,9 @@ untouched.
   and scale first, weapons last). A picture's camera is worked out from points of known place, then anything seen in two
   pictures can be measured. `musashi42.py` and `fuso42.py` (with `fuso_lines.py`) are the old scripts: **leave them**, the
   Aki, B-65, Amagi, Ise, Kongō and Tosa are read out of them.
+  The Aki and the B-65 wear the new Musashi's funnel (`musashi_bridge.funnel`). To see what blocks a layer's sight on every
+  bearing without running the suite, lay each gun round as `layerLooksOut` in test/run.js does; where a staff stands in it the
+  mounting's mask is raised to 0.105 there by hand, **after** `sheet.py` has written the arcs.
 
 ## Finer mountings, drawn off photographs (30 Dec 2026, owner's asking)
 

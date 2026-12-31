@@ -3,7 +3,7 @@ triple 46 cm and a triple 15.5 cm forward of a closed tower (aki_bridge.py), and
 have stood, a hangar under a flight deck a hundred paces long, a catapult at either side of its fore end. Six twin 12.7 cm in
 round shields, four twin 10 cm, eight triple and twelve twin 25 mm. No such ship was ever laid down.
 
-Her hull, houses, funnel, after tower and mainmast are read out of musashi42.py with her own places put in; how her hangar, its
+Her hull, houses, after tower and mainmast are read out of musashi42.py, her funnel out of musashi_bridge.py, with her own places put in; how her hangar, its
 galleries, her flight deck, its lift and its rails are put together is the Hyuga's (hyuga.py), stood on this hull. Metres:
 x to port, z ahead of her middle, y over her waterline."""
 import os, types, inspect
@@ -25,6 +25,18 @@ import hyuga as hy
 from mutsu_bridge import S_, screen
 from ise import run_, seabee
 import fine as fn
+
+
+def _funnel(out):
+    """The Musashi's funnel as it was drawn over her pictures, on this ship's house."""
+    import musashi_bridge as mu
+    B = []; mu.funnel(B); f = lambda x, y, z: (x, y-16.6+_M.D2-.02, z)
+    def back(q):
+        if isinstance(q, (tuple, list)): return f(*q) if len(q) == 3 and all(isinstance(v, (int, float)) for v in q) else type(q)(back(v) for v in q)
+        return q
+    for p in B: p.V = [f(*v) for v in p.V]; p.rec = [(r[0], *map(back, r[1:])) for r in p.rec]
+    out += B
+_M.funnel = _funnel
 
 # ---- the Hyuga's quarter on this hull: everything of it is drawn DY lower and DZ further forward than it stands --------------------------------------
 DY, DZ = 3.55, -15.7

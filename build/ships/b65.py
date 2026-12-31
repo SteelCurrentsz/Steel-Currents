@@ -89,7 +89,8 @@ def house(out):
 
 def funnel_(out):
     """One great funnel for her eight boilers, raked aft: the Musashi's way of building one, slighter; a platform round it for two lamps and a pair of triple 25 mm on drums before it."""
-    B = []; _M.funnel(B); k = .84; f = lambda x, y, z: (x*k, R1+(y-(_M.D2-.02))*k, 6.2+(z+20.6)*k)
+    import musashi_bridge as mu
+    B = []; mu.funnel(B); k = .84; f = lambda x, y, z: (x*k, R1+(y-16.6)*k, 6.2+(z+20.4)*k)
     def back(q):
         if isinstance(q, (tuple, list)): return f(*q) if len(q) == 3 and all(isinstance(v, (int, float)) for v in q) else type(q)(back(v) for v in q)
         return q

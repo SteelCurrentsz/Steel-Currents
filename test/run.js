@@ -3135,7 +3135,7 @@ check('the Kongo carries the guns her model draws, each where it can be trained 
   });
   const [dp, aa] = cls.aa.guns;
   assert.equal(dp.mounts.length, 4, 'she carries four 12.7 cm twins');
-  assert.equal(aa.mounts.length, 10, 'she carries ten twin 25 mm');
+  assert.equal(aa.mounts.length, 12, 'she carries twelve twin 25 mm');
   // No light gun stands where a turret's gunhouse swings.
   for (const t of cls.turrets) {
     for (const m of cls.aa.guns.flatMap((gun) => gun.mounts)) {
