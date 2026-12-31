@@ -159,6 +159,7 @@ body.potato .event-lights i { animation: none; }
 @media (max-width: 700px) {
   /* Upright phone: the note goes to the foot of the page, clear of the title. */
   .event .event-note { top: auto; bottom: max(0.3rem, env(safe-area-inset-bottom)); left: max(0.8rem, env(safe-area-inset-left)); transform: none; max-width: 74vw; white-space: nowrap; }
+  .event #offline-state { display: none; }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .event .event-note { top: 44px; bottom: auto; left: 53%; transform: translateX(-50%); font-size: 0.64rem; letter-spacing: 0; padding: 0.2rem 0.55rem; white-space: nowrap; }
