@@ -57,7 +57,7 @@ void main() {
   vec4 pa = projectionMatrix * viewMatrix * vec4(a, 1.0), pb = projectionMatrix * viewMatrix * vec4(b, 1.0);
   vec2 d = (pb.xy / max(pb.w, 1.0) - pa.xy / max(pa.w, 1.0)) * uPx;
   d = dot(d, d) > 1e-8 ? normalize(d) : vec2(0.0, 1.0);
-  float px = max(1.35, uBurst.x * 0.015 * wide * projectionMatrix[1][1] * uPx.y / max(pa.w, 1.0)) * (0.45 + 0.55 * along);
+  float px = max(1.35, uBurst.x * 0.015 * wide * (1.0 + 0.6 * uTail.z) * projectionMatrix[1][1] * uPx.y / max(pa.w, 1.0)) * (0.45 + 0.55 * along);
   // Hanging still it is a spark as long as it is broad, not a tail of no length.
   pa.xy += (vec2(-d.y, d.x) * position.y * px + d * (along - 0.5) * 2.4 * px) / uPx * pa.w;
   if (pa.w < 5.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); vA = 0.0; return; }
