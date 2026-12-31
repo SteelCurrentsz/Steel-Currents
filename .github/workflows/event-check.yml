@@ -8,7 +8,18 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
+      # Only what the server serves: the whole repository takes many minutes.
       - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            assets
+            client
+            server
+            shared
+            vendor
+            docs
+            test
       - uses: actions/setup-node@v4
         with:
           node-version: 22
