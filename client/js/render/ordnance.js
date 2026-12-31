@@ -20,6 +20,21 @@ import { sendUsed } from './sent.js';
 import { SHELL_PROFILE } from './shellModel.data.js';
 import { roundBatch, roundGeometry, roundOf, roundJoined, paintOf, cutBySight } from './ordnanceKit.js';
 
+/**
+ * Turn `q` so that +z lies along (dx, dy, dz), level as a gun or an aeroplane is:
+ * round by its bearing and then up by its elevation, with no roll in it. The
+ * shortest turn from +z, which was used before, rolls a round about its own
+ * length by an amount that depends on its bearing, and for one going the
+ * other way (-z) has no answer: it flicked from one roll to another.
+ */
+export function noseAlong(q, dx, dy, dz) {
+  const flat = Math.hypot(dx, dz);
+  if (flat + Math.abs(dy) < 1e-9) return q.identity();
+  const a = flat > 1e-9 ? Math.atan2(dx, dz) / 2 : 0, b = -Math.atan2(dy, flat) / 2;
+  const sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b);
+  return q.set(ca * sb, sa * cb, -sa * sb, ca * cb);
+}
+
 /** How long a shell of this bore is drawn, in metres. */
 export function shellLength(caliber) {
   return 1.1 + caliber * 0.019;
@@ -126,8 +141,7 @@ export function shellRound(kind, nation) {
 /**
  * The shells in the air: an instanced batch for each kind of round.
  *
- * Each is laid along the line between where it was last snapshot and where it
- * is this one, which is its velocity to within the tick -- so a shell on the
+ * Each is laid along the way it is going (see shellflight.js), so a shell on the
  * way up is nose-up and one coming down is nose-down, and a salvo arriving
  * looks like a salvo arriving rather than a handful of beads.
  */
@@ -137,9 +151,6 @@ export class Shells {
     this.max = max;
     this.kinds = new Map();
     this.dummy = new THREE.Object3D();
-    this.dir = new THREE.Vector3();
-    this.quat = new THREE.Quaternion();
-    this.fwd = new THREE.Vector3(0, 0, 1);
   }
 
   /** The batch a round of this kind is drawn in: its body, and the stripe round it in the colour of what it is. */
@@ -168,9 +179,8 @@ export class Shells {
   }
 
   /**
-   * Place shell `n`, counting up from nought each frame. `dx/dy/dz` is where she
-   * has come from since the last snapshot -- the line she is flying, not a
-   * velocity in any unit; `nation` whose gun fired it.
+   * Place shell `n`, counting up from nought each frame. `dx/dy/dz` is the line she
+   * is flying, not a velocity in any unit; `nation` whose gun fired it.
    */
   set(n, x, y, z, dx, dy, dz, caliber, kind = 'ap', nation = null) {
     if (n === 0) for (const b of this.kinds.values()) b.n = 0;
@@ -179,12 +189,7 @@ export class Shells {
     const len = shellLength(caliber);
     const d = this.dummy;
     d.position.set(x, y, z);
-    this.dir.set(dx, dy, dz);
-    if (this.dir.lengthSq() > 1e-6) {
-      this.dir.normalize();
-      this.quat.setFromUnitVectors(this.fwd, this.dir);
-      d.quaternion.copy(this.quat);
-    } else d.quaternion.identity();
+    noseAlong(d.quaternion, dx, dy, dz);
     // The model's own proportions, a shade fuller so a round far off still
     // reads as a round.
     d.scale.set(len * 1.1, len * 1.1, len);
@@ -225,10 +230,9 @@ export class Shells {
  * has fifty barrels and puts several hundred rounds a minute into the sky, and
  * none of them are worth a wire message. What it sends is "this ship is firing
  * that many barrels at that squadron", and this turns it into what that looks
- * like: streams of small tracer reaching up the bearing, and the black puffs
- * of the heavy guns bursting short, over and around -- because most of them
- * do miss, and the misses are what an air attack actually looks like from the
- * cockpit.
+ * like: a stream of tracer out of each barrel, as close or as ragged as that
+ * gun shoots, most of it going by her -- because most of it does miss, and the
+ * misses are what an air attack actually looks like from the cockpit.
  */
 /**
  * A tracer's glow: two crossed ribbons running back from the round along the
@@ -282,7 +286,7 @@ function roundLength(caliber) {
  * a mile off is a stream of fine lines and not a stream of rods.
  */
 export class Flak {
-  constructor(scene, max = 900) {
+  constructor(scene, max = 1200) {
     this.max = max;
     this.rounds = [];
     this.time = 0;
@@ -300,9 +304,7 @@ export class Flak {
     this.trace.renderOrder = 8;
     scene.add(this.trace);
     this.dummy = new THREE.Object3D();
-    this.dir = new THREE.Vector3();
-    this.quat = new THREE.Quaternion();
-    this.fwd = new THREE.Vector3(0, 0, 1);
+    this.at = new THREE.Vector3();
     this.park(0);
   }
 
@@ -316,70 +318,83 @@ export class Flak {
   }
 
   /**
-   * One burst of fire from a ship at a squadron.
+   * Rounds out of the barrels of one mounting, at `to`.
    *
-   * `barrels` is how many are bearing, which is what decides how much of it
-   * there is: an aeroplane crossing the beam of a battleship is met by a wall
-   * and one coming in over her bow by a handful of guns.
+   * `mouth(i, out)` is where the end of barrel `i` is at that moment. It is asked
+   * when the round goes, so one that goes a tenth of a second on leaves the
+   * barrel where the barrel then is. Each round goes out at the gun's own
+   * speed, all of them the same, and flies on until its trace burns out: a miss
+   * goes past her, it does not stop where she was.
+   *
+   * `gun` is the gun's own figures (dispersionOf in shared/dispersion.js): `m` the
+   * cone its rounds go in, `aim` how far its laying wanders, `v` its speed.
+   * `wander` keeps where the laying has got to, from one burst to the next: the
+   * whole stream goes over the sky together, as a man or a director swings it,
+   * and the rounds in it lie as close to each other as that gun puts them.
+   *
+   * `o`: `cal`, `barrels`, `each` rounds a barrel, `gap` seconds between
+   * them, `way` the target's velocity (where it will be is worked out here), `vel`
+   * the gun's own (an aeroplane's), `drop` its rounds fall, `reach` how far they
+   * go, `burst` they go off when they get there, `first` they are
+   * drawn whatever else is in the air, `effects`.
    */
-  fire(x, y, z, tx, ty, tz, caliber, barrels, effects, spread = 90, from = 14) {
-    const n = Math.max(2, Math.min(14, Math.round(barrels / 3)));
-    const span = Math.hypot(tx - x, tz - z, (ty - y) * 0.01);
-    if (span < 1) return;
-    for (let i = 0; i < n; i++) {
-      if (this.rounds.length >= this.max) break;
-      // Scattered round the aiming point, because that is where they go: a
-      // ship's battery by the width of a formation, one gunner on a ring by
-      // a few metres. `from` is how far apart the barrels it comes out of are.
-      const sx = tx + (Math.random() - 0.5) * spread;
-      const sy = ty + (Math.random() - 0.5) * spread * 0.67;
-      const sz = tz + (Math.random() - 0.5) * spread;
-      const ox = (Math.random() - 0.5) * from;
-      const oz = (Math.random() - 0.5) * from;
-      const flight = 0.5 + span / 900 + Math.random() * 0.35;
-      this.rounds.push({
-        x0: x + ox, y0: y, z0: z + oz,
-        x1: sx, y1: sy, z1: sz,
-        t: -Math.random() * 0.25, flight, caliber,
-        // The heavy guns burst; the automatic ones just stop.
-        burst: caliber >= 75,
-        effects,
-      });
+  salvo(mouth, to, gun, o, wander = null) {
+    const { cal = 20, barrels = 1, each = 1, gap = 0.1, way = null, vel = null, drop = 0, effects = null } = o;
+    // Where it is now: a round that goes later leads her from here.
+    const tx = to.x, ty = to.y, tz = to.z;
+    const w = wander || { a: gauss(), b: gauss() };
+    if (wander) {
+      w.a = w.a === undefined ? gauss() : w.a * 0.8 + gauss() * 0.6;
+      w.b = w.b === undefined ? gauss() : w.b * 0.8 + gauss() * 0.6;
+    }
+    // Room is kept for an aeroplane's guns and a Phalanx when a whole fleet is firing.
+    const most = drop && !o.first ? this.max * 0.8 : this.max;
+    const lay = (gun.aim || 0) * 0.001, cone = (gun.m || 0) * 0.001, v = gun.v || 830;
+    for (let b = 0; b < barrels; b++) {
+      // Barrels side by side do not all go on the same instant.
+      const phase = barrels > 1 && each > 1 ? (gap * b) / barrels : 0;
+      for (let k = 0; k < each; k++) {
+        if (this.rounds.length >= most) return;
+        const r = {
+          x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, g: drop ? 9.81 : 0, t: 0, life: 1, wait: phase + k * gap,
+          caliber: cal, burst: !!o.burst, effects, go: null,
+        };
+        const a = w.a * lay + gauss() * cone, c = w.b * lay + gauss() * cone, late = r.wait;
+        r.go = () => {
+          const p = mouth(b, this.at);
+          if (!p) return false;
+          r.x = p.x; r.y = p.y; r.z = p.z;
+          let dx = tx - p.x, dy = ty - p.y, dz = tz - p.z;
+          let span = Math.hypot(dx, dy, dz);
+          if (span < 0.5) return false;
+          const along = vel ? (dx * vel.x + dy * vel.y + dz * vel.z) / span : 0;
+          const speed = Math.max(200, v + along);
+          if (way) {
+            const T = late + span / speed;
+            dx += way.x * T; dy += way.y * T; dz += way.z * T;
+            span = Math.hypot(dx, dy, dz) || 1;
+          }
+          const T = span / speed;
+          if (r.g) dy += (r.g * T * T) / 2;
+          const L = Math.hypot(dx, dy, dz), flat = Math.max(1e-6, Math.hypot(dx, dz));
+          dx /= L; dy /= L; dz /= L;
+          // Across, and up and down.
+          const sx = (dz * L) / flat, sz = (-dx * L) / flat;
+          const ux = dy * sz, uy = dz * sx - dx * sz, uz = -dy * sx;
+          const ex = dx + sx * a + ux * c, ey = dy + uy * c, ez = dz + sz * a + uz * c;
+          const n = speed / Math.hypot(ex, ey, ez);
+          r.vx = ex * n; r.vy = ey * n; r.vz = ez * n;
+          r.life = r.burst ? T : (o.reach || span * 1.25) / speed;
+          return true;
+        };
+        this.rounds.push(r);
+      }
     }
   }
 
-  /**
-   * Rounds out of one gun on an aeroplane: from the muzzle itself, at the
-   * moment of firing, and out at the speed a round actually leaves a barrel
-   * -- its muzzle velocity on top of hers.
-   *
-   * `fire` is a ship's battery: it scatters where the rounds come from across
-   * a dozen metres of deck and staggers them over a quarter of a second, which
-   * off an aeroplane doing a hundred metres a second put the tracer anywhere
-   * round her and some of it behind her. Here every round starts at the
-   * barrel. One that is staggered is started where the barrel will be when it
-   * goes, so the stream stays on the gun however fast she is flying.
-   *
-   * `vel` is her velocity, in metres a second.
-   */
-  stream(x, y, z, tx, ty, tz, caliber, rounds, effects, vel = null, spread = 4, muzzle = 860) {
-    const span = Math.hypot(tx - x, ty - y, tz - z);
-    if (span < 1) return;
-    const vx = vel ? vel.x : 0, vy = vel ? vel.y : 0, vz = vel ? vel.z : 0;
-    const along = ((tx - x) * vx + (ty - y) * vy + (tz - z) * vz) / span;
-    const flight = span / Math.max(200, muzzle + along);
-    for (let i = 0; i < rounds; i++) {
-      if (this.rounds.length >= this.max) break;
-      const wait = i * 0.045;
-      const k = (span > 0 ? spread * Math.min(1, span / 600) : 0);
-      this.rounds.push({
-        x0: x + vx * wait, y0: y + vy * wait, z0: z + vz * wait,
-        x1: tx + vx * wait + (Math.random() - 0.5) * k,
-        y1: ty + vy * wait + (Math.random() - 0.5) * k,
-        z1: tz + vz * wait + (Math.random() - 0.5) * k,
-        t: -wait, flight, caliber, burst: false, effects,
-      });
-    }
+  /** The same from one point, a few rounds out of guns that are not drawn. */
+  fire(x, y, z, tx, ty, tz, gun, cal, rounds, effects, drop = true) {
+    this.salvo((i, out) => out.set(x, y, z), { x: tx, y: ty, z: tz }, gun, { cal, each: rounds, gap: 0.09, effects, drop });
   }
 
   /**
@@ -394,40 +409,51 @@ export class Flak {
     const px = camera && camera.isPerspectiveCamera
       ? (2 * Math.tan((camera.fov * Math.PI) / 360)) / 900 : 0;
     let n = 0;
-    for (let i = this.rounds.length - 1; i >= 0; i--) {
-      const r = this.rounds[i];
-      r.t += dt;
-      if (r.t < 0) continue;
-      const u = r.t / r.flight;
-      if (u >= 1) {
-        // At the top of its flight: a heavy round bursts, and that black puff
-        // hanging in the air is the miss.
-        if (r.burst && r.effects) r.effects.flakBurst(r.x1, r.y1, r.z1, r.caliber);
-        this.rounds.splice(i, 1);
+    const list = this.rounds;
+    for (let i = list.length - 1; i >= 0; i--) {
+      const r = list[i];
+      let first = false, done = false;
+      if (r.go) {
+        r.wait -= dt;
+        if (r.wait > 0) continue;
+        done = !r.go();
+        r.go = null;
+        r.t = Math.min(dt, -r.wait);
+        first = true;
+      } else r.t += dt;
+      const t = r.t;
+      let x = 0, y = 0, z = 0;
+      if (!done) {
+        const u = Math.min(t, r.life);
+        x = r.x + r.vx * u; y = r.y + r.vy * u - (r.g * u * u) / 2; z = r.z + r.vz * u;
+        if (t >= r.life) {
+          // At the top of its flight: a heavy round bursts, and that black puff
+          // hanging in the air is the miss.
+          if (r.burst && r.effects) r.effects.flakBurst(x, y, z, r.caliber);
+          done = true;
+        } else if (y < -0.5) done = true;
+      }
+      if (done) {
+        const last = list.pop();
+        if (last !== r) list[i] = last;
         continue;
       }
       if (n >= this.max) continue;
-      const x = r.x0 + (r.x1 - r.x0) * u;
-      const y = r.y0 + (r.y1 - r.y0) * u;
-      const z = r.z0 + (r.z1 - r.z0) * u;
-      const run = Math.hypot(r.x1 - r.x0, r.y1 - r.y0, r.z1 - r.z0);
-      this.dir.set(r.x1 - r.x0, r.y1 - r.y0, r.z1 - r.z0).normalize();
-      this.quat.setFromUnitVectors(this.fwd, this.dir);
+      const vy = r.vy - r.g * t;
       // Its own size, or a pixel across if that is bigger.
       const far = eye ? Math.hypot(x - eye.x, y - eye.y, z - eye.z) : 0;
-      const len = roundLength(r.caliber);
-      const bore = r.caliber / 1000;
-      const wide = Math.max(bore, far * px);
+      const wide = Math.max(r.caliber / 1000, far * px);
       d.position.set(x, y, z);
-      d.quaternion.copy(this.quat);
-      d.scale.set(wide / SHELL_DIAMETER, wide / SHELL_DIAMETER, Math.max(len, wide * 2));
+      noseAlong(d.quaternion, r.vx, vy, r.vz);
+      d.scale.set(wide / SHELL_DIAMETER, wide / SHELL_DIAMETER, Math.max(roundLength(r.caliber), wide * 2));
       d.updateMatrix();
       this.mesh.setMatrixAt(n, d.matrix);
       // And the trace behind it: what the eye keeps of a round going at
       // eight hundred metres a second, a few hundredths of a second of it --
-      // never longer than the way it has come from the muzzle.
-      const speed = run / r.flight;
-      const tail = Math.min(speed * 0.018, run * u, 22);
+      // never longer than the way it has come from the muzzle, and in the
+      // first frame it is seen the whole of that, so it is seen to come out.
+      const speed = Math.hypot(r.vx, vy, r.vz);
+      const tail = Math.min(speed * t, first ? 60 : Math.min(speed * 0.018, 22));
       d.scale.set(wide * 1.6, wide * 1.6, Math.max(tail, 0.01));
       d.updateMatrix();
       this.trace.setMatrixAt(n, d.matrix);
@@ -435,6 +461,12 @@ export class Flak {
     }
     this.park(n);
   }
+}
+
+/** One draw off a bell curve, no further out than two and a half. For the picture only. */
+function gauss() {
+  const u = Math.sqrt(-2 * Math.log(1 - Math.random())) * Math.cos(Math.random() * Math.PI * 2);
+  return Math.max(-2.5, Math.min(2.5, u));
 }
 
 // ---------------------------------------------------------------- the bombs --
@@ -545,10 +577,8 @@ export class Bombs {
     // hung in her bay, rather than a generic one of a different size.
     this.shapes = new Map();
     this.dummy = new THREE.Object3D();
-    this.dir = new THREE.Vector3();
     this.quat = new THREE.Quaternion();
     this.aim = new THREE.Quaternion();
-    this.fwd = new THREE.Vector3(0, 0, 1);
     this.eye = new THREE.Vector3();
   }
 
@@ -709,9 +739,7 @@ export class Bombs {
       // she leaves lying the way she lay on the rack and weathercocks onto it
       // over the first second, and by the time she arrives she is pointing
       // straight down.
-      this.dir.set(b.vx, b.vy, b.vz);
-      if (this.dir.lengthSq() > 1e-6) this.aim.setFromUnitVectors(this.fwd, this.dir.normalize());
-      else this.aim.identity();
+      noseAlong(this.aim, b.vx, b.vy, b.vz);
       if (b.q) {
         b.settle = Math.min(1, b.settle + dt * 1.6);
         this.quat.copy(b.q).slerp(this.aim, b.settle * b.settle);
@@ -719,9 +747,7 @@ export class Bombs {
       this.place(this.batch(b.shape, b.round), b.x, b.y, b.z, this.quat);
     }
     for (const c of this.carried) {
-      this.dir.set(c.dx, c.dy, c.dz);
-      if (this.dir.lengthSq() > 1e-6) this.quat.setFromUnitVectors(this.fwd, this.dir.normalize());
-      else this.quat.identity();
+      noseAlong(this.quat, c.dx, c.dy, c.dz);
       this.place(this.batch(c.shape, c.round), c.x, c.y, c.z, this.quat);
     }
     for (const sh of this.shapes.values()) {

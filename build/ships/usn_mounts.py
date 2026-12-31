@@ -1,0 +1,16 @@
+"""Steel Currents: Naval Battles. The United States Navy's mountings drawn for the game off its photographs and pamphlets, made and
+turned into the ship kit's frame as the Imperial Navy's are (ijn_mounts.py): a ship's file says `KINDS.update(usn_mounts.KINDS)`
+and names one in her SEATS.
+
+  oer20   20 mm Oerlikon, single, on the Mark 4 pedestal with its shield     on no ship yet
+  bof40t  40 mm Bofors twin, Mark 1 mount, platform and rail round it        on no ship yet
+  bof40q  40 mm Bofors quadruple, Mark 2 mount, the same                      on no ship yet
+  dp538   5-inch/38 twin in its enclosed gun house, Marks 28 and 32           on no ship yet
+  tt21h   21-inch quintuple torpedo tubes, Mark 15, under the blast hood      on no ship yet
+  tt21o   the same without it, Mark 14: the trainer's station in the open     on no ship yet
+
+Pictures of the outside only: gun, drum and pedestal are plain solids."""
+from ijn_mounts import take
+
+KINDS = {'oer20': (take('oerlikon20'), 1), 'bof40t': (take('bofors2'), 2), 'bof40q': (take('bofors4'), 4), 'dp538': (take('gun538'), 2),
+         'tt21h': (take('tubes21', one=True), 5), 'tt21o': (take('tubes21o', one=True), 5)}

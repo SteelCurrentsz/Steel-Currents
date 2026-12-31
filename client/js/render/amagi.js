@@ -4,11 +4,11 @@
 // IJN Amagi, the battlecruiser the Washington Treaty and the Great Kanto earthquake between them
 // kept from the sea, as she might have been finished and rebuilt: ten 41 cm/45 in five twins, two
 // forward, one abaft her mainmast and two aft, sixteen 14 cm in casemates in her side, eight twin
-// 100 mm about her two funnels, and a pagoda built on to the face of a thick mast.
+// 12.7 cm about her bridge and her one swept funnel, and a tower bridge round a thick mast and its legs.
 //
 // Her hull, her upperworks and every gun of hers were modelled in Blender off her design's
 // figures, her sister's hull and pictures of models others have made of her
-// (build/ships/amagi.py, amagi_bridge.py), cut for the game by build/prepare-amagi-hull.mjs, and
+// (build/ships/amagi.py, amagi_bridge.py, amagi_works.py), cut for the game by build/prepare-amagi-hull.mjs, and
 // are put together by krissShip.js with her armour and her insides.
 import * as D from './amagiHull.data.js';
 import { krissShip } from './krissShip.js';

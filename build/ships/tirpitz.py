@@ -14,7 +14,7 @@ from bismarck import *
 
 TUBES = (16.45, -14.6)
 bk.S10 = S10 = [(11.2, 25.0, pi/2), (15.2, 2.4, pi/2), (11.0, -15.9, pi/2), (9.4, -31.6, pi/2)]
-bk.S2 = S2 = [(10.6, 47.5, None, .7), (7.6, 33.0, D3, pi/2), (3.15, -25.35, HR, pi/2), (11.8, -47.5, None, 2.2), (5.35, 97.6, None, .3), (3.7, -92.5, None, 2.8), (9.6, 63.4, None, 1.0), (10.6, -61.0, None, 2.0), (8.2, -86.6, None, 2.4)]
+bk.S2 = S2 = [(10.6, 47.5, None, .7), (7.6, 33.0, D3, pi/2), (3.15, -25.35, HR, pi/2), (11.8, -47.5, None, 2.2), (5.35, 97.6, None, .3), (3.7, -92.5, None, 2.8), (9.6, 63.4, None, 1.0), (10.4, -60.4, None, 2.0), (8.2, -86.6, None, 2.4)]
 bk.TUB = 1.2
 FOUR = (0, 2, 3)                                                                       # of those, the ones that are fourfold on her
 ROOF = {'Vierling_B': (TT[1], 'Bruno', 1), 'Vierling_C': (TT[2], 'Caesar', -1)}                # and the two that ride on turrets' roofs

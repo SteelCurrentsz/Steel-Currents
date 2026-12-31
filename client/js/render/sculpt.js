@@ -145,9 +145,9 @@ function boxUvs(pos, nrm, nv) {
  * worked out here. Positions and normals come back as floats, which is what
  * everything downstream of a hull (the weld, the plating, the damage) expects.
  */
-function compactGeometry(dv, p, nv, nt, coloured) {
+function compactGeometry(dv, p, nv, nt, coloured, unit = 100) {
   const pos = new Float32Array(nv * 3);
-  for (let k = 0; k < nv * 3; k++, p += 2) pos[k] = dv.getInt16(p, true) / 100;
+  for (let k = 0; k < nv * 3; k++, p += 2) pos[k] = dv.getInt16(p, true) / unit;
   const nrm = new Float32Array(nv * 3);
   for (let i = 0; i < nv; i++) {
     const x = dv.getInt8(p) / 127, y = dv.getInt8(p + 1) / 127, z = dv.getInt8(p + 2) / 127;
@@ -185,7 +185,8 @@ export function decodePiece(b64) {
   const head = dv.getUint32(p, true); p += 4;
   if (head & 0x40000000) {
     const nt0 = dv.getUint32(p, true); p += 4;
-    return compactGeometry(dv, p, head & 0x3fffffff, nt0, (head & 0x80000000) !== 0);
+    // (A mounting drawn finer than a centimetre comes in millimetres.)
+    return compactGeometry(dv, p, head & 0x1fffffff, nt0, (head & 0x80000000) !== 0, head & 0x20000000 ? 1000 : 100);
   }
   const nv = head;
   const nt = dv.getUint32(p, true); p += 4;

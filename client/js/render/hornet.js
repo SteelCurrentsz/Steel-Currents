@@ -30,9 +30,8 @@ import { DECK_RUN } from '../../../shared/sim.js';
 import { mitchell } from './planekit.js';
 import { KIT } from './kitPlane.js';
 import { mergeMoving } from './merge.js';
-import { engineStart } from './deckengine.js';
-import { AERO, launchProfile } from './aero.js';
-import { propBlur, propRate, deckClock, rowSpeed } from './deckplane.js';
+import { propBlur } from './deckplane.js';
+import { handling } from './flyoff.js';
 
 const SHIP = carrier({
   id: 'hornet', data: D,
@@ -57,7 +56,6 @@ export const hornetSurfaceY = SHIP.surfaceY;
 export const hornetParts = SHIP.parts;
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-const ease = (k) => { const c = clamp(k, 0, 1); return c * c * (3 - 2 * c); };
 /** Her wheels are at a B-25's origin: how far over the planking she is put. */
 const ON = 0.04;
 
@@ -171,66 +169,43 @@ function deckload(g) {
   });
 }
 
-// Her engines started where she is ranged, the taxi round onto the line -- as long as her own
-// path is (see b25Taxi) -- and the run-up against the brakes with her flaps full down.
-const START = 1.6;
-const RUNUP = 2.0;
-const taxied = (i) => START + b25Taxi(i).time;
-const rolls = (i) => taxied(i) + RUNUP;
-
 /**
- * One B-25's evolution, `run` seconds into it on her own clock: engines, the taxi, the run-up
- * with her brakes on, and the run itself flown out of the profile her own weight and wing were
- * integrated into. Leaves her where she stands; returns her power and how fast she is going.
+ * What is done with one of them before she goes: her engines started where she is ranged, her taxi
+ * round onto the line (see b25Taxi), and run up on her brakes.
  */
-function fly(deck, run) {
-  const { plane, b25: i, spot, profile: pr } = deck;
-  const p = plane.group, gear = plane.gear || (() => {});
-  if (run < taxied(i)) {
-    // Steered round onto the line, her nose along her path, off slowly and onto it slowly.
-    const at = b25Taxi(i).pose(ease(Math.max(0, run - START) / (taxied(i) - START)));
-    gear(0);
-    p.position.set(at.x, fdY(at.z) + ON, at.z);
-    p.rotation.set(0, at.yaw, 0);
-    return [run < START ? 0.12 : 0.24, 0];
+const drills = new Map();
+function drill(i) {
+  if (!drills.has(i)) {
+    const p = b25Taxi(i);
+    drills.set(i, handling({ kind: 'mitchell', path: { length: p.length, at: (s) => p.pose(p.length ? s / p.length : 0) } }));
   }
-  if (run < rolls(i)) {
-    const power = 0.3 + 0.7 * Math.min(1, (run - taxied(i)) / RUNUP);
-    p.position.set(B25_LANE, fdY(spot) + ON, spot);
-    p.rotation.set(-0.006 * Math.sin((run - taxied(i)) * 22) * power, 0, 0);
-    return [power, 0];
-  }
-  const k = clamp(Math.round((run - rolls(i)) / pr.dt), 0, pr.rows.length - 1);
-  const [s, h, th, up] = pr.rows[k];
-  const z = spot + s;
-  p.position.set(B25_LANE, Math.max(fdY(Math.min(z, FD_FWD)), FD) + ON + h, z);
-  p.rotation.set(-th, 0, 0);
-  const off = pr.bow >= 0 ? run - rolls(i) - pr.bow : -1;
-  gear(up && off > 0 ? Math.min(1, off / 3.0) : 0);
-  return [1, rowSpeed(pr, k)];
+  return drills.get(i);
 }
 
 export function buildHornet() {
   const built = SHIP.build();
   const g = built.group, deck = g.userData.deck, plane = deck.plane;
-  // The one that goes rides the group her own aeroplanes do; the sixteen stand where they are ranged.
-  const body = mitchell(plane.group, 0, 0, 0, 0, false, {});
-  const prop = body.userData.prop || null;
-  plane.kinds.mitchell = {
-    body, prop, props: body.userData.props || (prop ? [prop] : []), wings: null,
-    fold: null, gear: body.userData.gear || null, blur: propBlur(prop), exhaust: KIT.mitchell.exhaust,
+  // The one that goes rides a group her own aeroplanes do; the sixteen stand where they are ranged.
+  deck.outfit = (m) => {
+    const body = mitchell(m.group, 0, 0, 0, 0, false, {}), prop = body.userData.prop || null;
+    const props = body.userData.props || (prop ? [prop] : []), blurs = props.map((h) => propBlur(h));
+    m.kinds.mitchell = {
+      body, prop, props, wings: null,
+      fold: null, gear: body.userData.gear || null, blur: (rate) => blurs.forEach((b) => b(rate)), exhaust: KIT.mitchell.exhaust,
+    };
+    body.visible = false;
   };
-  body.visible = false;
+  deck.outfit(plane);
   const b25s = deckload(g);
   mergeMoving(g);
   Object.assign(deck, { b25: 0, b25Left: B25_COUNT, hold: true, flush: 1 });
-  const profiles = new Map();
-  const profile = (i) => {
-    if (!profiles.has(i)) profiles.set(i, launchProfile(AERO.mitchell, FD_FWD - b25Spot(i)));
-    return profiles.get(i);
+  const own = { step: g.userData.step, launch: g.userData.launch, recover: g.userData.recover, stow: g.userData.stow };
+  // Those on their way, and not standing where they were ranged.
+  const going = () => deck.actors.filter((a) => a.b25 !== undefined && !a.done);
+  const show = () => {
+    const out = going().map((a) => a.b25);
+    b25s.forEach((h, i) => { h.visible = i >= B25_COUNT - deck.b25Left && !out.includes(i); });
   };
-  const own = { step: g.userData.step, launch: g.userData.launch, recover: g.userData.recover };
-  const bombing = () => plane.role === 'mitchell' && deck.launchAt != null && !deck.airborne;
   /**
    * How many B-25s are still on her deck, off the wire. Those that have gone are gone from the
    * front of the deckload; the one on the line is drawn by the deck plane and not where she was
@@ -239,47 +214,34 @@ export function buildHornet() {
   g.userData.deckload = (n) => {
     deck.b25Left = clamp(n | 0, 0, B25_COUNT);
     deck.hold = deck.b25Left > 0;
-    const flying = bombing() ? deck.b25 : -1;
-    b25s.forEach((h, i) => { h.visible = i >= B25_COUNT - deck.b25Left && i !== flying; });
+    show();
   };
-  g.userData.launch = (t, role, dur = DECK_RUN, kind = null, index = null, load = null) => {
-    if (kind !== 'mitchell') { own.launch(t, role, dur, kind, index, load); return; }
-    const i = clamp(index ?? (B25_COUNT - deck.b25Left), 0, B25_COUNT - 1);
-    plane.pick('mitchell');
-    const pr = profile(i), end = pr.rows[pr.rows.length - 1], spot = b25Spot(i);
-    Object.assign(deck, {
-      launchAt: t, landAt: null, stowed: false, airborne: false, engine: {}, dur, b25: i, spot, profile: pr,
-      endPose: { x: B25_LANE, y: FD + end[1] + ON, z: spot + end[0], pitch: end[2] },
-    });
+  const start = (i, o) => {
+    const kind = 'mitchell', spot = b25Spot(i);
+    const a = deck.begin(kind, null, { ...o, more: { kind, spot, lane: B25_LANE, H: drill(i), pr: deck.profileFor(kind, spot), b25: i } });
     b25s[i].visible = false;
-    plane.group.visible = true;
+    return a;
+  };
+  g.userData.launch = (t, role, dur = DECK_RUN, kind = null, index = null, load = null, side = null, given = undefined, nx = null) => {
+    if (kind !== 'mitchell') { own.launch(t, role, dur, kind, index, load, side, given, nx); return; }
+    if (Number.isFinite(given)) t = given;
+    const i = clamp(index ?? (B25_COUNT - deck.b25Left), 0, B25_COUNT - 1);
+    let a = going().find((q) => q.b25 === i && q.t0 === null);
+    if (a) deck.called(a, t, dur); else a = start(i, { t0: t, dur });
+    deck.order(a, t, dur);
+    deck.b25 = i;
+    // The next of them has her engines going by the time this one is off.
+    deck.warm = nx && nx.k === 'mitchell' && nx.n < B25_COUNT ? { i: nx.n, at: t + dur - 7 } : null;
+    show();
   };
   g.userData.recover = (t, role = null) => own.recover(t, role === 'mitchell' ? null : role);
   g.userData.step = (t) => {
-    if (!bombing()) { own.step(t); return; }
-    const dt = clamp(t - (deck.lastT ?? t), 0, 0.5), at = deck.launchAt, pr = deck.profile;
-    // Her lifts, held flush under the rest of them.
-    const hold = deck.hold;
-    deck.launchAt = null; deck.hold = true;
-    own.step(t);
-    deck.launchAt = at; deck.hold = hold;
-    if (plane.group.parent !== g) return;
-    const raw = rolls(deck.b25), flown = pr.rows.length * pr.dt;
-    const clock = deckClock(raw, flown, deck.dur ?? DECK_RUN), run = clock.at(t - at);
-    if (run < 0) return;
-    if (run >= raw + flown) {
-      deck.airborneAt = t;
-      deck.airborne = true;
-      plane.group.visible = false;
-      if (plane.gear) plane.gear(1);
-      return;
+    if (deck.warm && t >= deck.warm.at) {
+      const { i, at } = deck.warm;
+      deck.warm = null;
+      if (!going().some((a) => a.b25 === i)) start(i, { r0: at }).until = Infinity;
     }
-    plane.group.visible = true;
-    const [power, speed] = fly(deck, run);
-    const rate = propRate(engineStart(deck.engine || (deck.engine = {}), run >= 1.2, t - at - 1.2 / clock.pace,
-      power, dt, deck.fx, plane.group, plane.exhaust), speed, pr.vr);
-    for (const h of plane.props || []) h.rotation.z += rate * dt;
-    if (plane.blur) plane.blur(rate);
+    own.step(t);
   };
   g.userData.b25s = b25s;
   return built;

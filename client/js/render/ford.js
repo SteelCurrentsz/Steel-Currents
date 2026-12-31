@@ -46,6 +46,9 @@ const SHIP = supercarrier({
   liftDepth: 1.8,
   // Her two bow catapults: where each starts, how far across it ends, and their stroke.
   cats: [{ x: -13, z: 60, to: -8.6 }, { x: 1.5, z: 60, to: 3 }], stroke: 100,
+  // The shield behind each of them, where her deck is painted for it. They are
+  // worked by magnets and not by steam, so nothing hangs over their tracks.
+  jbd: [{ x: -13.65, z: 46.6, w: 11.4, d: 4.9 }, { x: 1.25, z: 46.5, w: 11.4, d: 4.9 }],
   // Her Seahawks' spot, on her centreline amidships, clear of her catapults
   // and of her landing area's roll-out; and where her jets come down, up her
   // deck from the round-down.

@@ -53,9 +53,18 @@ export function engineStart(e, on, t, power, dt, fx, plane, exhaust) {
     if (!e.caught) {
       // She catches.
       e.caught = true;
-      for (let i = 0; i < 4; i++) puff(fx, plane, exhaust, 1.3, 0x2a2826);
+      e.gout = 0.6;
       cough(plane, true);
       e.rate = Math.max(e.rate || 0, 14);
+    }
+    // The gout, out of the stacks over half a second and torn away aft by her own airscrew: not one
+    // ball of it, which hung over the deck like a shell burst.
+    if (e.gout > 0) {
+      e.gout -= dt;
+      if ((e.puff = (e.puff || 0) - dt) <= 0) {
+        e.puff = 0.055;
+        puff(fx, plane, exhaust, 0.75, e.gout > 0.35 ? 0x3a3734 : 0x6a665f, 5, 0.38);
+      }
     }
     // A fast idle, and the throttle on top of it.
     want = 24 + 40 * Math.max(0, Math.min(1, power));
@@ -63,7 +72,7 @@ export function engineStart(e, on, t, power, dt, fx, plane, exhaust) {
     e.smoke = (e.smoke || 0) - dt;
     if (e.smoke <= 0 && t < CRANK + 4) {
       e.smoke = 0.18;
-      puff(fx, plane, exhaust, 0.35, 0x77736b);
+      puff(fx, plane, exhaust, 0.35, 0x77736b, 7, 0.3);
     }
   }
   const k = 1 - Math.exp(-dt * (t < CRANK ? 6 : 2.2));
@@ -85,16 +94,18 @@ function where(plane) {
   return { x: V.x, y: V.y, z: V.z };
 }
 
-function puff(fx, plane, exhaust, size, color) {
+/** Smoke out of each of her stacks, `wash` metres a second of it blown aft off her airscrew. */
+function puff(fx, plane, exhaust, size, color, wash = 1.5, opacity = 0.45) {
   if (!fx || !plane || !exhaust) return;
   plane.updateMatrixWorld();
+  const m = plane.matrixWorld.elements, back = wash * (0.7 + Math.random() * 0.6);
   for (const at of exhaust) {
     V.fromArray(at).applyMatrix4(plane.matrixWorld);
     fx.spawn({
       x: V.x, y: V.y, z: V.z,
-      vx: (Math.random() - 0.5) * 1.5, vy: 0.6 + Math.random() * 0.8, vz: (Math.random() - 0.5) * 1.5,
+      vx: (Math.random() - 0.5) * 1.5 - m[8] * back, vy: 0.6 + Math.random() * 0.8, vz: (Math.random() - 0.5) * 1.5 - m[10] * back,
       size: 0.5 * size, grow: 2.4 * size, ttl: 1.6 + Math.random() * 1.2,
-      color, opacity: 0.55, drag: 0.5, lift: 0.8, billow: true,
+      color, opacity, drag: 0.5, lift: 0.8, billow: true,
     });
   }
 }

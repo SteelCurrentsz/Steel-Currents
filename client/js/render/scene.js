@@ -16,6 +16,7 @@ import { Flames } from './flames.js';
 import { WorksView } from './works.js';
 import { wallAt } from '../../../shared/works.js';
 import { Shells, Flak, Bombs } from './ordnance.js';
+import { dispersionOf } from '../../../shared/dispersion.js';
 import { Rockets } from './rockets.js';
 import { Missiles } from './missiles.js';
 import { Hatches } from './hatches.js';
@@ -811,6 +812,17 @@ const LAUNCHER_ELEV = 0.6;
 const CELL_GEO = new THREE.CircleGeometry(0.3, 16);
 const CELL_MAT = new THREE.MeshBasicMaterial({ color: 0x08090a });
 
+const LAY_ZERO = { x: 0, y: 0, z: 0 };
+const LAY_OUT = { b: 0, up: 0, far: 0, x: 0, y: 0, z: 1 };
+const MARK_OUT = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
+/** An aeroplane off the picture as something to lay a gun on: where she is and how she is going. */
+export function markOf(p) {
+  const v = p.s || 0;
+  MARK_OUT.x = p.x; MARK_OUT.y = p.y ?? 220; MARK_OUT.z = p.z;
+  MARK_OUT.vx = Math.sin(p.h || 0) * v; MARK_OUT.vy = p.vy || 0; MARK_OUT.vz = Math.cos(p.h || 0) * v;
+  return MARK_OUT;
+}
+
 /** The mark over a boat that is down: a small diamond, one picture for all of them. */
 let deepTexture = null;
 function deepPicture() {
@@ -879,6 +891,10 @@ export class ShipView {
     // message and there are sixty of them on a battleship.
     this.secMounts = built.secMounts || [];
     this.aaMounts = built.aaMounts || [];
+    // Which gun each of them is, in the order they are in: how fast its rounds
+    // go is how far ahead it is laid, and how close they lie is its tracer.
+    this.aaGuns = [];
+    for (const g of SHIP_CLASSES[classId]?.aa?.guns || []) for (const m of g.mounts || []) this.aaGuns.push(g);
     // Stowed clear of her: a mounting stowed on a bearing where its barrels
     // have to be up to clear her sits with them up, and comes back to that.
     for (const m of this.aaMounts) {
@@ -2931,21 +2947,19 @@ export class ShipView {
       pick = { p, d2 };
     }
     if (held && pick && pick.p !== held.p && pick.d2 > held.d2 * 0.55) pick = held;
-    if (pick) {
-      this.aaOn = pick.p.i;
-      const dx = pick.p.x - this.group.position.x;
-      const dz = pick.p.z - this.group.position.z;
-      want = Math.atan2(dx, dz) - this.group.rotation.y;
-      // Straight at her, near enough: a light gun is laid over open sights and
-      // its layer is not solving anything.
-      up = Math.atan2((pick.p.y ?? 220) - this.group.position.y, Math.sqrt(pick.d2) || 1);
-    } else this.aaOn = null;
+    this.aaOn = pick ? pick.p.i : null;
+    const E = this.aaEngaged;
     // A light gun swings fast, and the smaller it is the faster it swings.
     const now = performance.now() / 1000;
-    const want0 = want;
-    const up0 = up;
+    // What the battle says her battery is firing on, where it says; else the
+    // nearest of theirs.
+    let mark = null;
+    if (E) { if (E.until > now) mark = E.at(); else this.aaEngaged = null; }
+    if (!mark && pick) mark = markOf(pick.p);
+    let nth = -1;
     for (const m of this.aaMounts) {
-      if (m.userData.laid === false) continue;
+      nth++;
+      if (!m || m.userData.laid === false) continue;
       // A dual-purpose gun laid where it last fired (see holdLight), which on
       // a ship is nowhere near the nearest aeroplane.
       const hold = m.userData.hold;
@@ -2953,10 +2967,15 @@ export class ShipView {
         want = hold.b - this.group.rotation.y;
         up = hold.up ?? 0.03;
       } else {
-        want = want0;
-        up = up0;
+        // From where this gun stands, and as far ahead of her as its own rounds
+        // take to get there: her tracer goes the way the barrels point.
+        const at = hold && hold.on && hold.till > now ? hold.on() : null;
+        const lay = at || mark ? this.lightLay(m, nth, at || mark) : null;
+        want = lay ? lay.b - this.group.rotation.y : null;
+        up = lay ? lay.up : null;
       }
-      const rate = m.userData.trainRate || 1.6;
+      // A close-in weapon comes round four times as fast as a man winds one.
+      const rate = hold && hold.till > now ? 3.6 : m.userData.trainRate || 1.6;
       // A mounting that knows its own arc and stops -- surveyed off her
       // structure, in her own frame -- is laid inside them: onto the aeroplane
       // if it bears, onto the nearer end of the arc if it does not, and back
@@ -3108,6 +3127,63 @@ export class ShipView {
     const m = this.rbuMounts && this.rbuMounts[i];
     if (!m || !Number.isFinite(bearing)) return;
     m.userData.hold = { b: bearing, up: up || 0, until: performance.now() / 1000 + secs };
+  }
+
+  /**
+   * Which way one of her light guns has to point to hit `mark` ({x, y, z} and its
+   * velocity vx, vy, vz), off where the gun is: `b` a world bearing, `up`, and `far`.
+   * One answer, used again: it is asked for every gun, every frame.
+   */
+  lightLay(m, i, mark) {
+    const g = this.group, h = g.rotation.y, c = Math.cos(h), s = Math.sin(h);
+    const own = m.parent === g ? m.position : LAY_ZERO;
+    const x = g.position.x + own.x * c + own.z * s, z = g.position.z - own.x * s + own.z * c, y = g.position.y + own.y + 1;
+    let dx = mark.x - x, dy = mark.y - y, dz = mark.z - z;
+    const v = dispersionOf(this.aaGuns[i]).v;
+    let T = Math.hypot(dx, dy, dz) / v;
+    dx += (mark.vx || 0) * T; dy += (mark.vy || 0) * T; dz += (mark.vz || 0) * T;
+    LAY_OUT.far = Math.hypot(dx, dy, dz);
+    T = LAY_OUT.far / v;
+    dy += 4.905 * T * T;
+    const flat = Math.hypot(dx, dz) || 1;
+    LAY_OUT.b = Math.atan2(dx, dz);
+    LAY_OUT.up = Math.atan2(dy, flat);
+    LAY_OUT.x = dx / Math.hypot(flat, dy); LAY_OUT.y = dy / Math.hypot(flat, dy); LAY_OUT.z = dz / Math.hypot(flat, dy);
+    return LAY_OUT;
+  }
+
+  /** Her light battery put on what `at()` gives, for `secs`. */
+  engage(key, at, secs) {
+    const now = performance.now() / 1000, E = this.aaEngaged;
+    if (E && E.until > now && E.key !== key && E.at()) return E;
+    return (this.aaEngaged = { key, at, until: now + secs });
+  }
+
+  /** One light gun kept on what `at()` gives, wherever that goes, for `secs`: a Phalanx on its missile. */
+  trackLight(i, at, secs) {
+    const m = this.aaMounts && this.aaMounts[i];
+    if (!m) return;
+    const hold = m.userData.hold || (m.userData.hold = { b: 0, up: 0, until: 0 });
+    hold.on = at;
+    hold.till = performance.now() / 1000 + secs;
+  }
+
+  /**
+   * The light guns that are on `mark` now: laid on it to within `off` radians, their
+   * rounds able to get there, their muzzles out of the sea. Numbers in her list.
+   */
+  lightOn(mark, off, out = [], skip = null) {
+    out.length = 0;
+    this.aaMounts.forEach((m, i) => {
+      if (!m || m.userData.laid === false || !m.userData.muzzles?.length || (skip && skip.has(i))) return;
+      const L = this.lightLay(m, i, mark);
+      if (this.aaGuns[i]?.range && L.far > this.aaGuns[i].range * 1.1) return;
+      const x = L.x, y = L.y, z = L.z;
+      muzzleAim(m, TMP_AIM);
+      if (TMP_AIM.x * x + TMP_AIM.y * y + TMP_AIM.z * z < Math.cos(off)) return;
+      out.push(i);
+    });
+    return out;
   }
 
   holdLight(i, bearing, up, secs) {
@@ -3554,7 +3630,7 @@ export class BattleScene {
     this.missiles.onSplash = (x, z) => this.effects.splash(x, z, 90);
     this.missiles.glow = (x, y, z, size) => this.effects.gunFlash(x, y, z, size);
     // The light battery's tracer and the black puffs it leaves behind.
-    this.flak = new Flak(this.scene, 900);
+    this.flak = new Flak(this.scene, 1200);
     // What the dive bombers let go of, on the way down.
     this.bombs = new Bombs(this.scene, 64);
 

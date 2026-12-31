@@ -44,6 +44,8 @@ const SHIP = supercarrier({
   liftDepth: 1.83,
   // Her two bow catapults: where each starts, and their stroke.
   cats: [{ x: -5.2, z: 72 }, { x: 6.4, z: 74 }], stroke: 92,
+  // The shield behind each of them, where her deck is painted for it; and her steam.
+  jbd: [{ x: -5.3, z: 58.5, w: 11.5, d: 4.9 }, { x: 6.3, z: 60.5, w: 11.5, d: 4.9 }], steam: true,
   // Her Seahawks' spot, on her centreline forward of the island; and where her
   // jets come down, on the strip up from the round-down, along its lean.
   helo: { x: 0, z: 2 }, land: { x: -0.8, z: -138 }, landLean: 0.1593,

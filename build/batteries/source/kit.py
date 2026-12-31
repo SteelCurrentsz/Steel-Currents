@@ -278,6 +278,7 @@ class Part:
 INWARD = {'bore'}      # an open skin of these is looked at from inside
 def turn_out(p):
     """Every separate skin faces out: closed ones by their volume, open ones by which way most of them looks."""
+    if getattr(p, 'sided', False): return 0                          # turned already, face by face (ships/ijn_mounts.py)
     V = np.array(p.V, float); n = len(V); par = np.arange(n)
     # weld by place to find skins
     key = {}; rep = np.empty(n, int)

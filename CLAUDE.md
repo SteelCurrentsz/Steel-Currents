@@ -437,6 +437,22 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `build/gunshot.html?cal=&n=&turrets=&t=&night=1&dusk=1` (static server on :8765) photographs a salvo, `film=1` a card of each film;
   `rocketshot.html` takes `follow=1`.
 
+## Rounds in the air, and how closely each gun shoots (29 Dec 2026, owner's asking: no twitching, out of the barrel, real dispersion)
+
+- **The picture flies every shell itself** along the battle's own curve: `flightOf` (protocol.js) tells a round's velocity, pull, fuse and
+  the gale's push as it leaves and once in 12 snapshots after; `client/js/shellflight.js` (`ShellFlight`, no three.js in it) flies it on. Never draw
+  a round from one snapshot to the next again: that was the twitch. A recording with no `v` in it is drawn the old way.
+- **A round starts at the drawn muzzle.** `muzzle` and `gsFire` carry `sh` (the rounds gone) and `tk` (`goneTick`: the tick they left in), are held
+  back to that moment (`GUNS_LATE` in game.js), and `shellFlight.fired(ids, points, st)` pairs each round with a barrel; it is on the battle's line 1.1 s
+  later. **A new gun that fires shells must send both.** Aeroplanes' rockets: `offRails`.
+- `noseAlong` (ordnance.js) turns a round with no roll. Not `setFromUnitVectors`: it has no answer for -z and flicks.
+- **Dispersion is `shared/dispersion.js`**, a line for each gun by name (a test asks that every ship's gun has one): `p` in range, `m` the cone, `aim` how
+  its laying wanders, `lay` a modern gun's share of laying error. `gunError` splits it into each round's own and the salvo's together (`layingOf`).
+  Lines marked (r) are trials; **the rest are estimates**. Anti-aircraft damage and the odds of a Phalanx's kill are as they were.
+- `Flak.salvo` is all tracer: `mouth(i, out)` is asked as each round goes, so a late one leaves the barrel where it then is. Light guns are laid
+  ahead of the target by their own rounds' speed (`lightLay`, scene.js) and only those round on it fire (`lightOn`); `engage` puts a battery on
+  what the battle says it is shooting at, `trackLight` a Phalanx on its missile. A jet's guns fire off every machine as drawn (`heavyDrawn`).
+
 ## Splashes (24 Dec 2026, owner's asking: real life, WW2)
 
 - Every splash (shells, bombs, near misses, depth charges, torpedoes, bullets, wreckage, wrecks)
@@ -771,6 +787,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   launcher into house (trains) and tubes (elevate on a trunnion). The Hood's
   five UPs are one drawing (`up20` in royalnavy.py), the four on her shelter
   deck copies (`copy: true`) on the model's seats; B's stands first.
+- The Hyuga's six are the finer launcher (`rk28` in `build/ships/ijn_mounts.py`, 30 Dec 2026, the owner's asking): shelves of
+  6, 6, 6, 5 and 5 tubes, trunnion 1.17 m up. The Shinano keeps the old `rk12`.
 - Client: `render/thermite.js` (pellet trails, path solved in the vertex
   shader), `render/airmines.js` (canopy, canister, drogue, wire),
   `render/uwblast.js` (see Blasts under the sea). `fx.underwaterBlast(x, y, z, kg)` is called for
@@ -1842,6 +1860,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   and flying" (the Lancaster's insides; no model was touched). Slices of 24 two at a time ran out of memory: a dozen checks a process does not.
 - 28 Dec 2026, after the light, shadows and presets: the 98 checks that touch the page, the scene, the yards and the
   files changed were run, not the full suite. Three fail, all listed above. One test process at a time on a 15 GB machine: two were killed.
+- 29 Dec 2026, after the rounds in the air and their dispersion: some 200 checks that touch guns, shells, tracer or game.js were run, not
+  the full suite. Two fail that are not listed above, both the same without that work: "no piece of a gun stands in mid-air" and "you cannot
+  see straight through a gunhouse". A check that hangs on whether one battle's dice hit goes over several seeds (`shoot`'s `seed`).
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
@@ -2291,12 +2312,7 @@ is drawn by code, so a gun the model doesn't carry is taken off her class
 cut free (`pivot`, `face`, and `faceTest` in kriss-hull's gun spec takes
 barrels drawn as one piece with their gunhouse, face by face); only her
 derrick and Besson are code.
-The Agincourt's model draws fourteen 6-inch (node 61), not her twenty, so
-her class has fourteen. The model leaves her midbody's bottom open;
-`build/agincourt-reshape.mjs` plates it in her forebody's section (flat
-across, turning up only near her bilge; a straight keel-to-bilge line stood
-proud of the forebody's flat bottom, a step along her bottom), mirrors her
-port plating off her starboard and takes off the aerial spar.
+The Agincourt is the game's own model now (`build/ships/agincourt.py`).
 
 Check the whole length of her boot topping, her run aft above all:
 `bootcheck` (a scan of her hull data for faces on her side in the band
@@ -2594,7 +2610,7 @@ The recipe, per ship:
   `build/regun-jobs.json`, `build/reaim-jobs.json`), `mend-gun`, `reseat`,
   `lift-cut`, `close-gap`, `settle-feet`, `muzzle-ends`, `thin-barrels`,
   `knit-seams` (a plate torn between gun and hull goes whole to one),
-  `implacable-guns`; then `class-sync` (ships.js follows the model's seats and
+  then `class-sync` (ships.js follows the model's seats and
   barrel counts), `muzzle-reach`, `tube-class`, `hide-insides`
   (`render/insideGaps.js`) and `prepare-hitboxes`. Each says how at its head.
 - Checks: `node build/deepscan.mjs <dir> [k/n] [ship]` (`in` her insides seen
@@ -2786,7 +2802,7 @@ Where a model's
 hull sections butt without meeting, `render/seams.js` closes the slit with a
 bulkhead at the station.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Amagi, the Yumihari, the Tosa, the Ise, the Hyuga, the Owari, the Aki, the B-65, the Agano, the Yūgumo, the Shimakaze, the Fubuki, the Samidare, the Kitakami, the Tenryū, the Yūbari, the Hōshō, the Sōryū, the Shōkaku, the Taihō, the Massachusetts, the Alaska, the Cleveland, the Brooklyn, the Des Moines, the Indianapolis, the Maryland, the California, the Pennsylvania, the New Mexico, the Texas, the Maine, the Gato, the Hornet, the Essex, the Lexington, the Midway, the Evarts, the Higgins, the LCM, the PT boat, the Liberty Ship, the Victory Ship, the Tillman, the Oregon, the Missouri, the Ticonderoga, the Arleigh Burke, the Nimitz, the Gerald R. Ford, the Admiral Graf Spee, the Admiral Scheer, the Admiral Hipper, the Beowulf, the Frithjof, the Graf Zeppelin, the Hagen, the Hildebrand, the Z1, the Z-57, the Type VIIC, the Type VIIC/41, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk and the Kuznetsov are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Amagi, the Yumihari, the Tosa, the Ise, the Hyuga, the Owari, the Aki, the B-65, the Agano, the Yūgumo, the Shimakaze, the Fubuki, the Samidare, the Kitakami, the Tenryū, the Yūbari, the Hōshō, the Sōryū, the Shōkaku, the Taihō, the Massachusetts, the Alaska, the Cleveland, the Brooklyn, the Des Moines, the Indianapolis, the Maryland, the California, the Pennsylvania, the New Mexico, the Texas, the Maine, the Gato, the Hornet, the Essex, the Lexington, the Midway, the Evarts, the Higgins, the LCM, the PT boat, the Liberty Ship, the Victory Ship, the Tillman, the Oregon, the Missouri, the Ticonderoga, the Arleigh Burke, the Nimitz, the Gerald R. Ford, the Admiral Graf Spee, the Admiral Scheer, the Admiral Hipper, the Beowulf, the Frithjof, the Graf Zeppelin, the Hagen, the Hildebrand, the Z1, the Z-57, the Type VIIC, the Type VIIC/41, the Agincourt, the Revenge, the Implacable, the County, the Ajax, the Dido, the Tribal, the H-class, the U-class III, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk and the Kuznetsov are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
@@ -2848,9 +2864,15 @@ The Bismarck is the game's own model too (`build/ships/bismarck.py`, her guns an
 and her middle 15 cm turrets have rangefinder arms the others lack (`s15c28r`), one battery with
 them in `SHEET`. Her Arados' wings clear her hangars and cranes by a hand (`seaplaneFits.js`): run
 `build/catapult-audit.mjs bismarck` if any of the three moves.
-The Tirpitz (`build/ships/tirpitz.py`, `render/tirpitz.js`) is built on her: it imports bismarck.py and draws
-anew what differed on her, so a change to the Bismarck's hull or houses is a change to both (run both). Two of
-her fourfold 2 cm ride on Bruno's and Caesar's roofs (`on` in her SHEET).
+Since 30 Dec 2026 her model is `build/ships/bismarck41.py`: bismarck.py's hull, decks and guns under new
+upperworks (`build/ships/may41/`, drawn in Blender's axes, +Y her bow), laid out off pictures the owner
+supplied, at the owner's asking. Write her sheet with `sheet.py bismarck:bismarck41`. Her bridge tower's heights and
+outlines (`AB`, `MB`, `TB` in `may41/specs.py`, `bridge_tower.py`) were measured by solving the camera of the owner's
+picture of 30 Dec against known stations: change one, then re-seat her lamps (`lampSeats.js`, `seatfix.txt`) and light flak.
+The Tirpitz (`build/ships/tirpitz43.py`, `render/tirpitz.js`) stands under the same upperworks since the same day: `hers()`
+there sets what differs (`SISTER`, her cut-back waist, her foretop's radar cabin in `radar_stack`), and her tubes, cranes, guns and
+mainmast are her own, off `tirpitz.py`, which it still imports. A change to bismarck.py or to `may41/` is a change to
+both (run both). `sheet.py tirpitz:tirpitz43`; two of her fourfold 2 cm ride on Bruno's and Caesar's roofs (`on` in her SHEET).
 The Scharnhorst (`build/ships/scharnhorst.py`, lines in `scharnhorst_lines.py`, `render/scharnhorst.js` on
 `scharnhorstHull.data.js`) borrows bismarck.py's helpers for walls, screens and platforms and sets `bk.on` to
 her own deck. Her catapult's girder is the game's (it trains); her model carries the turntable.
@@ -3086,3 +3108,21 @@ untouched.
   between two walls of her own.
   A pagoda is made with the kit in `mutsu_bridge.py` (`deckp` a platform's plate, `under` the holed knees below it,
   `bulwark`, `hooded`, `shut_sight`, `legs`).
+
+## Finer mountings, drawn off photographs (30 Dec 2026, owner's asking)
+
+- `build/ships/ijn_mounts.py` turns the weapons drawn in `build/ships/mounts/` into the ship kit's kinds: `g127h` (12.7 cm twin in
+  its closed gun house), `g25h` (25 mm triple in its), `rk28` (12 cm rockets). **The owner wants the first two on no ship until told;
+  `rk28` is on the Hyuga alone.** A ship takes one with `KINDS.update(ijn_mounts.KINDS)` and its name in her SEATS; how each is
+  cut is in `GUNS` (`prepare.mjs`). Outsides only; what is behind a plate is a plain solid.
+- `build/ships/usn_mounts.py` holds the American ones made the same way: `oer20` (20 mm Oerlikon, Mark 4 pedestal and shield), `bof40t`
+  (40 mm Bofors twin, Mark 1), `bof40q` (quadruple, Mark 2; both out of `mounts/bofors.py`), `dp538`
+  (5-inch/38 twin, Marks 28 and 32), `tt21h` and `tt21o` (21-inch quintuple tubes, Mark 15 with its blast hood
+  and the open Mark 14; `take(…, one=True)`, since nothing of them lifts). **On no ship until the owner names one.**
+- `fine: true` in `GUNS` packs a mounting in millimetres (0x20000000 in its head, `packPieceCompact` and `decodePiece`): in the usual
+  centimetres rivets, window frames and 12 mm plates run into one another and show black. A piece holds 65535 points at
+  most once its hard edges are parted; the hooded tubes come to 61400. `mouths` gives muzzles that all but touch.
+- A finished ship is given new mountings with nothing else of her touched: `python build/ships/refit.py hyuga rk28 <her .glb>`, then
+  `brand.mjs`, then `node build/refit-data.mjs hyuga rocket` (GUNS and MOUNTS of that kind spliced into her data module), then
+  `prepare-hitboxes.mjs hyuga`. Used because the scripts on this branch are older than the Hyuga's model of 29 Dec: do not
+  rebuild her from `hyuga.py` here.

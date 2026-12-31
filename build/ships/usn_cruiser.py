@@ -471,7 +471,7 @@ def radar_sk2(p, x, y, z, r=2.6, yaw=0.0):
             p.box(.5*k_, .5*k_, .12*k_, 0, 0, 1.18*k_, .03*k_, 'dark'); [p.lathe([(.03, 0), (.03, .16*k_), (0, .17*k_)], a*k_, b_*k_, 1.12*k_, '-z', 7, 'dark') for a in (-.15, .15) for b_ in (-.15, .15)]
 
 
-def lattice_crane(p, x, y, z, yaw=0.0, H=9.4, L=10.6, lean=1.7):
+def lattice_crane(p, x, y, z, yaw=0.0, H=9.4, L=10.6, lean=1.7, fall=(2.4, 1.5)):
     """The light cruisers' aeroplane crane: a lattice mast leaning over its turntable, a lattice jib bent off its head, the stays back over a sheer frame behind."""
     with p.at(T(x, y, z) @ RY(yaw)):
         p.lathe([(1.0, -.2), (1.0, .14), (.88, .2), (.88, .46), (0, .46)], ax='y', seg=36, mat='grey'); p.bolts(18, .94, 0, .14, 0, r=.028); p.box(1.5, .5, 1.5, 0, .7, 0, .05, 'grey')
@@ -488,7 +488,7 @@ def lattice_crane(p, x, y, z, yaw=0.0, H=9.4, L=10.6, lean=1.7):
         for q in (-1, 1): p.beam((q*.6, .6, -.4), tuple(s_+Vector((q*.2, 0, 0))), .1, .14, 'grey'); p.rod((q*.5, .9, .2), tuple(s_+Vector((q*.2, -.6, .2))), .035, 6, 'grey'); [p.rod(tuple(s_+Vector((q*o, .15, 0))), (q*o, H+.45, lean-.1), .014, 4, 'rail') for o in (.08, .2)]; p.rod((q*.14, H+.5, lean+.1), (q*.14, tip.y+.2, tip.z-.4), .013, 4, 'rail')
         for t in (.3, .6, .9): a = Vector((0, .6, -.4))+(s_-Vector((0, .6, -.4)))*t; w = lerp(.6, .2, t); p.rod((-w, a.y, a.z), (w, a.y, a.z), .03, 5, 'grey')
         p.cyl(.3, .56, 0, s_.y+.1, s_.z, 'x', 20, .02, 'grey'); p.cyl(.28, .8, 0, 1.25, .1, 'x', 18, .02, 'dark'); p.cyl(.24, .5, 0, H+.45, lean, 'x', 18, .02, 'dark'); p.cyl(.2, .26, 0, tip.y+.1, tip.z+.05, 'x', 16, .015, 'dark')
-        for zz, d, r_ in ((tip.z+.22, 2.4, .013), (tip.z-1.9, 1.5, .016)): v = H-d; p.rod((0, H+.3, zz), (0, v, zz), r_, 4, 'rail'); p.box(.17, .38, .15, 0, v-.12, zz, .03, 'dark'); p.tube([(0, v-.3, zz), (0, v-.44, zz), (0, v-.54, zz+.08), (0, v-.44, zz+.16)], .025, 5, 'dark')
+        for zz, d, r_ in ((tip.z+.22, fall[0], .013), (tip.z-1.9, fall[1], .016)): v = H-d; p.rod((0, H+.3, zz), (0, v, zz), r_, 4, 'rail'); p.box(.17, .38, .15, 0, v-.12, zz, .03, 'dark'); p.tube([(0, v-.3, zz), (0, v-.44, zz), (0, v-.54, zz+.08), (0, v-.44, zz+.16)], .025, 5, 'dark')
         p.box(.9, .75, .8, .95, .84, -.3, .05, 'grey'); p.handwheel(.2, .95, 1.4, -.1, ax='y', mat='dark', knob=False); p.box(.5, .9, .1, -.85, .95, .35, .03, 'grey')
 
 

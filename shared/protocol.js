@@ -8,7 +8,7 @@ import { compartmentsOf } from './bulkheads.js';
 import {
   torpedoVisible, SECTIONS, sectionVolume, gunState, sonarContact, sonarReach, sonarDeaf, dpMounts, lightGunState,
   slotMask, machineSlot, MISSILE_CODE, vlsKinds, samKinds, planeRack, rackFired, CHAFF_LOAD,
-  canCallEscort, escortStrength, dockState, fieldReport, integrityCategories, HOIST_WAIT,
+  canCallEscort, escortStrength, dockState, fieldReport, integrityCategories, HOIST_WAIT, windPush,
 } from './sim.js';
 import { PARTS } from './airframe.js';
 import { lampWire } from './searchlights.js';
@@ -23,6 +23,25 @@ const HOLES_SENT = 16;
 
 const r1 = (v) => Math.round(v * 10) / 10;
 const r3 = (v) => Math.round(v * 1000) / 1000;
+
+/** A round's flight is told afresh once in this many snapshots, each round in its own turn. */
+const FLIGHT_EVERY = 12;
+/**
+ * A round in the air as its own flight and no more than that: where it is to
+ * the centimetre, which way and how fast, the pull on it, how long it has been
+ * going, when its fuse runs out and what the gale is doing to it. See
+ * client/js/shellflight.js, which flies it on from there.
+ */
+function flightOf(state, sh) {
+  if (sh.life > 0.45 && (Math.floor(state.tick / 2) + sh.id) % FLIGHT_EVERY) return null;
+  const push = windPush(state, sh.caliber);
+  return {
+    v: [r2(sh.x), r2(sh.y), r2(sh.z), r2(sh.vx), r2(sh.vy), r2(sh.vz), r3(sh.g), r3(sh.life)],
+    fz: sh.fuse ? r3(sh.fuse) : undefined,
+    w: push ? [r3(state.wind.x * push), r3(state.wind.z * push)] : undefined,
+    mo: sh.motor ? [r3(sh.motor.burn), r3(sh.motor.from)] : undefined,
+  };
+}
 const r4 = (v) => Math.round(v * 10000) / 10000;
 const r2 = (v) => Math.round(v * 100) / 100;
 
@@ -520,6 +539,10 @@ export function buildSnapshot(state, team, viewerShipId, watchId = 0, all = fals
       hh: sh.asw && !sh.rocket ? 1 : undefined,
       // An atomic bomb: drawn as itself, and followed down by anyone watching.
       nk: sh.atomic ? 1 : undefined,
+      // How it is going, so that the picture flies it itself, along the one
+      // smooth line the battle does, instead of from one snapshot to the
+      // next: told as it leaves the barrel, and again now and then.
+      ...flightOf(state, sh),
       // What kind of round, for the stripe painted round it: armour-piercing
       // goes as nothing (it is most of what is fired), anything else by name.
       k: !sh.bomb && !sh.rocket && sh.spec && sh.spec.type && sh.spec.type !== 'ap' ? sh.spec.type : undefined,

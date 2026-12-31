@@ -110,6 +110,10 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `superdeck.py` | `Deck`: how a big American carrier's flight deck is painted, and the writer of its data. |
 | `nimitz_lines.py`, `nimitz.py`, `nimitz_deck.py` | The Nimitz: her lines, her model, her deck's paint. |
 | `ford_lines.py`, `ford.py`, `ford_deck.py` | The Gerald R. Ford: the Nimitz's lines drawn out over a greater bulb, her model, her deck's paint. |
+| `agincourt_lines.py`, `agincourt.py`; `revenge_lines.py`, `revenge.py`; `implacable_lines.py`, `implacable.py` | HMS Agincourt, Revenge and Implacable: their lines and their models. |
+| `county_lines.py`, `county.py`; `ajax_lines.py`, `ajax.py`; `dido_lines.py`, `dido.py` | HMS County (the Sussex), Ajax and Dido. |
+| `tribal_lines.py`, `tribal.py`; `hclass_lines.py`, `hclass.py`; `uclass3.py` | HMS Tribal and H-class, the U-class III submarine. |
+| `rndd.py`, `rncr.py` | British destroyers' guns, pom-poms, tubes and directors; the cruisers' 8-inch and 6-inch twins. |
 | `catapult.py` | The Kure Type 2 No.5 catapult that every ship's working catapult is drawn as: girder, turntable and car, filed by `build/prepare-catapult.mjs`. |
 | `yodo_lines.py`, `yodo.py` | The Yodo, never built: the Tone's hull drawn out to 221 m and her upperworks, with the Suzuya's turrets at either end; what she shares is read out of `tone.py` and `suzuya.py`. |
 | `oyodo_lines.py`, `oyodo.py` | The Ōyodo in 1943, off the photograph of her at Kure square off her side: her hull the Tone's lines brought to her size, her hangar and one great catapult; her masts and the head of her tower are the Tone's, read out of `tone.py`. |
@@ -117,6 +121,8 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `ryujo_lines.py`, `ryujo.py` | The Ryujo as she sailed for the Eastern Solomons, off the United States Navy's drawing of her of 1935 and photographs of 1933 to 1938: a cruiser's hull with two hangars stood on it, her bridge a band of windows under the fore lip of her flight deck, two funnels bent aft and down over the water, her 12.7 cm on tapering trunks. |
 | `shinano_lines.py`, `shinano.py`, `shinano_island.py` | The Shinano as she commissioned, off her trials photograph and Shizuo Fukui's side view; drawn a second time on 26 Dec 2026, part by part, to `SHINANO-SPEC.md` (written first). Her island, funnel and mast are in their own file; `count_shinano.py` counts what is on her against the specification |
 | `fine.py`, `ijn_fine.py` | the finer making the second pass works with: framed windows, splinter skirts, hooded inlets, flanged pipes, lattice masts, cupolas, tubs with their ribs and lockers, lapstrake boats with all in them, davits, blocks and hooks, aerials with their eggs; the Imperial Navy's 12.7 cm twins (open-backed and under a smoke hood), 25 mm mounts and rocket racks drawn piece by piece on their outsides |
+| `mounts/`, `ijn_mounts.py`, `refit.py` | three of the Imperial Navy's mountings drawn rivet by rivet off photographs and arrangement drawings: the 12.7 cm twin and the 25 mm triple in their closed gun houses (on no ship yet) and the 12 cm rocket launcher (the Hyuga's); `refit.py` puts one into a finished ship's `.glb` and leaves the rest of her as it was |
+| `usn_mounts.py` | the United States Navy's, made the same way: the 20 mm Oerlikon on its Mark 4 pedestal and the twin and quadruple 40 mm Bofors with their platforms, the twin 5-inch/38 gun house, the 21-inch quintuple torpedo tubes hooded and open (on no ship yet) |
 | `roma_lines.py`, `regia.py`, `roma.py` | RN Roma as she joined the fleet in June 1942: her lines off the US Navy's recognition plate of her class; `regia.py` is the Italian navy's guns, shared by the Italian ships |
 | `trento_lines.py`, `trento.py` | RN Trento as she fought in 1940 and 1941, off the US Navy's recognition plate of her sister the Trieste and photographs of the two; her guns are in `regia.py` |
 | `doria_lines.py`, `doria.py` | RN Andrea Doria: the US Navy's recognition plate of her class of 1943 (ONI 202), photographs of her at Malta in September 1943 and of the Caio Duilio |
@@ -288,6 +294,21 @@ KMS Bismarck shown on Sketchfab (kms-bismarck-battleship-b6e5641126a248f39e37a0b
 was not downloaded, opened or used.
 
 946,000 faces with her mountings. Her kit is `kriegsmarine.py`, for every German ship.
+
+### Her new upperworks (30 December 2026)
+
+What the game draws is now `bismarck41.py`: `python build/ships/run.py bismarck41
+assets/models/KMS-Bismarck-blender.glb`, then `sheet.py bismarck:bismarck41`. Her hull, bottom,
+forecastle, quarterdeck, rings and guns are still `bismarck.py`'s and `kriegsmarine.py`'s, as above; her
+superstructure, bridge tower, conning tower, funnel, after house, masts, directors, boats and cranes are
+new, in `may41/`. Their heights and outlines were worked out from three reference pictures of a model of
+her that the owner supplied, at the owner's asking, by solving where each picture's camera stood; no model file was
+opened. `bismarck.py` stays as it was because the Tirpitz is built on it.
+
+576,000 faces with her mountings.
+
+Her deck's outline abaft her mainmast, and her sister's, was drawn again the same day off a picture from over her
+that the owner supplied: one even curve in to a narrow, rounded stern (`EDGE` and `plan` in `bismarck_lines.py`).
 
 ## KMS Tirpitz
 
@@ -818,3 +839,16 @@ Her island's walls lean and carry her radars' flat faces (`array_`, `walls_`).
 *Worked out*: the shapes of the Hagen, the Hildebrand, the Beowulf, the Frithjof and the Z-57 above their published figures, since none was
 finished; the Graf Zeppelin's fittings that were never fitted. *Off published plans and figures*: lengths, breadths, draughts, guns and where
 they stood. The older models of them in the game, and pictures of others, were looked at for arrangement; nothing of theirs is in these files.
+
+## The British ships of December 2026
+
+*Worked out*: every one's sections, from her length, breadth, draught and what she weighed; what is on the walls of her houses; the backs of
+mountings that no picture shows. *Off published plans, figures and photographs*: where her guns, funnels, masts and houses stand, and the year
+she is drawn as. The older models of them in the game, and pictures of others, were looked at for arrangement; nothing of theirs is in these files.
+
+## Plating that faces the wrong way
+
+A wall drawn from the wrong end looks right in Blender, and is lit from either side in the game, but the sun's shadow is
+offset along the way a face looks: into her, so the wall shades itself and is drawn black (the Iron Duke's battery, the
+Agincourt's side, December 2026). `faceOut` in `prepare.mjs` turns every such patch, judged by what is seen of it from
+abeam, when a ship is cut; a ship cut before it gets it the next time she is cut.

@@ -21,6 +21,7 @@ _r("x, z = 3.15, -39.2; A.lathe([(.9, 0), (.9, .05), (.8, .06), (0, .06)]", "x, 
 _M = types.ModuleType('ise_for_hyuga'); _M.__file__ = _p; exec(compile(_s, _p, 'exec'), _M.__dict__)
 globals().update({k: v for k, v in _M.__dict__.items() if not k.startswith('__')})
 from ijn import ladder13
+import ijn_mounts; KINDS.update(ijn_mounts.KINDS)                                        # her rocket launchers are of the finer sort
 
 FD = 11.95                                                                             # her flight deck
 FO = [(0, -109.6), (3.2, -109.6), (3.9, -107.4), (6.6, -104.4), (7.2, -100.4), (9.4, -90.4), (12.0, -79.6), (14.0, -68.0), (15.3, -57.0), (15.9, -48.0), (16.0, -41.3), (0, -41.3)]
@@ -38,7 +39,7 @@ SEATS.append(('aa25t', 'Triple25_B', 0, 17.69, kb.G0[1], 0))
 for sg, s in ((1, 'P'), (-1, 'S')):
     for i, (x, v, z, a) in enumerate(A3): SEATS.append(('aa25t', f'Triple25_{s}{i+1}', sg*x, (U(x, z) if v is None else v)+.04, z, sg*a))
     for i, (x, z) in enumerate(SG): SEATS.append(('aa25s', f'Single25_{s}{i+1}', sg*x, FD+.06, z, sg*2.4))
-    for i, (x, z) in enumerate(RKT): SEATS.append(('rk12', f'Rocket_{s}{i+1}', sg*x, RY_+.03, z, sg*pi/2))
+    for i, (x, z) in enumerate(RKT): SEATS.append(('rk28', f'Rocket_{s}{i+1}', sg*x, RY_+.03, z, sg*pi/2))
 SHEET = {'main': ['t36'], 'aa': [
     ('h127t', '12.7 cm Type 89', 127, 4.0, 6200, 'ha', (-.14, 1.57), ['Her eight twin 12.7 cm Type 89, four a side: abreast her conning tower, on the house at the', 'foot of her pagoda, on sponsons abaft it, and abreast her funnel.'], 'dp'),
     ('aa25t', '25 mm Type 96 triple', 25, .16, 3000, 'aa', (-.175, 1.396), ['Her twenty-seven triple 25 mm Type 96: about her pagoda, her funnel and her after control, along', 'the galleries either side of her flight deck, and two at its after end.']),

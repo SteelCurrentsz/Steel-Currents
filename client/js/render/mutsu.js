@@ -7,8 +7,8 @@
 // back in a long S off her bridge, and the pagoda round the seven legs of her foremast.
 //
 // Her hull, her upperworks and every gun of hers were modelled in Blender off photographs of her
-// and her sister and pictures of detailed models of them (build/ships/mutsu.py, mutsu_bridge.py),
-// cut for the game by build/prepare-mutsu-hull.mjs, and are put together by krissShip.js with her
+// and her sister and pictures of detailed models of them (build/ships/mutsu.py, mutsu_bridge.py,
+// mutsu_works.py), cut for the game by build/prepare-mutsu-hull.mjs, and are put together by krissShip.js with her
 // armour and her insides.
 import * as D from './mutsuHull.data.js';
 import { krissShip } from './krissShip.js';

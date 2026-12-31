@@ -48,8 +48,9 @@ const SHIP = supercarrier({
   liftDepth: 0.5,
   // No catapults: her two forward take-off positions, a shield behind each,
   // and from each a run of a hundred metres up to the lip of her ski-jump, in
-  // a little over three seconds, their tracks coming together as they go.
-  cats: [{ x: -12, z: 47, to: -1.4 }, { x: 10.7, z: 47, to: 0.7 }], stroke: 101, skiJump: true, runT: 3.2,
+  // some four and a half seconds, their tracks coming together as they go.
+  cats: [{ x: -12, z: 47, to: -1.4 }, { x: 10.7, z: 47, to: 0.7 }], stroke: 101, skiJump: true, runT: 4.4,
+  jbd: [{ x: -13.7, z: 31.7, w: 10.8, d: 5.1, yaw: 0.105 }, { x: 12.2, z: 31.9, w: 10.8, d: 5.1, yaw: -0.099 }],
   // Her helicopters' spot aft, to starboard of her landing strip; and where
   // her jets come down, on the strip up from the round-down, along its lean.
   helo: { x: -12, z: -126 }, land: { x: 9.7, z: -112 }, landLean: 0.1236,

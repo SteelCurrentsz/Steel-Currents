@@ -36,7 +36,9 @@ import { hellcat, sbd, tbd, tbf, wildcat, seafire, firefly, a5m, b4y, zero, b5n,
 import { KIT, kitLoadFor } from './kitPlane.js';
 import { SUISEI } from './suiseiModel.js';
 import { engineStart } from './deckengine.js';
-import { propBlur, propRate, deckClock, deckProfiles, rowSpeed, recoveryAt } from './deckplane.js';
+import { propBlur, propRate, recoveryAt } from './deckplane.js';
+import { AERO } from './aero.js';
+import { flyoffProfile, handling, timetable, rowAt, legsUp, sitsUp } from './flyoff.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const ease = (k) => { const c = clamp(k, 0, 1); return c * c * (3 - 2 * c); };
@@ -653,7 +655,6 @@ export function carrier({ id, data: D, lifts: LIFTS, strike = null, hangar: H, c
 
   // --------------------------------------------------------- deck cycle ----
   const LIFT_DROP = FD - HANGAR;
-  const UP = 3.6, TAXIED = 7.4, ROLL = 9.0;
   // Where her aeroplanes start their run, and where one coming home picks up a wire.
   const SPOT = FD_AFT + 24;
   const landZ = () => FD_AFT + 20;
@@ -682,6 +683,8 @@ export function carrier({ id, data: D, lifts: LIFTS, strike = null, hangar: H, c
       const r = load && kinds[`${base}:${load}`] ? `${base}:${load}` : base;
       for (const [k, v] of Object.entries(kinds)) v.body.visible = k === r;
       const k = kinds[r];
+      // Another aeroplane's wings are not where this one's were left.
+      if (out.is !== r) { out.is = r; out.out = null; }
       out.role = base;
       out.load = load;
       out.prop = k.prop; out.props = k.props; out.wings = k.wings; out.fold = k.fold; out.gear = k.gear;
@@ -710,49 +713,243 @@ export function carrier({ id, data: D, lifts: LIFTS, strike = null, hangar: H, c
       ?? order.find((i) => liftFit(T, LIFTS[i]) === 'on') ?? order.find((i) => liftFit(T, LIFTS[i])) ?? aft;
     const across = liftFit(T, LIFTS[near]) === 'across';
     const mid = (T.nose + T.tail) / 2, home = LIFTS[near].z - mid;
-    // Off a lift well up the deck she comes up nose aft, taxies down to her
-    // spot and turns about on it, and her spot is no further off than FAR.
-    const spot = Math.max(SPOT, home - FAR), back = home - spot > 30;
-    WORKS[role] = { lift: near, yaw: across ? Math.PI / 2 : 0, mid, spot, back };
+    // Her line: a little ahead of the lift that brings her up, where there is deck enough before her
+    // to get off from there. Where there is not, back down the deck: a little way by hand, tail
+    // first, or under her own power nose aft and about on it, no further off than FAR.
+    const need = FD_FWD - flyoffProfile(AERO[kind] || AERO.avenger, 400, kind).lift - 14, on = home + 17;
+    let spot = on, mode = 'on';
+    if (need < on) {
+      spot = need;
+      if (need < home + 8) {
+        spot = Math.min(home - 2, Math.max(SPOT, need, home - FAR));
+        mode = home - spot > 20 ? 'back' : 'pushed';
+      }
+    }
+    WORKS[role] = { lift: near, yaw: across ? Math.PI / 2 : 0, mid, spot, back: mode === 'back', mode, kind };
   }
   const spotOf = (role) => (WORKS[role] ? WORKS[role].spot : SPOT);
-  const workOf = (deck) => {
-    const w = WORKS[deck.plane && deck.plane.role] || WORKS.torpedo || Object.values(WORKS)[0];
+  const workFor = (deck, role) => {
+    const w = WORKS[role] || WORKS.torpedo || Object.values(WORKS)[0];
     return { ...w, lift: deck.lifts[w.lift] };
   };
   /** Where she stands on a lift: her middle on its middle, whichever way she is turned. */
   const stand = (w, yaw) => [w.lift.group.position.x - w.mid * Math.sin(yaw), w.lift.group.position.z - w.mid * Math.cos(yaw)];
-  function below(deck, p, w = workOf(deck)) {
+  function below(deck, p, w) {
     if (deck.owner && p.parent !== deck.owner) return;
     const [x, z] = stand(w, w.yaw);
     p.position.set(x, HANGAR + ON, z);
     p.rotation.set(0, w.yaw, 0);
   }
+
+  const PROFILES = new Map(), DRILLS = new Map();
+  /** One integrated run off her deck for a type off a line. */
+  function profileFor(kind, spot) {
+    const key = `${kind} ${spot}`;
+    if (!PROFILES.has(key)) PROFILES.set(key, flyoffProfile(AERO[kind] || AERO.avenger, FD_FWD - spot, kind));
+    return PROFILES.get(key);
+  }
+  /** What is done with one of her aeroplanes from her hangar to the line. */
+  function drillFor(deck, role) {
+    const w = workFor(deck, role), key = `${role} ${w.kind}`;
+    if (!DRILLS.has(key)) {
+      const yaw = w.yaw || (w.back ? Math.PI : 0), [x, z] = stand(w, yaw);
+      DRILLS.set(key, handling({ from: [x, z], yaw, to: [0, w.spot], mode: w.mode, kind: w.kind }));
+    }
+    return DRILLS.get(key);
+  }
   /**
-   * Her deck cycle, as the Hornet's (see hornet.js stepDeck): her lifts on
-   * their idle rounds, and a launch -- up the lift that takes her, taxi to
-   * the spot, run up and fly off -- or a recovery when one is called for.
+   * Where an aeroplane's run leaves her, in the ship's own frame and at the attitude she is drawn
+   * at; and how far nose up her model sits, which is no part of the way she flies.
+   */
+  function endPoseOf(kind, spot, lane = 0) {
+    const pr = profileFor(kind, spot), e = pr.rows[pr.rows.length - 1], z = spot + e[0];
+    return { x: lane + e[7], y: Math.max(deckAt(Math.min(z, FD_FWD)), deckAt(spot)) + e[1] + ON, z, pitch: e[2], sits: sitsUp(kind), legs: legsUp(pr.rows.length * pr.dt - pr.legs) };
+  }
+
+  /** One of her deck's aeroplanes that nothing is being done with: three at the most, each made when first wanted. */
+  function spare(deck) {
+    let m = deck.machines.find((q) => !q.busy);
+    if (!m && deck.machines.length < 3) {
+      m = deckAircraft(deck.owner);
+      if (deck.outfit) deck.outfit(m);
+      m.group.visible = false;
+      deck.machines.push(m);
+    }
+    if (!m) {
+      // All of them out: whatever was begun first is let go of.
+      const a = deck.actors.shift();
+      m = a.m;
+    }
+    m.busy = true;
+    m.engine = {};
+    for (const h of m.props || []) h.rotation.z = 0;
+    return m;
+  }
+  function putBelow(deck, a) {
+    a.done = true;
+    a.m.busy = false;
+    a.m.group.visible = false;
+    if (a.m.gear) a.m.gear(1);
+    below(deck, a.m.group, workFor(deck, a.role));
+  }
+  const setWings = (m, out) => { if (m.fold && m.out !== out) { m.out = out; m.fold(1 - out); } };
+  const spin = (m, rate, dt) => { for (const h of m.props || []) h.rotation.z += rate * dt; };
+  // Stopped as her model stands them, no blade upright: a tall machine's
+  // would go up through the flight deck when she is struck below.
+  const still = (m, share) => {
+    for (const h of m.props || []) h.rotation.z += (Math.ceil(h.rotation.z / (Math.PI * 2) - 1e-6) * Math.PI * 2 - h.rotation.z) * share;
+  };
+
+  const POSE = {}, ROW = [];
+  /**
+   * One launch at `t`: up the lift that works her, over the deck to her line, run up on her brakes
+   * and flown off the bow (flyoff.js). Each is an aeroplane of her own with her own clock, whatever
+   * else is ordered while she is at it: the next order comes in the moment the simulation has this
+   * one in the air, which is a moment before the picture has her off the bow, and it used to take
+   * her off the deck there and then.
+   */
+  function stepLaunch(deck, a, t, dt) {
+    const { m, H, pr } = a, p = m.group;
+    let w, k = -1;
+    if (a.t0 === null) {
+      // Fetched up while the one before her goes, and waiting on the lift with her engine turning over.
+      w = Math.min(H.wait, H.start + Math.max(0, t - a.r0));
+      if (a.off !== undefined) {
+        w = Math.max(H.start, a.offW - Math.max(0, t - a.off) * 1.4);
+        if (w <= 0) { putBelow(deck, a); return; }
+      }
+    } else {
+      [w, k] = a.clock.at(t - a.t0);
+    }
+    const o = H.pose(w, POSE), aboard = !(deck.owner && p.parent !== deck.owner);
+    const lift = a.lift == null ? null : deck.lifts[a.lift];
+    if (!lift) { /* ranged on her deck already */ } else if (w < H.clear) {
+      // The lift down for her from wherever it was, and up with her on it.
+      const u = w < 0 ? 0 : o.lift;
+      const from = a.liftFrom ?? 0;
+      lift.at = w < 0 ? lift.top - lift.drop * Math.max(from, from + (1 - from) * ease((w - H.start) / -H.start)) : lift.top - lift.drop * (1 - u);
+      lift.by = a;
+    } else if (lift.by === a) lift.at = lift.top;
+    if (k >= a.flown) {
+      if (!a.done) {
+        gone(deck, a, a.t0 + a.clock.dur);
+        putBelow(deck, a);
+      }
+      return;
+    }
+    if (!aboard) return;
+    p.visible = true;
+    let speed = 0;
+    if (k < 0) {
+      // In her hangar until the lift is down for her.
+      const y = w < 0 ? HANGAR : w < H.clear ? lift.at : deckAt(o.z);
+      setWings(m, w < H.clear ? 0 : o.wings);
+      if (m.gear) m.gear(0);
+      p.position.set(o.x, y + ON + o.bob, o.z);
+      p.rotation.set(-o.pitch - slope(o.z) * Math.cos(o.yaw) * (w < H.clear ? 0 : 1), o.yaw, o.roll);
+    } else {
+      const [s, h, up, , v, bank, yaw, x] = rowAt(pr, k, ROW), z = a.spot + s;
+      setWings(m, 1);
+      speed = v;
+      o.power = 1;
+      // On a sloping deck her run climbs it, the deck under her wheels until she lifts off it.
+      const deckY = z < FD_FWD ? deckAt(z) : Math.max(deckAt(FD_FWD), deckAt(a.spot));
+      p.position.set(a.lane + x, deckY + ON + h, z);
+      p.rotation.set(-up - slope(z) * Math.max(0, 1 - Math.max(0, h) / 1.5), yaw, bank);
+      if (m.gear) m.gear(legsUp(k - pr.legs));
+    }
+    const on = w >= H.engine && a.off === undefined;
+    if (on && a.lit === undefined) a.lit = t;
+    if (!on && w < H.engine) a.lit = undefined;
+    const rate = propRate(engineStart(m.engine, on, on ? t - a.lit : 0, o.power, dt, deck.fx, p, m.exhaust), speed, pr.vr);
+    if (rate < 0.3 && !on) still(m, 1); else spin(m, rate, dt);
+    if (m.blur) m.blur(rate);
+    // The stacks as she opens right up on her brakes.
+    if (deck.fx && o.power > 0.9 && k < 0.6 && (a.puff = (a.puff || 0) - dt) <= 0) {
+      a.puff = 0.12;
+      smoke(deck.fx, p, m.exhaust);
+    }
+  }
+  const PUFF = new THREE.Vector3();
+  function smoke(fx, p, stacks) {
+    if (!fx.spawn || !stacks) return;
+    p.updateMatrixWorld();
+    for (const at of stacks) {
+      PUFF.fromArray(at).applyMatrix4(p.matrixWorld);
+      fx.spawn({ x: PUFF.x, y: PUFF.y, z: PUFF.z, vx: (Math.random() - 0.5) * 1.2, vy: 0.5, vz: (Math.random() - 0.5) * 1.2,
+        size: 0.35, grow: 2.2, ttl: 0.9, color: 0x5c5a56, opacity: 0.3, drag: 0.6, lift: 0.5, billow: true });
+    }
+  }
+  /** She is off and away at `at`: where from and what she is, kept for the game to hand to her flight. */
+  function gone(deck, a, at) {
+    deck.gone.push({ endPose: a.endPose, at, role: a.role, kind: a.kind, load: a.load });
+    if (deck.gone.length > 4) deck.gone.shift();
+    if (deck.current === a) { deck.airborneAt = at; deck.airborne = true; }
+  }
+
+  /** One coming home at `t`: the wire, up the deck to the lift that takes her, and below on it. */
+  function stepTrap(deck, a, t, dt) {
+    const { m } = a, p = m.group, work = workFor(deck, a.role), lift = work.lift, HOME = stand(work, 0)[1];
+    const at = recoveryAt(t - a.t0, landZ(), HOME);
+    if (at.done) {
+      lift.by = null;
+      putBelow(deck, a);
+      if (deck.current === a) { deck.landAt = null; deck.stowed = true; }
+      return;
+    }
+    if (at.lift > 0) { lift.at = lift.top - lift.drop * at.lift; lift.by = a; }
+    const ly = at.lift > 0 ? lift.at : lift.top;
+    if (deck.owner && p.parent !== deck.owner) return;
+    p.visible = true;
+    if (m.gear) m.gear(0);
+    setWings(m, at.wings);
+    // Turned across the lift over the last of the way to it, her wings in by then.
+    const q = work.yaw * (at.lift > 0 ? 1 : ease(1 - (HOME - at.z) / 9));
+    const [qx, qz] = stand(work, q);
+    // One off her centreline is steered for over the last of the way too.
+    const side = lift.group.position.x * ease(1 - (HOME - at.z) / 12);
+    p.position.set(q ? qx : side, (at.lift > 0 ? ly : deckAt(at.z)) + ON, q ? qz + (at.z - HOME) : at.z);
+    p.rotation.set(at.lift > 0 ? 0 : -slope(at.z), q, 0);
+    if (at.lift > 0) still(m, Math.min(1, at.lift * 4)); else spin(m, at.turning, dt);
+    if (m.blur) m.blur(at.lift > 0 ? 0 : at.turning);
+  }
+
+  /**
+   * Her deck at `t`: her lifts on their idle rounds, and whatever aeroplanes are on their way off
+   * it or home to it, each on her own clock.
    */
   function stepDeck(deck, t) {
     if (!deck) return;
-    const { lifts, plane } = deck;
-    const work = plane ? workOf(deck) : null;
-    const aft = work && work.lift;
-    const pr = deck.profile;
-    const FLOWN = pr ? pr.rows.length * pr.dt : 12;
-    const LAUNCH = ROLL + FLOWN;
-    const clock = deckClock(ROLL, FLOWN, deck.dur ?? DECK_RUN);
-    const pace = clock.pace;
-    const run = deck.launchAt === null || deck.launchAt === undefined ? -1 : clock.at(t - deck.launchAt);
+    const { lifts } = deck, actors = deck.actors || [];
     const dt = Math.max(0, Math.min(0.5, t - (deck.lastT ?? t)));
     deck.lastT = t;
-    const ranging = run >= 0 && run < LAUNCH + 2;
+    // Flush while anything is on it, and for a moment after.
     const FLUSH = 1.4;
-    deck.flush = clamp((deck.flush ?? 0) + (ranging || deck.landAt != null || deck.hold ? dt / FLUSH : -dt / FLUSH), 0, 1);
+    const busy = actors.length > 0 || deck.hold || t < (deck.flushTo ?? -Infinity);
+    deck.flush = clamp((deck.flush ?? 0) + (busy ? dt / FLUSH : -dt / FLUSH), 0, 1);
+    for (const l of lifts) l.at = null;
+    // The next one is fetched as soon as the lift is hers: when the one going is off it and clear.
+    const next = deck.next;
+    if (next && t >= next.from) {
+      deck.next = null;
+      if (t < next.by) begin(deck, next.role, next.load, { r0: next.from }).until = next.by + 8;
+    }
+    for (const a of actors.slice()) {
+      if (a.done) continue;
+      if (a.plan === 'trap') stepTrap(deck, a, t, dt);
+      else {
+        // Ranged for an order that never came: she is struck below again.
+        if (a.t0 === null && a.off === undefined && t > a.until) sendBelow(a, t);
+        a.step(deck, a, t, dt);
+      }
+    }
+    if (actors.some((a) => a.done)) {
+      deck.actors = actors.filter((a) => !a.done);
+      if (!deck.actors.length) deck.flushTo = t + 2;
+    }
     const PERIOD = 42;
-    const working = (run >= 0 && run < LAUNCH) || deck.landAt != null;
     for (const l of lifts) {
-      if (l === aft && working) continue;
+      if (l.at !== null) { l.group.position.y = l.at; continue; }
       let u = ((t / PERIOD) + l.phase) % 1;
       if (u < 0) u += 1;
       let k = 0;
@@ -763,114 +960,55 @@ export function carrier({ id, data: D, lifts: LIFTS, strike = null, hangar: H, c
       const idle = l.top - l.drop * ease(k);
       l.group.position.y = idle + (l.top - idle) * ease(deck.flush);
     }
-    if (!plane) return;
-    const p = plane.group;
-    if (deck.owner && p.parent !== deck.owner) return;
-    // Where she stands on it, and where that is up the deck once she is straight.
-    const upYaw = work.yaw || (work.back ? Math.PI : 0);
-    const [LX, LZ] = stand(work, upYaw);
-    const spot = work.spot, up = work.back ? 3.0 : UP, taxied = work.back ? 8.2 : TAXIED;
-    const HOME = stand(work, 0)[1];
-    const wings = (out) => {
-      const u = clamp(+out, 0, 1);
-      if (plane.fold) { plane.fold(1 - u); return; }
-      if (!plane.wings) return;
-      plane.wings.spread.visible = u >= 0.5;
-      plane.wings.stowed.visible = u < 0.5;
+  }
+  /** One fetched up for an order that is not coming: back down with the lift she is on. */
+  function sendBelow(a, t) {
+    a.off = t;
+    a.offW = Math.min(a.H.rise, a.H.start + Math.max(0, t - a.r0));
+  }
+  /** An aeroplane begun on her way off, for an order already given (`t0`) or one to come (`r0`). */
+  function begin(deck, role, load, { t0 = null, r0 = null, dur = DECK_RUN, more = null } = {}) {
+    const m = spare(deck);
+    m.pick(role, more ? null : kitLoadFor(KINDS[role] || KINDS.torpedo, role, load));
+    if (more) {
+      // One of a deckload, off the deck she is ranged on (hornet.js).
+      const a = { plan: 'launch', step: stepLaunch, m, role: m.role, load: m.load, lift: null, t0, r0, until: Infinity, ...more };
+      a.flown = a.pr.rows.length * a.pr.dt;
+      a.endPose = endPoseOf(a.kind, a.spot, a.lane);
+      if (t0 !== null) a.clock = timetable(a.H, a.flown, dur);
+      m.group.visible = true;
+      if (m.gear) m.gear(0);
+      deck.actors.push(a);
+      return a;
+    }
+    const work = WORKS[m.role] || WORKS.torpedo, kind = work.kind, H = drillFor(deck, m.role), pr = profileFor(kind, work.spot);
+    const lift = deck.lifts[work.lift];
+    const a = {
+      plan: 'launch', step: stepLaunch, m, role: m.role, load: m.load, kind, H, pr, spot: work.spot, lane: 0, lift: work.lift, t0, r0,
+      flown: pr.rows.length * pr.dt, endPose: endPoseOf(kind, work.spot), until: Infinity,
+      liftFrom: clamp((lift.top - lift.group.position.y) / lift.drop, 0, 1),
     };
-    const turnProps = (rate) => { for (const h of plane.props || []) h.rotation.z += rate * dt; };
-    // Stopped as her model stands them, no blade upright: a tall machine's
-    // would go up through the flight deck when she is struck below.
-    const stopProps = (share) => {
-      for (const h of plane.props || []) h.rotation.z += (Math.ceil(h.rotation.z / (Math.PI * 2) - 1e-6) * Math.PI * 2 - h.rotation.z) * share;
-    };
-    if (deck.landAt != null) {
-      const at = recoveryAt(t - deck.landAt, landZ(), HOME);
-      if (!at.done) {
-        p.visible = true;
-        wings(at.wings);
-        const ly = aft.top - aft.drop * at.lift;
-        aft.group.position.y = ly;
-        // Turned across the lift over the last of the way to it, her wings in by then.
-        const q = work.yaw * (at.lift > 0 ? 1 : ease(1 - (HOME - at.z) / 9));
-        const [qx, qz] = stand(work, q);
-        // One off her centreline is steered for over the last of the way too.
-        const side = aft.group.position.x * ease(1 - (HOME - at.z) / 12);
-        p.position.set(q ? qx : side, (at.lift > 0 ? ly : deckAt(at.z)) + ON, q ? qz + (at.z - HOME) : at.z);
-        p.rotation.set(at.lift > 0 ? 0 : -slope(at.z), q, 0);
-        if (at.lift > 0) stopProps(Math.min(1, at.lift * 4)); else turnProps(at.turning);
-        return;
-      }
-      deck.landAt = null;
-      deck.stowed = true;
-      p.visible = false;
-      below(deck, p, work);
-      return;
-    }
-    if (run < 0 || deck.airborne) {
-      if (deck.stowed || deck.airborne) { p.visible = false; below(deck, p, work); }
-      return;
-    }
-    if (run >= LAUNCH) {
-      if (!deck.airborne) deck.airborneAt = t;
-      deck.airborne = true;
-      p.visible = false;
-      if (plane.gear) plane.gear(1);
-      below(deck, p, work);
-      return;
-    }
-    p.visible = true;
-    let power = 0, speed = 0;
-    if (run < up) {
-      if (plane.gear) plane.gear(0);
-      const u = ease(run / up);
-      aft.group.position.y = aft.top - aft.drop * (1 - u);
-      // Folded all the way up the well, which is no wider than she is folded.
-      wings(0);
-      if (u < 0.05) stopProps(1);
-      p.position.set(LX, aft.group.position.y + ON, LZ);
-      p.rotation.set(0, upYaw, 0);
-    } else if (run < ROLL) {
-      aft.group.position.y = aft.top;
-      // Spread as she taxies up the deck.
-      wings(clamp((run - up) / (taxied - up) / 0.75, 0, 1));
-      if (plane.gear) plane.gear(0);
-      if (run < taxied) {
-        const u = ease((run - up) / (taxied - up));
-        // Turned straight first if she came up across the lift; off a far one,
-        // nose aft all the way down and about at the spot.
-        const q = work.back ? Math.PI * (1 - ease(((run - up) / (taxied - up) - 0.8) / 0.2)) : work.yaw * (1 - ease(u / 0.35));
-        const [qx, qz] = q ? stand(work, q) : [0, HOME];
-        const z = qz + (spot - HOME) * (work.back ? ease((run - up) / (taxied - up) / 0.85) : u);
-        // And off one that stands to one side she comes back to her centreline as she goes.
-        const side = aft.group.position.x * (1 - ease(((run - up) / (taxied - up) - 0.1) / 0.55));
-        p.position.set(q ? qx - aft.group.position.x + side : side, deckAt(z) + ON, z);
-        p.rotation.set(-slope(z), q, 0.006 * Math.sin(run * 9));
-        power = 0.22;
-      } else {
-        power = 0.3 + 0.7 * Math.min(1, (run - taxied) / (ROLL - taxied));
-        p.position.set(0, deckAt(spot) + ON, spot);
-        p.rotation.set(-slope(spot) - 0.012 * Math.sin((run - taxied) * 22) * power, 0, 0);
-      }
-    } else {
-      aft.group.position.y = aft.top;
-      wings(true);
-      power = 1;
-      const i = Math.min(pr.rows.length - 1, Math.max(0, Math.round((run - ROLL) / pr.dt)));
-      const [s2, h, th, legs] = pr.rows[i];
-      speed = rowSpeed(pr, i);
-      // On a sloping deck her run climbs it, the deck under her wheels
-      // until she lifts off it.
-      p.position.set(0, deckAt(spot + s2) + ON + h, spot + s2);
-      p.rotation.set(-th - slope(spot + s2) * Math.max(0, 1 - h / 1.5), 0, 0);
-      const off = pr.bow >= 0 ? (run - ROLL) - pr.bow : -1;
-      if (plane.gear) plane.gear(legs && off > 0 ? Math.min(1, off / 2.6) : 0);
-    }
-    const START = 1.6;
-    const el = t - deck.launchAt;
-    const rate = propRate(engineStart(deck.engine || (deck.engine = {}), run >= START, el - START / pace, power, dt, deck.fx, p, plane.exhaust), speed, pr ? pr.vr : 30);
-    turnProps(rate);
-    if (plane.blur) plane.blur(rate);
+    if (t0 !== null) a.clock = timetable(a.H, a.flown, dur);
+    m.group.visible = true;
+    below(deck, m.group, workFor(deck, m.role));
+    setWings(m, 0);
+    if (m.gear) m.gear(0);
+    deck.actors.push(a);
+    return a;
+  }
+  /** What a deck is told of the aeroplane after the one just ordered: when her lift will be free, and what she is. */
+  function comingNext(deck, a, nx) {
+    deck.next = null;
+    if (!nx || !nx.r) return;
+    const role = WORKS[nx.r] ? nx.r : nx.r === 'level' && WORKS.dive ? 'dive' : 'torpedo';
+    const l = LIFTS[WORKS[role].lift], pr = a.pr;
+    let free = 0;
+    // Hers starts her run abaft that lift: not until she has gone over it.
+    if (a.spot < l.z + l.hd + 8) { while (free < a.flown - 0.1 && a.spot + rowAt(pr, free, ROW)[0] < l.z + l.hd + 8) free += 0.1; }
+    else free = -1.6;
+    const from = a.t0 + a.clock.before + free / Math.max(1, a.flown / (a.clock.dur - a.clock.before));
+    const by = a.t0 + a.clock.dur;
+    if (by - from > 1) deck.next = { role, load: nx.ld || null, from, by: by + 1 };
   }
 
   // ------------------------------------------------------------- build ----
@@ -908,39 +1046,92 @@ export function carrier({ id, data: D, lifts: LIFTS, strike = null, hangar: H, c
     // `lift: false`: her paint is the shade it is meant to be (see krissShip.js).
     if (lift === false) g.userData.paintMean = 1;
     else if (typeof lift === 'number') g.userData.paintMean = lift;
-    const deck = { lifts, plane, launchAt: null, landAt: null, stowed: true, owner: g, flush: 0, lastT: 0, airborne: false, pending: [], flightId: 0 };
+    const deck = {
+      lifts, plane, machines: [plane], actors: [], gone: [], next: null, current: null, launchAt: null, landAt: null,
+      stowed: true, owner: g, flush: 0, lastT: 0, airborne: false, pending: [], flightId: 0,
+    };
+    plane.engine = {};
     deck.profiles = {};
-    for (const role of Object.keys(KINDS)) deck.profiles[role] = deckProfiles({ [role]: KINDS[role] }, FD_FWD - spotOf(role))[role];
     deck.endPoses = {};
-    for (const [role, pr] of Object.entries(deck.profiles)) {
-      const end = pr.rows[pr.rows.length - 1];
-      deck.endPoses[role] = { x: 0, y: deckAt(spotOf(role) + end[0]) + end[1] + ON, z: spotOf(role) + end[0], pitch: end[2] };
+    for (const role of Object.keys(KINDS)) {
+      deck.profiles[role] = profileFor(KINDS[role], spotOf(role));
+      deck.endPoses[role] = endPoseOf(KINDS[role], spotOf(role));
     }
     deck.profile = deck.profiles.torpedo;
     deck.endPose = deck.endPoses.torpedo;
+    // For the Hornet, whose deckload goes off the same deck its own way (hornet.js).
+    deck.begin = (role, load, o) => begin(deck, role, load, o);
+    deck.profileFor = profileFor;
+    deck.strike = (a) => putBelow(deck, a);
     g.userData.deck = deck;
     g.userData.deckPlane = plane.group;
     g.userData.landingSpot = [0, deckAt(landZ()) + ON, landZ()];
     g.userData.step = (t) => stepDeck(deck, t);
-    g.userData.launch = (t, role, dur = DECK_RUN, kind = null, index = null, load = null) => {
-      deck.launchAt = t; deck.landAt = null; deck.stowed = false; deck.airborne = false; deck.engine = {}; deck.dur = dur;
-      plane.pick(role, kitLoadFor(KINDS[role], role, load));
-      deck.profile = deck.profiles[plane.role];
-      deck.endPose = deck.endPoses[plane.role];
-      plane.group.visible = true;
+    // Worked on the battle's own clock, like the catapults and the jets: each goes off the bow when
+    // the picture has got to the moment the simulation has her in the air (see the game's deckClock).
+    g.userData.simClock = true;
+    /** The order come for one ranged and waiting for it: on from wherever she has got to. */
+    deck.called = (a, t, dur) => {
+      a.clock = timetable(a.H, a.flown, dur, Math.min(a.H.wait, a.H.start + Math.max(0, t - a.r0)));
+      a.t0 = t;
+    };
+    /** The deck's word for what it is doing now: `a`, just ordered. */
+    deck.order = (a, t, dur) => {
+      // One with more of her run left than a late picture accounts for was given up on.
+      for (const q of deck.actors) if (q !== a && !q.done && q.plan === 'launch' && (q.t0 === null ? q.off === undefined : q.t0 + q.clock.dur > t + 1.2)) putBelow(deck, q);
+      deck.actors = deck.actors.filter((q) => !q.done);
+      deck.current = a;
+      deck.plane = a.m;
+      deck.launchAt = t; deck.landAt = null; deck.stowed = false; deck.airborne = false; deck.dur = dur;
+      deck.profile = a.pr;
+      deck.endPose = a.endPose;
+      a.m.group.visible = true;
+    };
+    // `given` is the moment on the battle's clock the order was given, and `nx` the one that will
+    // follow her, if there is one: she is fetched up while this one goes.
+    g.userData.launch = (t, role, dur = DECK_RUN, kind = null, index = null, load = null, side = null, given = undefined, nx = null) => {
+      if (Number.isFinite(given)) t = given;
+      // The one ranged for this order, if it is the one that was expected.
+      let a = deck.actors.find((q) => q.t0 === null && q.off === undefined && !q.done && q.lift != null);
+      const want = kitLoadFor(KINDS[role] || KINDS.torpedo, role, load);
+      if (a && (a.role !== (KINDS[role] ? role : a.role) || (want && a.load !== want))) { putBelow(deck, a); a = null; }
+      if (a) {
+        deck.called(a, t, dur);
+      } else a = begin(deck, role, load, { t0: t, dur });
+      deck.order(a, t, dur);
+      comingNext(deck, a, nx);
     };
     g.userData.recover = (t = deck.lastT ?? 0, role = null) => {
-      if (role) plane.pick(role);
+      deck.next = null;
+      for (const q of deck.actors) if (q.t0 === null && q.off === undefined && q.lift != null) sendBelow(q, t);
+      const m = spare(deck);
+      if (role) m.pick(role);
+      const a = { plan: 'trap', m, role: WORKS[m.role] ? m.role : 'torpedo', t0: t };
+      deck.actors.push(a);
+      deck.current = a;
+      deck.plane = m;
       deck.landAt = t; deck.launchAt = null; deck.stowed = false; deck.airborne = false;
-      if (plane.gear) plane.gear(0);
-      plane.group.visible = true;
+      if (m.gear) m.gear(0);
+      m.group.visible = true;
     };
+    // Told the deck is done with what it was on. Each of hers has her own clock and goes on to the
+    // end of what she is doing: struck below here, one still on her run vanished off the deck.
     g.userData.stow = () => {
+      deck.current = null;
       deck.airborne = false; deck.launchAt = null; deck.landAt = null; deck.stowed = true;
-      plane.group.visible = false;
-      below(deck, plane.group);
     };
-    g.userData.stow();
+    // The simulation has her in the air and the picture still has her on the deck: the first of
+    // those still going is put off the bow now, and the game hands her on from there.
+    g.userData.forceOff = () => {
+      const a = deck.actors.find((q) => q.plan === 'launch' && q.t0 !== null && !q.done);
+      if (!a) return false;
+      gone(deck, a, deck.lastT ?? a.t0);
+      putBelow(deck, a);
+      deck.actors = deck.actors.filter((q) => !q.done);
+      return true;
+    };
+    plane.group.visible = false;
+    below(deck, plane.group, workFor(deck, 'torpedo'));
     dressShip(g);
     return {
       group: g, turrets, lifts, deckPlane: plane.group,
