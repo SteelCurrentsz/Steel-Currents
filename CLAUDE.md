@@ -90,7 +90,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Look (owner's asking): no logo, a small bar of brush strokes, a shell flying at the head of the fill, Stardos Stencil
   lettering, over an original oil painting made from the game's ships (`build/loading-art/`).
 - The Christmas site is the branch `christmas-event` (its own Render service). Since 31 Dec 2026 it is the New Year event (owner's asking), open to
-  3 Jan 2027 00:00 Manila: fireworks and ships dressed in flags and lamps are in `client/js/newyear/`, laid over the scenes from outside; the
+  2 Jan 2027 00:00 Manila: fireworks and ships dressed in flags and lamps are in `client/js/newyear/`, laid over the scenes from outside; the
   lines are measured off each model, so **a ship given a new model wants `node build/newyear-rigs.mjs <id>` there**. Since
   26 Dec it is the live game plus the event's own pieces (`server/event.js`, `client/event/`, `client/js/newyear/`, `storesafe.js`): to bring it
   up to date merge the live branch into it, and `git diff <live> christmas-event` should show nothing but those. Its ship

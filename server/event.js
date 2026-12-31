@@ -22,7 +22,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 
-const DEFAULT_ENDS = '2027-01-03T00:00:00+08:00'; // midnight at the end of Saturday the 2nd, in Manila
+const DEFAULT_ENDS = '2027-01-02T00:00:00+08:00'; // midnight at the end of Friday the 1st, in Manila
 const BEGAN = Date.parse('2026-12-31T00:00:00+08:00');
 const set = Date.parse(process.env.EVENT_ENDS || '');
 const asked = set < BEGAN ? NaN : set;
