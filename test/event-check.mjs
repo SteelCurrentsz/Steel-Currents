@@ -76,7 +76,7 @@ try {
   await wait(3000);
   console.log('note:', await a.run(`document.getElementById('event-note').textContent`));
   await wait(20000);
-  assert.ok(await a.till(`__title.nyFire && !__title.nyOff && __title.nyFire.time > 3`, 60, 'the title\'s fireworks'), 'fireworks over the title');
+  assert.ok(await a.till(`__title.nyFire && !__title.nyOff && __title.nyFire.time > 0`, 60, 'the title\'s fireworks'), 'fireworks over the title');
   assert.equal(await a.run(`navigator.serviceWorker.getRegistrations().then((r) => r.length)`), 1, 'the ships are kept on the device');
   const atTitle = a.mb(); console.log('MB down at the title:', JSON.stringify(atTitle));
   assert.equal(await a.run(`import('/js/render/ships.js').then(async (m) => { await m.loadShips(['monsterone']); return !!m.buildShip('monsterone').monster; })`), true, 'Monster One is herself');

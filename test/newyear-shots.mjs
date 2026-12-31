@@ -52,7 +52,7 @@ if (await till('!!globalThis.__battle?.scene?.nyFire', 240)) {
   const by = (d, y, a) => `(() => { const s = __battle.scene, v = [...s.shipViews.values()].find((q) => q.isSelf), L = 251; const was = s.render; if (!s.nyWas) s.nyWas = was; s.render = function () { const c = this.camera, g = v.group, h = g.rotation.y + ${a}; c.position.set(g.position.x + Math.sin(h) * ${d}, ${y}, g.position.z + Math.cos(h) * ${d}); c.lookAt(g.position.x, 22, g.position.z); c.fov = 45; c.updateProjectionMatrix(); c.updateMatrixWorld(true); return s.nyWas.call(this); }; return 1; })()`;
   await run(by(230, 26, 1.1)); await wait(3500); await show('__battle.scene', `f.volley(s.camera, 5, { wide: 0.5, over: 0.7 });`); await wait(900); await shot('7-ship');
   await run(`__battle.scene.render = __battle.scene.nyWas; 1`);
-  await run(`import('/js/newyear/index.js').then((m) => { m.celebrate(); return 1; })`); await wait(1500);
+  await run(`import('/js/newyear/index.js').then((m) => { m.celebrate(); return 1; })`); await wait(6000);
   console.log(size, 'victory', await show('__battle.scene')); await wait(500); await shot('8-victory');
 }
 ws.close(); chrome.kill(); server.kill(); over.kill(); setTimeout(() => process.exit(0), 500);
