@@ -177,15 +177,20 @@ export function supercarrier(cfg) {
       const keep = [];
       const inWell = (i) => {
         const y = at.getY(i);
-        if (y > FD - 0.4 || y < FD - 2.2) return false;
+        if (y > FD + 0.05 || y < FD - 2.2) return false;
         const x = at.getX(i), z = at.getZ(i);
         return LIFTS.some((l) => Math.abs(x - l.x) < l.hw + 0.3 && Math.abs(z - l.z) < l.hd + 0.3);
       };
       for (let i = 0; i < ix.count; i += 3) {
         const a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2);
         // The flat plates of it, and not the edge of her deck round it.
-        const flat = Math.abs(at.getY(a) - at.getY(b)) < 0.3 && Math.abs(at.getY(a) - at.getY(c)) < 0.3;
-        if (!(flat && inWell(a) && inWell(b) && inWell(c))) keep.push(a, b, c);
+        const flat = at.getY(a) < FD - 0.4 && Math.abs(at.getY(a) - at.getY(b)) < 0.3 && Math.abs(at.getY(a) - at.getY(c)) < 0.3;
+        // And the rim of it, out over the sea where there is nothing but the lift.
+        const mid = (f) => (f.call(at, a) + f.call(at, b) + f.call(at, c)) / 3;
+        const mx = mid(at.getX), my = mid(at.getY), mz = mid(at.getZ);
+        const rim = my < FD + 0.05 && my > FD - 2.4 && LIFTS.some((l) => Math.abs(mz - l.z) < l.hd + 0.1
+          && mx * l.side > l.x * l.side + l.hw - 1.5 && mx * l.side < l.x * l.side + l.hw + 0.6);
+        if (!(rim || (flat && inWell(a) && inWell(b) && inWell(c)))) keep.push(a, b, c);
       }
       if (keep.length < ix.count) geo.setIndex(keep);
     }
