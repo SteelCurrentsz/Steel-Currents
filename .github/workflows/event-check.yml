@@ -13,12 +13,10 @@ jobs:
         with:
           filter: blob:none
           sparse-checkout: |
-            assets
             client
             server
             shared
             vendor
-            docs
             test
       - uses: actions/setup-node@v4
         with:
