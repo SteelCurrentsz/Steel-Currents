@@ -27,6 +27,8 @@ const smooth = (u) => { const c = Math.min(1, Math.max(0, u)); return c * c * (3
 
 /** How much track the buffers at the end of it need to stop the car in, once she has gone on without it. */
 const BUFFER = 0.9;
+/** And how much of it they take, short of the blocks at the very end of her rails. */
+const STOP = 0.6;
 
 /**
  * A shot, off the integrated one (aero.js) and off the film of one -- the De Ruyter's Fokker being
@@ -35,7 +37,7 @@ const BUFFER = 0.9;
  *
  * The charge is at its hardest as it goes, so the push is; she is off the car a metre short of the
  * end, where the buffers have it. Her nose comes up as she leaves it and goes on a little past where
- * her pilot wants it, comes back level inside a second, and she hangs there, a shade lower, while the
+ * her pilot wants it, comes back level inside a second, and she hangs there, a hand lower, while the
  * speed comes; and by the time she is climbing she has a wing down and is turning away.
  */
 function shotRows(aero, stroke) {
@@ -58,7 +60,7 @@ function shotRows(aero, stroke) {
     const want = path + 0.075 + 0.075 * Math.exp(-((a - 0.25) ** 2) / 0.05);
     rate += ((want - nose) * 90 - rate * 14) * dt;
     nose += rate * dt;
-    const sag = 0.75 * (a / 0.65) * Math.exp(1 - a / 0.65);
+    const sag = 0.15 * (a / 0.65) * Math.exp(1 - a / 0.65);
     rows.push([s, h - sag, nose, 1, 0.03 * Math.sin(a * 5) * Math.exp(-a * 1.6) + 0.16 * smooth((a - 1) / 2.6)]);
   }
   return { dt, rows };
@@ -185,7 +187,7 @@ export function stepCatapults(deck, t) {
       // of sight until she is craned back aboard. The car is brought back down
       // the track as the girder is trained in.
       const u = (e - deck.run) / R.HOME;
-      c.car.position.z = R.A + (R.STROKE - 0.2) * (1 - smooth(u));
+      c.car.position.z = R.A + (R.STROKE - BUFFER + STOP - 0.1) * (1 - smooth(u));
       c.plane.visible = false;
       if (u >= 1) c.shot = null;
       continue;
@@ -227,9 +229,9 @@ function place(deck, c, k) {
   const end = R.STROKE - BUFFER;
   let along = s;
   if (off > 0 || s > end) {
-    const over = Math.max(0, k - deck.offAt), stop = (2 * BUFFER) / deck.vOff;
+    const over = Math.max(0, k - deck.offAt), stop = (2 * STOP) / deck.vOff;
     const q = Math.min(1, over / stop);
-    along = end + BUFFER * (1 - (1 - q) * (1 - q)) - 0.2 * smooth((over - stop) / 0.35);
+    along = end + STOP * (1 - (1 - q) * (1 - q)) - 0.1 * smooth((over - stop) / 0.35);
   }
   c.car.position.z = R.A + along;
   // Past the end of the girder there is no car under her: she carries on

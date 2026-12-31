@@ -2528,6 +2528,99 @@ check('a Nimitz launch still on her deck when the next order or a trap comes in 
   }
 });
 
+/**
+ * A strike flown off a ship through the battle's own hand-over, the picture `lag` seconds behind as
+ * it is over a wire, and every aeroplane drawn followed from frame to frame. Returns each one that
+ * was there in one frame and nowhere near it in the next.
+ */
+function followStrike(id, { secs = 50, lag = 0.3, turn = 1, fps = 30 } = {}) {
+  const { group: g } = buildShip(id), cls = SHIP_CLASSES[id];
+  const state = createState(generateWorld(9, 'open_ocean'), { mode: 'deathmatch' });
+  const s = addShip(state, { name: 'A', classId: id, team: 0, index: 0 });
+  Object.assign(s, { x: 0, z: 0, heading: 0.7, notch: 4, speed: 12, aimX: 20000, aimZ: 9000 });
+  g.rotation.order = 'YXZ';
+  const drawn = [], quiet = () => new Proxy({}, { get: () => () => {} });
+  new THREE.Group().add(g);
+  const view = { group: g, cls, speedNow: 0 };
+  const b = Object.assign(Object.create(Battle.prototype), {
+    time: 0, renderST: null, fresh: new Map(), handover: new Map(), planePitch: new Map(), planeTurn: new Map(), snapshots: [], team: 0,
+    scene: {
+      camera: { position: new THREE.Vector3(0, 50, 200) }, shipViews: new Map([[s.id, view]]), effects: quiet(),
+      flights: { one: (role, x, y, z) => drawn.push([x, y, z]) },
+    },
+    hud: quiet(), hitBook: { add() {} }, conned: () => null, strikeEvent: (e) => e, liftEvent: (e) => e,
+    fault: (w, e) => { throw e; }, net: { local: true },
+  });
+  const snaps = b.snapshots, at0 = state.tick * DT, lost = [], v = new THREE.Vector3();
+  const push = () => { snaps.push({ ...buildSnapshot(state, 0, s.id, 0, true), st: state.tick * DT }); while (snaps.length > 40) snaps.shift(); };
+  const heard = (evs) => { for (const ev of evs) if (['launch', 'airborne'].includes(ev.e)) b.drawEvents([ev]); };
+  launchStrike(state, s);
+  heard(state.events.splice(0));
+  push();
+  let prev = [], air = 0;
+  for (let f = 1; f <= secs * fps; f++) {
+    const wall = f / fps;
+    b.time = 100 + wall;
+    while (state.tick * DT - at0 + DT <= wall) {
+      s.rudder = s.rudderCmd = turn;
+      if (!s.launching) launchStrike(state, s);
+      heard([...(step(state, DT) || []), ...state.events.splice(0)]);
+      if (state.tick % 2 === 0) push();
+    }
+    b.renderST = Math.max(b.renderST ?? -1e9, at0 + wall - lag);
+    let i = snaps.length - 1;
+    while (i > 0 && snaps[i].st > b.renderST) i--;
+    const a = snaps[i], n = snaps[i + 1], u = n ? clamp((b.renderST - a.st) / (n.st - a.st), 0, 1) : 0;
+    const mix = (p, q) => p + (q - p) * u, me = (q) => q.ships.find((k) => k.i === s.id);
+    const h0 = me(a).h, h1 = n ? me(n).h : h0;
+    g.position.set(n ? mix(me(a).x, me(n).x) : me(a).x, 0, n ? mix(me(a).z, me(n).z) : me(a).z);
+    g.rotation.y = h0 + angleDelta(h0, h1) * u;
+    view.speedNow = s.speed;
+    g.userData.step?.(b.deckClock(view));
+    const planes = (a.planes || []).map((p) => {
+      const q = n && n.planes.find((k) => k.i === p.i);
+      return q ? { ...p, x: mix(p.x, q.x), y: mix(p.y, q.y), z: mix(p.z, q.z) } : { ...p };
+    });
+    b.flyLaunched(planes, 1 / fps);
+    drawn.length = 0;
+    b.drawClimbOuts();
+    // She is eased from where the deck left her onto where the simulation has her.
+    const now = planes.map((p) => {
+      const o = b.handover.get(p.i), k = o ? (b.time - o.t0) / 1.6 : 1, w = k < 1 ? 1 - k * k * (3 - 2 * k) : 0;
+      return o ? [p.x + o.dx * w, p.y + o.dy * w, p.z + o.dz * w] : [p.x, p.y, p.z];
+    }).concat(drawn);
+    g.updateMatrixWorld(true);
+    const d = g.userData.deck;
+    const models = d.body !== undefined ? [d.body] : d.cats ? d.cats.map((c) => c.plane)
+      : d.machines ? d.machines.map((m) => m.group) : d.actors.filter((q) => !q.done).map((q) => q.m.body);
+    for (const m of models) {
+      let seen = !!m;
+      for (let o = m; o; o = o.parent) seen = seen && o.visible;
+      if (seen) now.push(v.setFromMatrixPosition(m.matrixWorld).toArray());
+    }
+    for (const p of prev) {
+      const near = now.reduce((q, r) => Math.min(q, Math.hypot(r[0] - p[0], r[1] - p[1], r[2] - p[2])), Infinity);
+      // Below in her hangar she may be put away.
+      if (near > 7 && p[1] > (d.lifts ? 14 : 0)) lost.push(`${wall.toFixed(2)} s, ${near.toFixed(0)} m`);
+    }
+    prev = now;
+    air = Math.max(air, planes.length);
+  }
+  return { lost, air };
+}
+
+check('an aeroplane that has just gone off is never lost for a moment, and never turns up across the ship: decks, catapults, jets and a pad', () => {
+  // The simulation's word that one is up and its order for the next go out on one tick, and the
+  // picture is a moment behind both. The order wiped the deck while the one it was following was
+  // still climbing off it: she vanished for that moment, and off a ship with two catapults she was
+  // picked up again from the cradle on the other side.
+  for (const id of ['essex', 'hagen', 'maya', 'iowa', 'hyuga', 'nimitz', 'burke']) {
+    const { lost, air } = followStrike(id);
+    assert.ok(air > 0, `nothing got off the ${SHIP_CLASSES[id].name}`);
+    assert.equal(lost.length, 0, `off the ${SHIP_CLASSES[id].name} one was gone from where she was: ${lost.slice(0, 3).join('; ')}`);
+  }
+});
+
 check('a Nimitz launch the picture still has on her deck when her flight is up is put off the bow, not drawn twice', () => {
   const ud = buildShip('nimitz').group.userData;
   const d = ud.deck;
@@ -19558,34 +19651,41 @@ check('a strike gets through and drops what it is carrying', () => {
   // sent to attack, and no bomb was ever dropped and no torpedo ever entered
   // the water.
   //
-  // A strike is meant to get through and to lose part of itself doing it.
-  const st = createState(generateWorld(5, 'open_ocean'), { mode: 'deathmatch' });
-  const cv = addShip(st, { name: 'Big E', classId: 'enterprise', team: 0, index: 0, airGroup: SMALL_E });
-  const foe = addShip(st, { name: 'Foe', classId: 'iowa', team: 1, index: 0 });
-  cv.x = 0; cv.z = 0;
-  foe.x = 0; foe.z = 9000;
-
+  // A strike is meant to get through and to lose part of itself doing it. Four battles of it, each
+  // on its own dice: only four or five aeroplanes get off in seven minutes, so what any one battle
+  // delivers is one or two throws, and moved with a metre a second on the speed she left the deck at.
   let bombs = 0;
   let hits = 0;
   let dropped = 0;
   let lost = 0;
   let closest = 1e9;
   let bomb = null;
-  for (let i = 0; i < 30 * 420; i++) {
-    foe.spottedBy[0] = 3;
-    cv.aimX = foe.x; cv.aimZ = foe.z;
-    if (i % 300 === 0) launchStrike(st, cv);
-    for (const ev of step(st, DT)) {
-      if (ev.e === 'bomb') { bombs++; if (ev.hit) hits++; bomb = bomb || ev; }
-      if (ev.e === 'airDrop') dropped++;
-      if (ev.e === 'planesLost') lost++;
+  let foe = null;
+  let worst = 1;
+  for (let k = 1; k <= 4; k++) {
+    const st = createState(generateWorld(5, 'open_ocean'), { mode: 'deathmatch' });
+    st.rng = makeRng(k * 7919);
+    const cv = addShip(st, { name: 'Big E', classId: 'enterprise', team: 0, index: 0, airGroup: SMALL_E });
+    foe = addShip(st, { name: 'Foe', classId: 'iowa', team: 1, index: 0 });
+    cv.x = 0; cv.z = 0;
+    foe.x = 0; foe.z = 9000;
+    for (let i = 0; i < 30 * 420; i++) {
+      foe.spottedBy[0] = 3;
+      cv.aimX = foe.x; cv.aimZ = foe.z;
+      if (i % 300 === 0) launchStrike(st, cv);
+      for (const ev of step(st, DT)) {
+        if (ev.e === 'bomb') { bombs++; if (ev.hit) hits++; bomb = bomb || ev; }
+        if (ev.e === 'airDrop') dropped++;
+        if (ev.e === 'planesLost') lost++;
+      }
+      for (const p of st.planes) closest = Math.min(closest, dist(p.x, p.z, foe.x, foe.z));
     }
-    for (const p of st.planes) closest = Math.min(closest, dist(p.x, p.z, foe.x, foe.z));
+    worst = Math.min(worst, foe.hp / foe.maxHp);
   }
   assert.ok(closest < 900, `the strike never got closer than ${Math.round(closest)} m`);
-  assert.ok(bombs > 0, 'not one bomb was dropped in seven minutes');
+  assert.ok(bombs > 0, 'not one bomb was dropped in four battles');
   assert.ok(dropped > 2,
-    `only ${dropped} weapons were delivered in seven minutes`);
+    `only ${dropped} weapons were delivered in four battles`);
   // Whether any one of a handful of bombs actually hits is a die roll, and a
   // handful is what gets through a battleship's close-range battery: asserting
   // a hit here was asserting the outcome of about three coin flips, and it
@@ -19594,7 +19694,7 @@ check('a strike gets through and drops what it is carrying', () => {
   // ship lands on her is `a bomb is aimed the way a bombsight aims one`, which
   // measures it properly and without the dice.
   void hits;
-  assert.ok(foe.hp < foe.maxHp * 0.95, 'the strike did her no harm worth counting');
+  assert.ok(worst < 0.95, 'the strikes did her no harm worth counting');
   // And the flak is not decorative either: a strike against a battleship pays
   // for what it does.
   assert.ok(lost > 0, 'she flew through a battleship\'s light battery untouched');
@@ -20390,7 +20490,9 @@ check('the deck hands her over where and how she left it', () => {
 
   // And she is nose UP, because she is climbing away off the bow. Drawn nose
   // down here and nose up by the formation, the hand-over flicked her through
-  // seventeen degrees.
+  // seventeen degrees. She is modelled sitting back on her tail wheel, so that is in what is seen of
+  // her on top of how the deck has her turned.
+  last.p += deck.endPose.sits || 0;
   assert.ok(last.p > 0.05,
     `she leaves the deck at ${last.p.toFixed(3)}, which is nose down`);
 

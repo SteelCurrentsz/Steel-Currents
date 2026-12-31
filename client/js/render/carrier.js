@@ -683,6 +683,8 @@ export function carrier({ id, data: D, lifts: LIFTS, strike = null, hangar: H, c
       const r = load && kinds[`${base}:${load}`] ? `${base}:${load}` : base;
       for (const [k, v] of Object.entries(kinds)) v.body.visible = k === r;
       const k = kinds[r];
+      // Another aeroplane's wings are not where this one's were left.
+      if (out.is !== r) { out.is = r; out.out = null; }
       out.role = base;
       out.load = load;
       out.prop = k.prop; out.props = k.props; out.wings = k.wings; out.fold = k.fold; out.gear = k.gear;
