@@ -1,4 +1,4 @@
-// The Christmas event: the web game opened to followers for a few days.
+// The New Year event (it was the Christmas one): the web game opened to followers for a few days.
 //
 // This branch (`christmas-event`) is put up as a web service of its own, beside
 // the live one and touching nothing of it. The game is the live game, but:
@@ -11,26 +11,32 @@
 //    live page, so the loading screen's wait is had once (the owner's asking,
 //    26 Dec 2026). Once the event is over /sw.js is a worker that empties the
 //    store and takes itself off;
-//  * a visitor is met by a Christmas letter,
-//    and the menus and panels are dressed for Christmas
-//    (client/event/christmas.css).
+//  * a visitor is met by a New Year letter,
+//    and the menus and panels are dressed for the New Year
+//    (client/event/newyear.css);
+//  * in a battle and over the title there are fireworks, and every ship is
+//    dressed in signal flags and lamps (client/js/newyear/).
 //
-// To move the end, set EVENT_ENDS on the host, e.g. 2026-12-29T00:00:00+08:00.
+// To move the end, set EVENT_ENDS on the host, e.g. 2027-01-05T00:00:00+08:00.
+// One left there from Christmas, before the New Year event began, is passed over.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 
-const DEFAULT_ENDS = '2026-12-29T00:00:00+08:00'; // midnight at the end of Monday the 28th, in Manila
-const asked = Date.parse(process.env.EVENT_ENDS || '');
+const DEFAULT_ENDS = '2027-01-04T00:00:00+08:00'; // midnight at the end of Sunday the 3rd, in Manila
+const BEGAN = Date.parse('2026-12-31T00:00:00+08:00');
+const set = Date.parse(process.env.EVENT_ENDS || '');
+const asked = set < BEGAN ? NaN : set;
 export const ENDS = Number.isFinite(asked) ? asked : Date.parse(DEFAULT_ENDS);
 if (process.env.EVENT_ENDS && !Number.isFinite(asked)) {
-  console.warn(`EVENT_ENDS is not a time ("${process.env.EVENT_ENDS}"): keeping ${DEFAULT_ENDS}`);
+  console.warn(`EVENT_ENDS is not a time in this event ("${process.env.EVENT_ENDS}"): keeping ${DEFAULT_ENDS}`);
 }
 export const msLeft = () => Math.max(0, ENDS - Date.now());
 export const isOver = () => msLeft() === 0;
 
 const read = (f) => fs.readFileSync(new URL(`../client/event/${f}`, import.meta.url), 'utf8');
-const OVER = read('over.html');
-const WELCOME = read('welcome.html');
+const withSky = (page) => page.replace('/* sky */', () => read('sky.js'));
+const OVER = withSky(read('over.html'));
+const WELCOME = withSky(read('welcome.html'));
 /** Of the welcome, for the page's own tag: a browser that kept the page is told when the letter in it changes. */
 export const WELCOME_TAG = crypto.createHash('sha1').update(WELCOME).digest('hex').slice(0, 8);
 
@@ -38,11 +44,11 @@ export const WELCOME_TAG = crypto.createHash('sha1').update(WELCOME).digest('hex
 export function eventPage(html) {
   const out = html
     .replace('<html lang="en">', '<html lang="en" class="store-safe event">')
-    .replace('</head>', () => `<meta name="robots" content="noindex" />\n<link rel="stylesheet" href="/event/christmas.css" />\n<script>globalThis.__EVENT__ = { ends: ${ENDS} };</script>\n</head>`)
+    .replace('</head>', () => `<meta name="robots" content="noindex" />\n<link rel="stylesheet" href="/event/newyear.css" />\n<script>globalThis.__EVENT__ = { ends: ${ENDS} };</script>\n</head>`)
     .replace('<section id="screen-title" class="screen active">',
-      (tag) => `${tag}\n  <div class="event-note" id="event-note" role="status">Christmas event</div>`)
+      (tag) => `${tag}\n  <div class="event-note" id="event-note" role="status">New Year event</div>`)
     .replace('</body>', () => `${WELCOME}\n</body>`);
-  for (const bit of ['class="store-safe event"', '__EVENT__', 'id="event-note"', 'id="event-welcome"', '/event/christmas.css']) {
+  for (const bit of ['class="store-safe event"', '__EVENT__', 'id="event-note"', 'id="event-welcome"', '/event/newyear.css']) {
     if (!out.includes(bit)) throw new Error(`event page: ${bit} did not go in`);
   }
   return out;
@@ -88,7 +94,7 @@ function playersPage(req) {
   const from = new Date(since).toLocaleString('en-US', { timeZone: 'Asia/Manila', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="robots" content="noindex" /><meta name="referrer" content="no-referrer" /><meta http-equiv="refresh" content="30" /><title>Players</title>
-<style>body{margin:0;min-height:100vh;display:grid;place-content:center;text-align:center;background:#0b2a1e;color:#fff;font-family:system-ui,sans-serif}b{display:block;font-size:min(38vw,11rem);line-height:1}p{margin:.6rem 1rem;font-size:1.2rem}small{color:#b9d3c6;font-size:1rem}</style></head>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;text-align:center;background:#0c1738;color:#fff;font-family:system-ui,sans-serif}b{display:block;font-size:min(38vw,11rem);line-height:1}p{margin:.6rem 1rem;font-size:1.2rem}small{color:#bccbe6;font-size:1rem}</style></head>
 <body><b id="now">${open.size}</b><p>${open.size === 1 ? 'person has' : 'people have'} the game open now</p><small>Opened ${opened} ${opened === 1 ? 'time' : 'times'} since ${from}</small></body></html>`;
 }
 

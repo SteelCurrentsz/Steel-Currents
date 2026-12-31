@@ -7,7 +7,7 @@
 // it is opened only when this screen is. See server/mp.js for the modes.
 
 import { Net } from './net.js';
-import { STORE_SAFE } from './storesafe.js';
+import { STORE_SAFE, EVENT } from './storesafe.js';
 import { MAP_PRESETS, TIMES, WEATHERS, WEATHER } from '../../shared/world.js';
 import { SHIP_CLASSES } from '../../shared/ships.js';
 
@@ -250,7 +250,7 @@ export class Multiplayer {
    */
   host() {
     this.link();
-    if (this.send({ t: 'mpHost', name: this.name(), settings: { time: 'day', weather: 'sunny' } })) {
+    if (this.send({ t: 'mpHost', name: this.name(), settings: { time: EVENT ? 'night' : 'day', weather: 'sunny' } })) {
       this.toast('Opening a lobby…');
     }
   }

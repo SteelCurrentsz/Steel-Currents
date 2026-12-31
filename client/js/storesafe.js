@@ -10,7 +10,7 @@
 //    captain brings to a multiplayer battle is drawn as a plain hull;
 //  * the Apple and Google Play sign-in buttons, which are not wired up.
 //
-// The Christmas event's site (server/event.js, this branch) leaves out the same,
+// The New Year event's site (server/event.js, this branch) leaves out the same,
 // but keeps Monster One, model and all.
 //
 // Every other build -- the web game, the artifact, iOS -- is made without

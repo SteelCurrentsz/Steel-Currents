@@ -300,7 +300,7 @@ self.addEventListener('fetch', (e) => {
   }
   if (url.origin !== self.location.origin) return;
   if (!url.pathname.startsWith(HOME)) return;
-  // (event.json and players are the Christmas event's: its clock, asked every minute, is never kept.)
+  // (event.json and players are the New Year event's: its clock, asked every minute, is never kept.)
   if (/^(ws|api|healthz|event\.json|players|sw\.js|__filled)/.test(url.pathname.slice(HOME.length))) return;
   if (req.mode === 'navigate') {
     // Cloudflare's bot check finishes by sending the page back to itself with

@@ -45,7 +45,8 @@ import { registerAll as registerDesigns, designIds } from './designs.js';
 import { openModding, initModding, pauseModding } from './modding.js';
 import { tapsWhileHeld } from './tap.js';
 import { TUTORIAL, TUTORIAL_REWARD, TutorialCoach, tutorialState } from './tutorial.js';
-import { NO_MONSTER } from './storesafe.js';
+import { NO_MONSTER, EVENT } from './storesafe.js';
+import { install as installNewYear, celebrate } from './newyear/index.js';
 import { KNOTS } from '../../shared/math.js';
 import { MAP_PRESETS } from '../../shared/world.js';
 import { normaliseAirGroup, defaultAirGroup, normaliseVls, defaultVls, vlsKinds, vlsCells } from '../../shared/sim.js';
@@ -697,6 +698,8 @@ const screens = ['account', 'title', 'tutorial', 'premium', 'premium-ships', 'pr
  * the menu is up while it builds.
  */
 let titleBuilt = false;
+// The New Year event's fireworks and flags, before any scene is made (js/newyear/).
+if (EVENT) installNewYear();
 let titleRaising = false;
 function dropTitle() {
   if (!title) return;
@@ -2789,6 +2792,7 @@ function endBattle(result) {
     return;
   }
   if (result && result.roster) {
+    if (EVENT && result.winner >= 0 && result.winner === result.yourTeam) celebrate();
     document.getElementById('result-title').textContent =
       result.winner < 0 ? 'Draw' : result.winner === result.yourTeam ? 'Victory' : 'Battle over';
     renderResult(result);

@@ -1,4 +1,4 @@
-// Checks the Christmas event's site (server/event.js) the way a follower meets
+// Checks the New Year event's site (server/event.js) the way a follower meets
 // it: in the Chrome already on the machine, over its own debugging port.
 //   node test/event-check.mjs
 import assert from 'node:assert/strict';
@@ -60,7 +60,7 @@ try {
   assert.equal(await a.run(`document.getElementById('event-go').textContent`), 'Continue');
   assert.ok(await a.run(`/especially the damage mechanics/.test(document.getElementById('event-welcome').innerText) && !/18/.test(document.getElementById('event-welcome').innerText)`), 'the letter reads as it was asked for');
   assert.ok(await a.run(`(() => { const l = document.querySelector('.event-letter'); return l.scrollHeight <= l.clientHeight + 1; })()`), 'the letter is read without scrolling');
-  assert.ok(await a.run(`getComputedStyle(document.querySelector('#screen-options .panel')).borderTopWidth === '7px' && !!document.querySelector('.mark-snow')`), 'the Christmas dress is on');
+  assert.ok(await a.run(`getComputedStyle(document.querySelector('#screen-options .panel')).borderTopWidth === '7px' && !!document.querySelector('.mark-foil') && /Happy New Year Captains/.test(document.getElementById('event-welcome').innerText) && !/christmas|hohoho/i.test(document.documentElement.innerHTML)`), 'the New Year dress is on, and nothing of Christmas is left');
   // Every ship is brought in first, behind the loading screen.
   assert.ok(await a.till(`/ MB \\/ .* MB/.test(document.getElementById('boot-mem').textContent)`, 60, 'the figures over the bar'), 'the loading screen says how much is in');
   console.log('loading:', await a.run(`document.getElementById('boot-mem').textContent`));
@@ -76,16 +76,19 @@ try {
   await wait(3000);
   console.log('note:', await a.run(`document.getElementById('event-note').textContent`));
   await wait(20000);
+  assert.ok(await a.till(`__title.nyFire && !__title.nyOff && __title.nyFire.time > 3`, 60, 'the title\'s fireworks'), 'fireworks over the title');
   assert.equal(await a.run(`navigator.serviceWorker.getRegistrations().then((r) => r.length)`), 1, 'the ships are kept on the device');
   const atTitle = a.mb(); console.log('MB down at the title:', JSON.stringify(atTitle));
   assert.equal(await a.run(`import('/js/render/ships.js').then(async (m) => { await m.loadShips(['monsterone']); return !!m.buildShip('monsterone').monster; })`), true, 'Monster One is herself');
   const before = a.mb();
   await a.run(`__net.send({ t: 'custom', classId: 'fletcher', allies: 2, enemies: 3, allyClasses: ['fletcher', 'cleveland'], enemyClasses: ['fubuki', 'mogami', 'kongo'], mapId: 'open_ocean', name: 'Captain' })`);
   const sailed = await a.till('!!globalThis.__battle', 120, 'a battle');
-  assert.equal(await a.run(`[...document.querySelectorAll('body > .event-snow, body > .event-lights')].map((n) => getComputedStyle(n).display).join()`), 'none,none', 'no snow over a battle');
+  assert.equal(await a.run(`[...document.querySelectorAll('body > .event-paper, body > .event-lights')].map((n) => getComputedStyle(n).display).join()`), 'none,none', 'no paper over a battle');
   await wait(15000);
   const after = a.mb(); console.log('sailed:', sailed, 'MB down after Monster One:', JSON.stringify(before), 'and a battle:', JSON.stringify(after));
   assert.ok(sailed, 'a battle can be fought');
+  const ny = await a.run(`(() => { const s = __battle.scene; return { off: !!s.nyOff, fire: !!s.nyFire, begun: !!s.nyBegun, dressed: s.nyDress ? s.nyDress.live.size : 0 }; })()`);
+  console.log('new year:', JSON.stringify(ny)); assert.ok(!ny.off && ny.fire && ny.begun && ny.dressed > 0, 'fireworks and dressed ships in the battle');
   assert.equal((await fetch('http://127.0.0.1:8102/players')).status, 404, 'the player count is not for anyone who asks');
   assert.equal((await fetch('http://127.0.0.1:8102/players?key=guess')).status, 404, 'nor for a guess');
   const errs = await a.run('__errs'); console.log('errors:', JSON.stringify(errs)); assert.deepEqual(errs, []);
