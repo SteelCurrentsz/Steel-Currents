@@ -37,7 +37,7 @@ await wait(7000); await shot('1-letter');
 await till('!!globalThis.__title?.strike', 200);
 await run(`document.getElementById('event-go').click()`);
 // Shells put up now and carried on to their best moment, whatever the frame rate.
-const show = (scene, more = '') => run(`(() => { const s = ${scene}, f = s.nyFire; if (!f) return 'no fireworks, off ' + s.nyOff; ${more} for (let i = 0; i < 37; i++) f.update(0.1, s.camera); s.nyNext = 60; return f.shells.filter((q) => q.on).length + ' up'; })()`);
+const show = (scene, more = '') => run(`(() => { const s = ${scene}, f = s.nyFire; if (!f) return 'no fireworks, off ' + s.nyOff; ${more} for (let i = 0; i < 33; i++) f.update(0.1, s.camera); s.nyNext = 60; return f.shells.filter((q) => q.on).length + ' up'; })()`);
 await run(`__title.clock = Math.max(__title.clock, 3); 1`); await till('__title.fade.material.opacity < 0.05', 60); await wait(2000);
 console.log(size, 'title', await show('__title', `f.volley(s.camera, 5, { wide: 0.5, high: [0.2, 0.36], size: [220, 370], over: 0.6 });`)); await wait(600); await shot('2-title');
 console.log(size, 'title', await show('__title', `f.year(s.camera); f.volley(s.camera, 3, { wide: 0.6, over: 0.4 });`)); await wait(600); await shot('3-title-year');

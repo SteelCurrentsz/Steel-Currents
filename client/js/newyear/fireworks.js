@@ -47,7 +47,7 @@ void main() {
     a = star(s); b = star(s + 0.03);
     float u = t / life;
     if (u >= 1.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); vA = 0.0; return; }
-    glow = pow(1.0 - u, 0.7) * smoothstep(0.0, 0.03, t);
+    glow = pow(1.0 - u, mix(0.6, 0.3, uTail.z)) * smoothstep(0.0, 0.03, t);
     // Late on a glittering star winks.
     float wink = step(0.45, fract(sin(floor(uT * 17.0 + rnd.x * 60.0) * 12.9898 + rnd.y * 78.2) * 43758.5));
     glow *= mix(1.0, wink * 1.7, uTail.y * smoothstep(0.3, 0.6, u));
@@ -68,11 +68,16 @@ uniform float uGain, uDay;
 varying vec3 vCol;
 varying float vA, vAcross, vAlong;
 void main() {
-  float a = vA * (1.0 - vAcross * vAcross) * mix(0.12, 1.0, vAlong * vAlong);
+  float a = vA * (1.0 - vAcross * vAcross) * mix(0.2, 1.0, vAlong * vAlong);
   if (a < 0.004) discard;
   vec3 c = mix(vCol, vec3(1.0), smoothstep(0.9, 1.0, vAlong) * 0.22 * (1.0 - uDay));
-  gl_FragColor = vec4(c * uGain, a);
-  #include <tonemapping_fragment>
+  // Not put through the film's tone curve, which turns a red star pink: only
+  // the finishing chain, drawn in a wide range, does that to it later.
+#ifdef TONE_MAPPING
+  gl_FragColor = vec4(min(c * uGain * 1.1, vec3(1.0)), a);
+#else
+  gl_FragColor = vec4(c * uGain * 1.5, a);
+#endif
   #include <colorspace_fragment>
   gl_FragColor = vec4(gl_FragColor.rgb * a, a * uDay);
 }`;
@@ -97,7 +102,7 @@ const KINDS = {
   willow: [1.05, 1.0, 21, 5.0, 1.5, 0.85, 0, 'ball'],
   palm:   [1.1, 1.25, 16, 3.2, 1.0, 0.2, 0, 'palm'],
   ring:   [1.0, 1.7, 9, 2.4, 0.2, 0.1, 0, 'ring'],
-  year:   [1.0, 2.6, 2.2, 4.4, 0.05, 0.35, 1, 'year'],
+  year:   [1.0, 2.6, 2.2, 5.4, 0.05, 0.12, 1, 'year'],
 };
 const NAMES = ['peony', 'peony', 'chrys', 'chrys', 'willow', 'palm', 'ring'];
 
