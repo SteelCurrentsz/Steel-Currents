@@ -51,7 +51,18 @@ jobs:
 
       - run: npm ci
 
-      - run: npm run sync:ios
+      # Packing the game takes a quarter of an hour, so it is kept until the
+      # game itself changes.
+      - uses: actions/cache@v4
+        id: www
+        with:
+          path: www
+          key: www-${{ hashFiles('client/**', 'shared/**', 'server/**', 'vendor/**', 'build/*.mjs', 'package-lock.json') }}
+
+      - if: steps.www.outputs.cache-hit != 'true'
+        run: npm run build
+
+      - run: npx cap sync ios
 
       - name: Build for the simulator
         run: |
@@ -72,7 +83,19 @@ jobs:
             xcrun simctl launch "$id" com.steelcurrents.game
             sleep 2;  xcrun simctl io "$id" screenshot "$RUNNER_TEMP/shots/$kind-1-launch.png"
             sleep 60; xcrun simctl io "$id" screenshot "$RUNNER_TEMP/shots/$kind-2-title.png"
+            xcrun simctl spawn "$id" launchctl list | grep com.steelcurrents.game && echo "$kind: still running" || echo "$kind: NOT RUNNING"
             xcrun simctl shutdown "$id"
+          done
+
+      # Small copies in this log too, for where GitHub's file store can't be
+      # reached.
+      - name: Pictures, small, in the log
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/shots" || exit 0
+          for f in *.png; do
+            sips -Z 1000 -s format jpeg -s formatOptions 70 "$f" --out "$RUNNER_TEMP/small.jpg" >/dev/null
+            echo "PICTURE ${f// /_}"; base64 -b 4000 -i "$RUNNER_TEMP/small.jpg" | sed 's/^/P64 /'
           done
 
       - uses: actions/upload-artifact@v4
