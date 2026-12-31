@@ -1,0 +1,129 @@
+# Builds the iPhone and iPad app on GitHub's Macs, so no Mac is needed.
+#
+# It runs when the branch ios-cloud-build is pushed. That branch is apart from
+# the one the live site deploys from, so a build never touches the site.
+#
+# Always: a build for the simulator, unsigned, started once and photographed.
+# It finds what Xcode will not compile, with no Apple membership.
+# With the four secrets below: a signed build, sent to TestFlight.
+#
+#   APPLE_TEAM_ID         the team's ten letters and numbers
+#   ASC_KEY_ID            an App Store Connect API key's ID
+#   ASC_ISSUER_ID         the issuer ID on the same page
+#   ASC_KEY_P8            the text inside the key's .p8 file
+name: iPhone build
+
+on:
+  push:
+    branches: [ios-cloud-build]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-build
+  cancel-in-progress: true
+
+jobs:
+  app:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      # Without the source models: the build reads none of them, and the Mac's
+      # disk is small.
+      - uses: actions/checkout@v4
+        with:
+          filter: blob:none
+          sparse-checkout: |
+            /*
+            !/assets/
+            !/ToBeAdded/
+            !/*.glb
+          sparse-checkout-cone-mode: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: What this Mac has
+        run: sw_vers; xcodebuild -version; df -h /
+
+      - run: npm ci
+
+      - run: npm run sync:ios
+
+      - name: Build for the simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee "$RUNNER_TEMP/simulator.log" | grep -E "error:|warning: .*(App|Info.plist)|BUILD" || true
+          grep -q "BUILD SUCCEEDED" "$RUNNER_TEMP/simulator.log" || { tail -60 "$RUNNER_TEMP/simulator.log"; exit 1; }
+
+      - name: Start it and take pictures
+        continue-on-error: true
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          for kind in "iPhone" "iPad"; do
+            id=$(xcrun simctl list devices available -j | jq -r --arg k "$kind" '[.devices|to_entries[]|select(.key|test("iOS"))|.value[]|select(.name|startswith($k))][-1].udid')
+            xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b
+            xcrun simctl install "$id" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
+            xcrun simctl launch "$id" com.steelcurrents.game
+            sleep 2;  xcrun simctl io "$id" screenshot "$RUNNER_TEMP/shots/$kind-1-launch.png"
+            sleep 60; xcrun simctl io "$id" screenshot "$RUNNER_TEMP/shots/$kind-2-title.png"
+            xcrun simctl shutdown "$id"
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone-simulator-check
+          path: |
+            ${{ runner.temp }}/shots
+            ${{ runner.temp }}/simulator.log
+          retention-days: 7
+
+      - name: Is there an Apple key?
+        id: key
+        env:
+          P8: ${{ secrets.ASC_KEY_P8 }}
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$P8" ] && [ -n "$TEAM" ]; then
+            (umask 077; printf '%s\n' "$P8" > "$RUNNER_TEMP/key.p8")
+            echo "have=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "No Apple key in the repository's secrets: stopping after the simulator check."
+          fi
+
+      - name: Signed build, sent to TestFlight
+        if: steps.key.outputs.have == 'yes'
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          rm -rf "$RUNNER_TEMP/dd"
+          AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            DEVELOPMENT_TEAM="$TEAM" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            "${AUTH[@]}" archive | tail -40
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>method</key><string>app-store-connect</string>
+          <key>destination</key><string>upload</string>
+          <key>teamID</key><string>$TEAM</string>
+          <key>testFlightInternalTestingOnly</key><true/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/out" "${AUTH[@]}" | tail -40
+
+      - name: Clear the key away
+        if: always()
+        run: rm -f "$RUNNER_TEMP/key.p8"
