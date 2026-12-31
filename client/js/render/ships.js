@@ -972,6 +972,8 @@ function armCatapults(built, classId) {
   if (!fit || g.userData.deck || !cls || !cls.planes || !shipReady(classId)) return;
   const before = g.userData.step;
   fitSeaplanes(g, fit, cls.planes.deckRun, SEAPLANE_CUTS[classId], built.turrets);
+  // The Heinkel catapults, hers and those she sold, were worked by compressed air and not powder.
+  if (['ger', 'ned', 'sov'].includes(cls.nation)) g.userData.deck.air = true;
   const cats = g.userData.step;
   if (before) g.userData.step = (t) => { before(t); cats(t); };
   built.deckPlane = g.userData.deckPlane;

@@ -16,32 +16,52 @@
 // forward ends, and train out over her quarters.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { audio } from '../audio.js';
 import { AERO, catapultProfile } from './aero.js';
+import { engineStart } from './deckengine.js';
+import { propBlur, propRate } from './deckplane.js';
+import { KIT } from './kitPlane.js';
 
 /** Ease in and out, for anything that starts and stops. */
 const smooth = (u) => { const c = Math.min(1, Math.max(0, u)); return c * c * (3 - 2 * c); };
 
-// How far past the end of the track she takes to rotate, and how far she
-// rotates: she leaves the cradle at the attitude it held her at, a few knots
-// over the stall, and the pilot brings her nose up onto the wing at once --
-// the angle of attack that keeps her in the air at that speed, on top of
-// whatever her path is doing.
-const ROTATE = 7;
-const AOA = 0.07;
+/** How much track the buffers at the end of it need to stop the car in, once she has gone on without it. */
+const BUFFER = 0.9;
 
 /**
- * Her attitude, nose up, off a row of the shot. On the track she is bolted to
- * the cradle and has its attitude, which is level; off it she flies her path
- * plus the angle of attack she needs, eased in over the first few metres.
+ * A shot, off the integrated one (aero.js) and off the film of one -- the De Ruyter's Fokker being
+ * put off her, in a newsreel of May 1936 -- as rows of `[distance along the track, height, nose up,
+ * off the car, bank]`.
  *
- * In three.js a turn about +X takes +Z (her nose) down, so the model is set
- * to minus this -- as the carriers' and the formations' aeroplanes are. Set to
- * plus it, she went off the end of the girder nose down while she climbed.
+ * The charge is at its hardest as it goes, so the push is; she is off the car a metre short of the
+ * end, where the buffers have it. Her nose comes up as she leaves it and goes on a little past where
+ * her pilot wants it, comes back level inside a second, and she hangs there, a shade lower, while the
+ * speed comes; and by the time she is climbing she has a wing down and is turning away.
  */
-function attitude(row, stroke) {
-  const [s2, , th, flying] = row;
-  if (!flying) return 0;
-  return smooth((s2 - stroke) / ROTATE) * (th + AOA);
+function shotRows(aero, stroke) {
+  const base = catapultProfile(aero, stroke), { dt } = base;
+  const from = base.rows.findIndex((r) => r[3]), vEnd = (base.rows[from][0] - base.rows[from - 1][0]) / dt;
+  const rows = [[0, 0, 0, 0, 0]];
+  // The push falling off by half along the stroke, and the same speed at the end of it.
+  const k = (vEnd * vEnd) / (2 * stroke * 0.8);
+  let v = 0, x = 0, t = 0;
+  while (x < stroke) {
+    t += dt;
+    v += k * (1.1 - 0.6 * (x / stroke)) * Math.min(1, t / 0.06) * dt;
+    x = Math.min(stroke, x + v * dt);
+    const off = x > stroke - BUFFER;
+    rows.push([x, 0, 0.012 * smooth(t / 0.12) + (off ? 0.02 : 0), off ? 1 : 0, 0]);
+  }
+  let nose = rows[rows.length - 1][2], rate = 0.35;
+  for (let i = from; i < base.rows.length; i++) {
+    const a = (i - from) * dt, [s, h, path] = base.rows[i];
+    const want = path + 0.075 + 0.075 * Math.exp(-((a - 0.25) ** 2) / 0.05);
+    rate += ((want - nose) * 90 - rate * 14) * dt;
+    nose += rate * dt;
+    const sag = 0.75 * (a / 0.65) * Math.exp(1 - a / 0.65);
+    rows.push([s, h - sag, nose, 1, 0.03 * Math.sin(a * 5) * Math.exp(-a * 1.6) + 0.16 * smooth((a - 1) / 2.6)]);
+  }
+  return { dt, rows };
 }
 
 /** Which side of her a catapult throws its aeroplane out to: +1 starboard. */
@@ -52,19 +72,38 @@ function sideOf(c, R) {
 }
 
 const PUFF = new THREE.Vector3();
+/** A point in a catapult's own frame, in the world. */
+function at(c, x, y, z) {
+  c.group.updateMatrixWorld(true);
+  return c.group.localToWorld(PUFF.set(x, y, z));
+}
 
 /**
- * The cordite charge going off in the breech: a short flat bang and a ball of
- * grey smoke out of the charge house, which is the thing everybody on the
- * quarterdeck sees of a catapult launch before they see the aeroplane go.
+ * The charge going off in the breech, which is the thing everybody on the quarterdeck sees of a
+ * launch before they see the aeroplane go: a five-inch powder charge, so a flat bang, a flash at the
+ * charge house and a ball of grey smoke. A German one is worked by compressed air, and has only a
+ * thump and a cloud of white off it.
  */
 function charge(deck, c) {
-  const fx = deck.fx;
+  const { fx, rig: R } = deck;
+  const p = at(c, 0, 1.4, R.BACK + 0.9);
+  if (typeof window !== 'undefined') {
+    const w = { x: p.x, y: p.y, z: p.z };
+    if (deck.air) audio.burst?.({ f: 900, q: 0.5, dur: 0.9, gain: 0.35, at: w, ref: 60 });
+    else audio.gun?.(76, w);
+  }
   if (!fx || !fx.smokeOver) return;
-  c.group.updateMatrixWorld(true);
-  PUFF.set(0, 1.4, deck.rig.BACK + 0.9);
-  c.group.localToWorld(PUFF);
-  fx.smokeOver(PUFF.x, PUFF.y, PUFF.z, 0.35, { dark: 0.5, count: 4, life: 2.6 });
+  if (deck.air) { fx.smokeOver(p.x, p.y, p.z, 0.3, { dark: 0, count: 3, life: 1.4 }); return; }
+  fx.flash?.(p.x, p.y, p.z, 0.3);
+  fx.smokeOver(p.x, p.y, p.z, 0.4, { dark: 0.42, count: 5, life: 3 });
+}
+/** And what is left of it, blown out along the girder behind the car. */
+function trail(deck, c, along) {
+  const { fx } = deck;
+  if (!fx || !fx.spawn) return;
+  const p = at(c, (Math.random() - 0.5) * 0.7, 0.9, along - 1.2), tone = deck.air ? 0xe4e8ea : 0x9a9a97;
+  fx.spawn({ x: p.x, y: p.y, z: p.z, vx: (Math.random() - 0.5) * 2, vy: 0.7 + Math.random(), vz: (Math.random() - 0.5) * 2,
+    size: 0.5, grow: 2.6, ttl: deck.air ? 0.8 : 1.8, color: tone, opacity: 0.42, drag: 0.8, lift: 0.6, billow: true });
 }
 
 /** The Mark 6 flight-deck catapult, as fitted to a cruiser or a battleship. */
@@ -82,8 +121,18 @@ export const RIG = {
   HOME: 4.0,       // and trained back in afterwards
 };
 
+/** How far out her catapults are trained for one shot, `e` seconds into it: out before it, and home after. */
+function trained(deck, s, t) {
+  const R = deck.rig, pre = deck.run - deck.shotT, e = t - s.at;
+  const early = Math.min(4, s.wait), out = pre * (R.TRAIN / R.RUNUP);
+  if (e < -early) return 0;
+  if (e < out) return smooth((e + early) / (out + early));
+  if (e < deck.run) return 1;
+  return 1 - smooth((e - deck.run) / R.HOME);
+}
+
 /**
- * Her launch, from the order to the aeroplane leaving the end of the track.
+ * Her launches, each from the order to the aeroplane away off the end of the track.
  *
  * A gun ship does not have a deck to run down: the catapult trains out on its
  * turntable until it is pointing off the quarter, the pilot winds the engine
@@ -91,120 +140,116 @@ export const RIG = {
  * cradle down the girder. The whole thing is played on the same clock the
  * simulation launches on, so what the eye sees leave the ship and what the
  * plot says is in the air are the same event.
+ *
+ * Each girder has its own shot on its own clock. The order for the second of a
+ * pair comes the moment the simulation has the first in the air, which is a
+ * moment before the picture has it off the girder; with one clock between the
+ * two of them that order took the first scout off her catapult where she was,
+ * and her flight was handed the one still sitting across the ship.
  */
 export function stepCatapults(deck, t) {
-  const R = deck.rig;
-  const pr = deck.profile;
-  const shot = pr.rows.length * pr.dt;
-  // Paced so the aeroplane leaves the track at exactly the moment the
-  // simulation puts her squadron up, however long the integrated shot takes.
-  const pace = (R.RUNUP + shot) / deck.run;
-  const run = deck.launchAt === null ? -1 : (t - deck.launchAt) * pace;
+  const R = deck.rig, pr = deck.profile, pre = deck.run - deck.shotT;
+  const dt = Math.max(0, Math.min(0.5, t - (deck.lastT ?? t)));
+  deck.lastT = t;
   // Both catapults train out on the order and both come back in afterwards --
   // she is flying off aircraft, and that is a quarterdeck evolution, not one
   // man's job on one girder.
   let out = 0;
-  if (run >= 0) {
-    if (run < R.TRAIN) out = smooth(run / R.TRAIN);
-    else if (run < R.RUNUP + shot) out = 1;
-    else out = 1 - smooth((run - R.RUNUP - shot) / R.HOME);
-  }
+  for (const c of deck.cats) if (c.shot) out = Math.max(out, trained(deck, c.shot, t));
   for (const c of deck.cats) {
+    // A heavy thing on a big ring: it rocks a hair as it is stopped.
+    const s = c.shot, e = s ? t - s.at : -Infinity;
+    const stopped = e - pre * (R.TRAIN / R.RUNUP);
+    const rock = stopped > 0 && e < deck.run ? 0.004 * Math.exp(-stopped * 3) * Math.sin(stopped * 11) : 0;
     if (c.roof) {
       // On a turret's roof: she lies as she was stowed on it however it has
       // trained, and swings from there out to her own bearing off the bow.
       const stow = (c.base || 0) + c.sgn * R.REST - c.laid;
       const to = (c.base || 0) + c.sgn * R.OUT - c.roof.rotation.y - stow;
       c.group.rotation.y = stow + out * Math.atan2(Math.sin(to), Math.cos(to));
-    } else c.group.rotation.y = (c.base || 0) + c.sgn * (R.REST + (R.OUT - R.REST) * out);
-    if (deck.live !== c || run < 0) {
-      // Sitting on her cradle with the engine ticking over, waiting her turn.
+    } else c.group.rotation.y = (c.base || 0) + c.sgn * (R.REST + (R.OUT - R.REST) * out + (R.OUT !== R.REST ? rock : 0));
+    if (!s) {
+      // Sitting on her cradle, waiting her turn.
       c.car.position.z = R.A;
       if (!c.gone) {
         c.plane.position.set(0, R.PLANE_Y, R.PLANE_Z);
         c.plane.rotation.set(0, 0, 0);
         c.plane.visible = true;
-        if (c.prop) c.prop.rotation.z += 0.04;
       }
+      if (c.engine && c.engine.rate > 0 && c.prop) c.prop.rotation.z += engineStart(c.engine, false, 0, 0, dt) * dt;
       continue;
     }
-    let along = R.A;
-    let y = 0;
-    let pitch = 0;
-    let turning = 30;
-    if (run < R.TRAIN) {
-      // Trained out on the turntable, engine coming up as she goes round.
-      turning = 3 + 14 * out;
-    } else if (run < R.RUNUP) {
-      // Held on the holdback with the engine wound right up: she shakes.
-      pitch = 0.005 * Math.sin((run - R.TRAIN) * 26);
-    } else if (run < R.RUNUP + shot) {
-      // The shot itself, read off the integrated profile.
-      turning = 34;
-      if (!c.fired) { c.fired = true; charge(deck, c); }
-      const i = Math.min(pr.rows.length - 1,
-        Math.max(0, Math.round((run - R.RUNUP) / pr.dt)));
-      const row = pr.rows[i];
-      const [s2, h] = row;
-      along = R.A + s2;
-      y = h;
-      // Level on the cradle down the track, then nose up onto the wing and
-      // climbing away off the end of the girder.
-      pitch = attitude(row, R.STROKE);
-      // Off the end of the girder and climbing away. She is handed over at the
-      // end of the profile, which the pacing above puts on the same tick the
-      // simulation puts her flight on the plot.
-      if (!c.gone && s2 > R.STROKE + 34 && run >= R.RUNUP + shot - pr.dt) {
-        deck.airborne = true;
-        // Where the shot left her, latched at the moment it did. Whatever
-        // flies her next reads this rather than trying to catch the model at
-        // that instant -- see startFlyoff.
-        c.plane.updateMatrixWorld(true);
-        deck.endMatrix = c.plane.matrixWorld.clone();
-        c.gone = true;
-      }
-    } else {
-      // Gone. A frame can step clean over the last row of the profile, so the
-      // hand-over is latched here as well: past the end of the shot she is
-      // away, whether or not a frame landed on the moment she left the track.
-      //
-      // And where she left it is latched with it. The window for catching her
-      // on the last row is a few milliseconds wide, so most launches stepped
-      // over it -- and with no pose to hand over from, nothing flew on from
-      // the girder: the model vanished and the flight appeared somewhere else.
-      if (!c.gone) {
-        const row = pr.rows[pr.rows.length - 1];
-        const [s2, h] = row;
-        c.car.position.z = R.A + R.STROKE;
-        c.plane.position.set(0, R.PLANE_Y + h, R.PLANE_Z + Math.max(0, R.A + s2 - (R.A + R.STROKE)));
-        c.plane.rotation.set(-attitude(row, R.STROKE), 0, 0);
-        c.plane.updateMatrixWorld(true);
-        deck.endMatrix = c.plane.matrixWorld.clone();
-      }
-      deck.airborne = true;
-      c.gone = true;
-      turning = 0;
-    }
-    c.car.position.z = Math.min(R.A + R.STROKE, along);
-    if (!c.gone) {
-      // Past the end of the girder there is no car under her: she carries on
-      // along the line of the track on her own.
-      c.plane.position.set(0, R.PLANE_Y + y,
-        R.PLANE_Z + Math.max(0, along - (R.A + R.STROKE)));
-      c.plane.rotation.set(-pitch, 0, 0);
-      c.plane.visible = true;
-      if (c.prop) c.prop.rotation.z += turning * 0.05;
-    } else {
-      // She is away, and her flight is being drawn out where the shot left
+    if (s.gone) {
+      // She is away, and her flight is being drawn on from where the shot left
       // her. The model on the cradle is not a second aeroplane: it is put out
-      // of sight until she is craned back aboard.
-      //
-      // It used simply to stop being positioned, which left it hanging in the
-      // air over the quarterdeck exactly where the shot ended -- a scout that
-      // took off and then paused, levitating, for the rest of the battle.
+      // of sight until she is craned back aboard. The car is brought back down
+      // the track as the girder is trained in.
+      const u = (e - deck.run) / R.HOME;
+      c.car.position.z = R.A + (R.STROKE - 0.2) * (1 - smooth(u));
       c.plane.visible = false;
+      if (u >= 1) c.shot = null;
+      continue;
+    }
+    c.plane.visible = true;
+    let power = 0, speed = 0;
+    if (e < pre) {
+      // Trained out with her engine started and coming up; then right up, held
+      // back on her cradle and shaking, her tail light.
+      power = smooth((e - pre * 0.45) / (pre * 0.35));
+      const w = e * 6.283;
+      c.car.position.z = R.A;
+      c.plane.position.set(0, R.PLANE_Y + 0.004 * power * Math.sin(w * 6.1), R.PLANE_Z);
+      c.plane.rotation.set(power * (0.004 * Math.sin(w * 5.3) + 0.0025 * Math.sin(w * 7.9 + 1)) + 0.004 * power, 0, power * 0.003 * Math.sin(w * 6.7));
+    } else {
+      power = 1;
+      if (!s.fired) { s.fired = true; c.fired = true; charge(deck, c); }
+      place(deck, c, (e - pre) * deck.hurry);
+      speed = 30;
+      const along = c.car.position.z;
+      if (e - pre < 0.7 && (s.puff = (s.puff || 0) - dt) <= 0) { s.puff = 0.03; trail(deck, c, along); }
+      if (e >= deck.run) letGo(deck, c, s.at + deck.run);
+    }
+    if (c.prop) {
+      if (!c.blur) c.blur = propBlur(c.prop);
+      const rate = propRate(engineStart(c.engine || (c.engine = {}), true, t - s.order, power, dt, deck.fx, c.plane, deck.exhaust), speed, 30);
+      c.prop.rotation.z += rate * dt;
+      c.blur(rate);
     }
   }
+}
+
+/** Her and her car `k` seconds into the shot. */
+function place(deck, c, k) {
+  const R = deck.rig, { rows, dt } = deck.profile;
+  const f = Math.max(0, Math.min(rows.length - 1, k / dt)), i = Math.min(rows.length - 2, Math.floor(f)), u = f - i;
+  const [s, h, up, off, bank] = rows[i].map((v, j) => v + (rows[i + 1][j] - v) * u);
+  // The car is stopped in the buffers and comes back off them a hand.
+  const end = R.STROKE - BUFFER;
+  let along = s;
+  if (off > 0 || s > end) {
+    const over = Math.max(0, k - deck.offAt), stop = (2 * BUFFER) / deck.vOff;
+    const q = Math.min(1, over / stop);
+    along = end + BUFFER * (1 - (1 - q) * (1 - q)) - 0.2 * smooth((over - stop) / 0.35);
+  }
+  c.car.position.z = R.A + along;
+  // Past the end of the girder there is no car under her: she carries on
+  // along the line of the track on her own.
+  c.plane.position.set(0, R.PLANE_Y + h, R.PLANE_Z + (s - along));
+  c.plane.rotation.set(-up, 0, bank * deck.lean(c));
+}
+
+/** Off and away at `when`: where the shot left her, kept for whatever flies her next. */
+function letGo(deck, c, when) {
+  const s = c.shot;
+  if (!s || s.gone) return;
+  c.plane.updateWorldMatrix(true, false);
+  const m = c.plane.matrixWorld.clone();
+  s.gone = true;
+  c.gone = true;
+  c.plane.visible = false;
+  deck.gone.push({ endMatrix: m, at: when, role: s.role, load: s.load, bank: -c.plane.rotation.z, side: s.side });
+  if (deck.gone.length > 4) deck.gone.shift();
+  if (deck.live === c) { deck.endMatrix = m; deck.airborne = true; deck.airborneAt = when; }
 }
 
 /**
@@ -217,17 +262,27 @@ export function stepCatapults(deck, t) {
 export function fitCatapults(g, {
   cats, rig = RIG, deckY, catX, catZ, run, aero, scale = 1,
 }) {
+  const profile = shotRows(AERO[aero], rig.STROKE);
+  const offI = profile.rows.findIndex((r) => r[3]);
+  const whole = (profile.rows.length - 1) * profile.dt, shotT = Math.min(whole, run - 3.4);
   const deck = {
     cats, rig, live: null, launchAt: null, airborne: false, plane: null,
     // Which flight in the air the aeroplane off the catapult is.
     flightId: 0,
     // Flights whose wheels have left the track and are waiting for a model to
-    // be handed to them. A queue, because the order can arrive a frame either
-    // side of the evolution ending.
-    pending: [],
+    // be handed to them, and the aeroplanes that have left it, each where it
+    // did. Queues, because the order can arrive a frame either side of the
+    // evolution ending.
+    pending: [], gone: [],
     endMatrix: null,
-    aero, run,
-    profile: catapultProfile(AERO[aero], rig.STROKE),
+    aero, run, profile,
+    // The shot is flown in its own time at the end of it; the rest is what is left.
+    // One that is long about climbing away (the Walrus) is hurried, rather than her run-up lost.
+    shotT, hurry: whole / shotT,
+    offAt: offI * profile.dt, vOff: (profile.rows[offI][0] - profile.rows[offI - 1][0]) / profile.dt,
+    exhaust: KIT[aero] && KIT[aero].exhaust,
+    // She turns away from the ship: the wing that goes down is the one on the side she is thrown to.
+    lean: (c) => sideOf(c, rig),
   };
   g.userData.deck = deck;
   g.userData.catapults = cats;
@@ -253,48 +308,53 @@ export function fitCatapults(g, {
   // word says: it comes in with the newest snapshot, a moment before the
   // picture gets to it, and started from the picture's clock instead she left
   // the track that moment before her flight came on.
-  g.userData.launch = (t, role, dur = run, _k, _n, _ld, side, given) => {
+  g.userData.launch = (t, role, dur = run, _k, _n, load, side, given) => {
     if (Number.isFinite(given)) t = given;
-    const turn = (list) => list.find((c) => !c.gone && c !== deck.live)
-      || list.find((c) => !c.gone) || list[0];
+    // One free first: not still being shot off, and with a scout on it.
+    const turn = (list) => list.find((c) => !c.gone && !busy(c)) || list.find((c) => !busy(c)) || list[0];
     const there = side ? cats.filter((c) => sideOf(c, rig) === side) : [];
-    const next = (there.length ? turn(there) : null)
-      || cats.find((c) => !c.gone && c !== deck.live) || deck.live || cats[0];
+    const next = turn(there.length ? there : cats.filter((c) => c !== deck.live).concat(cats.filter((c) => c === deck.live)));
+    // Its last shot not over in the picture: let go from wherever it has got to.
+    if (busy(next)) letGo(deck, next, t);
+    const wait = Math.max(0, (dur ?? run) - run);
     deck.live = next;
-    deck.launchAt = t + Math.max(0, (dur ?? run) - run);
+    deck.launchAt = t + wait;
     deck.airborne = false;
     deck.endMatrix = null;
-    if (next) {
-      next.gone = false;
-      next.fired = false;
-      if (next.plane.parent !== next.car) next.car.add(next.plane);
-      next.plane.visible = true;
-      g.userData.deckPlane = next.plane;
-      g.userData.deckPlaneOwner = next;
-      deck.plane = { group: next.plane, prop: next.prop };
-      // Where she comes back to: her own cradle, not a spot on the deck.
-      // In the ship's own frame. A ship drawn larger than she was built has
-      // her girders scaled with her, so the offsets along one are too.
-      if (next.base) {
-        // Along her own girder, from her own turntable, stowed.
-        const r = next.base + next.sgn * rig.REST;
-        const at = next.group.position;
-        g.userData.landingSpot = [at.x + Math.sin(r) * rig.A * scale,
-          deckY + (rig.PLANE_Y + 0.6) * scale, at.z + Math.cos(r) * rig.A * scale];
-      } else {
-        g.userData.landingSpot = [next.sgn * catX,
-          deckY + (rig.PLANE_Y + 0.6) * scale, catZ + rig.A * scale];
-      }
+    next.shot = { order: t, at: t + wait, wait, role: role || null, load: load || null, side: sideOf(next, rig), gone: false };
+    next.gone = false;
+    next.fired = false;
+    next.engine = {};
+    if (next.plane.parent !== next.car) next.car.add(next.plane);
+    next.plane.visible = true;
+    g.userData.deckPlane = next.plane;
+    g.userData.deckPlaneOwner = next;
+    deck.plane = { group: next.plane, prop: next.prop };
+    // Where she comes back to: her own cradle, not a spot on the deck.
+    // In the ship's own frame. A ship drawn larger than she was built has
+    // her girders scaled with her, so the offsets along one are too.
+    if (next.base) {
+      // Along her own girder, from her own turntable, stowed.
+      const r = next.base + next.sgn * rig.REST;
+      const p = next.group.position;
+      g.userData.landingSpot = [p.x + Math.sin(r) * rig.A * scale,
+        deckY + (rig.PLANE_Y + 0.6) * scale, p.z + Math.cos(r) * rig.A * scale];
+    } else {
+      g.userData.landingSpot = [next.sgn * catX,
+        deckY + (rig.PLANE_Y + 0.6) * scale, catZ + rig.A * scale];
     }
   };
+  const busy = (c) => !!c.shot && !c.shot.gone;
   // Whatever was flying her is finished with her: she is back on her cradle,
-  // craned aboard and bolted down for the next shot.
+  // craned aboard and bolted down for the next shot. One whose shot is still
+  // being played is not hers to be put back on.
   g.userData.recover = () => {
-    const c = g.userData.deckPlaneOwner || deck.live;
-    deck.airborne = false;
-    deck.launchAt = null;
+    const own = g.userData.deckPlaneOwner || deck.live;
+    const c = own && !busy(own) ? own : cats.find((q) => q.gone && !busy(q));
+    if (!cats.some(busy)) { deck.airborne = false; deck.launchAt = null; }
     if (!c) return;
     c.gone = false;
+    c.shot = null;
     if (c.plane.parent !== c.car) c.car.add(c.plane);
     c.plane.position.set(0, rig.PLANE_Y, rig.PLANE_Z);
     c.plane.rotation.set(0, 0, 0);
@@ -303,22 +363,17 @@ export function fitCatapults(g, {
     c.group.rotation.y = (c.base || 0) + c.sgn * rig.REST - (c.roof ? c.laid : 0);
   };
   // A gun ship has no hangar and no lift: there is nowhere for a scout to go
-  // but back on her cradle, so being struck below and being craned aboard are
-  // the same evolution. The carrier tells the two apart; she does not.
-  g.userData.stow = g.userData.recover;
+  // but back on her cradle, and nothing to be cleared before the next order.
+  g.userData.stow = () => {};
   // The simulation has her flight on the plot and the picture still has her on
   // the girder -- the battle's clock jumped, or the picture fell behind it.
-  // She is let go from wherever she is on it now, and the game hands her from
-  // there to her flight (see flyLaunched), rather than being drawn twice and
-  // then vanishing off the end of the track.
+  // The first of those still there is let go from wherever she is on it now,
+  // and the game hands her from there to her flight (see flyLaunched), rather
+  // than being drawn twice and then vanishing off the end of the track.
   g.userData.forceOff = () => {
-    const c = deck.live;
-    if (!c || c.gone || deck.launchAt === null) return false;
-    c.plane.updateMatrixWorld(true);
-    deck.endMatrix = c.plane.matrixWorld.clone();
-    deck.airborne = true;
-    c.gone = true;
-    c.plane.visible = false;
+    const c = cats.filter(busy).sort((p, q) => p.shot.at - q.shot.at)[0];
+    if (!c) return false;
+    letGo(deck, c, deck.lastT ?? c.shot.at);
     return true;
   };
   return deck;

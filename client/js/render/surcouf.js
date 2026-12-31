@@ -397,8 +397,11 @@ function fitDerrick(g, parts) {
   g.userData.deckPlane = deck.model;
   g.userData.landingSpot = [0, deck.deckY, deck.stowZ];
   g.userData.step = (t) => stepDerrick(deck, t);
-  g.userData.launch = (t) => {
-    deck.launchAt = t;
+  // On the battle's own clock, from the moment the order was given (`given`):
+  // see the game's deckClock.
+  g.userData.simClock = true;
+  g.userData.launch = (t, _r, _d, _k, _n, _ld, _sd, given) => {
+    deck.launchAt = Number.isFinite(given) ? given : t;
     deck.airborne = false;
     deck.gone = false;
     deck.endMatrix = null;

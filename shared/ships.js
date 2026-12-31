@@ -11924,8 +11924,8 @@ export const SHIP_CLASSES = {
       // Shot off her bow catapults: off the bow at a hundred and fifty knots
       // and climbing. A Seahawk goes straight up off the spot abreast her
       // island to a hover eighteen metres over it, and goes on from there.
-      runOut: { fighter: 178, dive: 178, aew: 178, torpedo: 2 },
-      runHeight: { fighter: 26, dive: 26, aew: 25, torpedo: 38.1 },
+      runOut: { fighter: 232, dive: 232, aew: 232, torpedo: 2 },
+      runHeight: { fighter: 22.8, dive: 22.8, aew: 22.6, torpedo: 38.1 },
       launchSpeed: { fighter: 76, dive: 76, aew: 76, torpedo: 4 },
       // Where a Seahawk comes down coming home: the same spot, straight down
       // onto it from the hover.
@@ -11935,7 +11935,7 @@ export const SHIP_CLASSES = {
       // catapults and two lifts forward she gets one off every nine seconds,
       // so a squadron of twenty-odd Hornets is up in three and a half minutes
       // rather than the six it took at fifteen.
-      deckRun: 14, deckNext: 9, deckCycle: 14,
+      deckRun: 20, deckNext: 9, deckCycle: 14,
       // An aeroplane of hers that comes home with her load gone is struck
       // below, loaded again and fuelled, and sent back out while there is
       // still an enemy to send her at: this long on the hangar deck.
@@ -12106,13 +12106,13 @@ export const SHIP_CLASSES = {
       // Shot off her bow catapults, which run to within a few metres of her
       // bow: off it at a hundred and fifty knots and climbing. A Seahawk goes
       // straight up off her spot amidships to a hover eighteen metres over it.
-      runOut: { fighter: 185, dive: 185, aew: 185, torpedo: -10 },
-      runHeight: { fighter: 24.6, dive: 24.6, aew: 23.6, torpedo: 36.7 },
+      runOut: { fighter: 234.8, dive: 234.8, aew: 234.8, torpedo: -10 },
+      runHeight: { fighter: 21.4, dive: 21.4, aew: 21.2, torpedo: 36.7 },
       launchSpeed: { fighter: 83, dive: 83, aew: 83, torpedo: 4 },
       helipad: { x: 0, z: -10, y: 18.7 },
       // Each one up a lift from the hangar, along the deck and off a bow
       // catapult. EMALS cycles faster than steam: one off every eight seconds.
-      deckRun: 14, deckNext: 8, deckCycle: 13,
+      deckRun: 20, deckNext: 8, deckCycle: 13,
       turnaround: 55,
       rearm: 40, torpDamage: 7000, torpSpeed: 40 * KNOTS, torpRange: 4000,
       floodChance: 0.3, hp: 1600, dropSpread: 0.05,
@@ -12287,13 +12287,13 @@ export const SHIP_CLASSES = {
       // Shot off her bow or her waist catapult, off her at a hundred and
       // forty knots and climbing. A Caiman goes straight up off her spot aft
       // to a hover eighteen metres over it.
-      runOut: { fighter: 150, dive: 150, aew: 150, torpedo: -60 },
-      runHeight: { fighter: 24, dive: 24, aew: 23, torpedo: 36.05 },
+      runOut: { fighter: 170, dive: 170, aew: 148, torpedo: -60 },
+      runHeight: { fighter: 20.8, dive: 20.8, aew: 20.6, torpedo: 36.05 },
       launchSpeed: { fighter: 72, dive: 72, aew: 72, torpedo: 4 },
       helipad: { x: 10, z: -60, y: 18.05 },
       // Up a lift from the hangar, along the deck and off a catapult. Two
       // steam catapults: one off every ten seconds.
-      deckRun: 14, deckNext: 10, deckCycle: 14,
+      deckRun: 20, deckNext: 10, deckCycle: 14,
       turnaround: 60,
       rearm: 40, torpDamage: 7000, torpSpeed: 40 * KNOTS, torpRange: 4000,
       floodChance: 0.3, hp: 1600, dropSpread: 0.05,
@@ -12536,13 +12536,13 @@ export const SHIP_CLASSES = {
       // Off the lip of her ski-jump at a hundred and twenty knots and
       // climbing; a helicopter straight up off her spot aft to a hover
       // eighteen metres over it.
-      runOut: { fighter: 173, dive: 173, torpedo: -126 },
-      runHeight: { fighter: 26, dive: 26, torpedo: 33.35 },
+      runOut: { fighter: 198.5, dive: 198.5, torpedo: -126 },
+      runHeight: { fighter: 29, dive: 28.6, torpedo: 33.35 },
       launchSpeed: { fighter: 61, dive: 61, torpedo: 4 },
       helipad: { x: -12, z: -126, y: 15.35 },
       // Up a lift from the hangar, along the deck to a take-off position and
       // up the ramp: two positions, one off every eleven seconds.
-      deckRun: 15, deckNext: 11, deckCycle: 15,
+      deckRun: 20, deckNext: 11, deckCycle: 15,
       turnaround: 60,
       rearm: 40, torpDamage: 7000, torpSpeed: 40 * KNOTS, torpRange: 4000,
       floodChance: 0.3, hp: 1700, dropSpread: 0.06,
@@ -14227,7 +14227,7 @@ export const SHIP_CLASSES = {
       catapult: true, deckRun: 8.6, deckCycle: 34,
       // Where the shot leaves her, off the integrated shot from her own
       // girders at her deck's edges, trained out over her sides.
-      runHeight: 30.4, runOut: 131.9, runBearing: 1.261, runHeading: 1.0, launchSpeed: 34,
+      runHeight: 30.4, runOut: 131.9, runBearing: 1.261, runHeading: 1.0, launchSpeed: 41,
       flight: { fighters: 8, dive: 14, torpedo: 0 },
     },
     datasheet: {
@@ -18408,8 +18408,9 @@ export const SHIP_CLASSES = {
       // Where her deck run hands each of her types over to the air, off the
       // integrated launch from her own deck (see carrier.js): an A5M is up
       // and climbing well before a loaded B4Y has worked up her speed.
-      runOut: { fighter: 248.3, dive: 183.6, torpedo: 183.6 },
-      runHeight: { fighter: 17.3, dive: 11.3, torpedo: 11.3 },
+      runOut: { fighter: 156, dive: 72.2, torpedo: 72.2 },
+      runHeight: { fighter: 31.4, dive: 18.3, torpedo: 18.3 },
+      launchSpeed: { fighter: 49.6, dive: 26.7, torpedo: 26.7 },
       rearm: 38, torpDamage: 7600, torpSpeed: 26 * KNOTS, torpRange: 2400,
       floodChance: 0.25, hp: 1050, dropSpread: 0.05,
       // A B4Y's two 250 kg bombs, from the level.
@@ -18545,8 +18546,9 @@ export const SHIP_CLASSES = {
       // or a torpedo.
       types: { fighter: 'zero', dive: 'b5n', torpedo: 'b5n' },
       // Where her deck leaves each type, off the integrated deck run.
-      runOut: { fighter: 208.0, dive: 188.2, torpedo: 188.2 },
-      runHeight: { fighter: 19.1, dive: 16.4, torpedo: 16.4 },
+      runOut: { fighter: 127, dive: 119.9, torpedo: 119.9 },
+      runHeight: { fighter: 17.5, dive: 16.9, torpedo: 16.9 },
+      launchSpeed: { fighter: 42.8, dive: 37.8, torpedo: 37.8 },
       rearm: 48, torpDamage: 9000, torpSpeed: 42 * KNOTS, torpRange: 3000,
       floodChance: 0.27, hp: 1100, dropSpread: 0.05,
       bombDamage: 4000, bombHit: 0.4, bombFire: 0.34, bombPen: 88, bombBore: 0.34,
@@ -18676,8 +18678,9 @@ export const SHIP_CLASSES = {
       types: { fighter: 'zero', dive: 'val', torpedo: 'b5n' },
       // Where her deck run hands each of her types over to the air, off the
       // integrated launch from her own deck (see carrier.js).
-      runOut: { fighter: 269.9, dive: 238.5, torpedo: 232.5 },
-      runHeight: { fighter: 18.4, dive: 16.0, torpedo: 15.0 },
+      runOut: { fighter: 157, dive: 125.5, torpedo: 119.2 },
+      runHeight: { fighter: 29.8, dive: 23.6, torpedo: 22.1 },
+      launchSpeed: { fighter: 51.1, dive: 40.2, torpedo: 38.2 },
       rearm: 40, torpDamage: 9400, torpSpeed: 27 * KNOTS, torpRange: 2800,
       floodChance: 0.27, hp: 1200, dropSpread: 0.05,
       // A Val's 250 kg Type 99 No. 25, from a seventy-degree dive: the most
@@ -18839,8 +18842,9 @@ export const SHIP_CLASSES = {
       // Where her deck run leaves each of her three types, off the integrated
       // launch the model on her deck flies.
       // A Zero is off and away well ahead of a Kate with a fish under her.
-      runOut: { fighter: 284.7, dive: 277, torpedo: 248 },
-      runHeight: { fighter: 20.6, dive: 20.1, torpedo: 17.0 },
+      runOut: { fighter: 152.4, dive: 198.5, torpedo: 113.8 },
+      runHeight: { fighter: 28.8, dive: 19.5, torpedo: 23.2 },
+      launchSpeed: { fighter: 51.7, dive: 51.8, torpedo: 38.4 },
       rearm: 40, torpDamage: 9400, torpSpeed: 27 * KNOTS, torpRange: 2800,
       floodChance: 0.27, hp: 1300, dropSpread: 0.05,
       // A Suisei's 500 kg semi-armour-piercing bomb.
@@ -19011,8 +19015,9 @@ export const SHIP_CLASSES = {
       // What she flew in 1941 and 1942: the Zero, the Val with her 250 kg
       // bomb, and the Kate with a fish under her.
       types: { fighter: 'zero', dive: 'val', torpedo: 'b5n' },
-      runOut: { fighter: 294.5, dive: 255.5, torpedo: 253.8 },
-      runHeight: { fighter: 26.9, dive: 24.2, torpedo: 23.4 },
+      runOut: { fighter: 166.1, dive: 179.3, torpedo: 127.8 },
+      runHeight: { fighter: 36.1, dive: 24.3, torpedo: 29.6 },
+      launchSpeed: { fighter: 51.5, dive: 40.1, torpedo: 38.4 },
       rearm: 42, torpDamage: 9400, torpSpeed: 27 * KNOTS, torpRange: 2800,
       floodChance: 0.27, hp: 1200, dropSpread: 0.05,
       // A Val's 250 kg Type 99 No. 25, from a seventy-degree dive.
@@ -19172,8 +19177,9 @@ export const SHIP_CLASSES = {
       types: { fighter: 'zero', dive: 'suisei', torpedo: 'tenzan' },
       // Where her deck run hands each of her types over to the air, off the
       // integrated launch from her own deck (see carrier.js).
-      runOut: { fighter: 299.5, dive: 289.0, torpedo: 273.5 },
-      runHeight: { fighter: 18.9, dive: 18.3, torpedo: 16.5 },
+      runOut: { fighter: 143.9, dive: 207.5, torpedo: 170.4 },
+      runHeight: { fighter: 24, dive: 34.9, torpedo: 25.6 },
+      launchSpeed: { fighter: 52.3, dive: 49.8, torpedo: 44.3 },
       rearm: 42, torpDamage: 9800, torpSpeed: 29 * KNOTS, torpRange: 3000,
       floodChance: 0.28, hp: 1350, dropSpread: 0.05,
       // A Suisei's 500 kg bomb, from a steep dive at speed.
@@ -19489,8 +19495,9 @@ export const SHIP_CLASSES = {
       // launch the model on her deck flies: off the round-up, through the sag
       // the bow leaves under her, and climbing away. A Zero is off and away
       // well ahead of a B5N with a fish under her.
-      runOut: { fighter: 300.3, dive: 289.4, torpedo: 259.2 },
-      runHeight: { fighter: 20.9, dive: 20.3, torpedo: 17.2 },
+      runOut: { fighter: 166.7, dive: 208.5, torpedo: 128.3 },
+      runHeight: { fighter: 29.5, dive: 19.4, torpedo: 23.3 },
+      launchSpeed: { fighter: 51.6, dive: 51.5, torpedo: 38.4 },
       rearm: 40, torpDamage: 9400, torpSpeed: 27 * KNOTS, torpRange: 2800,
       floodChance: 0.27, hp: 1300, dropSpread: 0.05,
       // A Suisei's 500 kg semi-armour-piercing bomb beats about a hundred
@@ -19682,8 +19689,9 @@ export const SHIP_CLASSES = {
       // spare for a loaded Stuka, so all three start their run from right aft
       // and use the whole of her deck; the Messerschmitt is off and away long
       // before either Stuka has finished sagging off the bow.
-      runOut: { fighter: 291, dive: 252, torpedo: 259 },
-      runHeight: { fighter: 21.6, dive: 16.7, torpedo: 17.0 },
+      runOut: { fighter: 199.2, dive: 172.5, torpedo: 179.3 },
+      runHeight: { fighter: 20.6, dive: 16.4, torpedo: 16.8 },
+      launchSpeed: { fighter: 54.5, dive: 43.1, torpedo: 45.6 },
       rearm: 42, torpDamage: 8200, torpSpeed: 33 * KNOTS, torpRange: 2400,
       floodChance: 0.25, hp: 1350, dropSpread: 0.05,
       // A Stuka's 500 kg SC 500 in a near-vertical dive: through a cruiser's
@@ -19952,8 +19960,9 @@ export const SHIP_CLASSES = {
       types: { fighter: 'seafire', dive: 'firefly', torpedo: 'avenger' },
       // Where and how high her deck run leaves each of her three types,
       // off the integrated launch from her own deck (see carrier.js).
-      runOut: { fighter: 289.7, dive: 258.2, torpedo: 249.4 },
-      runHeight: { fighter: 19.0, dive: 15.5, torpedo: 14.9 },
+      runOut: { fighter: 206.4, dive: 184.1, torpedo: 162 },
+      runHeight: { fighter: 37.1, dive: 15.2, torpedo: 13.1 },
+      launchSpeed: { fighter: 57.1, dive: 46.1, torpedo: 43.6 },
       rearm: 42, torpDamage: 8600, torpSpeed: 33 * KNOTS, torpRange: 4200,
       floodChance: 0.27, hp: 1500, dropSpread: 0.05,
       // A Firefly's two thousand-pound bombs, or her rockets: an RP-3's
@@ -20122,8 +20131,9 @@ export const SHIP_CLASSES = {
       types: { fighter: 'corsair', dive: 'avenger', torpedo: 'avenger' },
       // Where and how high her deck run leaves each of her types, off the
       // integrated launch from her own deck (see carrier.js).
-      runOut: { fighter: 280.3, dive: 253.1, torpedo: 253.1 },
-      runHeight: { fighter: 17.5, dive: 14.1, torpedo: 14.1 },
+      runOut: { fighter: 201.5, dive: 159.9, torpedo: 159.9 },
+      runHeight: { fighter: 16.6, dive: 11.9, torpedo: 11.9 },
+      launchSpeed: { fighter: 54.1, dive: 44, torpedo: 44 },
       rearm: 42, torpDamage: 8600, torpSpeed: 33 * KNOTS, torpRange: 4200,
       floodChance: 0.27, hp: 1300, dropSpread: 0.05,
       // An Avenger's four 500 lb bombs, from a glide.
@@ -20294,8 +20304,9 @@ export const SHIP_CLASSES = {
       // LN.401 dive bombers and Levasseur PL.7 torpedo bombers.
       types: { fighter: 'd373', dive: 'ln401', torpedo: 'pl7' },
       // Where her deck leaves each type, off the integrated deck run.
-      runOut: { fighter: 243.0, dive: 219.1, torpedo: 240.3 },
-      runHeight: { fighter: 19.8, dive: 17.7, torpedo: 14.3 },
+      runOut: { fighter: 162.5, dive: 150.5, torpedo: 25.7 },
+      runHeight: { fighter: 36.5, dive: 20.7, torpedo: 19.1 },
+      launchSpeed: { fighter: 48.2, dive: 42, torpedo: 21.2 },
       rearm: 52, torpDamage: 8000, torpSpeed: 35 * KNOTS, torpRange: 3000,
       floodChance: 0.24, hp: 1000, dropSpread: 0.06,
       bombDamage: 3800, bombHit: 0.4, bombFire: 0.3, bombPen: 80, bombBore: 0.32,
@@ -20489,8 +20500,9 @@ export const SHIP_CLASSES = {
       // Re.2001 fitted to carry a bomb or a torpedo.
       types: { fighter: 're2001', dive: 're2001g', torpedo: 're2001g' },
       // Where her deck leaves each type, off the integrated deck run.
-      runOut: { fighter: 248.6, dive: 246.2, torpedo: 246.2 },
-      runHeight: { fighter: 22.9, dive: 20.4, torpedo: 20.4 },
+      runOut: { fighter: 166.6, dive: 170.7, torpedo: 170.7 },
+      runHeight: { fighter: 21.1, dive: 20.6, torpedo: 20.6 },
+      launchSpeed: { fighter: 45.1, dive: 46.3, torpedo: 46.3 },
       rearm: 48, torpDamage: 8400, torpSpeed: 40 * KNOTS, torpRange: 3000,
       floodChance: 0.24, hp: 1100, dropSpread: 0.06,
       bombDamage: 3200, bombHit: 0.42, bombFire: 0.3, bombPen: 70, bombBore: 0.3,
@@ -20699,8 +20711,9 @@ export const SHIP_CLASSES = {
       touchdown: { z: -112, y: 16.75 },
       // Her air group at the Coral Sea: Wildcats, Dauntlesses and Devastators.
       types: { fighter: 'wildcat', dive: 'dauntless', torpedo: 'devastator' },
-      runOut: { fighter: 300, dive: 265.5, torpedo: 257.8 },
-      runHeight: { fighter: 22.25, dive: 18.35, torpedo: 16.85 },
+      runOut: { fighter: 189.2, dive: 194.1, torpedo: 112.1 },
+      runHeight: { fighter: 34.3, dive: 19.1, torpedo: 19.2 },
+      launchSpeed: { fighter: 50.2, dive: 41.7, torpedo: 36.2 },
       rearm: 44, torpDamage: 8600, torpSpeed: 26 * KNOTS, torpRange: 2600,
       floodChance: 0.25, hp: 1300, dropSpread: 0.05,
       bombDamage: 4200, bombHit: 0.42, bombFire: 0.34, bombPen: 92, bombBore: 0.36,
@@ -20909,8 +20922,9 @@ export const SHIP_CLASSES = {
       types: { fighter: 'hellcat', dive: 'dauntless', torpedo: 'devastator' },
       // Where and how high her deck run leaves each of her three types,
       // measured off the integrated launch the model on her deck flies.
-      runOut: { fighter: 284, dive: 265, torpedo: 242 },
-      runHeight: { fighter: 21.1, dive: 18.9, torpedo: 15.7 },
+      runOut: { fighter: 192.4, dive: 181.6, torpedo: 156.5 },
+      runHeight: { fighter: 20.3, dive: 19.4, torpedo: 16.2 },
+      launchSpeed: { fighter: 48.2, dive: 42.9, torpedo: 36.2 },
       rearm: 42, torpDamage: 8600, torpSpeed: 26 * KNOTS, torpRange: 2600,
       floodChance: 0.25, hp: 1400, dropSpread: 0.05,
       bombDamage: 4200, bombHit: 0.42, bombFire: 0.34, bombPen: 92, bombBore: 0.36,
@@ -20936,8 +20950,14 @@ export const SHIP_CLASSES = {
         // Where her run leaves each of them in turn, and how high, measured
         // off the integrated launch the deck on her flies, from where each
         // starts her run (see hornet.js DECKLOAD).
-        runOut: [325.6, 334.6, 325.6, 323.6, 320.6, 310.6, 305.6, 299.6, 292.6, 285.6, 276.6, 270.6, 270.8, 271, 271.9, 272.2],
-        runHeight: [15.8, 15.8, 15.8, 15.8, 15.8, 15.8, 15.8, 15.8, 15.8, 15.8, 15.8, 15.8, 16.4, 16.7, 17.3, 17.5],
+        runOut: [
+          192.5, 192.5, 192.3, 192.4, 192.3, 192.4, 192.4, 192.3,
+          192.4, 192.4, 192.5, 192.5, 193, 192.4, 183.3, 179.2,
+        ],
+        runHeight: [
+          16.9, 16.9, 16.9, 16.9, 16.9, 16.9, 16.9, 16.9,
+          16.9, 16.9, 16.9, 16.9, 17.3, 17.6, 16.7, 16.4,
+        ],
       },
     },
     datasheet: {
@@ -21196,8 +21216,9 @@ export const SHIP_CLASSES = {
       // measured off the integrated launch the model on her deck actually
       // flies -- so the aeroplane the simulation starts flying is the one that
       // just went off the bow, in the same place at the same height.
-      runOut: { fighter: 280.1, dive: 261.8, torpedo: 257.7 },
-      runHeight: { fighter: 21.6, dive: 19.5, torpedo: 18.4 },
+      runOut: { fighter: 192.4, dive: 181.6, torpedo: 179.2 },
+      runHeight: { fighter: 20.3, dive: 19.4, torpedo: 17.8 },
+      launchSpeed: { fighter: 48.2, dive: 42.9, torpedo: 41.7 },
       rearm: 42, torpDamage: 8600, torpSpeed: 26 * KNOTS, torpRange: 2600,
       floodChance: 0.25, hp: 1400, dropSpread: 0.05,
       // What a dive bomber does when it gets there. A thousand-pound
@@ -21481,8 +21502,9 @@ export const SHIP_CLASSES = {
       types: { fighter: 'hellcat', dive: 'dauntless', torpedo: 'avenger' },
       // Where and how high her deck run leaves each of her three types,
       // off the integrated launch from her own deck (see carrier.js).
-      runOut: { fighter: 297.8, dive: 278.8, torpedo: 274.1 },
-      runHeight: { fighter: 22.4, dive: 20.2, torpedo: 19.1 },
+      runOut: { fighter: 210.5, dive: 198.5, torpedo: 194.5 },
+      runHeight: { fighter: 21.2, dive: 20.2, torpedo: 19.4 },
+      launchSpeed: { fighter: 50.5, dive: 44.8, torpedo: 42.9 },
       rearm: 40, torpDamage: 9200, torpSpeed: 33 * KNOTS, torpRange: 4200,
       floodChance: 0.27, hp: 1600, dropSpread: 0.05,
       bombDamage: 4600, bombHit: 0.44, bombFire: 0.34, bombPen: 96, bombBore: 0.36,
@@ -21733,8 +21755,9 @@ export const SHIP_CLASSES = {
       // Her air group of 1945-46: Corsairs, Dauntlesses and Avengers.
       types: { fighter: 'corsair', dive: 'dauntless', torpedo: 'avenger' },
       // Where her deck leaves each type, off the integrated deck run.
-      runOut: { fighter: 315.0, dive: 289.8, torpedo: 284.9 },
-      runHeight: { fighter: 21.7, dive: 19.2, torpedo: 18.1 },
+      runOut: { fighter: 235, dive: 168, torpedo: 141.6 },
+      runHeight: { fighter: 21.5, dive: 25.7, torpedo: 18.8 },
+      launchSpeed: { fighter: 56.8, dive: 44.8, torpedo: 42.9 },
       rearm: 40, torpDamage: 9200, torpSpeed: 33 * KNOTS, torpRange: 4200,
       floodChance: 0.25, hp: 1500, dropSpread: 0.05,
       bombDamage: 4600, bombHit: 0.44, bombFire: 0.34, bombPen: 100, bombBore: 0.38,
@@ -28300,7 +28323,7 @@ Object.assign(SHIP_CLASSES, {
       catapult: true, deckRun: 8.6, deckCycle: 34,
       // Where the shot leaves her, off the integrated shot from her own
       // girders at her deck's edges, trained out over her sides.
-      runHeight: 34, runOut: 128.6, runBearing: 1.379, runHeading: 1.0, launchSpeed: 34,
+      runHeight: 34, runOut: 128.6, runBearing: 1.379, runHeading: 1.0, launchSpeed: 41,
       flight: { fighters: 0, dive: 2, torpedo: 0 },
     },
     datasheet: { displacement: 62000, aircraft: 22, mainRounds: 600, secondary: { caliber: 155, label: '15.5cm', barrels: 3, rounds: 450 }, tertiary: [{ caliber: 127, label: '12.7cm', barrels: 12, rounds: 4800 }, { caliber: 100, label: '10cm', barrels: 8, rounds: 3200 }, { caliber: 25, label: '25mm', barrels: 48, rounds: 96000 }] },
@@ -29472,8 +29495,9 @@ Object.assign(SHIP_CLASSES, {
       // A composite squadron: FM-2 Wildcats and TBM Avengers.
       types: { fighter: 'wildcat', dive: 'dauntless', torpedo: 'avenger' },
       // Where her deck leaves each type, off the integrated deck run.
-      runOut: { fighter: 217.1, dive: 206.5, torpedo: 205.5 },
-      runHeight: { fighter: 17.6, dive: 15.2, torpedo: 12.9 },
+      runOut: { fighter: 138.8, dive: 134.1, torpedo: 133.9 },
+      runHeight: { fighter: 16.3, dive: 15.3, torpedo: 13.8 },
+      launchSpeed: { fighter: 44.5, dive: 41.7, torpedo: 41.3 },
       rearm: 42, torpDamage: 8600, torpSpeed: 26 * KNOTS, torpRange: 2600,
       floodChance: 0.25, hp: 1300, dropSpread: 0.05,
       bombDamage: 4200, bombHit: 0.42, bombFire: 0.34, bombPen: 92, bombBore: 0.36,
@@ -29631,8 +29655,9 @@ Object.assign(SHIP_CLASSES, {
       // A composite squadron: Wildcats and Avengers.
       types: { fighter: 'wildcat', dive: 'dauntless', torpedo: 'avenger' },
       // Where her deck leaves each type, off the integrated deck run.
-      runOut: { fighter: 204.0, dive: 194.6, torpedo: 199.6 },
-      runHeight: { fighter: 18.9, dive: 16.1, torpedo: 14.0 },
+      runOut: { fighter: 126.9, dive: 123.1, torpedo: 122.3 },
+      runHeight: { fighter: 17.6, dive: 16.8, torpedo: 14.8 },
+      launchSpeed: { fighter: 44.2, dive: 41.7, torpedo: 41.1 },
       rearm: 42, torpDamage: 8600, torpSpeed: 26 * KNOTS, torpRange: 2600,
       floodChance: 0.25, hp: 1300, dropSpread: 0.05,
       bombDamage: 4200, bombHit: 0.42, bombFire: 0.34, bombPen: 92, bombBore: 0.36,
@@ -29846,8 +29871,9 @@ Object.assign(SHIP_CLASSES, {
       // Her air group off Casablanca: Wildcats, Dauntlesses and Avengers.
       types: { fighter: 'wildcat', dive: 'dauntless', torpedo: 'avenger' },
       // Where her deck leaves each type, off the integrated deck run.
-      runOut: { fighter: 261.2, dive: 246.9, torpedo: 243.4 },
-      runHeight: { fighter: 22.5, dive: 20.5, torpedo: 19.5 },
+      runOut: { fighter: 174.7, dive: 168.9, torpedo: 168.2 },
+      runHeight: { fighter: 21.3, dive: 20.3, torpedo: 19 },
+      launchSpeed: { fighter: 45.6, dive: 42.2, torpedo: 41.7 },
       rearm: 46, torpDamage: 8600, torpSpeed: 26 * KNOTS, torpRange: 2600,
       floodChance: 0.25, hp: 1300, dropSpread: 0.05,
       bombDamage: 4200, bombHit: 0.42, bombFire: 0.34, bombPen: 92, bombBore: 0.36,
@@ -30051,8 +30077,9 @@ Object.assign(SHIP_CLASSES, {
       // Her air group off Guadalcanal: Wildcats, Dauntlesses and Avengers.
       types: { fighter: 'wildcat', dive: 'dauntless', torpedo: 'avenger' },
       // Where her deck leaves each type, off the integrated deck run.
-      runOut: { fighter: 261.2, dive: 247.6, torpedo: 244.7 },
-      runHeight: { fighter: 22.7, dive: 20.8, torpedo: 19.7 },
+      runOut: { fighter: 174.2, dive: 170.1, torpedo: 170.7 },
+      runHeight: { fighter: 20.9, dive: 20.1, torpedo: 19.4 },
+      launchSpeed: { fighter: 44.3, dive: 41.7, torpedo: 41.7 },
       rearm: 46, torpDamage: 8600, torpSpeed: 26 * KNOTS, torpRange: 2600,
       floodChance: 0.25, hp: 1300, dropSpread: 0.05,
       bombDamage: 4200, bombHit: 0.42, bombFire: 0.34, bombPen: 92, bombBore: 0.36,

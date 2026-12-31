@@ -53,7 +53,9 @@ const SHIP = supercarrier({
   insideSpan: 2,
   // Her bow catapult, up her starboard bow where the model paints its track;
   // and her waist catapult, on her angled deck to port.
-  cats: [{ x: -5, z: 52 }, { x: 13, z: 10 }], stroke: 75,
+  cats: [{ x: -2.5, z: 54, to: -7.9 }, { x: 13, z: 10 }], stroke: 75,
+  // The shield behind each, and her steam. A Hawkeye's wings do not clear her island on the bow one.
+  jbd: [{ x: -1.6, z: 40.5, w: 9, d: 4.6, yaw: -0.072 }, { x: 13, z: -3.4, w: 10.5, d: 4.6 }], steam: true, catOf: { e2d: 1 },
   // Her Caimans' spot aft on her angled deck, clear of her lifts and her
   // landing area's roll-out; and where her jets come down, up her angled deck
   // from the round-down.

@@ -1297,6 +1297,8 @@ export class Battle {
     // Aeroplanes just off a deck, and how far the deck model was from where
     // the simulation put them. See flyLaunched.
     this.handover = new Map();
+    // Those a deck has just put up, and since when: see newlyUp.
+    this.fresh = new Map();
     // Where the camera is standing when it has been walked off its ship: a
     // point on the sea it orbits instead. Null means it is on whatever it is
     // following -- your own hull, or a mark picked off the chart.
@@ -5824,8 +5826,11 @@ export class Battle {
           // A catapult ship's word also says which girder her scout goes off
           // (`sd`, the side the plot will put her on) and the tick the order
           // was given on, which her shot is played from (see catapult.js).
+          // `tk` is the tick the order was given on, which every deck worked on the
+          // battle's clock plays it from; and `nx` the one that is to follow her,
+          // which a carrier fetches up while this one goes (see carrier.js).
           v.group.userData.launch?.(this.deckClock(v), ev.r, ev.d, ev.k, ev.n, ev.ld, ev.sd,
-            Number.isFinite(ev.tk) ? ev.tk * DT : undefined);
+            Number.isFinite(ev.tk) && v.group.userData.simClock ? ev.tk * DT : undefined, ev.nx);
           break;
         }
         case 'alighted':
@@ -12371,7 +12376,7 @@ export class Battle {
         : flown
           // And past the stall, her nose thrown up off it as far again.
           ? (pl.pt || 0) + (alphaFor(a, Math.hypot(gs, pl.vy || 0), load) + (pl.ps || 0)) * Math.cos(bank)
-          : flightAttitude(a, gs, pl.vy || 0, 1 / Math.max(0.35, Math.cos(bank)));
+          : this.newlyUp(pl.i, flightAttitude(a, gs, pl.vy || 0, 1 / Math.max(0.35, Math.cos(bank))));
       // Eased like her bank, on the autopilot: her rate of climb comes off the
       // wire a tenth of a metre a second at a time, and her nose nodded with
       // every step of it.
@@ -12643,6 +12648,7 @@ export class Battle {
         this.planePitch.delete(id);
         this.planeLoad.delete(id);
         this.planeFlownAt.delete(id);
+        this.fresh.delete(id);
         this.seaLift.delete(id);
         this.planeCut.delete(id);
         this.planeSmoke.delete(id);
@@ -13339,36 +13345,44 @@ export class Battle {
    * for the climb-out (see drawClimbOuts) and the hand-over to the flight the
    * simulation is flying.
    */
-  leftDeck(v, deck) {
+  leftDeck(v, deck, off = deck) {
     v.group.updateMatrixWorld(true);
     const at = new THREE.Vector3();
     const fwd = new THREE.Vector3(0, 0, 1);
     let pitch = 0;
-    if (deck.endPose) {
-      at.set(deck.endPose.x, deck.endPose.y, deck.endPose.z).applyMatrix4(v.group.matrixWorld);
+    const pose = off.endPose, m = off.endMatrix;
+    if (pose) {
+      at.set(pose.x, pose.y, pose.z).applyMatrix4(v.group.matrixWorld);
       fwd.transformDirection(v.group.matrixWorld);
-      pitch = deck.endPose.pitch || 0;
+      pitch = pose.pitch || 0;
     } else {
-      at.setFromMatrixPosition(deck.endMatrix);
-      fwd.transformDirection(deck.endMatrix);
+      at.setFromMatrixPosition(m);
+      fwd.transformDirection(m);
       pitch = Math.asin(clamp(fwd.y, -1, 1));
     }
     const P = v.cls && v.cls.planes ? v.cls.planes : {};
-    const role = (deck.plane && deck.plane.role) || (P.group ? 'torpedo' : 'dive');
-    const type = (deck.plane && deck.plane.kind) || (P.types && P.types[role]) || P.type || null;
+    const own = off === deck ? deck.plane || {} : off;
+    const role = own.role || (P.group ? 'torpedo' : 'dive');
+    const type = own.kind || (P.types && P.types[role]) || P.type || null;
     // A deck may give her speed off it once for all her aircraft or per role.
     // A helicopter goes up off the deck and away with the ship under her, so
     // she leaves at the ship's way and a little more.
     const ls = P.launchSpeed && typeof P.launchSpeed === 'object'
       ? (P.launchSpeed[role] ?? P.launchSpeed.torpedo) : P.launchSpeed;
     const rotor = !!(AERO[type] && AERO[type].rotor);
+    // On the battle's own clock (see deckClock) the moment she left is now, on
+    // this one, less however much of a frame ago it was: she is latched the
+    // frame she goes.
+    const t = v.group.userData.simClock
+      ? this.time - (Number.isFinite(off.at) ? clamp(this.deckClock(v) - off.at, 0, 0.1) : 0)
+      : off.at ?? deck.airborneAt ?? this.time;
     return {
-      // On the battle's own clock (see deckClock) the moment she left is now,
-      // on this one: she is latched the frame she goes.
-      at, t: v.group.userData.simClock ? this.time : deck.airborneAt ?? this.time,
-      h: Math.atan2(fwd.x, fwd.z), pitch: clamp(pitch, -0.2, 0.35),
+      at, t, h: Math.atan2(fwd.x, fwd.z), pitch: clamp(pitch, -0.3, 0.35),
+      // How far nose up her model is drawn sitting, how far her wheels had
+      // come up, and which wing was down: what she is handed over with.
+      sits: (pose && pose.sits) || 0, legs: (pose && pose.legs) ?? off.legs ?? 1, bank: off.bank || 0,
       v: rotor ? Math.max(ls ?? 4, (v.speedNow || 0) + 2) : ls ?? 44,
-      role, kind: typeOf(type, role), load: kitLoadFor(typeOf(type, role), role, (deck.plane && deck.plane.load) || null), handed: false,
+      role, kind: typeOf(type, role), load: kitLoadFor(typeOf(type, role), role, own.load || null), handed: false,
     };
   }
 
@@ -13388,6 +13402,27 @@ export class Battle {
   }
 
   /**
+   * The attitude to draw a flight just off a deck at, `want` being what she
+   * would be flown at anywhere else.
+   *
+   * A carrier's aeroplane is modelled as she stands on her tail wheel, ten
+   * degrees nose up or more, and she is flown off the deck with her tail up
+   * and that taken off again. Put straight onto her flight's own attitude, on
+   * top of the most a wing will give at the speed she comes off at, her nose
+   * went up like a rearing horse the moment she was handed over. So it is
+   * taken off for the climb away, and let come back over the next quarter of a
+   * minute, by when she is a long way off and working up to her speed.
+   */
+  newlyUp(id, want) {
+    const f = this.fresh.get(id);
+    if (!f) return want;
+    const k = clamp((this.time - f.t0 - 7) / 14, 0, 1);
+    if (k >= 1 || this.time < f.t0) { this.fresh.delete(id); return want; }
+    const climb = Math.min(want, 0.2) - f.sits;
+    return climb + (want - climb) * k * k * (3 - 2 * k);
+  }
+
+  /**
    * The aeroplanes that have left a deck and are not on the wire yet.
    *
    * The deck model is struck below the instant her run is over, and the
@@ -13401,16 +13436,17 @@ export class Battle {
   drawClimbOuts() {
     for (const [, v] of this.scene.shipViews) {
       const deck = v.group.userData.deck;
-      const left = deck && deck.left;
-      if (!left || left.handed || !v.group.parent) continue;
-      // Until her flight is drawn and she has been handed to it: she is not
-      // let go of after a fixed few seconds, which is the take-off where she
-      // went off the bow, flew a little way and vanished.
-      if (this.time - left.t > CLIMB_OUT_MAX) continue;
-      const e = this.climbOutAt(left);
-      left.prop = (left.prop || 0) + 1.6;
-      this.scene.flights.one(left.role, e.x, e.y, e.z, left.h, 0, left.pitch, 0,
-        left.kind, { prop: left.prop, gear: 1, load: left.load });
+      if (!deck || !deck.lefts || !v.group.parent) continue;
+      for (const left of deck.lefts) {
+        // Until her flight is drawn and she has been handed to it: she is not
+        // let go of after a fixed few seconds, which is the take-off where she
+        // went off the bow, flew a little way and vanished.
+        if (left.handed || this.time - left.t > CLIMB_OUT_MAX) continue;
+        const e = this.climbOutAt(left);
+        left.prop = (left.prop || 0) + 1.6;
+        this.scene.flights.one(left.role, e.x, e.y, e.z, left.h, left.bank, left.pitch, 0,
+          left.kind, { prop: left.prop, gear: clamp(left.legs + (this.time - left.t) / 3.4, 0, 1), load: left.load });
+      }
     }
   }
 
@@ -13438,59 +13474,61 @@ export class Battle {
     for (const [, v] of this.scene.shipViews) {
       const deck = v.group.userData.deck;
       if (!deck || !deck.pending) continue;
-      // Where the deck model was when she went, in the world, taken the frame
-      // she goes and kept: the word that her flight is up, and the order for
-      // the next one to come up the lift, arrive in the same breath, and the
-      // next evolution has started on the deck by the time anybody looks.
-      // Once a launch: `airborne` stays up until the next one is called, and
-      // latching her again after she had been handed over drew her climbing
-      // out a second time.
-      if (deck.airborne && (deck.endPose || deck.endMatrix) && (!deck.left || deck.left.handed)
-        && deck.leftOf !== deck.launchAt) {
-        deck.leftOf = deck.launchAt;
-        deck.left = this.leftDeck(v, deck);
+      const lefts = (deck.lefts ||= []);
+      // Where each aeroplane was when she went, in the world, taken the frame
+      // she goes. A deck keeps what has gone off it (`gone`), one entry a
+      // launch, until it is read here: the word that her flight is up and the
+      // order for the next one arrive in the same breath, a moment before the
+      // picture has her off, and with room for one only the next order wiped
+      // her out while she was still on her run -- she vanished, and came back
+      // as her flight -- and a scout's flight was handed the aeroplane sitting
+      // on the catapult across the ship.
+      const latch = () => {
+        if (Array.isArray(deck.gone)) for (const off of deck.gone.splice(0)) lefts.push(this.leftDeck(v, deck, off));
+        // The Surcouf's one floatplane, put over the side with a derrick.
+        else if (deck.airborne && (deck.endPose || deck.endMatrix) && deck.leftOf !== deck.launchAt) {
+          deck.leftOf = deck.launchAt;
+          lefts.push(this.leftDeck(v, deck));
+        }
+      };
+      latch();
+      for (let i = lefts.length - 1; i >= 0; i--) {
+        if (lefts[i].handed || this.time - lefts[i].t > CLIMB_OUT_MAX) lefts.splice(i, 1);
       }
-      if (deck.left && this.time - deck.left.t > (deck.left.handed ? 6 : CLIMB_OUT_MAX)) deck.left = null;
       if (!deck.pending.length) continue;
-      // Her flight is already on the screen and the picture still has the
-      // aeroplane she is on the deck: the battle's clock and the deck's have
-      // come apart (a stall, a jump, a busy phone). She is put off the bow now
-      // and handed over from there, rather than drawn twice and then lost.
-      if ((!deck.left || deck.left.handed)
-        && deck.pending.some((id) => planes.some((q) => q.i === id) && !this.handover.has(id))
-        && v.group.userData.forceOff?.()) {
-        deck.leftOf = deck.launchAt;
-        deck.left = this.leftDeck(v, deck);
-      }
-      // The difference between that and where the simulation has her is
-      // carried on her for a moment and eased out, so the aeroplane that went
-      // off the bow is the one that flies on. A flight not on the wire yet is
-      // waited for, for as long as the climb-out is drawn.
-      const left = deck.left;
-      if (left && !left.handed) {
-        for (const id of deck.pending) {
-          const pl = planes.find((q) => q.i === id);
-          if (!pl || this.handover.has(id)) continue;
-          // Where the climb-out has got her to -- the aeroplane on the screen
-          // this instant, flying on from the deck at the speed she left it --
-          // so she is handed over where she is drawn, not where she might be.
-          const e = this.climbOutAt(left);
-          this.handover.set(id, {
-            t0: this.time, dx: e.x - pl.x, dy: e.y - (pl.y ?? e.y), dz: e.z - pl.z,
-          });
-          // And at the attitude she is drawn at, eased from there onto her own.
-          this.planePitch.set(id, left.pitch);
-          left.handed = true;
-          deck.pending.splice(deck.pending.indexOf(id), 1);
-          break;
-        }
-      }
-      // One whose flight is on the screen with nothing of hers left to hand
-      // to it is drawn by her flight alone.
-      if (!deck.left || deck.left.handed) {
-        for (let i = deck.pending.length - 1; i >= 0; i--) {
-          if (planes.some((q) => q.i === deck.pending[i])) deck.pending.splice(i, 1);
-        }
+      // The first off the deck is the first flight the simulation put up, and
+      // so on down the two of them.
+      for (let i = 0; i < deck.pending.length;) {
+        const id = deck.pending[i];
+        const pl = planes.find((q) => q.i === id);
+        // Not on the wire yet: waited for, for as long as the climb-out is drawn.
+        if (!pl) { i++; continue; }
+        // Her flight is already on the screen and the picture still has the
+        // aeroplane she is on the deck: the battle's clock and the deck's have
+        // come apart (a stall, a jump, a busy phone). She is put off the bow now
+        // and handed over from there, rather than drawn twice and then lost.
+        if (i >= lefts.length && v.group.userData.forceOff?.()) latch();
+        const left = lefts[i];
+        deck.pending.splice(i, 1);
+        // One with nothing of hers left to hand to it is drawn by her flight alone.
+        if (!left) continue;
+        lefts.splice(i, 1);
+        left.handed = true;
+        // The difference between where the climb-out has got her to -- the
+        // aeroplane on the screen this instant, flying on from the deck at the
+        // speed she left it -- and where the simulation has her is carried on
+        // her for a moment and eased out, so the aeroplane that went off the
+        // bow is the one that flies on.
+        const e = this.climbOutAt(left);
+        this.handover.set(id, {
+          t0: this.time, dx: e.x - pl.x, dy: e.y - (pl.y ?? e.y), dz: e.z - pl.z,
+        });
+        // And at the attitude she is drawn at, eased from there onto her own,
+        // her wing down as it was and her wheels as far up as they had come.
+        this.planePitch.set(id, left.pitch);
+        this.planeTurn?.set(id, left.bank);
+        this.fresh?.set(id, { t0: this.time, sits: left.sits });
+        if (this.planeTrim) this.bayTrim(pl, 0).gear = clamp(left.legs + (this.time - left.t) / 3.4, 0, 1);
       }
       if (deck.pending.length) {
         deck.pendingAt = deck.pendingAt ?? this.time;
@@ -13499,6 +13537,7 @@ export class Battle {
       }
       deck.pendingAt = undefined;
       deck.flightId = 0;
+      if (Array.isArray(deck.gone)) continue;
       deck.endMatrix = null;
       if (deck.launchAt === null) v.group.userData.stow?.();
     }

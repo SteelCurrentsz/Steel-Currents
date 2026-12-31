@@ -14864,6 +14864,7 @@ export function launchStrike(state, ship, escortFor = 0) {
     ld: ship.launching.flights[0] && ship.launching.flights[0].load ? ship.launching.flights[0].load : undefined,
     ...deckloadTag(ship, cls, ship.launching.flights[0]),
     ...catapultTag(state, cls, ship.launching),
+    ...nextTag(ship, cls, ship.launching),
   });
   return true;
 }
@@ -15334,6 +15335,7 @@ function rangeNext(state, ship, cls, L) {
     ld: L.flights[0] && L.flights[0].load ? L.flights[0].load : undefined,
     ...deckloadTag(ship, cls, L.flights[0]),
     ...catapultTag(state, cls, L),
+    ...nextTag(ship, cls, L),
   });
 }
 
@@ -15347,15 +15349,32 @@ function rangeNext(state, ship, cls, L) {
  * battle late, two flights to a squadron. Then she went off one quarter and
  * appeared on the plot off the other. `sd` is the side her flight is put on
  * (+1 to starboard, -1 to port), so the model throws her off the girder that
- * points there; `tk` lets the shot be played on the battle's own clock.
+ * points there; `tk` lets it be played on the battle's own clock, and every other deck's launch too.
  */
 function catapultTag(state, cls, L) {
   const P = cls.planes;
-  if (!P || !P.catapult || !L) return {};
+  if (!P || !L) return {};
+  if (!P.catapult) return { tk: state.tick };
   const f = L.flights && L.flights[0];
   const { bearing } = launchOffset(cls, L.side || 1, f ? f.role : null);
   const x = Math.sin(bearing);
   return { sd: Math.abs(x) > 0.05 ? Math.sign(x) : 0, tk: state.tick };
+}
+
+/**
+ * And which of the strike is to follow the one just ordered, for a deck that is drawn working:
+ * the lift goes down for the next while this one is on her run, as a deck crew had it. Only a
+ * word to the picture: nothing is decided by it, and a next one that never comes is struck below.
+ */
+function nextTag(ship, cls, L) {
+  const f = L && L.flights && L.flights[1];
+  if (!f || (cls.planes && cls.planes.catapult)) return {};
+  return {
+    nx: {
+      r: f.role, ...(f.load ? { ld: f.load } : {}), ...(f.type ? { k: f.type } : {}),
+      ...(f.deckload ? { n: cls.planes.deckload.count - ship.deckload + 1 } : {}),
+    },
+  };
 }
 
 /** Whether she is taking an aeroplane aboard: one in the groove, or one just down. */
@@ -25621,6 +25640,7 @@ function stepTurnaround(state, ship) {
     r: ship.launching.flights[0].role, d: ship.launching.left,
     ...deckloadTag(ship, cls, ship.launching.flights[0]),
     ...catapultTag(state, cls, ship.launching),
+    ...nextTag(ship, cls, ship.launching),
   });
 }
 

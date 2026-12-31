@@ -32,10 +32,25 @@ import { TRAINED, TRAIN_RATE, TILT_RATE } from '../../../shared/launch.js';
 import { box, strip, sheet } from './shipkit.js';
 import { decodeSlices, heldWhileBuilding, decodePiece, surfaceOf } from './sculpt.js';
 import { dressStores } from './airStores.js';
+import { liftRise, roll } from './flyoff.js';
 import { f18, e2d, sh60, f35, rafale, nh90, su33, mig29k, su25, ka27, ka52 } from './planekit.js';
 
 /** Each type a super carrier flies, as it is built. */
 const MAKERS = { f18, e2d, sh60, f35, rafale, nh90, su33, mig29k, su25, ka27, ka52 };
+/**
+ * How each jet stands and what comes out of the back of her, off her model: `main` and `nose`, how
+ * far along her main and nose wheels are; `jet`, her nozzles as [how far out, how high, how far
+ * along, how wide], for a type that goes off with her afterburners lit.
+ */
+const JETS = {
+  f18: { main: -2.07, nose: 3.4, jet: [0.6, 2.0, -8.6, 0.4] },
+  f35: { main: -2.1, nose: 3.75, jet: [0, 1.68, -6.4, 0.56] },
+  rafale: { main: -1.9, nose: 3.1, jet: [0.73, 1.91, -6.6, 0.36] },
+  su33: { main: -1.6, nose: 4.2, jet: [1.24, 1.68, -9.4, 0.5] },
+  mig29k: { main: -1.8, nose: 1.6, jet: [0.95, 1.54, -7.2, 0.4] },
+  su25: { main: -0.4, nose: 3.0 },
+  e2d: { main: -1.0, nose: 4.6 },
+};
 /** The helicopters among them: up off a spot and down onto it, not off a catapult. */
 const HELOS = new Set(['sh60', 'nh90', 'ka27', 'ka52']);
 
@@ -59,6 +74,10 @@ const HELOS = new Set(['sh60', 'nh90', 'ka27', 'ka52']);
  *                      `cats` under their own power, in `runT` seconds
  *                      (a `to` on one of `cats`: how far off her centreline its run ends, where
  *                      her deck's tracks come together up her bow)
+ *   jbd                the shield behind each of `cats`, { x, z, w, d, yaw? }: where the middle of
+ *                      it lies in her deck, how wide it is and how deep, where her deck is painted for it
+ *   steam              her catapults are worked by steam, which hangs along their tracks
+ *   catOf              the catapult a type is always put on, if there is one
  *   landLean           how far across her landing strip leans for each metre it runs forward
  *   label              what she is called in an error
  *   paints             colours for what is built here, over the defaults
@@ -143,10 +162,40 @@ export function supercarrier(cfg) {
     return mats;
   }
 
+  /**
+   * What her build left of a lift in her hull, taken out of the way of it: the Charles de Gaulle's
+   * have their undersides there still, a plate across each well that the lift, and the aeroplane on
+   * it, went up and down through.
+   */
+  let clear = false;
+  function clearWells(geos) {
+    if (clear) return geos;
+    clear = true;
+    for (const geo of geos) {
+      const at = geo.attributes.position, ix = geo.index;
+      if (!ix) continue;
+      const keep = [];
+      const inWell = (i) => {
+        const y = at.getY(i);
+        if (y > FD - 0.4 || y < FD - 2.2) return false;
+        const x = at.getX(i), z = at.getZ(i);
+        return LIFTS.some((l) => Math.abs(x - l.x) < l.hw + 0.3 && Math.abs(z - l.z) < l.hd + 0.3);
+      };
+      for (let i = 0; i < ix.count; i += 3) {
+        const a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2);
+        // The flat plates of it, and not the edge of her deck round it.
+        const flat = Math.abs(at.getY(a) - at.getY(b)) < 0.3 && Math.abs(at.getY(a) - at.getY(c)) < 0.3;
+        if (!(flat && inWell(a) && inWell(b) && inWell(c))) keep.push(a, b, c);
+      }
+      if (keep.length < ix.count) geo.setIndex(keep);
+    }
+    return geos;
+  }
+
   /** Add the model's hull, painted, as its length-wise slices. */
   function hullModel(g) {
     const m = materials();
-    for (const geo of slices()) {
+    for (const geo of clearWells(slices())) {
       g.add(new THREE.Mesh(geo, [m.plating, m.deck, m.sheet][geo.userData.surface] || m.plating));
     }
     if (D.DECK_MARKS) {
@@ -701,9 +750,14 @@ export function supercarrier(cfg) {
    * flown to the end of the track in `CAT_T`, and the first moments off the bow
    * climbing away. Her place along the track, her height over the deck and her
    * pitch.
+   *
+   * The speed she leaves the track at is the one the simulation flies her at from there (her
+   * `launchSpeed`, which has the ship's own way in it), so the picture and the flight it becomes are
+   * going at one speed when the one is handed to the other.
    */
-  const CAT_T = cfg.runT ?? 2.4;
-  const OFF_T = 0.4;
+  const OFF_V = ((v) => (v && typeof v === 'object' ? v.fighter : v) ?? 76)(CLS.planes.launchSpeed) - 15;
+  const CAT_T = cfg.runT ?? (2 * STROKE) / OFF_V;
+  const OFF_T = 1.1;
   /** Her bow ramp's height over her flight deck along a launch's track, and where it ends. */
   const RAMP_END = D.DECK.fwd - 0.5;
   const ramp = (x, z) => {
@@ -745,17 +799,23 @@ export function supercarrier(cfg) {
     }
     const e = k - CAT_T;
     const p0 = slope(STROKE);
-    return { s: STROKE + v * e, h: at(STROKE) + v * e * Math.tan(p0) + 1.5 * e * e, pitch: Math.min(0.3, p0 + 0.1 * e), v };
+    return { s: STROKE + v * e, h: at(STROKE) + v * e * Math.tan(p0) - 1.6 * e * e, pitch: Math.min(0.34, p0 + 0.1 * e), v };
   }
+  /** How far her nose is pulled down when the catapult takes the strain, as an angle. */
+  const SQUAT = 0.018;
   function shot(k, cat = CATS[0]) {
     if (cfg.skiJump) return jump(k, cat);
+    const v = (2 * STROKE) / CAT_T;
     if (k < CAT_T) {
       const u = k / CAT_T;
-      return { s: STROKE * u * u, h: 0, pitch: 0.03 + 0.04 * u, v: (2 * STROKE / CAT_T) * u };
+      // Hauled down on her nose leg by the launch bar, and it gives a little as she runs.
+      return { s: STROKE * u * u, h: 0, pitch: -SQUAT * (1 - 0.35 * ease(u)) - 0.004 * Math.sin(k * 23) * (1 - u), v: v * u };
     }
-    const v = 2 * STROKE / CAT_T;
+    // Off the end of the track the bar lets go: her nose leg springs, her nose comes up by itself to
+    // where she flies, a little past it and back; and she settles off the bow before she climbs.
     const e = k - CAT_T;
-    return { s: STROKE + v * e, h: 2.5 * e * e + 1.2 * e, pitch: Math.min(0.16, 0.07 + 0.2 * e), v };
+    const up = 0.19 * (1 - Math.exp(-e * 5.5) * Math.cos(e * 4.2)) - SQUAT * 0.65 * Math.exp(-e * 12);
+    return { s: STROKE + v * e, h: 2.1 * e * e - 0.5 * (e / 0.34) * Math.exp(1 - e / 0.34), pitch: up, v };
   }
   /** How long a Seahawk takes to go straight up from the spot to her hover. */
   const RISE_T = 3.2;
@@ -766,8 +826,8 @@ export function supercarrier(cfg) {
    * handled is played at whatever pace fits the time the deck has been given.
    */
   const PLANS = {
-    launch: [['down', LIFT_T], ['out', 2.2], ['up', LIFT_T], ['taxi', 5.2], ['hold', 1.6]],
-    heloLaunch: [['down', LIFT_T], ['out', 2.2], ['up', LIFT_T], ['tow', 3.6], ['spin', 2.6]],
+    launch: [['down', 2.8], ['out', 2.4], ['up', 4.2], ['taxi', 7.4], ['hold', 3.4]],
+    heloLaunch: [['down', 2.8], ['out', 2.4], ['up', 4.2], ['tow', 5.2], ['spin', 4]],
     recover: [['roll', 2.2], ['taxi', 6.4], ['down', LIFT_T], ['in', 2.4]],
     heloRecover: [['spin', 3.0], ['tow', 3.6], ['down', LIFT_T], ['in', 2.4]],
   };
@@ -810,7 +870,7 @@ export function supercarrier(cfg) {
     const run = [0];
     for (let i = 1; i < pts.length; i++) run.push(run[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     const len = run[run.length - 1] || 1;
-    return (u) => {
+    const at = (u) => {
       const s = clamp(u, 0, 1) * len;
       let i = 1;
       while (i < pts.length - 1 && run[i] < s) i++;
@@ -818,6 +878,8 @@ export function supercarrier(cfg) {
       const f = (s - run[i - 1]) / ((run[i] - run[i - 1]) || 1);
       return { x: a[0] + (b[0] - a[0]) * f, z: a[1] + (b[1] - a[1]) * f, yaw: Math.atan2(b[0] - a[0], b[1] - a[1]) };
     };
+    at.len = len;
+    return at;
   }
   /** Easing from one heading to another the short way round. */
   function turnTo(a, b, k) {
@@ -836,7 +898,10 @@ export function supercarrier(cfg) {
   function routeFor(a, l) {
     if (a.plan === 'launch') {
       const cat = CATS[a.cat || 0];
-      return taxiway(cubic([l.x, l.z], [l.x, l.z + 16], [catX(cat, -22), cat.z - 22], [cat.x, cat.z]));
+      // Round behind the shields, one of which may be up for the aeroplane on the next track, and
+      // onto her own dead along it.
+      const back = Math.min(30, Math.max(22, (cat.z - l.z) * 0.62));
+      return taxiway(cubic([l.x, l.z], [l.x, l.z + 13], [catX(cat, -back), cat.z - back], [cat.x, cat.z], 40));
     }
     if (a.plan === 'heloLaunch') {
       return taxiway(cubic([l.x, l.z], [l.x - l.side * 10, l.z], [HELO.x, HELO.z - 12], [HELO.x, HELO.z]));
@@ -885,6 +950,7 @@ export function supercarrier(cfg) {
   }
   function release(m) {
     if (!m) return;
+    for (const f of m.flames || []) f.visible = false;
     m.busy = false;
     m.body.visible = false;
   }
@@ -933,13 +999,210 @@ export function supercarrier(cfg) {
     const lifts = deck.lifts || [];
     // A lift nobody wants comes back up flush with the deck.
     for (const l of lifts) { if (!l.by) { l.want = FD; l.rate = LIFT_DROP / LIFT_T; } }
+    fetchNext(deck, t);
     for (const a of deck.actors || []) poseActor(deck, a, t, true);
     for (const l of lifts) {
-      l.y += clamp(l.want - l.y, -l.rate * dt, l.rate * dt);
+      if (l.fix !== null && l.fix !== undefined) { l.y = l.fix; l.fix = null; } else l.y += clamp(l.want - l.y, -l.rate * dt, l.rate * dt);
       l.group.position.y = l.y;
     }
     for (const a of deck.actors || []) poseActor(deck, a, t, false);
     if (deck.actors) deck.actors = deck.actors.filter((a) => !a.done);
+    stepCats(deck, t);
+  }
+
+  /** How far along her way she is at `u` of the time she has for it: worked up to a pace, held at it, braked. */
+  function rolled(a, u) {
+    if (!a.pace) a.pace = roll(a.route.len, a.route.len / 5.6, a.route.len / 13, a.route.len / 10);
+    const r = a.pace.at(clamp(u, 0, 1) * a.pace.T);
+    return { u: r.s / a.route.len, b: clamp(r.b, -1.2, 1.6) };
+  }
+  /** Her nose put down by `pitch` about her main wheels, which stay where they are. */
+  function about(p, kind, pitch) {
+    const main = JETS[kind] ? JETS[kind].main : 0;
+    p.rotation.x = pitch;
+    // Her wheels' place turned about herself, put back.
+    const dy = main * Math.sin(pitch), dz = main * (1 - Math.cos(pitch)), yaw = p.rotation.y;
+    p.position.y += dy;
+    p.position.x += dz * Math.sin(yaw);
+    p.position.z += dz * Math.cos(yaw);
+  }
+
+  // Her afterburners: a flame out of each nozzle, bright and blue at the throat and gone to orange
+  // and nothing five metres back, with the knots of its shocks down the middle of it.
+  let flameGeo = null, flameMat = null;
+  function flame() {
+    if (flameGeo) return flameGeo;
+    const pos = [], col = [], idx = [], N = 14;
+    const skin = (rings) => {
+      const at = pos.length / 3;
+      rings.forEach(([z, r, c]) => {
+        for (let i = 0; i <= N; i++) {
+          const th = (i / N) * Math.PI * 2;
+          pos.push(Math.cos(th) * r, Math.sin(th) * r, -z); col.push(...c);
+        }
+      });
+      for (let j = 0; j + 1 < rings.length; j++) {
+        for (let i = 0; i < N; i++) {
+          const q = at + j * (N + 1) + i;
+          idx.push(q, q + 1, q + N + 1, q + 1, q + N + 2, q + N + 1);
+        }
+      }
+    };
+    skin([[0, 0.9, [0.5, 0.42, 0.5]], [0.6, 1, [0.42, 0.26, 0.2]], [2.2, 0.86, [0.32, 0.14, 0.05]], [5, 0.55, [0.12, 0.04, 0.01]], [7.5, 0.12, [0, 0, 0]]]);
+    const core = [[0, 0.62, [0.7, 0.75, 1]]];
+    for (let i = 0; i < 4; i++) core.push([0.75 + i * 1.2, 0.2, [0.8 - i * 0.17, 0.62 - i * 0.14, 0.6 - i * 0.14]], [1.35 + i * 1.2, 0.44 - i * 0.07, [0.4 - i * 0.1, 0.24 - i * 0.06, 0.2 - i * 0.05]]);
+    core.push([6, 0.03, [0, 0, 0]]);
+    skin(core);
+    skin([[-0.05, 0, [1, 0.8, 0.62]], [-0.02, 0.9, [0.8, 0.4, 0.2]]]);
+    flameGeo = new THREE.BufferGeometry();
+    flameGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3));
+    flameGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3));
+    flameGeo.setIndex(idx);
+    flameMat = new THREE.MeshBasicMaterial({
+      vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false,
+    });
+    return flameGeo;
+  }
+  /** Her afterburners at `u`, nought out and one full. */
+  function burner(a, u, k) {
+    const m = a.m, J = JETS[a.kind];
+    if (!J || !J.jet) return;
+    if (!m.flames) {
+      if (!(u > 0)) return;
+      const [x, y, z, r] = J.jet, geo = flame();
+      m.flames = (x ? [-x, x] : [0]).map((q) => {
+        const f = new THREE.Mesh(geo, flameMat);
+        f.position.set(q, y, z);
+        f.scale.set(r, r, r);
+        f.userData.r = r;
+        f.castShadow = f.receiveShadow = false;
+        f.renderOrder = 3;
+        m.body.add(f);
+        return f;
+      });
+    }
+    m.flames.forEach((f, i) => {
+      f.visible = u > 0.02;
+      const r = f.userData.r;
+      f.scale.z = r * u * (1.25 + 0.1 * Math.sin(k * 61 + i * 2) + 0.07 * Math.sin(k * 97 + i));
+    });
+  }
+
+  // ---------------------------------------------------- shields and tracks --
+
+  /**
+   * A shield behind each of her catapults, flush in her deck until there is a jet on it: three
+   * plates side by side, hinged along the edge nearest her, that stand up on their rams to throw her
+   * exhaust over the deck abaft. And the shuttle that hauls her, in its slot.
+   */
+  function shields(g) {
+    const flat = P.deckPlate ?? 0x3a3b3a, rib = 0x2b2c2c, back = 0x6d7276, yellow = 0xb8923a;
+    return (cfg.jbd || []).map((J, i) => {
+      const set = new THREE.Group();
+      set.position.set(J.x, FD, J.z);
+      set.rotation.y = J.yaw || 0;
+      g.add(set);
+      // The well they come up out of, seen when they are up.
+      const well = box(set, mat(0x17181a), J.w, 0.02, J.d, 0, 0.012, 0);
+      well.visible = false;
+      const n = 3, w = J.w / n;
+      const plates = [];
+      for (let q = 0; q < n; q++) {
+        const hinge = new THREE.Group();
+        hinge.userData.dynamic = true;
+        hinge.position.set((q - 1) * w, 0.03, J.d / 2);
+        set.add(hinge);
+        const W = w - 0.1, D0 = J.d;
+        box(hinge, mat(flat), W, 0.12, D0, 0, -0.04, -D0 / 2);
+        // Its cooling runs, across the face the blast is thrown at.
+        for (let v = 0.45; v < D0 - 0.3; v += 0.62) box(hinge, mat(rib), W - 0.3, 0.02, 0.09, 0, 0.028, -v);
+        box(hinge, mat(yellow), W, 0.012, 0.14, 0, 0.027, -D0 + 0.1);
+        // The girders behind it, and its lugs.
+        for (const u of [-0.36, 0, 0.36]) box(hinge, mat(back), 0.16, 0.26, D0 - 0.5, u * W, -0.22, -D0 / 2);
+        for (const v of [0.3, 0.72]) box(hinge, mat(back), W - 0.2, 0.2, 0.14, 0, -0.2, -D0 * v);
+        mergeStatic(hinge);
+        // Its two rams, from the well up to the back of it.
+        const rams = [-0.3, 0.3].map((u) => {
+          const ram = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.13, 1, 10), mat(0x9aa0a4));
+          ram.userData.dynamic = true;
+          ram.visible = false;
+          set.add(ram);
+          return { ram, x: (q - 1) * w + u * W };
+        });
+        plates.push({ hinge, rams });
+      }
+      let shuttle = null;
+      if (!cfg.skiJump) {
+        shuttle = new THREE.Group();
+        shuttle.userData.dynamic = true;
+        box(shuttle, mat(0x8c8f90), 0.34, 0.14, 1.1, 0, 0.07, 0);
+        box(shuttle, mat(0x55595b), 0.6, 0.2, 0.32, 0, 0.12, 0.28);
+        mergeStatic(shuttle);
+        g.add(shuttle);
+      }
+      return { J, set, well, plates, shuttle, up: 0, at: 0, vent: 0, seat: i };
+    });
+  }
+  const RAISED = 0.9;
+  const SPOT = new THREE.Vector3();
+  const put = (deck, x, y, z) => { deck.owner.updateWorldMatrix(true, false); return deck.owner.localToWorld(SPOT.set(x, y, z)); };
+  /** Her shields and her shuttles, brought to what the aeroplanes on her tracks want of them. */
+  function stepCats(deck, t) {
+    const { dt, fx } = deck;
+    (deck.shields || []).forEach((S, i) => {
+      const on = deck.track[i];
+      if (on && on.a.done) deck.track[i] = null;
+      const T = deck.track[i];
+      // Up with her on the track, and down when she has gone.
+      const want = T ? T.up : 0;
+      S.up += clamp(want - S.up, -dt / 2.6, dt / 1.6);
+      if (S.up !== S.drawn) {
+        S.drawn = S.up;
+        S.well.visible = S.up > 0.01;
+        S.plates.forEach(({ hinge, rams }, q) => {
+          // The middle one leads, by a hand.
+          const e = RAISED * ease(clamp(S.up * 1.12 - (q === 1 ? 0 : 0.12), 0, 1));
+          hinge.rotation.x = e;
+          for (const { ram, x } of rams) {
+            ram.visible = e > 0.08;
+            const v = S.J.d * 0.62, y1 = v * Math.sin(e) - 0.25, z1 = S.J.d / 2 - v * Math.cos(e), z0 = -S.J.d / 2 + 0.6, y0 = -0.2;
+            const len = Math.hypot(y1 - y0, z1 - z0);
+            ram.position.set(x, (y0 + y1) / 2, (z0 + z1) / 2);
+            ram.scale.y = Math.max(0.05, len);
+            ram.rotation.x = Math.atan2(z1 - z0, y1 - y0);
+          }
+        });
+      }
+      const cat = CATS[i], J = T && JETS[T.a.kind];
+      if (S.shuttle) {
+        // Hauling her; and drawn back down the track for the next when she has gone.
+        if (T) { S.at = T.at; S.nose = J ? J.nose : 3.5; } else S.at = Math.max(0, S.at - dt * STROKE / 4.5);
+        const s = Math.min(S.at + (S.nose ?? 3.5) + 0.5, STROKE + 1);
+        S.shuttle.position.set(catX(cat, s), FD, cat.z + s);
+        S.shuttle.rotation.y = Math.atan(catLean(cat));
+      }
+      if (!fx || !fx.spawn || !(dt > 0)) return;
+      if (T && T.run) S.vent = 5;
+      else S.vent = Math.max(0, S.vent - dt);
+      S.due = (S.due || 0) - dt;
+      if (cfg.steam && S.due <= 0 && (S.vent > 0 || (T && T.pull > 0))) {
+        // Steam: a wisp out of the slot under her while the strain is on, a wall of it behind her as
+        // she goes, and what is left leaking up out of the length of the track.
+        S.due = T && T.run ? 0.03 : 0.12 + (5 - S.vent) * 0.05;
+        const s = T && T.run ? Math.max(0, S.at - 1) : S.vent > 0 ? Math.random() * STROKE : 3 + Math.random() * 3;
+        const q = put(deck, catX(cat, s) + (Math.random() - 0.5) * 0.5, FD + 0.25, cat.z + s);
+        fx.spawn({ x: q.x, y: q.y, z: q.z, vx: (Math.random() - 0.5) * 1.6, vy: 0.9 + Math.random() * 1.2, vz: (Math.random() - 0.5) * 1.6,
+          size: T && T.run ? 1.3 : 0.7, grow: 2.2, ttl: 1.5 + Math.random() * 0.9, color: 0xeef1f2, opacity: T && T.run ? 0.4 : 0.24, drag: 0.7, lift: 0.7, billow: true });
+      }
+      // Her exhaust, thrown up off the shield.
+      S.haze = (S.haze || 0) - dt;
+      if (T && T.at < 25 && (T.a.power || 0) > 0.5 && S.up > 0.6 && S.haze <= 0) {
+        S.haze = 0.09;
+        const q = put(deck, S.J.x + (Math.random() - 0.5) * S.J.w * 0.6, FD + 2.4 + Math.random(), S.J.z);
+        fx.spawn({ x: q.x, y: q.y, z: q.z, vx: (Math.random() - 0.5) * 5, vy: 9 + Math.random() * 5, vz: (Math.random() - 0.5) * 5,
+          size: 2, grow: 5, ttl: 0.9, color: 0xb9b6b0, opacity: 0.13, drag: 0.85, lift: 1.5, billow: true });
+      }
+    });
   }
 
   /** Her airscrews or rotors turned by `a`, and how far they have gone since they were at rest. */
@@ -951,9 +1214,20 @@ export function supercarrier(cfg) {
    * put her where she is.
    */
   function poseActor(deck, a, t, plan) {
-    const k = t - a.t0;
+    let k = t - a.t0;
     const helo = HELOS.has(a.kind);
     const flown = a.plan === 'launch' ? CAT_T + OFF_T : a.plan === 'heloLaunch' ? RISE_T : 0;
+    // Brought up ahead of the order for her: ready on the track, and waiting for it. One whose order
+    // never comes is taken back the way she came.
+    if (a.early) {
+      const ready = Math.max(1, a.dur - flown) - 0.05;
+      if (k > ready + 12 && !a.back) { a.back = t; a.from = ready; }
+      if (a.back) {
+        k = a.from - (t - a.back);
+        if (k <= 0) { a.off = false; done(deck, a, t); return; }
+        if (!a.lift && k < a.dur * 0.55) { a.lift = claimLift(deck, [deck.lifts.findIndex((q) => q.spec === a.spec)], a); }
+      } else k = Math.min(k, ready);
+    }
     const ph = phaseAt(PLANS[a.plan], k, a.dur ? Math.max(1, a.dur - flown) : 0);
     const L = a.lift;
     const l = a.spec;
@@ -964,8 +1238,11 @@ export function supercarrier(cfg) {
       // Down for her, or with her; up with her, or waiting up for her.
       if (ph.name === 'down' || ph.name === 'out' || ph.name === 'in') {
         L.want = HANGAR; L.rate = LIFT_DROP / Math.max(0.8, ph.name === 'down' ? ph.len : LIFT_T);
+        // Off slowly, running, and slowed onto its stops.
+        if (ph.name === 'down') { a.liftY ??= L.y; L.fix = a.liftY + (HANGAR - a.liftY) * liftRise(ph.u); }
       } else if (ph.name === 'up') {
         L.want = FD; L.rate = LIFT_DROP / Math.max(0.8, ph.len);
+        L.fix = HANGAR + LIFT_DROP * liftRise(ph.u);
       } else if (ph.name === 'done' || ph.name === 'hold' || ph.name === 'spin' && a.plan === 'heloLaunch') {
         free();
       } else {
@@ -1008,12 +1285,15 @@ export function supercarrier(cfg) {
         return;
       }
       if (ph.name === 'taxi' || ph.name === 'tow') {
-        const w = a.route(ease(ph.u));
+        const g = rolled(a, ph.u);
+        const w = a.route(g.u);
         p.position.set(w.x, FD + ON, w.z);
         // A jet on her own power, nose down the taxiway; a Seahawk on her
         // tractor, nose forward.
         p.rotation.y = helo ? 0 : long ? turnTo(stand, w.yaw, ease(clamp(ph.u / 0.3, 0, 1))) : w.yaw;
-        if (ph.u > 0.35) free();
+        // She dips on her nose leg as she is braked, and sits back as she moves off.
+        if (!helo) about(p, a.kind, -0.011 * g.b);
+        if (Math.abs(p.position.z - l.z) > l.hd + 6 || Math.abs(p.position.x - l.x) > l.hw + 6 || ph.u > 0.6) free();
         if (!helo) turn(6);
         return;
       }
@@ -1027,24 +1307,36 @@ export function supercarrier(cfg) {
         }
         // Straight up off the spot to her hover, and there she is handed to the sky.
         const e = Math.min(1, ph.over / RISE_T);
-        p.position.set(HELO.x, FD + ON + HELO_RISE * ease(e), HELO.z);
-        p.rotation.set(-0.04 * e, 0, 0);
+        // Light on her wheels, up a metre and held there while he feels her, then up.
+        const up = 1.2 * ease(e / 0.3) + (HELO_RISE - 1.2) * ease((e - 0.25) / 0.75);
+        p.position.set(HELO.x, FD + ON + up, HELO.z);
+        p.rotation.set(-0.04 * e, 0, 0.022 * Math.sin(e * 7) * (1 - e));
         turn(32);
         if (ph.over >= RISE_T) { a.off = true; done(deck, a, t); }
         return;
       }
       const cat = CATS[a.cat || 0];
       if (ph.name === 'hold') {
-        // Held back against the shuttle at full power.
+        // The bar down onto the shuttle, the shield up behind her; the catapult takes the strain and
+        // hauls her down on her nose leg, and she is held there at full power, shaking.
+        const pull = ease((ph.u - 0.42) / 0.12), power = ease((ph.u - 0.4) / 0.3);
         p.position.set(cat.x, FD + ON, cat.z);
-        p.rotation.set(-0.012 * Math.sin(k * 30), Math.atan(catLean(cat)), 0, 'YXZ');
-        turn(14);
+        p.rotation.set(0, Math.atan(catLean(cat)), 0, 'YXZ');
+        about(p, a.kind, (cfg.skiJump ? 0.4 : 1) * SQUAT * pull + 0.0022 * power * Math.sin(k * 41) + 0.0014 * power * Math.sin(k * 67));
+        burner(a, ease((ph.u - 0.7) / 0.12), k);
+        a.power = power;
+        deck.track[a.cat || 0] = { a, at: 0, up: ease((ph.u - 0.02) / 0.3), pull };
+        turn(8 + 8 * power);
         return;
       }
       const s = shot(ph.over, cat);
       p.position.set(catX(cat, s.s), FD + ON + s.h, cat.z + s.s);
-      p.rotation.set(-s.pitch, Math.atan(catLean(cat)), 0, 'YXZ');
-      p.userData.gear(ph.over > CAT_T ? Math.min(1, (ph.over - CAT_T) / 2) : 0);
+      p.rotation.set(0, Math.atan(catLean(cat)), 0, 'YXZ');
+      about(p, a.kind, -s.pitch);
+      p.userData.gear(clamp((ph.over - CAT_T - 0.35) / 3, 0, 1));
+      // Out of burner again once she is climbing.
+      burner(a, 1 - ease((ph.over - CAT_T - OFF_T + 0.55) / 0.5), k);
+      if (ph.over < CAT_T + 0.2) deck.track[a.cat || 0] = { a, at: Math.min(STROKE, s.s), up: 1, pull: 1, run: ph.over < CAT_T };
       turn(16);
       if (ph.over >= CAT_T + OFF_T) { a.off = true; done(deck, a, t); }
       return;
@@ -1060,6 +1352,8 @@ export function supercarrier(cfg) {
       p.position.set(LAND.x + d * LAND_LEAN, FD + ON, LAND.z + d);
       // Down the lean of her landing strip, her nose straight again as she stops.
       p.rotation.y = Math.atan(LAND_LEAN) * Math.min(1, u * 8, (1 - u) * 5);
+      // Slapped down onto her nose leg as the wire takes her, and rocked back as it lets her go.
+      if (!helo) { p.rotation.order = 'YXZ'; about(p, a.kind, 0.03 * ease(u * 9) * (1 - u) - 0.012 * Math.sin(Math.PI * clamp((u - 0.86) / 0.14, 0, 1))); }
       turn(8);
       return;
     }
@@ -1070,7 +1364,8 @@ export function supercarrier(cfg) {
       return;
     }
     if (ph.name === 'taxi' || ph.name === 'tow') {
-      const w = a.route(ease(ph.u));
+      const g = rolled(a, ph.u);
+      const w = a.route(g.u);
       p.position.set(w.x, FD + ON, w.z);
       p.rotation.y = helo ? 0 : ph.u < 0.8 ? w.yaw : turnTo(w.yaw, park, (ph.u - 0.8) / 0.2);
       if (!helo) turn(5);
@@ -1120,7 +1415,38 @@ export function supercarrier(cfg) {
       deck.launchAt = a.t0;
       deck.airborneAt = t;
       deck.airborne = true;
+      // And in turn, for the game to read each of them once.
+      deck.gone.push({ endPose: a.endPose, at: a.dur ? Math.min(t, a.t0 + a.dur) : t, role: a.role, kind: a.kind, legs: a.plan === 'launch' ? clamp((OFF_T - 0.35) / 3, 0, 1) : 1 });
+      if (deck.gone.length > 4) deck.gone.shift();
     }
+  }
+
+  /** What she takes with her when she goes: where she leaves the deck, and what she is (see done). */
+  function outward(a) {
+    a.planeInfo = { role: a.role, kind: a.kind, group: a.m.body };
+    if (HELOS.has(a.kind)) { a.endPose = { x: HELO.x, y: FD + ON + HELO_RISE, z: HELO.z, pitch: 0, v: 6 }; return; }
+    const cat = CATS[a.cat], s = shot(CAT_T + OFF_T, cat);
+    a.endPose = { x: catX(cat, s.s), y: FD + ON + s.h - (JETS[a.kind]?.main || 0) * Math.sin(s.pitch), z: cat.z + s.s, pitch: s.pitch };
+  }
+
+  /**
+   * The next of a strike, fetched before the order for her comes: a deck gets one off every ten
+   * seconds only because the one after is on the lift, and the one after that in the hangar, while
+   * this one is on her run. Started as soon as there is a lift for her, and in time for the moment
+   * the simulation will have her go.
+   */
+  const AHEAD = 24;
+  function fetchNext(deck, t) {
+    const n = deck.next;
+    if (!n || t < n.due - AHEAD || t > n.due) return;
+    const plan = HELOS.has(n.kind) ? 'heloLaunch' : 'launch';
+    const list = (LONG[n.kind] && LONG[n.kind].lifts) || PREFER[plan];
+    if (!list.some((i) => !deck.lifts[i].by && Math.abs(deck.lifts[i].y - FD) < 0.05)) return;
+    deck.next = null;
+    const a = begin(deck, t, plan, n.kind, n.role, n.due - t);
+    dressStores(a.m.body, n.kind, n.load);
+    a.early = true;
+    outward(a);
   }
 
   /** Start an evolution: `plan` is one of PLANS. */
@@ -1129,7 +1455,7 @@ export function supercarrier(cfg) {
     if (a.m.body.userData.wound) wind(a.m.body, -a.m.body.userData.wound);
     a.lift = claimLift(deck, (LONG[kind] && LONG[kind].lifts) || PREFER[plan], a);
     a.spec = a.lift.spec;
-    if (plan === 'launch') a.cat = deck.cat = (deck.cat + 1) % CATS.length;
+    if (plan === 'launch') a.cat = deck.cat = cfg.catOf?.[kind] ?? (deck.cat + 1) % CATS.length;
     deck.actors.push(a);
     return a;
   }
@@ -1162,6 +1488,8 @@ export function supercarrier(cfg) {
       loa: LOA, shellAt: inside, keelY: (t) => keelY(t) + 0.15, sheer: () => HANGAR, zAt, hollow: true,
     });
     const lifts = elevators(g);
+    const screens = shields(g);
+    for (const S of screens) S.set.userData.dynamic = true;
     // The aeroplanes on her deck: a group of their own, drawn as they are wanted.
     const planes = new THREE.Group();
     planes.userData.dynamic = true;
@@ -1183,7 +1511,7 @@ export function supercarrier(cfg) {
       // What the game reads of the launch going on: see flyLaunched.
       plane: { role: 'fighter', kind: KINDS[0], group: planes },
       launchers: rails, launchAt: null, airborne: false, stowed: true,
-      owner: g, lastT: 0, dt: 0, pending: [], flightId: 0, cat: 0,
+      owner: g, lastT: 0, dt: 0, pending: [], gone: [], flightId: 0, cat: 0, track: [], shields: screens, next: null,
     };
     // One of each drawn at once, so the first launch has nothing to wait for.
     for (const k of KINDS) release(machine(deck, k));
@@ -1208,10 +1536,23 @@ export function supercarrier(cfg) {
     };
     // Told how long the deck has to get her off (see the launch event): what
     // the evolution is played to. `kind` is which of her types she is.
-    g.userData.launch = (t, role, dur = DECK_RUN, kind = null, n = 1, load = null) => {
+    g.userData.launch = (t, role, dur = DECK_RUN, kind = null, n = 1, load = null, side = null, given = undefined, nx = null) => {
+      // The moment on the battle's clock the order was given, when the word says.
+      if (Number.isFinite(given)) t = given;
       const k = isKind(kind) ? kind : KIND_OF[role] || KINDS[0];
-      const helo = HELOS.has(k);
-      const a = begin(deck, t, helo ? 'heloLaunch' : 'launch', k, role, dur);
+      // The one fetched for this order already, if she is; or one begun now.
+      let a = deck.actors.find((q) => q.early && !q.back && !q.done && q.kind === k);
+      if (a) {
+        a.early = false;
+        a.role = role;
+        a.dur = t + dur - a.t0;
+      } else {
+        a = begin(deck, t, HELOS.has(k) ? 'heloLaunch' : 'launch', k, role, dur);
+      }
+      deck.next = nx ? {
+        kind: isKind(nx.k) ? nx.k : KIND_OF[nx.r] || KINDS[0], role: nx.r, load: nx.ld || null,
+        due: t + dur + (CLS.planes.deckNext ?? 22),
+      } : null;
       // Armed as she was ordered: what she takes off with is what she flies with.
       dressStores(a.m.body, k, load);
       deck.current = a;
@@ -1220,14 +1561,7 @@ export function supercarrier(cfg) {
       // Where she will leave the deck, and what she is: hers, published on the
       // deck when she goes (see done). One still on her way to the bow from an
       // earlier order keeps hers.
-      a.planeInfo = { role, kind: k, group: a.m.body };
-      if (helo) {
-        a.endPose = { x: HELO.x, y: FD + ON + HELO_RISE, z: HELO.z, pitch: 0, v: 6 };
-      } else {
-        const cat = CATS[a.cat];
-        const s = shot(CAT_T + OFF_T, cat);
-        a.endPose = { x: catX(cat, s.s), y: FD + ON + s.h, z: cat.z + s.s, pitch: s.pitch };
-      }
+      outward(a);
     };
     // One of hers down: a jet in the wires, or a Seahawk on the spot.
     g.userData.recover = (t = deck.lastT ?? 0, role = null, kind = null) => {
@@ -1251,7 +1585,7 @@ export function supercarrier(cfg) {
     // drawn twice and never lost between the two: the game hands her from there
     // to her flight (see flyLaunched). Says whether there was one.
     g.userData.forceOff = () => {
-      const a = (deck.actors || []).filter((q) => !q.done && !q.off
+      const a = (deck.actors || []).filter((q) => !q.done && !q.off && !q.early
         && (q.plan === 'launch' || q.plan === 'heloLaunch')).sort((x, y) => x.t0 - y.t0)[0];
       if (!a) return false;
       a.off = true;
