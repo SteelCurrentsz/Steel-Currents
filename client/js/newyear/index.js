@@ -102,7 +102,7 @@ export function install() {
     this.loop = 58;
     this.shots = [{ t0: 0, t1: 58, at: (t, u, c) => {
       const g = this.strike.ships[0].group, tall = this.camera.aspect < 1, d = tall ? 560 : 400;
-      const a = g.rotation.y + 0.62 + u * 0.5;
+      const a = (this.strike.ships[0].pose?.h ?? g.rotation.y) + 0.62 + u * 0.5;
       g.getWorldPosition(v);
       c.pos.set(v.x + Math.sin(a) * d, 15 + u * 9, v.z + Math.cos(a) * d);
       c.look.set(v.x, tall ? 92 : 64, v.z);
