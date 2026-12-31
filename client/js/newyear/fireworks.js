@@ -70,7 +70,7 @@ varying float vA, vAcross, vAlong;
 void main() {
   float a = vA * (1.0 - vAcross * vAcross) * mix(0.12, 1.0, vAlong * vAlong);
   if (a < 0.004) discard;
-  vec3 c = mix(vCol, vec3(1.0), smoothstep(0.88, 1.0, vAlong) * 0.35 * (1.0 - uDay));
+  vec3 c = mix(vCol, vec3(1.0), smoothstep(0.9, 1.0, vAlong) * 0.22 * (1.0 - uDay));
   gl_FragColor = vec4(c * uGain, a);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -87,7 +87,7 @@ void main() { float r = dot(vQ, vQ); if (r >= 1.0) discard; float e = 1.0 - r; g
 }`;
 
 const COL = {
-  gold: 0xffb43a, champagne: 0xffdf9a, red: 0xff3a30, green: 0x3dff7a, blue: 0x4a86ff, violet: 0xb865ff, silver: 0xe8f0ff, rose: 0xff6fa8, aqua: 0x4fe8ff,
+  gold: 0xffa626, champagne: 0xffd27a, red: 0xff2418, green: 0x22ff5c, blue: 0x3470ff, violet: 0xa845ff, silver: 0xe0eaff, rose: 0xff5595, aqua: 0x2fdcff,
 };
 const PAIRS = [['red', 'gold'], ['blue', 'silver'], ['green', 'gold'], ['violet', 'rose'], ['gold', 'champagne'], ['aqua', 'silver'], ['red', 'silver'], ['blue', 'gold']];
 // How broad (of the shell's size), drag, weight, burning time, tail, glitter, flat.
@@ -189,7 +189,7 @@ export class Fireworks {
           uFrom: { value: new THREE.Vector3() }, uAt: { value: new THREE.Vector3() }, uRight: { value: new THREE.Vector3(1, 0, 0) }, uUp: { value: UP.clone() },
           uBurst: { value: new THREE.Vector4() }, uTail: { value: new THREE.Vector3() }, uT: { value: 0 }, uRise: { value: 1 }, uShare: { value: 1 }, uPx: { value: this.px },
           uHot: { value: new THREE.Color(1, 0.95, 0.85) }, uCol: { value: new THREE.Color() }, uCol2: { value: new THREE.Color() },
-          uGain: { value: (day > 0.5 ? 1.3 : 3.6) * dim }, uDay: { value: day * 0.85 },
+          uGain: { value: (day > 0.5 ? 1.2 : 1.55) * dim }, uDay: { value: day * 0.85 },
         },
       });
       const mesh = new THREE.Mesh(this.geo.ball, mat);

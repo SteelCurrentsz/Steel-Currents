@@ -95,6 +95,20 @@ export function install() {
   before(BattleScene.prototype, 'dispose', end);
 
   // ---- the title -------------------------------------------------------------
+  // One long look at her flagship lying to in her flags and lamps under the
+  // fireworks, from low on the water, in place of the battle's cutting about.
+  after(TitleScene.prototype, 'begin', function title() {
+    const v = new THREE.Vector3();
+    this.loop = 58;
+    this.shots = [{ t0: 0, t1: 58, at: (t, u, c) => {
+      const g = this.strike.ships[0].group, tall = this.camera.aspect < 1, d = tall ? 560 : 400;
+      const a = g.rotation.y + 0.62 + u * 0.5;
+      g.getWorldPosition(v);
+      c.pos.set(v.x + Math.sin(a) * d, 15 + u * 9, v.z + Math.cos(a) * d);
+      c.look.set(v.x, tall ? 92 : 64, v.z);
+      c.fov = tall ? 58 : 44;
+    } }];
+  });
   after(TitleScene.prototype, 'update', function title(dt) {
     if (this.nyOff) return;
     if (!this.nyFire) setUp(this, 'night', 1);
@@ -104,7 +118,7 @@ export function install() {
       // Every fourth volley has the year in it.
       const k = this.nyGrand++;
       if (k % 4 === 1) f.year(cam);
-      f.volley(cam, 3 + ((Math.random() * 3) | 0), { wide: 0.6, high: [0.2, 0.36], size: [220, 370] });
+      f.volley(cam, 3 + ((Math.random() * 3) | 0), { wide: 0.45, high: [0.2, 0.36], size: [220, 370] });
       this.nyNext = 4 + Math.random() * 3;
     }
     if (victory) { f.year(cam); f.volley(cam, 8, { wide: 0.6, over: 5 }); victory = 0; this.nyNext = 7; }
