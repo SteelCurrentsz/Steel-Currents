@@ -202,7 +202,7 @@ function shapesOf(id) {
 }
 
 /** What the flags are lit by at each hour, and how bright the lamps look. */
-const LIGHT = { day: [0xffffff, 1.05, 0], dawn: [0xffe2c8, 0.7, 0.9], dusk: [0xffdcbc, 0.7, 1.0], night: [0xffe8cc, 0.42, 1.7] };
+const LIGHT = { day: [0xffffff, 1.05, 0], dawn: [0xffe2c8, 0.7, 0.9], dusk: [0xffdcbc, 0.7, 0.8], night: [0xffe8cc, 0.42, 1.0] };
 const M4 = new THREE.Matrix4();
 const FLY = new THREE.Vector3();
 
@@ -235,7 +235,7 @@ export class Dressing {
     if (sh.lamps && !this.day) {
       const m = new THREE.Points(sh.lamps, new THREE.ShaderMaterial({
         vertexShader: LAMP_VERT, fragmentShader: LAMP_FRAG, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending,
-        uniforms: { ...u, uPxM: this.pxM, uBig: { value: 1.25 }, uGain: { value: this.gain } },
+        uniforms: { ...u, uPxM: this.pxM, uBig: { value: 1.0 }, uGain: { value: this.gain } },
       }));
       one.far.push([m, 8000]); g.add(m);
     }
