@@ -57,7 +57,7 @@ void main() {
   vec4 pa = projectionMatrix * viewMatrix * vec4(a, 1.0), pb = projectionMatrix * viewMatrix * vec4(b, 1.0);
   vec2 d = (pb.xy / max(pb.w, 1.0) - pa.xy / max(pa.w, 1.0)) * uPx;
   d = dot(d, d) > 1e-8 ? normalize(d) : vec2(0.0, 1.0);
-  float px = max(1.15, uBurst.x * 0.013 * wide * projectionMatrix[1][1] * uPx.y / max(pa.w, 1.0)) * (0.45 + 0.55 * along);
+  float px = max(1.35, uBurst.x * 0.015 * wide * projectionMatrix[1][1] * uPx.y / max(pa.w, 1.0)) * (0.45 + 0.55 * along);
   pa.xy += vec2(-d.y, d.x) * position.y * px / uPx * pa.w;
   if (pa.w < 5.0) { gl_Position = vec4(0.0, 0.0, 2.0, 1.0); vA = 0.0; return; }
   gl_Position = pa;
@@ -122,7 +122,7 @@ function shape(kind, n) {
     const lines = figures('2027'), legs = [];
     let all = 0;
     for (const l of lines) for (let i = 1; i < l.length; i++) { const d = Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); legs.push([l[i - 1], l[i], d, all]); all += d; }
-    n = Math.max(n, 130);
+    n = Math.max(n * 2, 170);
     for (let i = 0; i < n; i++) {
       const s = all * (i + 0.5) / n, g = legs.find((q) => s <= q[3] + q[2]) || legs[legs.length - 1], k = (s - g[3]) / g[2];
       way.push((g[0][0] + (g[1][0] - g[0][0]) * k) * 0.62, (g[0][1] + (g[1][1] - g[0][1]) * k) * 0.62, 0);
@@ -189,7 +189,7 @@ export class Fireworks {
           uFrom: { value: new THREE.Vector3() }, uAt: { value: new THREE.Vector3() }, uRight: { value: new THREE.Vector3(1, 0, 0) }, uUp: { value: UP.clone() },
           uBurst: { value: new THREE.Vector4() }, uTail: { value: new THREE.Vector3() }, uT: { value: 0 }, uRise: { value: 1 }, uShare: { value: 1 }, uPx: { value: this.px },
           uHot: { value: new THREE.Color(1, 0.95, 0.85) }, uCol: { value: new THREE.Color() }, uCol2: { value: new THREE.Color() },
-          uGain: { value: (day > 0.5 ? 1.1 : 2.1) * dim }, uDay: { value: day * 0.85 },
+          uGain: { value: (day > 0.5 ? 1.3 : 3.6) * dim }, uDay: { value: day * 0.85 },
         },
       });
       const mesh = new THREE.Mesh(this.geo.ball, mat);
@@ -223,7 +223,7 @@ export class Fireworks {
     u.uAt.value.set(x, h, z);
     u.uFrom.value.set(x + (Math.random() - 0.5) * h * 0.12, 0, z + (Math.random() - 0.5) * h * 0.12);
     u.uT.value = 0; u.uRise.value = 1.5 + h / 700;
-    u.uBurst.value.set(k[0] * size, k[1], k[2] * size / 130, k[3] * (0.9 + size / 1300));
+    u.uBurst.value.set(k[0] * size, k[1], k[2] * size / 130, k[3] * (0.95 + size / 1500));
     u.uTail.value.set(k[4], k[5], k[6]);
     if (kind === 'willow') cols = ['gold', 'champagne'];
     if (kind === 'year') cols = ['gold', 'champagne'];
@@ -234,7 +234,7 @@ export class Fireworks {
   }
 
   /** `n` shells together in front of `camera`, `far` metres off, within `wide` radians of where it looks. */
-  volley(camera, n, { far = [2300, 3600], wide = 0.75, high = [0.15, 0.3], size = [95, 165], over = 2.2, kind = null, bear = null } = {}) {
+  volley(camera, n, { far = [2600, 3800], wide = 0.75, high = [0.2, 0.31], size = [200, 330], over = 2.2, kind = null, bear = null } = {}) {
     const e = camera.position, d = camera.getWorldDirection(new THREE.Vector3());
     const to = bear ?? Math.atan2(d.x, d.z);
     let last = null;
@@ -252,7 +252,7 @@ export class Fireworks {
   }
 
   /** The year, in lights. */
-  year(camera, { far = 2600, high = 0.2, size = 330, after = 0 } = {}) {
+  year(camera, { far = 2500, high = 0.25, size = 560, after = 0 } = {}) {
     const e = camera.position, d = camera.getWorldDirection(new THREE.Vector3()), a = Math.atan2(d.x, d.z);
     this.fire({ x: e.x + Math.sin(a) * far, z: e.z + Math.cos(a) * far, h: far * high, size, kind: 'year', eye: { x: e.x, z: e.z }, after });
   }
@@ -272,12 +272,12 @@ export class Fireworks {
       if (t < 0) { s.light.intensity = 0; continue; }
       if (!s.said) { s.said = true; this.bang(u.uAt.value, s.size, s.kind, camera); }
       const k = (Math.exp(-t * 5) * 0.9 + Math.exp(-t * 0.9) * 0.55 * Math.max(0, 1 - t / u.uBurst.value.w)) * (1 - this.day * 0.9) * this.dim;
-      s.light.intensity = k * 6e5 * (s.size / 130);
+      s.light.intensity = k * 7e5 * Math.min(1.6, s.size / 220);
       this.lights.push({ light: s.light });
       if (!best || s.light.intensity > best.intensity) best = s.light;
-      const p = u.uAt.value, c = s.light.color;
-      this.at.setXYZW(n, p.x, p.y - 4 * t * t, p.z, s.size * (2.2 + t * 0.4));
-      this.tint.setXYZ(n, c.r * k * 0.5, c.g * k * 0.5, c.b * k * 0.5);
+      const p = u.uAt.value, c = s.light.color, g = s.kind === 'year' ? 0.1 : 0.42;
+      this.at.setXYZW(n, p.x, p.y - 4 * t * t, p.z, s.size * (1.5 + t * 0.25));
+      this.tint.setXYZ(n, c.r * k * g, c.g * k * g, c.b * k * g);
       n++;
     }
     this.glow.geometry.instanceCount = n;
@@ -293,7 +293,7 @@ export class Fireworks {
   /** Heard as they are seen from there: a soft thud, and the crackle after. */
   bang(at, size, kind, camera) {
     if (!(audio.ctx && audio.ctx.state === 'running') || !camera) return;
-    const k = this.loud * Math.min(1.3, size / 130);
+    const k = this.loud * Math.min(1.3, size / 260);
     try {
       audio.burst({ f: 170, q: 0.4, type: 'lowpass', dur: 1.1, gain: 0.55 * k, at, ref: 900, attack: 0.004, rate: 0.8 });
       audio.thump(92, 34, 0.55, 0.3 * k, at, 900);

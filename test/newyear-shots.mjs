@@ -38,9 +38,9 @@ await till('!!globalThis.__title?.strike', 200);
 await run(`document.getElementById('event-go').click()`);
 // Shells put up now and carried on to their best moment, whatever the frame rate.
 const show = (scene, more = '') => run(`(() => { const s = ${scene}, f = s.nyFire; if (!f) return 'no fireworks, off ' + s.nyOff; ${more} for (let i = 0; i < 26; i++) f.update(0.1, s.camera); s.nyNext = 60; return f.shells.filter((q) => q.on).length + ' up'; })()`);
-await wait(8000);
-console.log(size, 'title', await show('__title', `f.volley(s.camera, 5, { wide: 0.5, high: [0.16, 0.32], size: [120, 190], over: 0.6 });`)); await wait(600); await shot('2-title');
-console.log(size, 'title', await show('__title', `f.year(s.camera, { far: 2500, high: 0.24, size: 300 }); f.volley(s.camera, 3, { wide: 0.6, over: 0.4 });`)); await wait(600); await shot('3-title-year');
+await run(`__title.clock = Math.max(__title.clock, 3); 1`); await till('__title.fade.material.opacity < 0.05', 60); await wait(2000);
+console.log(size, 'title', await show('__title', `f.volley(s.camera, 5, { wide: 0.5, high: [0.2, 0.36], size: [220, 370], over: 0.6 });`)); await wait(600); await shot('2-title');
+console.log(size, 'title', await show('__title', `f.year(s.camera); f.volley(s.camera, 3, { wide: 0.6, over: 0.4 });`)); await wait(600); await shot('3-title-year');
 await run(`document.querySelector('[data-action="options"]').click()`); await wait(1500); await shot('4-options');
 await run(`document.querySelector('#screen-options [data-action="back"]').click(); document.querySelector('[data-action="custom"]').click()`); await wait(1500); await shot('5-custom');
 await run(`__net.send({ t: 'custom', classId: 'bismarck', allies: 2, enemies: 2, allyClasses: ['hipper', 'z1'], enemyClasses: ['kgv', 'fiji'], mapId: 'open_ocean', name: 'Captain', time: 'night', weather: 'sunny' })`);

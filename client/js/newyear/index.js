@@ -20,6 +20,16 @@ function fault(on, e) {
   on.nyFire = on.nyDress = null; on.nyOff = true;
 }
 
+/** Drawn with the eye opened wider, as it is on a bright night. */
+function openEye(proto) {
+  const was = proto.render;
+  proto.render = function seen(...a) {
+    const r = this.renderer, k = this.nyOff || this.under ? 1 : this.nyBright || 1, e = r.toneMappingExposure;
+    r.toneMappingExposure = e * k;
+    try { return was.apply(this, a); } finally { r.toneMappingExposure = e; }
+  };
+}
+
 /** The sea lit by the brightest two, the rest of its four lights kept for the battle's own. */
 function lightSea(scene) {
   const o = scene.ocean, was = o.lightBy;
@@ -45,6 +55,9 @@ export function install() {
     s.nyDress = new Dressing(s.scene, { time, power });
     s.nyNext = 2.5; s.nyGrand = 0;
     lightSea(s);
+    // A New Year's night is a bright one: the ships are to be seen by it.
+    s.nyBright = time === 'night' ? 1.75 : 1;
+    if (s.nyBright > 1) { s.sun.intensity *= 1.5; s.hemi.intensity *= 1.4; if (s.airHemi) s.airHemi.intensity *= 1.4; }
   };
   after(BattleScene.prototype, 'update', function battle(dt) {
     if (this.nyOff) return;
@@ -59,7 +72,7 @@ export function install() {
       this.nyNext = 9 + Math.random() * 8;
     }
     if (victory && !foul) {
-      if (victory === 1) f.year(cam, { far: 2400, high: 0.2, size: 330 });
+      if (victory === 1) f.year(cam);
       f.volley(cam, 8, { wide: 0.7, over: 5 });
       victory = 0; this.nyNext = 7;
     }
@@ -90,11 +103,11 @@ export function install() {
     if (this.nyNext <= 0) {
       // Every fourth volley has the year in it.
       const k = this.nyGrand++;
-      if (k % 4 === 1) f.year(cam, { far: 2500, high: 0.24, size: 300 });
-      f.volley(cam, 3 + ((Math.random() * 3) | 0), { wide: 0.6, high: [0.14, 0.34], size: [110, 190] });
+      if (k % 4 === 1) f.year(cam);
+      f.volley(cam, 3 + ((Math.random() * 3) | 0), { wide: 0.6, high: [0.2, 0.36], size: [220, 370] });
       this.nyNext = 4 + Math.random() * 3;
     }
-    if (victory) { f.year(cam, { far: 2400, high: 0.22, size: 330 }); f.volley(cam, 8, { wide: 0.6, over: 5 }); victory = 0; this.nyNext = 7; }
+    if (victory) { f.year(cam); f.volley(cam, 8, { wide: 0.6, over: 5 }); victory = 0; this.nyNext = 7; }
     f.update(Math.min(dt, 0.1), cam);
   });
   before(TitleScene.prototype, 'render', function title() {
@@ -109,6 +122,8 @@ export function install() {
     d.update(this.ultraDt || 1 / 60, this.camera, ships, this.effects.wind || { x: 3, z: 2 }, SIZE.y / 2);
   });
   before(TitleScene.prototype, 'dispose', end);
+
+  openEye(BattleScene.prototype); openEye(TitleScene.prototype);
 
   // Where a page's clock turns over to the New Year: the lot goes up.
   const turn = new Date(2027, 0, 1).getTime() - Date.now();

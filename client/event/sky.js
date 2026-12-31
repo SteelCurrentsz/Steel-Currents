@@ -3,7 +3,7 @@
 // server/event.js, as nothing else is served once the event is over.
 (function () {
   function sky(cv) {
-    var c = cv.getContext('2d'), k = Math.min(1.5, window.devicePixelRatio || 1), w = 0, h = 0, last = 0, next = 0, up = [], lit = [];
+    var c = cv.getContext('2d'), k = Math.min(1.5, window.devicePixelRatio || 1), w = 0, h = 0, last = 0, next = 0, wipe = 0, up = [], lit = [];
     var cols = [['#ffce5c', '#fff3cf'], ['#ff6a58', '#ffd98a'], ['#7fa8ff', '#eef3ff'], ['#ffdf9a', '#ffb347'], ['#d98cff', '#ffd1e4'], ['#74f0c0', '#fff3cf']];
     function fit() { w = cv.clientWidth; h = cv.clientHeight; cv.width = w * k; cv.height = h * k; c.setTransform(k, 0, 0, k, 0, 0); }
     function burst(x, y) {
@@ -24,7 +24,10 @@
         up.push({ x: w * (w < 700 ? 0.08 + Math.random() * 0.84 : side), y: h, to: h * (0.08 + Math.random() * 0.32) });
         next = 0.5 + Math.random() * 0.9;
       }
-      c.globalCompositeOperation = 'destination-out'; c.fillStyle = 'rgba(0,0,0,' + (1 - Math.pow(0.035, dt)).toFixed(3) + ')'; c.fillRect(0, 0, w, h);
+      // The tails, wiped a good part at a time: a little every frame never quite gets to nothing.
+      wipe += dt;
+      if (wipe > 0.05) { c.globalCompositeOperation = 'destination-out'; c.fillStyle = 'rgba(0,0,0,' + Math.max(0.2, 1 - Math.pow(0.02, wipe)).toFixed(3) + ')'; c.fillRect(0, 0, w, h); wipe = 0; }
+      if (!up.length && !lit.length) c.clearRect(0, 0, w, h);
       c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
       up = up.filter(function (s) {
         var y = s.y; s.y -= (h * 0.12 + (s.y - s.to) * 1.9) * dt;
