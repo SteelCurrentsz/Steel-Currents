@@ -87,6 +87,7 @@ try {
   await wait(15000);
   const after = a.mb(); console.log('sailed:', sailed, 'MB down after Monster One:', JSON.stringify(before), 'and a battle:', JSON.stringify(after));
   assert.ok(sailed, 'a battle can be fought');
+  await a.till(`!!__battle.scene.nyBegun && __battle.scene.nyDress.live.size > 0`, 150, 'the battle\'s fireworks');
   const ny = await a.run(`(() => { const s = __battle.scene; return { off: !!s.nyOff, fire: !!s.nyFire, begun: !!s.nyBegun, dressed: s.nyDress ? s.nyDress.live.size : 0 }; })()`);
   console.log('new year:', JSON.stringify(ny)); assert.ok(!ny.off && ny.fire && ny.begun && ny.dressed > 0, 'fireworks and dressed ships in the battle');
   assert.equal((await fetch('http://127.0.0.1:8102/players')).status, 404, 'the player count is not for anyone who asks');
