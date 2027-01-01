@@ -155,3 +155,4 @@ and `prepare-airman.mjs`, and their credits.
 
 The Soldati, Kirov, Surcouf, Sovetsky Soyuz, Stalingrad and Napoli stood on models from Sketchfab until
 January 2027. Commit `fd368856` is the last that has all six: their glbs, hull data, build scripts and credits.
+The Admiral Ushakov's (SB-129's) went the same day; commit `a73781bf` is the last that has it.

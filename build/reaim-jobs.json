@@ -91,7 +91,6 @@
 {"hull": "hildebrandHull", "kind": "sec", "of": {"2": 0, "3": 0, "4": 0, "5": 0}, "from": ["hildebrandHull", "sec", 0], "spare": true},
 {"hull": "trentoHull", "kind": "sec", "of": {"0": 180, "1": 180}, "from": ["trentoHull", "sec", 2], "take": [[-0.7, 1.0, -0.3, 0.7, 1.9, 4]]},
 {"hull": "trentoHull", "kind": "sec", "of": {"0": 0, "1": 0}, "from": ["trentoHull", "sec", 2], "take": [[-0.7, 1.0, -0.6, 0.7, 1.9, 4]]},
-{"hull": "ushakovHull", "kind": "dp", "of": {"5": 0, "6": 0}, "from": ["ushakovHull", "dp", 0]},
 {"hull": "suzuyaHull", "kind": "aa3", "of": {"3": 0}, "from": ["suzuyaHull", "aa3", 0]},
 {"hull": "aganoHull", "kind": "aa3", "of": {"1": 0}, "from": ["aganoHull", "aa3", 0]},
 {"hull": "maineHull", "kind": "sec", "of": {"0": 0}, "from": ["maineHull", "sec", 9]},

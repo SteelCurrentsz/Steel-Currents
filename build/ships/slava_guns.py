@@ -1,6 +1,6 @@
 """Steel Currents: Naval Battles. The Slava's guns off her owner's pictures: the twin 130 mm AK-130 in its rounded house, the twelve-barrelled RBU-6000 whose
 barrels lie in a broken ring. The 30 mm is the Kuznetsov's (kuzguns.py), the same gun. Foot at the origin, laid along +Z, `b` trains, `g` elevates."""
-from stalingrad_guns import *
+from ushakov_guns import *
 import kuzguns
 S2 = (1, -1); K = .82
 

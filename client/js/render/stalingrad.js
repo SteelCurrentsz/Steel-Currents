@@ -1,9 +1,10 @@
 // DONOTREDO: the Stalingrad is the game's own model (build/ships/). Leave her and this file as they are.
 //
-// RF Stalingrad, Project 82: nine 305 mm in three triple turrets, eight quadruple 130 mm,
-// a round bridge tower with its ribbed galleries, two flat-sided funnels under raked black
-// caps, her forties in tiers amidships. Made in Blender by build/ships/stalingrad.py and
-// its stalingrad_*.py, off the owner's pictures, cut by build/prepare-stalingrad-hull.mjs.
+// RF Stalingrad, Project 82, the battlecruiser: nine 305 mm in three low triple turrets, six
+// twin 130 mm, a narrow tower under a round-fronted open bridge, two rounded funnels with
+// ducts swept up before them, a pole mast and a three-legged one. Made in Blender by
+// build/ships/stalingrad.py and its stalingrad_*.py, off the owner's picture of her, cut by
+// build/prepare-stalingrad-hull.mjs.
 import * as D from './stalingradHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -14,7 +15,7 @@ const SHIP = krissShip({
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: false, lift: false,
   // Her belt over her machinery and her magazines, her armour deck over it,
   // and her barbettes.
-  armour: { citadel: [-84, 68], deck: 4.4, foot: -3.6, inset: 0.6, barbette: 5.3 },
+  armour: { citadel: [-82, 74], deck: 4.4, foot: -3.6, inset: 0.6, barbette: 5.2 },
   holdBottom: true,
 });
 

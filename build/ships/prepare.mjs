@@ -205,7 +205,8 @@ const GUNS = {
   c20: { as: 'main', guns: 1, tris: 7000, barrelTris: 1500 },
   h120t: { as: 'dp', guns: 2, tris: 7000, barrelTris: 2200 },
   // The Richelieu's (richelieu_guns.py), and her countrywomen's.
-  sm305: { as: 'main', fine: true, guns: 3, tris: 26000, barrelTris: 14000 }, sm305r: { as: 'main', fine: true, guns: 3, tris: 32000, barrelTris: 14000 }, bl130: { as: 'sec', fine: true, guns: 4, tris: 12000, barrelTris: 6000 }, bl130d: { as: 'sec', fine: true, guns: 4, tris: 13000, barrelTris: 6000 },
+  sm406: { as: 'main', fine: true, guns: 3, tris: 26000, barrelTris: 14000 }, sm406r: { as: 'main', fine: true, guns: 3, tris: 32000, barrelTris: 14000 }, bl130: { as: 'sec', fine: true, guns: 4, tris: 12000, barrelTris: 6000 }, bl130d: { as: 'sec', fine: true, guns: 4, tris: 13000, barrelTris: 6000 },
+  sm305: { as: 'main', fine: true, guns: 3, tris: 16000, barrelTris: 12000 }, sm305r: { as: 'main', fine: true, guns: 3, tris: 17000, barrelTris: 12000 }, bl109: { as: 'sec', fine: true, guns: 2, tris: 11000, barrelTris: 4000 },
   sm45: { as: 'forty', fine: true, guns: 4, tris: 7000, barrelTris: 8000 }, bl25: { as: 'light', fine: true, guns: 4, tris: 3500, barrelTris: 5000 },
   q240: { as: 'main', fine: true, guns: 4, tris: 30000, barrelTris: 9000 }, t130c: { as: 'sec', fine: true, guns: 2, tris: 12000, barrelTris: 2800 }, t100c: { as: 'dp', fine: true, guns: 2, tris: 7000, barrelTris: 1900 },
   t340: { as: 'main', fine: true, guns: 3, tris: 30000, barrelTris: 6500 }, t138: { as: 'sec', fine: true, guns: 3, tris: 12000, barrelTris: 3600 },
