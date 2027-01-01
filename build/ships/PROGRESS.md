@@ -192,6 +192,13 @@ The owner's list of 28 December 2026.
 - [x] H-Class, drawn as the Harvester (`hclass.py`, her hull in `hclass_lines.py`)
 - [x] U-class III (`uclass3.py`, with `type7.py`'s small parts)
 
+## The last ships before release, over the owner's pictures (January 2027)
+
+- [x] Richelieu (1 Jan 2027; `richelieu.py`, `richelieu_lines.py`, `richelieu_up.py`, `richelieu_guns.py`)
+- [x] Dunkerque (1 Jan 2027; `dunkerque.py`, `dunkerque_lines.py`, `dunkerque_up.py`, `dunkerque_guns.py`)
+- [x] Lorraine (1 Jan 2027; `lorraine.py`, `lorraine_lines.py`, `lorraine_up.py`, `lorraine_guns.py`)
+- [x] Condé (1 Jan 2027; `conde.py`, `conde_lines.py`, `conde_up.py`, `conde_guns.py`)
+
 ## Who borrows from the old models
 
 An old model may only go once nothing else is drawn off it.

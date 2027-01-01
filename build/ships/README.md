@@ -50,6 +50,10 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `owari.py` | The Owari, a battleship of the game's own: `ise.py` read with six twin 41 cm; her tower is the Ise's own, taken whole out of the Ise's .glb (`BORROW` in run.py), her funnel the Yumihari's. |
 | `aki_up.py`, `aki_bridge.py`, `aki.py` | The Aki, a hybrid battleship of the game's own: `musashi42.py` read without her after turret; all that stands on her between her turrets is `aki_up.py`, drawn over the owner's two pictures of her; the Hyuga's hangar and flight deck stand on her quarter. `aki_bridge.py` is her first tower, kept for the small makers other ships take out of it. |
 | `b65_lines.py`, `b65_up.py`, `b65.py` | The B-65, the super cruiser of 1941 that was never laid down: the Musashi's form and weather deck brought to her published size, nine 31 cm of her own; her long house, tower, funnel, masts, boats and after tower are `b65_up.py`, drawn over the owner's two pictures of her. |
+| `richelieu_lines.py`, `richelieu_up.py`, `richelieu_guns.py`, `richelieu.py` | The Richelieu, drawn over the owner's pictures of her: her form with its two steps (`Stepped` in `hullform.py`), her tower, her mack and her after houses, her own 380, 152 and 100 mm. |
+| `dunkerque_lines.py`, `dunkerque_up.py`, `dunkerque_guns.py`, `dunkerque.py` | The Dunkerque of 1939 in the same way: her square tower with three directors one over another, the bridge wrapped round her conning tower, her hooded funnel, hangar, crane and catapult, her own 330 and 130 mm. |
+| `lorraine_lines.py`, `lorraine_up.py`, `lorraine_guns.py`, `lorraine.py` | The Lorraine as the owner's three pictures show her, a great rebuilt ship of 252 by 35 m: her round tower with its stepped galleries, the mack abaft it, domed directors and triple 138.6 mm, her own 340 and 100 mm. Where the pictures have a helicopter deck she has a catapult and a Loire 130, the owner's word. |
+| `conde_lines.py`, `conde_up.py`, `conde_guns.py`, `conde.py` | The Condé over the owner's three pictures, a camera solved for each: her long flush hull of 228 by 22 m, the closed bridge and conning tower, the slab-sided tower, two flat funnels thrown apart off one trunk, her own 240 mm quadruples, 130 and 100 mm twins. Her torpedo tubes are shown and not fired. |
 | `agano_lines.py`, `agano_bridge.py`, `agano.py` | The Agano as her class was in 1944: the Ōyodo's hull brought to her size and her weather decks read out of `oyodo.py`; her bridge tier by tier, her two high-angle twins, her aircraft deck over the fore tubes with its pierced side walls, her masts and her catapult of her own. |
 | `dd_fine.py`, `yugumo.py` | The Yūgumo: the hull and the weather decks of `yukikaze.py`, with what the big destroyers of 1942 to 1944 share drawn in `dd_fine.py`: the closed bridge that spreads as it rises, the tripod foremast, the bow-tie platforms, the cutters' cradles. |
 | `shimakaze.py` | The Shimakaze: `yukikaze.py` read at her own scale, her bridge with the comb of vanes under its windows, her forecastle deck carried aft over openings in her side, her long after house. |
@@ -125,6 +129,8 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `kms_mounts.py` | the Kriegsmarine's, the same way: the 38, 28, 20.3 and 15 cm turrets, the 10.5 cm and 3.7 cm twins, the 2 cm Flakvierling, the destroyers' 12.7 cm gun and the 53.3 cm torpedo tubes (all on no ship yet) |
 | `rn_mounts.py` | the Royal Navy's, the same way: the 15, 14, 16, 8, 6 and 5.25-inch turrets, the 4.7 and 4-inch twins, the eight-barrelled pom-pom and the 21-inch torpedo tubes (all on no ship yet) |
 | `mn_mounts.py` | the Marine Nationale's, the same way: the 380, 330, 203 and 152 mm turrets, the 138.6, 100 and 37 mm guns and the 550 mm torpedo tubes (all on no ship yet) |
+| `rm_mounts.py` | the Regia Marina's, the same way: the 381, 320, 203 and 152 mm turrets, the 120, 100, 90, 37 and 20 mm guns and the 533 mm torpedo tubes (all on no ship yet) |
+| `vmf_mounts.py` | the Soviet fleet's, the same way: the 305, 180 and 152 mm turrets, the 130, 100, 85, 45 and 37 mm guns and the 533 mm torpedo tubes (all on no ship yet) |
 | `usn_mounts.py` | the United States Navy's, made the same way: the 20 mm Oerlikon on its Mark 4 pedestal and the twin and quadruple 40 mm Bofors with their platforms, the twin 5-inch/38 gun house, the 21-inch quintuple torpedo tubes hooded and open, the four-canister Harpoon launcher, the Mark 41's lids by eight and by thirty-two, the Phalanx early and late, the battleship, large cruiser and cruiser turrets from the Iowa's 16-inch to the Brooklyn's 6-inch, the 5-inch singles (/38 closed and open, /25, /51), the quadruple 1.1-inch, the twin 3-inch/50, the triple and quadruple torpedo tubes (on no ship yet) |
 | `roma_lines.py`, `regia.py`, `roma.py` | RN Roma as she joined the fleet in June 1942: her lines off the US Navy's recognition plate of her class; `regia.py` is the Italian navy's guns, shared by the Italian ships |
 | `trento_lines.py`, `trento.py` | RN Trento as she fought in 1940 and 1941, off the US Navy's recognition plate of her sister the Trieste and photographs of the two; her guns are in `regia.py` |
@@ -661,6 +667,12 @@ her catapult stands on a drum between her boats, her crane lies along the deck t
 one flush deck to a raked stern (the Musashi's stepped quarterdeck is gone), planked to z -95 and steel abaft it, eight-sided
 tubs, two hooded vents, a balanced rudder behind a small one on the end of her fin, inner screws abaft the outer ones, and
 three openings a side with what is stowed in them (`afterdeck`, `ledge`, `recesses`, `underwater` in `b65.py`).
+
+## FS Richelieu, FS Dunkerque
+
+Each off three pictures of the owner's, a camera solved for each, and every height and place read through two of them at least; her
+length, breadth and draught are the published ones. The Richelieu has no catapult, as the pictures show none. The Dunkerque's girder is
+built here and trains in the game: `own` in her fit (`seaplaneFits.js`) is the box it is lifted out of, and nothing else may stand in it.
 
 ## IJN Agano
 

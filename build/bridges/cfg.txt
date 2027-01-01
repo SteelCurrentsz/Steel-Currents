@@ -12,12 +12,12 @@ bismarck F 16.1 Z 35.3 o D 5
 borgia o D 4
 brooklyn F 13.32 Z 24.45 o D 6
 cleveland F 12.92 Z 28.15 o D 6
-conde Z 18 D 4
+conde F 11.65 Z 32 D 3
 county F 15.9 Z 39.75 o D 6
 desmoines F 16.82 Z 26.35 o D 6
 dido F 15.4 Z 27.95 o D 6
 doria o D 4
-dunkerque o D 4.5
+dunkerque F 16.25 Z 12.0 D 3
 enterprise o D 6
 essex o D 6
 evarts F 10.02 Z 19.95 o D 6
@@ -49,7 +49,7 @@ leviathan F 20.0 Z 35.9 o D 4.4
 kuznetsov o D 6 W 9
 liberty F 8.12 Z 5.45 o D 6
 lion F 22.4 Z 24.95 o D 5.2
-lorraine o D 5
+lorraine F 16.4 Z 9.4 D 3
 louisiana o D 6
 maine F 17.92 Z 22 o D 6
 maryland F 19.87 Z 18.35 o D 6
@@ -76,7 +76,7 @@ renown F 20.8 Z 38.5 o D 5
 warspite F 23.0 Z 29.6 o D 3.5
 repulse F 22.3 Z 28.7 o D 5
 revenge F 19.15 Z 18.8 o D 6
-richelieu Z 8.8 o D 5
+richelieu F 16.25 Z 7.0 D 3
 roma o D 4
 ryujo o W 6 D 5
 samidare F 8.45 Z 28.35 o D 3.4

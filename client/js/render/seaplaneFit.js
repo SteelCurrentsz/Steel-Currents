@@ -34,6 +34,8 @@
 //           girder is cut away with the scout on it and one drawn here that
 //           trains: the game's own Type 2 No.5 (catapultModel.js), laid
 //           from `back` to `front`, its turntable on the pivot
+//   own     with `draw: false`, boxes of the model's own girder that trains: what
+//           lies wholly in them is taken off her hull and turns with the car
 //   gauge   how far apart the rails of the model's own girder are, middle to
 //           middle: the car is drawn that broad, a shoe on each
 //   high    how high the car is drawn (1 as modelled): lower under a deck close
@@ -158,6 +160,60 @@ export function cutModel(g, boxes, roof = null) {
     o.geometry = ng;
   }
   return cut;
+}
+
+/**
+ * The model's own girder, where it is one that trains: the faces wholly inside
+ * `boxes` are lifted off her fixed structure, each mesh's into one of its own in
+ * the ship's frame. What they leave behind is exactly what was round them.
+ */
+export function takeGirder(g, boxes) {
+  g.updateMatrixWorld(true);
+  const toShip = new THREE.Matrix4().copy(g.matrixWorld).invert();
+  const m = new THREE.Matrix4();
+  const v = new THREE.Vector3();
+  const inside = (p) => boxes.some(([x0, x1, y0, y1, z0, z1]) => p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1 && p.z >= z0 && p.z <= z1);
+  const out = [];
+  for (const o of fixedMeshes(g)) {
+    const geo = o.geometry;
+    const pos = geo.attributes.position;
+    m.multiplyMatrices(toShip, o.matrixWorld);
+    if (!geo.boundingBox) geo.computeBoundingBox();
+    const bb = geo.boundingBox.clone().applyMatrix4(m);
+    if (!boxes.some(([x0, x1, y0, y1, z0, z1]) => bb.max.x >= x0 && bb.min.x <= x1
+      && bb.max.y >= y0 && bb.min.y <= y1 && bb.max.z >= z0 && bb.min.z <= z1)) continue;
+    const at = new Int32Array(pos.count).fill(-1);
+    const used = [];
+    for (let i = 0; i < pos.count; i++) if (inside(v.fromBufferAttribute(pos, i).applyMatrix4(m))) { at[i] = used.length; used.push(i); }
+    const index = geo.index ? geo.index.array : null;
+    const n = index ? index.length : pos.count;
+    const groups = geo.groups.length ? geo.groups : [{ start: 0, count: n, materialIndex: 0 }];
+    const tris = [];
+    const laid = [];
+    for (const gr of groups) {
+      const start = tris.length;
+      for (let k = gr.start; k < Math.min(n, gr.start + gr.count); k += 3) {
+        const [a, b, c] = [0, 1, 2].map((e) => at[index ? index[k + e] : k + e]);
+        if (a >= 0 && b >= 0 && c >= 0) tris.push(a, b, c);
+      }
+      if (tris.length > start) laid.push({ start, count: tris.length - start, materialIndex: gr.materialIndex });
+    }
+    if (!tris.length) continue;
+    const ng = new THREE.BufferGeometry();
+    for (const [k, a] of Object.entries(geo.attributes)) {
+      const arr = new (a.array || a.data.array).constructor(used.length * a.itemSize);
+      const na = new THREE.BufferAttribute(arr, a.itemSize, a.normalized);
+      for (let i = 0; i < used.length; i++) for (let e = 0; e < a.itemSize; e++) na.setComponent(i, e, a.getComponent(used[i], e));
+      ng.setAttribute(k, na);
+    }
+    ng.setIndex(used.length > 65535 ? new THREE.Uint32BufferAttribute(tris, 1) : new THREE.Uint16BufferAttribute(tris, 1));
+    if (geo.groups.length) for (const gr of laid) ng.addGroup(gr.start, gr.count, gr.materialIndex);
+    ng.applyMatrix4(m);
+    const mesh = new THREE.Mesh(ng, o.material);
+    mesh.name = 'catapult girder';
+    out.push(mesh);
+  }
+  return out;
 }
 
 /** How high her deck is under each of `pts` ([x, z] in her frame), looking down from `from`. */
@@ -382,7 +438,8 @@ function legacyCarAndScout(cat, aero, a) {
 export function fitSeaplanes(g, fit, run, clear = null, turrets = null) {
   if (!fit) return null;
   const roof = fit.on == null ? null : (turrets && turrets[fit.on]) || null;
-  cutModel(g, [...(fit.cut || []), ...(clear || [])], roof);
+  const own = fit.own ? takeGirder(g, fit.own) : null;
+  cutModel(g, [...(fit.cut || []), ...(fit.own || []), ...(clear || [])], roof);
   const [x0, atY, z0] = fit.at;
   // Rails at a height given, or stood on a pedestal over whatever deck is
   // under the turntable once the model's own catapult is out of the way.
@@ -427,6 +484,13 @@ export function fitSeaplanes(g, fit, run, clear = null, turrets = null) {
     else if (fit.draw !== false) {
       // A cross-deck girder's two arms meet over the one turntable.
       girder(g, cat, fit, { back, front, deep, x, z: z0, railTop, turntable: !fit.cross || side > 0 });
+    }
+    // Her own girder, hung as it stood when she was built.
+    if (own) {
+      const hang = new THREE.Group();
+      hang.rotation.y = -base;
+      for (const mesh of own) { mesh.position.set(-x, -(railTop - RAIL), -z0); hang.add(mesh); }
+      cat.add(hang);
     }
     const s = (fit.legacy ? legacyCarAndScout : carAndScout)(cat, fit.aero, a, fit.high, fit.gauge);
     planeY = s.planeY;
