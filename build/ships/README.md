@@ -918,6 +918,8 @@ picture's camera was worked out from points of known place, and a corner seen in
   side (the port one's mirror), the far ends of the boats, all that is under water.
 - Her boat deck is at `BD` before the directors' second drum and a storey higher (`AD`) abaft it.
 - Her signal lamps are the game's own, in `build/bridges/seatfix.txt`.
+- **After any change to a ship run `python3 build/ships/loose.py <her .glb>`** (25 s): it lists every piece that nothing holds, and how far off it stands.
+  Her lookout's brackets hung over the sea and the Napoli's mast ladder beside her mast until it was asked.
 
 ## Plating that faces the wrong way
 

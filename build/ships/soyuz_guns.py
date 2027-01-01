@@ -52,7 +52,7 @@ def turret406(b, g):
         b.tube([at(1, .1, .72), at(1, .1, .72, .12), at(1, .5, .72, .12), at(1, .9, .72, .12), at(1, .9, .72)], .02, 5, 'rail')
         # her rangefinder's arm: a block of armour high on her flank, its window boxed in between two cheeks
         y, z = 3.72, -6.0; b.box(3.2, 1.45, 1.55, q*5.15, y, z-.35, .07, 'grey'); b.box(.42, 1.4, .8, q*6.5, y, z+.8, .05, 'grey'); b.box(2.1, .2, .95, q*5.5, y+.61, z+.8, .05, 'grey'); b.box(2.1, .2, .95, q*5.5, y-.6, z+.8, .05, 'grey'); b.cube(2.0, 1.05, .05, q*5.35, y, z+.5, 'dark'); b.lathe([(.42, 0), (.42, .22), (.34, .26), (.34, .2), (0, .2)], q*5.75, y, z+.5, 'z', 24, 'grey'); b.cyl(.33, .02, q*5.75, y, z+.72, 'z', 22, .004, 'glass'); b.bolts(10, .52, q*6.76, y, z-.3, 'x' if q > 0 else '-x', r=.024)
-        hood_(b, q*2.95, 3.98, 1.2, .42, .9)
+        hood_(b, q*2.95, 3.74, 1.2, .42, .9)
         for x, z_ in ((2.5, -2.6), (1.5, -6.6)): v = lerp(3.85, 4.45, (1.0-z_)/10); b.box(.95, .12, .95, q*x, v+.1, z_, .035, 'grey'); b.handwheel(.17, q*x, v+.2, z_, ax='y', mat='dark', knob=False); b.cyl(.03, .62, q*x, v+.17, z_-.48, 'x', 8, .006, 'dark')
         for x, z_ in ((3.0, -4.6), (2.6, -8.2)): v = lerp(3.85, 4.45, (1.0-z_)/10); b.lathe([(.22, 0), (.22, .22), (.33, .26), (.33, .4), (.22, .5), (0, .53)], q*x, v, z_, 'y', 18, 'grey')
         b.push(T(q*2.7, .55, -9.42) @ RY(q*(pi-.14))); b.door(0, 0, .05, 'z+', .75, 1.7); b.pop()
