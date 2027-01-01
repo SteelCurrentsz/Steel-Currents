@@ -123,14 +123,14 @@ def plan_at(plan, a):
         t = (p[0]*e.y-p[1]*e.x)/den; u = (p[0]*d.y-p[1]*d.x)/den
         if t > 0 and -1e-6 <= u <= 1+1e-6 and t > best[0]: n = V((e.y, -e.x, 0)).normalized(); best = (t, n if n.dot(d) > 0 else -n)
     return best
-def apron(h, plan, R, z, step=7.5, drop=.10, lo=.10, a0=-200, a1=200):
-    """The round shelf that stands out from under the walls: its plate, its lip, the three-cornered webs up to the wall, a row of bolts."""
+def apron(h, plan, R, z, step=7.5, drop=.10, lo=.10, a0=-200, a1=200, webs=False):
+    """The round shelf that stands out from under the walls: its plate, its lip, a row of bolts; webs: three-cornered brackets up to the wall, where a photograph shows them."""
     h.lathe([(R-1.25, z+.035), (R-.02, z-.012), (R, z-.022), (R, z-drop), (R-.05, z-drop), (R-1.25, z-drop+.02)], (0, 0, 0), Z, U.sg(112)); hi = not U.LOD
     for i in range(round(360/step)):
         a = math.radians(i*step+step/2); r, n = plan_at(plan, a); gap = R-r
         if gap < lo or gap > .9: continue
         d = V((math.cos(a), math.sin(a), 0)); t = V((-d.y, d.x, 0)); f = lambda q: z+.035-.047*(q-(R-1.25))/1.23; k = min(.17, gap*.75)
-        hi and h.plate([d*(r-.02)+t*.008+Z*(f(r)-.004), d*(R-.05)+t*.008+Z*(f(R-.05)-.002), d*(R-.05)+t*.008+Z*(f(R-.05)+.016), d*(r-.02)+t*.008+Z*(f(r)+k)], t, .016)
+        hi and webs and h.plate([d*(r-.02)+t*.008+Z*(f(r)-.004), d*(R-.05)+t*.008+Z*(f(R-.05)-.002), d*(R-.05)+t*.008+Z*(f(R-.05)+.016), d*(r-.02)+t*.008+Z*(f(r)+k)], t, .016)
         if hi:
             for j in range(3): b = a+math.radians(step*(j-1)/3+step/6); r2, _ = plan_at(plan, b); R-r2 > lo+.04 and h.rivet(V((math.cos(b), math.sin(b), 0))*(r2+.05)+Z*f(r2+.05), Z, .020)
 def lug(h, p, n, r=.055, l=.13):
