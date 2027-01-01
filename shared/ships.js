@@ -2803,16 +2803,16 @@ export const SHIP_CLASSES = {
     armor: { belt: 20, deck: 16, citadel: 20, bow: 13, superstructure: 10 },
     turrets: [
       { id: 0, name: 'A', x: 0, z: 48, angle: 0, arc: 2.62, rest: 0, guns: 2, my: 10.23,
-        mask: [[-3.1, -3.01, 0.35], [-3.02, -2.99, 0.21], [-3, -2.95, 0.105], [-2.96, -2.94, 0.088], [-2.95, -2.78, 0.035], [2.78, 2.95, 0.035], [2.94, 2.96, 0.088], [2.95, 3, 0.105], [2.99, 3.02, 0.21], [3.01, 3.09, 0.35]] },
+        mask: [[-3.09, -3.01, 0.35], [-3.02, -2.99, 0.262], [-3, -2.97, 0.175], [-2.98, -2.95, 0.105], [-2.96, -2.94, 0.088], [-2.95, -2.78, 0.035], [2.78, 2.95, 0.035], [2.94, 2.96, 0.088], [2.95, 2.98, 0.105], [2.97, 3, 0.175], [2.99, 3.02, 0.262], [3.01, 3.09, 0.35]] },
       { id: 1, name: 'Y', x: 0, z: -56.5, angle: Math.PI, arc: 2.62, rest: Math.PI, guns: 2, my: 7.78,
-        mask: [[0.06, 0.12, 0.35], [0.11, 0.14, 0.262], [0.13, 0.15, 0.21], [0.14, 0.19, 0.14], [0.18, 0.31, 0.123], [0.3, 0.33, 0.088], [0.32, 0.35, 0.027], [0.34, 0.4, 0.053], [0.39, 0.43, -0.008], [-0.43, -0.39, -0.008], [-0.4, -0.32, 0.07], [-0.33, -0.3, 0.088], [-0.31, -0.18, 0.123], [-0.19, -0.14, 0.14], [-0.15, -0.13, 0.21], [-0.14, -0.11, 0.262], [-0.12, -0.06, 0.35]] },
+        mask: [[0.06, 0.12, 0.35], [0.11, 0.14, 0.262], [0.13, 0.15, 0.21], [0.14, 0.21, 0.14], [0.2, 0.31, 0.123], [0.3, 0.33, 0.088], [0.32, 0.35, 0.035], [0.34, 0.42, 0], [0.41, 0.43, -0.008], [-0.43, -0.41, -0.008], [-0.42, -0.34, 0], [-0.35, -0.32, 0.07], [-0.33, -0.3, 0.088], [-0.31, -0.2, 0.123], [-0.21, -0.14, 0.14], [-0.15, -0.13, 0.21], [-0.14, -0.11, 0.262], [-0.12, -0.06, 0.35]] },
     ],
     gun: {
       name: '130 mm/70 AK-130', role: 'surface',
       // Five below the horizontal to eighty up, though she lays it on ships.
       elev: { min: -0.087, max: 1.4 },
       // Pivot to muzzle on the model's gun.
-      reach: 6.49,
+      reach: 7.02,
       // Fed automatically from the magazine under it, both barrels together.
       caliber: 130, reload: 2.6, traverse: 0.6, range: 16500, sigma: 1.5,
       shells: shells(130, 2100, 1850, 95, 850, 0.09),
@@ -2826,10 +2826,10 @@ export const SHIP_CLASSES = {
     torpedoes: {
       mounts: [
         { id: 0, x: 6.9, z: -2.6, angle: 0.25, arc: 0, rest: 0.25, fixed: true, port: true, fire: 1.4, tubes: 2, my: 5.5,
-          launch: { eject: 14, stagger: 0.6, lanes: [-0.36, 0.36], lie: 0, muzzle: 3.0, height: 5.5,
+          launch: { eject: 14, stagger: 0.6, lanes: [-0.36, 0.36], lie: -0.65, muzzle: 3.0, height: 5.5,
             fish: { len: 7.2, r: 0.267, kind: 'test71' } } },
         { id: 1, x: -6.9, z: -2.6, angle: -0.25, arc: 0, rest: -0.25, fixed: true, port: true, fire: 1.4, tubes: 2, my: 5.5,
-          launch: { eject: 14, stagger: 0.6, lanes: [-0.36, 0.36], lie: 0, muzzle: 3.0, height: 5.5,
+          launch: { eject: 14, stagger: 0.6, lanes: [-0.36, 0.36], lie: -0.65, muzzle: 3.0, height: 5.5,
             fish: { len: 7.2, r: 0.267, kind: 'test71' } } },
       ],
       // The test71: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
