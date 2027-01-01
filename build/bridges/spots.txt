@@ -152,4 +152,4 @@ hosho 9.53 58.55 c
 ryujo 11.32 68.7 c 0
 tiger 23.6 34.0 o
 spee 17.05 23.81 c
-soyuz 22.6 10.3 c
+soyuz 22.68 10.6 c

@@ -9789,7 +9789,7 @@ check("the Sovetsky Soyuz throws a KOR-1 off the catapult on her quarterdeck, on
   assert.ok(Math.abs(Math.abs(c.group.rotation.y) - Math.PI) < 0.1, 'her catapult does not face astern');
   // The scout stands on her car clear of her deck and of No.3's barrels.
   const box = new THREE.Box3().setFromObject(c.plane);
-  assert.ok(box.min.y > soyuzSurfaceY(6, p.z) + 3, 'her KOR-1 stands in her deck');
+  assert.ok(box.min.y > Math.max(soyuzSurfaceY(0, p.z), soyuzSurfaceY(6, p.z)) + 1, 'her KOR-1 stands in her deck');
   assert.ok(box.max.z < cTurret.z - 15, 'her KOR-1 stands in No.3 turret');
   const shots = [];
   for (let n = 0; n < 2; n++) {

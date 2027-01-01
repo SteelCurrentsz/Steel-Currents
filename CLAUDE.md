@@ -2965,7 +2965,8 @@ pictures (1 Jan 2027). The Kirov has no catapult and no scouts: the pictures sho
 found a hole there).
 
 The Sovetsky Soyuz (`soyuz.py`, `soyuz_lines.py`, `soyuz_guns.py`) is laid out the same way, over the owner's three pictures (1 Jan
-2027); she is built by krissShip like the others now. A `push` left on in a part's script sends all drawn after it into the air: her
+2027); she is built by krissShip like the others now. Her bridge is `soyuz_bridge.py` and her funnels, after tower, mast, cranes and boats
+`soyuz_after.py`: every corner in them was measured off three pictures at once (owner: "no rounding, cubing or simplifying"), so don't move one by eye. A `push` left on in a part's script sends all drawn after it into the air: her
 first looks had pieces of her after house floating so.
 
 The Napoli (`napoli.py`, `napoli_lines.py`, `napoli_guns.py`) is laid out the same way, over the owner's pictures (1 Jan 2027). Her
