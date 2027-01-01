@@ -3156,6 +3156,10 @@ untouched.
   Mark XIX), `pom8v` (eight barrels; `pom8` is an older, plainer one, `Barrel_Recoil_01` to `08`); tubes `tt21bq` and `tt21b5` (`mounts/rntubes.py`). Shared: `rnturret.py`, `rn14.py` (flat
   plates), `rncruiser.py` (curved houses). A turret whose slots are open wants `cheeks()` (`gerturret.py`) behind the gaps beside its shutter, or the
   eye looks through to the house's far side, whose faces show their backs and are not drawn. Four or five tubes in one piece: fewer bolts (`NB`).
+- The French ones, `build/ships/mn_mounts.py` (1 Jan 2027, all on no ship): turrets `f380q` Richelieu, `f330q` Dunkerque, `f203m` Suffren, `f152t` La Galissonniere;
+  guns `f138s`, `f100t`, `f37t`; `tt55t` the 550 mm triple tubes. The turrets share `mounts/frturret.py` (on `gerturret.py`'s Shell), the open-backed guns `mounts/frguns.py`
+  (`OpenShield`: a shield of flat plates off a few numbers). `tubes55.py` draws tubes53.py's barrel through its own copy of that module, so the German sizes stay as they are.
+  `marine.py` keeps the earlier, plainer guns that the French ships carry today.
 - `fine: true` in `GUNS` packs a mounting in millimetres (0x20000000 in its head, `packPieceCompact` and `decodePiece`): in the usual
   centimetres rivets, window frames and 12 mm plates run into one another and show black. A piece holds 65535 points at
   most once its hard edges are parted; the hooded tubes come to 61400. `mouths` gives muzzles that all but touch.

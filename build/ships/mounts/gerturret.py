@@ -81,8 +81,8 @@ def studs(h, P, n, step=.34, r=.040):
 def german(S, A, GX, prof, bore, hoops, O, seed=1):
     """The whole turret. O: ring (radius, half height of the wall it turns on), cuff (from, to, radius), drum (radius, a0, a1), boxes [(x, z, w, t)], peris [(y, v, r)], rf None or (y, z, x1, a, b, r), ladder y, lockers [(x, y, width, height)], jacks, skirt (y0, y1), hatches, vents, seams, masts."""
     hi, T0, base, h, c, g = start(S); sg = U.sg; rr, zr = O['ring']; W = A.w
-    base.lathe([(rr-.6, 0), (rr+.10, 0), (rr+.10, .05), (rr+.03, .06), (rr+.03, zr-.14), (rr+.07, zr-.13), (rr+.07, zr-.05), (rr-.02, zr-.045), (rr-.02, zr-.012), (rr-.6, zr-.012)], (0, 0, 0), Z, sg(96)); hi and bolts(base, (0, 0, .05), Z, rr+.065, 56, .018, .018)
-    A.solid(h, O.get('chamfer', .03)); h.lathe([(rr-.6, zr), (rr+.05, zr), (rr+.05, zr+.05), (rr, zr+.06), (rr, zr+.09), (rr-.6, zr+.09)], (0, 0, 0), Z, sg(96)); dz = math.degrees
+    base.lathe([(rr-O.get('lip', .6), 0), (rr+.10, 0), (rr+.10, .05), (rr+.03, .06), (rr+.03, zr-.14), (rr+.07, zr-.13), (rr+.07, zr-.05), (rr-.02, zr-.045), (rr-.02, zr-.012), (rr-O.get('lip', .6), zr-.012)], (0, 0, 0), Z, sg(96)); hi and bolts(base, (0, 0, .05), Z, rr+.065, 56, .018, .018)
+    A.solid(h, O.get('chamfer', .03)); h.lathe([(rr-O.get('lip', .6), zr), (rr+.05, zr), (rr+.05, zr+.05), (rr, zr+.06), (rr, zr+.09), (rr-O.get('lip', .6), zr+.09)], (0, 0, 0), Z, sg(96)); dz = math.degrees
     for x in GX:
         o = T0+X*x; R, a0, a1 = O['drum']; shutter(g, T0, x, R, W-.025, a0, a1); s0, s1, rc = O['cuff']; cheeks(h, A, x, T0, R, (S['elev'][1], S['recoil']), rc+.10); g.lathe([(rc-.06, s0), (rc+.10, s0), (rc+.05, s0+.12), (rc+.012, s0+.30), (rc, s1-.10), (rc+.012, s1-.09), (rc+.012, s1-.03), (rc-.008, s1), (rc-.06, s1)], o, Y, sg(44), 'bloomer'); hi and [g.lathe([(rc-.01, s), (rc+.016, s+.012), (rc+.016, s+.030), (rc-.01, s+.042)], o, Y, 40, 'dark') for s in (s1-.16,)]
         L = A.slot(x, W+.035); L = [p+(A.nf if i < len(L)//2+1 else A.nr)*.008 for i, p in enumerate(L)]; hi and h.tube(L, .018, 5, closed=True)
@@ -113,7 +113,7 @@ def german(S, A, GX, prof, bore, hoops, O, seed=1):
         for x, y in O['hatches']: hatch(h, A.top(q*x, y), .74, .74, A.rn(y))
         for x, y, r in O['vents']: cowl(h, A.top(q*x, y), r, r*1.25)
         for x, y in O.get('eyes', ()): eye(h, A.top(q*x, y), A.rn(y), Y, .06)
-        y0, y1 = O.get('roofrail', (0, 0))
+        y0, y1 = O.get('roofrail') or (0, 0)
         if y1 > y0: P = [A.top(q*(A.half(y)-.12), y) for y in [lerp(y0, y1, i/3) for i in range(4)]]; rope(h, P, .80, 1.15)
     for y in O['seams']: w = A.half(y); seam(h, A.top(-w+.03, y), A.top(w-.03, y), A.rn(y-.01), .013); [studs(h, [A.top(-w+.18, y+e), A.top(w-.18, y+e)], A.rn(y+e), O.get('pitch', .34), .024) for e in (-.10, .10)]
     for y0, y1, x0, x1 in O.get('ribs', ()):                                   # butts running fore and aft over the sloping roof, their bolts either side
