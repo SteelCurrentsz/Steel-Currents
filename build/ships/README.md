@@ -147,6 +147,8 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `soldati_lines.py`, `soldati.py`, `regia_dd.py` | the Soldati: laid out over the owner's pictures of her; the Italian destroyers' 120 mm twin, triple tubes, 20 mm and 13.2 mm twins |
 | `kirov_lines.py`, `kirov.py`, `kirov_guns.py` | the Kirov as rebuilt by 1953: laid out over the owner's two pictures of her; the Soviet 180 mm triple and single 100 mm, her director |
 | `surcouf.py` | the Surcouf, hull and all: laid out over the owner's two pictures of her; her 203 mm turret and her 13.2 mm guns |
+| `napoli_lines.py`, `napoli.py`, `napoli_guns.py` | the Napoli, a cruiser that never was: laid out over the owner's pictures of her; her 254 mm and 152 mm triples and the closed 37 mm twin |
+| `soyuz_lines.py`, `soyuz.py`, `soyuz_bridge.py`, `soyuz_after.py`, `soyuz_guns.py` | the Sovetsky Soyuz as she might have been finished: laid out over the owner's three pictures of her; her 406 mm triple, her 152 mm and 100 mm twins, the 37 mm quad in its round house, her directors |
 | `sevastopol_lines.py`, `sevastopol.py`, `soviet_big.py` | the Sevastopol of Project 69, never launched: off a small published copy of the design's drawing; the 305 mm triple, the 152 mm and 100 mm twins, the 37 mm quadruple |
 | `arkhangelsk_lines.py`, `arkhangelsk.py`, `rsov.py` | the Arkhangelsk (HMS Royal Sovereign as lent in 1944), off the plan of her in Warships To-day (1936) and a wartime photograph from the air; her guns |
 | `kuznetsov_lines.py`, `kuznetsov.py`, `kuzguns.py`, `kuznetsov_deck.py` | the Admiral Kuznetsov: no plans of her are public, so her lines, deck edge and ramp were solved from five photographs of her at once (where each camera stood, then every point seen in two of them); `kuznetsov_deck.py` paints her flight deck and makes her lifts |
@@ -898,6 +900,30 @@ read off them; what stands inside her bridge, and the door and ladder under it, 
 the drum behind it on a circle about its own pivot (`rj`), so it trains without meeting it. Her nose must be closed
 under the guns (`tidy` over each ring's foot in `turret203c`): left open it was a black hole from ahead. Her derrick and
 Besson are `surcouf.js`'s.
+
+## Napoli
+
+No such ship was built or ordered. Her arrangement was read off the owner's pictures of her, by solving
+where each was taken from, and laid over them again as she was drawn (a few hundredths of her tower's
+height out at most); every face is new, in plain greys, with no marks or name of anybody's on her.
+Worked out, as the pictures don't show it: her lines under water (`napoli_lines.py`, 20,800 t), the
+inside of her bridge, what is abaft her after funnel on the far side. Her catapults' girders are the
+game's own, on turntables at the after end of her long house, where the pictures have theirs.
+`B1`, `B2`, `UP`, `WG`, `G0` to `G2` and `DK` in `napoli.py` are her bridge's and her tower's floors.
+
+## Sovetsky Soyuz
+
+As she might have been finished, off three pictures of a model of her that the owner gave (1 Jan 2027). Nothing of anybody's model was opened: each
+picture's camera was worked out from points of known place, and a corner seen in two or three of them was then measured. Every plate is drawn new.
+
+- `soyuz_bridge.py` is her fore house, wheelhouse, conning tower, tower and bridge; `soyuz_after.py` her trunk and funnels (`Stack`), the after tower
+  that hangs over its walk, the four legs of her mainmast (`MAST`), her cranes and boats; `soyuz.py` the rest. Heights and outlines stand at the head of each.
+- Measured, to about a hand: her bridge works, funnels, after tower, mast, deck edges, wires. Worked out: whatever no picture shows, such as her starboard
+  side (the port one's mirror), the far ends of the boats, all that is under water.
+- Her boat deck is at `BD` before the directors' second drum and a storey higher (`AD`) abaft it.
+- Her signal lamps are the game's own, in `build/bridges/seatfix.txt`.
+- **After any change to a ship run `python3 build/ships/loose.py <her .glb>`** (25 s): it lists every piece that nothing holds, and how far off it stands.
+  Her lookout's brackets hung over the sea and the Napoli's mast ladder beside her mast until it was asked.
 
 ## Plating that faces the wrong way
 

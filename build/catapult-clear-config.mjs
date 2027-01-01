@@ -8,8 +8,6 @@ export const CLEAR = {
   // The little staff on her launch's cabin, under the girder as it swings.
   b65: { take: [[3.2, 3.9, 10.3, 12, -20.3, -19.1]] },
   // The models' own scouts, and the gear they stood on.
-  // (And the derrick boom that lay across hers.)
-  napoli: { take: [[-4.8, -3.8, 5.1, 7.1, -12, -11.8], [3.8, 4.8, 5.1, 7.1, -12, -11.8], [4.4, 5.9, 5.85, 9, -14, 7], [-5.9, -4.4, 5.85, 9, -14, 7]] },
   yamato: { take: [[8.9, 12.1, 10.1, 11.9, -122.9, -102.9], [-12.1, -8.9, 9.6, 11.9, -122.9, -102.9]] },
   // Her old scout's hull, and her boat cranes' booms, swung in over the new.
   fargo: { take: [[4.8, 7.8, 6.6, 7.7, -81, -59.6], [-7.8, -4.8, 6.6, 7.7, -81, -59.6]] },
@@ -22,7 +20,6 @@ export const CLEAR = {
   // Her crane, her ensign staff, and the stops that caught the car.
   // Her ensign staff.
   // The stands on her girder, and her ensign staff.
-  soyuz: { take: [[-0.7, 0.7, 8.35, 10.5, -123.1, -119.7], [-1.5, 1.5, 5.9, 16, -137.5, -133.3]] },
   satsuma: {
     take: [[9.3, 12.7, 10.4, 15, -132.1, -110.5], [-12.7, -9.3, 9.9, 15, -132.1, -110.5]],
     keep: [[9.4, 12.6, 10.9, 11.3, -125, -121.8], [-12.6, -9.4, 10.2, 10.8, -125, -121.6]],
