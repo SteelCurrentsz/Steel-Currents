@@ -15,7 +15,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.geometry import tessellate_polygon
 
-PAINT = {'paint': 'grey', 'hoop': 'grey', 'slat': 'grey', 'rail': 'rail', 'gun': 'gun', 'bore': 'black', 'glass': 'glass', 'dark': 'dark', 'brass': 'brass', 'canvas': 'canvas', 'wood': 'wood', 'cover': 'canvas'}
+PAINT = {'paint': 'grey', 'hoop': 'grey', 'slat': 'grey', 'rail': 'rail', 'gun': 'gun', 'bore': 'black', 'glass': 'glass', 'dark': 'dark', 'brass': 'brass', 'canvas': 'canvas', 'wood': 'wood', 'cover': 'canvas', 'tread': 'deck', 'red': 'red', 'white': 'white'}
 MADE = {}; BACKS = [0]
 
 

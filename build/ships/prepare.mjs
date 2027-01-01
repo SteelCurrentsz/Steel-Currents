@@ -10,6 +10,8 @@ import { SATSUMA_PAINTS, BOOT } from '../kriss-paints.mjs';
 const RACK = [6, 6, 6, 5, 5].flatMap((n, r) => [...Array(n)].map((_, k) => [+(0.155 * (2.5 - k)).toFixed(4), +(0.205 * (2 - r) + 0.02).toFixed(3)]));
 // The five mouths of the 21-inch quintuple tubes (tubes21.py).
 const CANS141 = [[0.35, 3.785, 1.859], [-0.35, 3.785, 1.859], [0.35, 3.212, 2.261], [-0.35, 3.212, 2.261]];      // the Harpoon's four covers (usn_mounts.py)
+/** The middles of a Mark 41's lids: `nx` by `ny` modules of eight (usn_mounts.py), `y` the lids' tops. */
+const cells41 = (nx, ny, y) => Array.from({ length: nx * ny * 8 }, (_, k) => { const c = k % 4, i = Math.floor(k / 4) % nx, r = Math.floor(k / (4 * nx)); return [(i - (nx - 1) / 2) * 3.43 + (c - 1.5) * 0.8, y, (Math.floor(r / 2) - (ny - 1) / 2) * 2.06 + (r % 2 ? 0.49 : -0.49)].map((v) => +v.toFixed(3)); });
 const LANES21 = [-1.4, -0.7, 0, 0.7, 1.4].map((x) => [x, 1.06, 4.35]);
 
 /** How each kind of mounting is cut: what the game's sheet calls its piece, its barrels, how many faces it may keep. */
@@ -78,6 +80,7 @@ const GUNS = {
   dp538: { as: 'sec', fine: true, guns: 2, tris: 20000, barrelTris: 5000 },
   tt21h: { as: 'tubes', fine: true, tubes: 5, tris: 50000, mouths: LANES21 }, tt21o: { as: 'tubes', fine: true, tubes: 5, tris: 47000, mouths: LANES21 },
   hpn4: { as: 'hpn', fine: true, whole: true, tris: 33000, error: 0.001, mouths: CANS141 },
+  vls8: { as: 'vls', fine: true, whole: true, tris: 12000, error: 0.001, mouths: cells41(1, 1, 0.52) }, vls32: { as: 'vls', fine: true, whole: true, tris: 40000, error: 0.001, mouths: cells41(2, 2, 0.72) },
   t36: { as: 'main', guns: 2, tris: 17000, barrelTris: 3200 },
   t36a: { as: 'main', guns: 2, tris: 19000, barrelTris: 3200 },
   c15: { as: 'sec', guns: 1, tris: 4000, barrelTris: 1100 },

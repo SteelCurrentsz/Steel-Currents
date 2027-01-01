@@ -3124,7 +3124,8 @@ untouched.
   (40 mm Bofors twin, Mark 1), `bof40q` (quadruple, Mark 2; both out of `mounts/bofors.py`), `dp538`
   (5-inch/38 twin, Marks 28 and 32), `tt21h` and `tt21o` (21-inch quintuple tubes, Mark 15 with its blast hood
   and the open Mark 14; `take(…, one=True)`, since nothing of them lifts), `hpn4`
-  (Harpoon, four canisters on the Mark 141 frame, fixed: pointed by its seat's yaw). **On no ship until the owner names one.**
+  (Harpoon, four canisters on the Mark 141 frame, fixed: pointed by its seat's yaw), `vls8` and `vls32`
+  (Mark 41, one module on a skirt and four in one coaming; lids shut, one lid's place each in `mouths`). **On no ship until the owner names one.**
 - `fine: true` in `GUNS` packs a mounting in millimetres (0x20000000 in its head, `packPieceCompact` and `decodePiece`): in the usual
   centimetres rivets, window frames and 12 mm plates run into one another and show black. A piece holds 65535 points at
   most once its hard edges are parted; the hooded tubes come to 61400. `mouths` gives muzzles that all but touch.
