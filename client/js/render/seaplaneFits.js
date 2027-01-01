@@ -312,10 +312,14 @@ export const SEAPLANE_FITS = {
   hildebrand: { aero: 'arado', cross: true, at: [0, 5.05, -12], gauge: 1.2, front: 11.3, a: 6.9, high: 0.25, draw: false },
   // On her turntable abaft Dora, where the design of 1939 has it (build/ships/kurfurst.py): athwart her, trained out to shoot.
   kurfurst: { deep: 0.55, aero: 'arado', at: [0, 8.40, -109], base: PI / 2, out: 0.2, back: -7.0, front: 7.4, a: 0.5 },
+  // On the turntable on her quarterdeck, its girder stowed fore and aft and trained out over her
+  // starboard quarter (build/ships/soyuz.py).
+  soyuz: { deep: 0.7, aero: 'kor1', at: [-1, 6.0, -119.3], base: PI, rest: -0.06, out: 0.75, back: -12.4, front: 10.6, a: -1.5 },
   // On the turntable on its house between her funnels (build/ships/sevastopol.py).
   sevastopol: { deep: 0.8, aero: 'kor1', at: [0, 12.25, -10.9], base: 0, out: 1.3, back: -10, front: 10, a: -4.5 },
-  // Either side of her hangar deck, each on a turntable at its after end.
-  napoli: { deep: 1, aero: 'ro43', pair: true, at: [5.13, 7.31, -11.94], base: 0, rest: 0.14, out: 1.2, back: -1.2, front: 18.4, a: 7 },
+  // Either side of her long house, on a turntable at its after end, its girder lying along the house's wall
+  // (build/ships/napoli.py).
+  napoli: { deep: 0.62, aero: 'ro43', pair: true, at: [7.58, 8.08, -11.1], base: 0, rest: 0, out: 1.2, back: -0.8, front: 16.4, a: 6.2 },
   // Her catapults went at her refit and her model has none: one drawn athwart
   // her quarterdeck, forward of her Bofors.
   richelieu: { deep: 0.986, aero: 'loire', at: [0, null, -91.6], lift: 1.75, base: PI / 2, back: -9.5, front: 9.7, a: -4 },

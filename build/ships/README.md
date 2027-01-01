@@ -137,6 +137,8 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `soldati_lines.py`, `soldati.py`, `regia_dd.py` | the Soldati: laid out over the owner's pictures of her; the Italian destroyers' 120 mm twin, triple tubes, 20 mm and 13.2 mm twins |
 | `kirov_lines.py`, `kirov.py`, `kirov_guns.py` | the Kirov as rebuilt by 1953: laid out over the owner's two pictures of her; the Soviet 180 mm triple and single 100 mm, her director |
 | `surcouf.py` | the Surcouf, hull and all: laid out over the owner's two pictures of her; her 203 mm turret and her 13.2 mm guns |
+| `napoli_lines.py`, `napoli.py`, `napoli_guns.py` | the Napoli, a cruiser that never was: laid out over the owner's pictures of her; her 254 mm and 152 mm triples and the closed 37 mm twin |
+| `soyuz_lines.py`, `soyuz.py`, `soyuz_guns.py` | the Sovetsky Soyuz as she might have been finished: laid out over the owner's three pictures of her; her 406 mm triple, her 152 mm and 100 mm twins, the 37 mm quad in its round house, her directors |
 | `sevastopol_lines.py`, `sevastopol.py`, `soviet_big.py` | the Sevastopol of Project 69, never launched: off a small published copy of the design's drawing; the 305 mm triple, the 152 mm and 100 mm twins, the 37 mm quadruple |
 | `arkhangelsk_lines.py`, `arkhangelsk.py`, `rsov.py` | the Arkhangelsk (HMS Royal Sovereign as lent in 1944), off the plan of her in Warships To-day (1936) and a wartime photograph from the air; her guns |
 | `kuznetsov_lines.py`, `kuznetsov.py`, `kuzguns.py`, `kuznetsov_deck.py` | the Admiral Kuznetsov: no plans of her are public, so her lines, deck edge and ramp were solved from five photographs of her at once (where each camera stood, then every point seen in two of them); `kuznetsov_deck.py` paints her flight deck and makes her lifts |
@@ -882,6 +884,27 @@ read off them; what stands inside her bridge, and the door and ladder under it, 
 the drum behind it on a circle about its own pivot (`rj`), so it trains without meeting it. Her nose must be closed
 under the guns (`tidy` over each ring's foot in `turret203c`): left open it was a black hole from ahead. Her derrick and
 Besson are `surcouf.js`'s.
+
+## Napoli
+
+No such ship was built or ordered. Her arrangement was read off the owner's pictures of her, by solving
+where each was taken from, and laid over them again as she was drawn (a few hundredths of her tower's
+height out at most); every face is new, in plain greys, with no marks or name of anybody's on her.
+Worked out, as the pictures don't show it: her lines under water (`napoli_lines.py`, 20,800 t), the
+inside of her bridge, what is abaft her after funnel on the far side. Her catapults' girders are the
+game's own, on turntables at the after end of her long house, where the pictures have theirs.
+`B1`, `B2`, `UP`, `WG`, `G0` to `G2` and `DK` in `napoli.py` are her bridge's and her tower's floors.
+
+## Sovetsky Soyuz
+
+Never finished, so there is no photograph of her. The arrangement, every height and every outline of
+her upperworks were read off three pictures the owner supplied, by solving where each was taken from;
+her size is the design's (269.4 m, 38.9 m across), and every face is drawn new, in plain greys.
+Seen over the picture she was measured from, her tower lies within a few hundredths of its height.
+Worked out, as the pictures don't show it: the inside of her bridge, what is under her boats and
+behind her after funnel. Her catapult's girder is the game's own; her model has the turntable.
+`BX`, `OB` and `TP` in `soyuz.py` are her tower's floors, `BF`, `WG`, `OF`, `OS` and `TF` the outlines that
+stand on them: change one, then measure her bridge and her lamps again.
 
 ## Plating that faces the wrong way
 

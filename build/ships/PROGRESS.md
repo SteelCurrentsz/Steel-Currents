@@ -84,6 +84,8 @@ with it the same day, and the Nevada is the first drawn with it from the start.
 - [x] Soldati (1 Jan 2027, laid out over the owner's pictures of her; `soldati.py`, her guns in `regia_dd.py`)
 - [x] Kirov (1 Jan 2027, laid out over the owner's pictures of her; `kirov.py`, her guns in `kirov_guns.py`)
 - [x] Surcouf (January 2027, over the owner's pictures)
+- [x] Sovetsky Soyuz (1 Jan 2027), over the owner's three pictures, as she might have been finished
+- [x] RN Napoli, a large cruiser that never was (1 Jan 2027, off the owner's pictures of her)
 
 ## To do: War Thunder (0 left of 43)
 

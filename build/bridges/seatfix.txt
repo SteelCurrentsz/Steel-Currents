@@ -1,4 +1,10 @@
 # ship  light  x  y  z  side      (a ship named here has only the lights named here)
+soyuz sl_eu120 4.9 22.58 4.3 1         # the after end of her bridge wing
+soyuz sl_eu120 -4.9 22.58 4.3 -1         # the after end of her bridge wing
+soyuz sl_eu120 5 18.25 2.1 1         # the square tub abaft her tower
+soyuz sl_eu120 -5 18.25 2.1 -1         # the square tub abaft her tower
+soyuz sl_eu120 4 17.9 -35.1 1         # the wing of her after tower
+soyuz sl_eu120 -4 17.9 -35.1 -1         # the wing of her after tower
 surcouf sl_modern 0 6.95 -2.48 0         # the after end of her tower
 gato sl_us12 0 6.06 12.15 0        # its post in her bridge
 sboat sl_ger60 0 3.35 3.62 0           # behind her Kalottenbrücke
@@ -30,3 +36,5 @@ tirpitz sl_ger60 5.2 22.17 19.7 1
 tirpitz sl_ger60 -5.2 22.17 19.7 -1
 tirpitz sl_ger150 2.75 18.62 -22.4 1
 tirpitz sl_ger150 -2.75 18.62 -22.4 -1
+napoli sl_eu75 2.5 14.95 18.5 1         # her upper bridge's planked after part
+napoli sl_eu75 -2.5 14.95 18.5 -1         # her upper bridge's planked after part
