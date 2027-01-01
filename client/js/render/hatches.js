@@ -29,6 +29,8 @@ const roundMat = new THREE.MeshLambertMaterial({ color: 0xc3c8bd });
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0);
 const rect = (hu, hv) => [[-hu, -hv], [hu, -hv], [hu, hv], [-hu, hv]];
+// The Nakhimov's Granit lids have their corners cut off.
+const NAKH_LID = [[-1.58, -1.13], [-1.18, -1.73], [1.18, -1.73], [1.58, -1.13], [1.58, 1.13], [1.18, 1.73], [-1.18, 1.73], [-1.58, 1.13]];
 const disc = (r, n = 16) => Array.from({ length: n }, (_, i) => {
   const a = ((i + 0.5) / n) * Math.PI * 2;
   return [Math.cos(a) * r, Math.sin(a) * r];
@@ -66,17 +68,17 @@ const LIDS = {
   slava: (kind, at, M) => {
     const [x, y, z] = M.tubes[at] || [];
     if (kind === 'osa') return osaWell(M.rails[at], at);
-    if (kind === 'vulcan') return [tubeCap(M, at, { r: 0.98, cap: 0.35, top: 1.4, deep: 2.4 })];
+    if (kind === 'vulcan') return [tubeCap(M, at, { r: 1.12, cap: 0.14, top: 0.4, deep: 2.4 })];
     if (kind !== 's300') return [];
     // One of eight round a drum, hinged on the outside of the ring.
-    const i = at % 8, a = (i * Math.PI) / 4;
-    return [{ key: at, o: V(x, y, z), n: UP, a: UP, h: V(Math.sin(a), 0, Math.cos(a)), shape: disc(0.47), cap: 0.09, top: 0.1, deep: 8, open: 1.75 }];
+    const i = at % 8, a = ((i + 0.5) * Math.PI) / 4;
+    return [{ key: at, o: V(x, y, z), n: UP, a: UP, h: V(Math.sin(a), 0, Math.cos(a)), shape: disc(0.5), cap: 0.18, top: 0.1, deep: 8, open: 1.75 }];
   },
   nakhimov: (kind, at, M) => {
     const [x, y, z] = M.tubes[at];
-    if (kind === 'granit') return [deckHatch(M, at, x > 3 || (x < 0 && x > -3) ? 1 : -1, 0.99, 1.6)];
+    if (kind === 'granit') return [{ ...deckHatch(M, at, x > 3 || (x < 0 && x > -3) ? 1 : -1, 1.7, 1.55), shape: NAKH_LID }];
     // One hatch to a drum, each round brought round under it in turn.
-    return [{ key: `d${x},${z}`, o: V(x, y, z), n: UP, a: UP, h: V(Math.sign(x) || 1, 0, 0), shape: rect(1.38, 1.0), cap: 0.2, top: 0.12, deep: 8, open: 1.75 }];
+    return [{ key: `d${x},${z}`, o: V(x, y, z), n: UP, a: UP, h: V(Math.sign(x) || 1, 0, 0), shape: rect(0.8, 1.12), cap: 0.2, top: 0.12, deep: 8, open: 1.75 }];
   },
   kuznetsov: (kind, at, M) => {
     const [x, y, z] = M.tubes[at];
@@ -84,7 +86,7 @@ const LIDS = {
     const s = Math.sign(x);
     return [{ key: `d${x},${z}`, o: V(x, y, z), n: UP, a: UP, h: V(s * 0.72, 0, 0.69).normalize(), shape: disc(0.31), cap: 0.1, top: 0.08, deep: 3.6, open: 1.75 }];
   },
-  sovremenny: (kind, at, M) => (kind === 'sunburn' ? [tubeCap(M, at, { r: 0.74, cap: 0.22, top: 0.9, deep: 2.4 })] : []),
+  sovremenny: (kind, at, M) => (kind === 'sunburn' ? [tubeCap(M, at, { r: 0.8, cap: 0.22, top: 0.9, deep: 2.4 })] : []),
   missouri: (kind, at, M) => (kind === 'harpoon' ? [canister(M, at, 0.2)] : []),
 };
 
@@ -133,10 +135,10 @@ function osaWell(rail, i) {
   const [x, , z] = rail;
   const half = Array.from({ length: 9 }, (_, k) => {
     const a = (k / 8) * Math.PI;
-    return [Math.cos(a) * 1.62, Math.sin(a) * 1.62];
+    return [Math.cos(a) * 1.44, Math.sin(a) * 1.44];
   });
   return [1, -1].map((s) => ({
-    key: `o${i}${s}`, o: V(x, 7.9, z), n: UP, a: UP, h: V(0, 0, s), shape: half, cap: 0.25, top: 0.12, deep: 3.4, open: 1.65, rise: s > 0 ? rail : null, stay: 9,
+    key: `o${i}${s}`, o: V(x, 6.82, z), n: UP, a: UP, h: V(0, 0, s), shape: half, cap: 0.25, top: 0.12, deep: 3.4, open: 1.65, rise: s > 0 ? rail : null, stay: 9,
   }));
 }
 
@@ -147,8 +149,8 @@ function osaWell(rail, i) {
  */
 const ARMS = {
   sovremenny: [
-    { x: 0, z: 35.35, y: 10.965, r: 2.2, trunnion: [13.42, 35.17], half: 0.56, round: 'g', on: 0.68 },
-    { x: 0, z: -43.26, y: 7.765, r: 2.2, trunnion: [10.22, -43.09], half: 0.56, round: 'g', on: 0.68 },
+    { x: 0, z: 34.97, y: 10.56, r: 2.2, trunnion: [12.65, 34.97], half: 0.54, round: 'g', on: 0.68 },
+    { x: 0, z: -43.6, y: 7.66, r: 2.2, trunnion: [9.75, -43.6], half: 0.54, round: 'g', on: 0.68 },
   ],
 };
 const ARM_ELEV = 0.62;

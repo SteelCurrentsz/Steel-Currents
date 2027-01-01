@@ -5050,7 +5050,8 @@ const NOV26 = [
   // Nor for the Ōyodo.
   { id: 'oyodo', type: 'CL', nation: 'jpn', era: 'wwii' },
   { id: 'yubari', type: 'CL', nation: 'jpn', era: 'wwii' },
-  { id: 'nakhimov', type: 'CA', nation: 'sov', era: 'modern', link: 'https://skfb.ly/pBNos', title: 'Kirov-class cruiser', by: 'SB-129' },
+  // Nor for the Nakhimov.
+  { id: 'nakhimov', type: 'CA', nation: 'sov', era: 'modern' },
   { id: 'maine', type: 'BB', nation: 'usa', era: 'wwii' },
   { id: 'tennessee', type: 'BB', nation: 'usa', era: 'wwii' },
 ];
@@ -5164,12 +5165,12 @@ check('Monster One up on end under a ship in shallow sea is under her keel, not 
 });
 
 // ---- the ships of the last week of November 2026 --------------------------
-// The Tosa, the game's own, and the Frithjof and the Stalingrad, each off the owner's model of her
+// The Tosa, the Frithjof and the Stalingrad, each the game's own or off the owner's model of her
 // by build/prepare-<ship>-hull.mjs, put together by krissShip.js.
 const TOSA_FRITHJOF_STALINGRAD = [
   { id: 'tosa', type: 'BB', nation: 'jpn', order: 'WWII_ORDER' },              // her own model now (build/ships/tosa.py): no credit
   { id: 'frithjof', type: 'CA', nation: 'ger', order: 'WWII_ORDER' },
-  { id: 'stalingrad', type: 'CA', nation: 'sov', order: 'WWII_ORDER', link: 'https://skfb.ly/pKArr', title: 'Project 82 "Stalingrad" battlecruiser model', by: 'Lanko Mykhailo' },
+  { id: 'stalingrad', type: 'CA', nation: 'sov', order: 'WWII_ORDER' },
 ];
 check('the Tosa, the Frithjof and the Stalingrad come in their yards, are credited, and build with every mounting their datasheets list', () => {
   const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
@@ -5535,8 +5536,11 @@ check('every ship marked remade in the Dec 2026 pass wears the Satsuma\'s look, 
   const dir = new URL('../client/js/render/', import.meta.url);
   const ships = readFileSync(new URL('../shared/ships.js', import.meta.url), 'utf8');
   const remade = readdirSync(dir).filter((f) => f.endsWith('.js') && /DONOTREDO: the .* is remade \(Dec 2026 remake pass\)/.test(readFileSync(new URL(f, dir), 'utf8')));
-  // Those since drawn anew (build/ships) wear the look by their own hand and leave this list, so it only ever gets shorter.
-  assert.ok(remade.length >= 1, `only ${remade.length} ships are marked remade`);
+  // Those since drawn anew (build/ships) wear the look by their own hand and leave this list, so it grows
+  // shorter with every batch: a ship that was on it at New Year 2027 is marked still, or has been drawn anew.
+  for (const id of ['cdg', 'guangzhou', 'kirov', 'napoli', 'slava', 'sovremenny', 'surcouf', 'ushakov']) {
+    assert.ok(remade.includes(`${id}.js`) || existsSync(new URL(`../build/ships/${id}.py`, import.meta.url)), `${id} has lost her mark and is not drawn anew`);
+  }
   for (const f of remade) {
     const id = f.replace(/\.js$/, '');
     const r = readFileSync(new URL(f, dir), 'utf8');
@@ -5936,7 +5940,7 @@ check('the list of measured bridges holds the whole fleet, not the last ship mea
 });
 
 // The ships drawn afresh for the game in Blender (build/ships/), and the files they are kept in.
-const REMADE = [['surcouf', 'FS-Surcouf-blender'], ['kirov', 'Kirov-blender'], ['soldati', 'RN-Soldati-blender'], ['conde', 'Conde-blender'], ['lorraine', 'FS-Lorraine-blender'], ['dunkerque', 'FS-Dunkerque-blender'], ['richelieu', 'FS-Richelieu-blender'], ['uclass3', 'HMS-U-class-III-blender'], ['dido', 'HMS-Dido-blender'], ['ajax', 'HMS-Ajax-blender'], ['county', 'HMS-Sussex-blender'], ['tribal', 'HMS-Cossack-blender'], ['implacable', 'HMS-Implacable-blender'], ['hclass', 'HMS-Harvester-blender'], ['revenge', 'HMS-Revenge-blender'], ['agincourt', 'HMS-Agincourt-blender'], ['type7c41', 'KMS-Type-VIIC41-blender'], ['type7c', 'KMS-Type-VIIC-blender'], ['z57', 'KMS-Z57-blender'], ['z1', 'KMS-Z1-blender'], ['grafzeppelin', 'KMS-Graf-Zeppelin-blender'], ['hildebrand', 'KMS-Hildebrand-blender'], ['hagen', 'KMS-Hagen-blender'], ['frithjof', 'KMS-Frithjof-blender'], ['beowulf', 'KMS-Beowulf-blender'], ['hipper', 'KMS-Admiral-Hipper-blender'], ['scheer', 'KMS-Admiral-Scheer-blender'], ['spee', 'KMS-Admiral-Graf-Spee-blender'], ['burke', 'USS-Arleigh-Burke-blender'], ['ticonderoga', 'USS-Ticonderoga-blender'], ['missouri', 'USS-Missouri-blender'], ['oregon', 'USS-Oregon-blender'], ['tillman', 'USS-Tillman-blender'], ['victory', 'SS-Victory-blender'], ['liberty', 'SS-Liberty-blender'], ['lcm', 'LCM-8-blender'], ['higgins', 'LCVP-blender'], ['pt', 'Elco-PT-blender'], ['evarts', 'USS-Evarts-blender'], ['midwaycv', 'USS-Midway-blender'], ['lexington', 'USS-Lexington-blender'], ['essex', 'USS-Essex-blender'], ['hornet', 'USS-Hornet-blender'], ['gato', 'USS-Gato-blender'], ['maine', 'USS-Maine-blender'], ['texas', 'USS-Texas-blender'], ['newmexico', 'USS-New-Mexico-blender'], ['pennsylvania', 'USS-Pennsylvania-blender'], ['tennessee', 'USS-California-blender'], ['maryland', 'USS-Maryland-blender'], ['indianapolis', 'USS-Indianapolis-blender'], ['desmoines', 'USS-Des-Moines-blender'], ['brooklyn', 'USS-Brooklyn-blender'], ['cleveland', 'USS-Cleveland-blender'], ['alaska', 'USS-Alaska-blender'], ['massachusetts', 'USS-Massachusetts-blender'], ['taiho', 'IJN-Taiho-blender'], ['shokaku', 'IJN-Shokaku-blender'], ['soryu', 'IJN-Soryu-blender'], ['hosho', 'IJN-Hosho-blender'], ['yubari', 'IJN-Yubari-blender'], ['tenryu', 'IJN-Tenryu-blender'], ['kitakami', 'IJN-Kitakami-blender'], ['samidare', 'IJN-Samidare-blender'], ['fubuki', 'IJN-Fubuki-blender'], ['shimakaze', 'IJN-Shimakaze-blender'], ['yugumo', 'IJN-Yugumo-blender'], ['agano', 'IJN-Agano-blender'], ['b65', 'IJN-B65-blender'], ['aki', 'IJN-Aki-blender'], ['owari', 'IJN-Owari-blender'], ['hyuga', 'IJN-Hyuga-blender'], ['ise', 'IJN-Ise-blender'], ['tosa', 'IJN-Tosa-blender'], ['yumihari', 'IJN-Yumihari-blender'], ['amagi', 'IJN-Amagi-blender'], ['kongo', 'IJN-Kongo-blender'], ['tiger', 'HMS-Tiger-blender'], ['mutsu', 'IJN-Mutsu-blender'], ['maya', 'IJN-Maya-blender'], ['takao', 'IJN-Takao-blender'], ['warspite', 'HMS-Warspite-blender'], ['repulse', 'HMS-Repulse-blender'], ['renown', 'HMS-Renown-blender'], ['ironduke', 'HMS-Iron-Duke-blender'], ['illustrious', 'HMS-Illustrious-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['hood', 'HMS-Hood-blender'], ['kgv', 'HMS-King-George-V-blender'], ['rodney', 'HMS-Rodney-blender'], ['fiji', 'HMS-Fiji-blender'], ['wasp', 'USS-Wasp-blender'], ['ranger', 'USS-Ranger-blender'], ['balao', 'USS-Balao-blender'], ['algerie', 'Algerie-blender'], ['bearn', 'Bearn-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['akizuki', 'IJN-Akizuki-blender'], ['matsu', 'IJN-Matsu-blender'], ['vanguard', 'HMS-Vanguard-blender'], ['aoba', 'IJN-Aoba-blender'], ['furutaka', 'IJN-Furutaka-blender'], ['n3', 'HMS-N3-blender'], ['g3', 'HMS-G3-blender'], ['lion', 'HMS-Lion-blender'], ['leviathan', 'HMS-Leviathan-blender'], ['kuznetsov', 'Admiral-Kuznetsov-blender'], ['arkhangelsk', 'Arkhangelsk-blender'], ['sevastopol', 'Sevastopol-blender'], ['chapayev', 'Chapayev-blender'], ['sanmartin', 'ARA-San-Martin-blender'], ['morosini', 'RN-Morosini-blender'], ['aquila', 'RN-Aquila-blender'], ['borgia', 'RN-Cesare-Borgia-blender'], ['doria', 'RN-Andrea-Doria-blender'], ['trento', 'RN-Trento-blender'], ['roma', 'RN-Roma-blender'], ['shinano', 'IJN-Shinano-blender'], ['ryujo', 'IJN-Ryujo-blender'], ['akagi', 'IJN-Akagi-blender'], ['oyodo', 'IJN-Oyodo-blender'], ['yodo', 'IJN-Yodo-blender'], ['mogami', 'IJN-Mogami-blender'], ['suzuya', 'IJN-Suzuya-blender'], ['tone', 'IJN-Tone-blender']];
+const REMADE = [['surcouf', 'FS-Surcouf-blender'], ['kirov', 'Kirov-blender'], ['sovremenny', 'Sovremenny-blender'], ['slava', 'Slava-blender'], ['nakhimov', 'Nakhimov-blender'], ['stalingrad', 'Stalingrad-blender'], ['soldati', 'RN-Soldati-blender'], ['conde', 'Conde-blender'], ['lorraine', 'FS-Lorraine-blender'], ['dunkerque', 'FS-Dunkerque-blender'], ['richelieu', 'FS-Richelieu-blender'], ['uclass3', 'HMS-U-class-III-blender'], ['dido', 'HMS-Dido-blender'], ['ajax', 'HMS-Ajax-blender'], ['county', 'HMS-Sussex-blender'], ['tribal', 'HMS-Cossack-blender'], ['implacable', 'HMS-Implacable-blender'], ['hclass', 'HMS-Harvester-blender'], ['revenge', 'HMS-Revenge-blender'], ['agincourt', 'HMS-Agincourt-blender'], ['type7c41', 'KMS-Type-VIIC41-blender'], ['type7c', 'KMS-Type-VIIC-blender'], ['z57', 'KMS-Z57-blender'], ['z1', 'KMS-Z1-blender'], ['grafzeppelin', 'KMS-Graf-Zeppelin-blender'], ['hildebrand', 'KMS-Hildebrand-blender'], ['hagen', 'KMS-Hagen-blender'], ['frithjof', 'KMS-Frithjof-blender'], ['beowulf', 'KMS-Beowulf-blender'], ['hipper', 'KMS-Admiral-Hipper-blender'], ['scheer', 'KMS-Admiral-Scheer-blender'], ['spee', 'KMS-Admiral-Graf-Spee-blender'], ['burke', 'USS-Arleigh-Burke-blender'], ['ticonderoga', 'USS-Ticonderoga-blender'], ['missouri', 'USS-Missouri-blender'], ['oregon', 'USS-Oregon-blender'], ['tillman', 'USS-Tillman-blender'], ['victory', 'SS-Victory-blender'], ['liberty', 'SS-Liberty-blender'], ['lcm', 'LCM-8-blender'], ['higgins', 'LCVP-blender'], ['pt', 'Elco-PT-blender'], ['evarts', 'USS-Evarts-blender'], ['midwaycv', 'USS-Midway-blender'], ['lexington', 'USS-Lexington-blender'], ['essex', 'USS-Essex-blender'], ['hornet', 'USS-Hornet-blender'], ['gato', 'USS-Gato-blender'], ['maine', 'USS-Maine-blender'], ['texas', 'USS-Texas-blender'], ['newmexico', 'USS-New-Mexico-blender'], ['pennsylvania', 'USS-Pennsylvania-blender'], ['tennessee', 'USS-California-blender'], ['maryland', 'USS-Maryland-blender'], ['indianapolis', 'USS-Indianapolis-blender'], ['desmoines', 'USS-Des-Moines-blender'], ['brooklyn', 'USS-Brooklyn-blender'], ['cleveland', 'USS-Cleveland-blender'], ['alaska', 'USS-Alaska-blender'], ['massachusetts', 'USS-Massachusetts-blender'], ['taiho', 'IJN-Taiho-blender'], ['shokaku', 'IJN-Shokaku-blender'], ['soryu', 'IJN-Soryu-blender'], ['hosho', 'IJN-Hosho-blender'], ['yubari', 'IJN-Yubari-blender'], ['tenryu', 'IJN-Tenryu-blender'], ['kitakami', 'IJN-Kitakami-blender'], ['samidare', 'IJN-Samidare-blender'], ['fubuki', 'IJN-Fubuki-blender'], ['shimakaze', 'IJN-Shimakaze-blender'], ['yugumo', 'IJN-Yugumo-blender'], ['agano', 'IJN-Agano-blender'], ['b65', 'IJN-B65-blender'], ['aki', 'IJN-Aki-blender'], ['owari', 'IJN-Owari-blender'], ['hyuga', 'IJN-Hyuga-blender'], ['ise', 'IJN-Ise-blender'], ['tosa', 'IJN-Tosa-blender'], ['yumihari', 'IJN-Yumihari-blender'], ['amagi', 'IJN-Amagi-blender'], ['kongo', 'IJN-Kongo-blender'], ['tiger', 'HMS-Tiger-blender'], ['mutsu', 'IJN-Mutsu-blender'], ['maya', 'IJN-Maya-blender'], ['takao', 'IJN-Takao-blender'], ['warspite', 'HMS-Warspite-blender'], ['repulse', 'HMS-Repulse-blender'], ['renown', 'HMS-Renown-blender'], ['ironduke', 'HMS-Iron-Duke-blender'], ['illustrious', 'HMS-Illustrious-blender'], ['enterprise', 'USS-Enterprise-blender'], ['fletcher', 'USS-Fletcher-blender'], ['neworleans', 'USS-New-Orleans-blender'], ['pensacola', 'USS-Pensacola-blender'], ['baltimore', 'USS-Baltimore-blender'], ['atlanta', 'USS-Atlanta-blender'], ['fargo', 'USS-Fargo-blender'], ['iowa', 'USS-Iowa-blender'], ['montana', 'USS-Montana-blender'], ['louisiana', 'USS-Louisiana-blender'], ['puertorico', 'USS-Puerto-Rico-blender'], ['nevada', 'USS-Nevada-blender'], ['wichita', 'USS-Wichita-blender'], ['bismarck', 'KMS-Bismarck-blender'], ['tirpitz', 'KMS-Tirpitz-blender'], ['scharnhorst', 'KMS-Scharnhorst-blender'], ['northcarolina', 'USS-North-Carolina-blender'], ['sboat', 'S-100-blender'], ['kurfurst', 'KMS-Grosser-Kurfuerst-blender'], ['hannover', 'KMS-Hannover-blender'], ['hood', 'HMS-Hood-blender'], ['kgv', 'HMS-King-George-V-blender'], ['rodney', 'HMS-Rodney-blender'], ['fiji', 'HMS-Fiji-blender'], ['wasp', 'USS-Wasp-blender'], ['ranger', 'USS-Ranger-blender'], ['balao', 'USS-Balao-blender'], ['algerie', 'Algerie-blender'], ['bearn', 'Bearn-blender'], ['musashi', 'IJN-Musashi-blender'], ['fuso', 'IJN-Fuso-blender'], ['nagato', 'IJN-Nagato-blender'], ['yukikaze', 'IJN-Yukikaze-blender'], ['akizuki', 'IJN-Akizuki-blender'], ['matsu', 'IJN-Matsu-blender'], ['vanguard', 'HMS-Vanguard-blender'], ['aoba', 'IJN-Aoba-blender'], ['furutaka', 'IJN-Furutaka-blender'], ['n3', 'HMS-N3-blender'], ['g3', 'HMS-G3-blender'], ['lion', 'HMS-Lion-blender'], ['leviathan', 'HMS-Leviathan-blender'], ['kuznetsov', 'Admiral-Kuznetsov-blender'], ['arkhangelsk', 'Arkhangelsk-blender'], ['sevastopol', 'Sevastopol-blender'], ['chapayev', 'Chapayev-blender'], ['sanmartin', 'ARA-San-Martin-blender'], ['morosini', 'RN-Morosini-blender'], ['aquila', 'RN-Aquila-blender'], ['borgia', 'RN-Cesare-Borgia-blender'], ['doria', 'RN-Andrea-Doria-blender'], ['trento', 'RN-Trento-blender'], ['roma', 'RN-Roma-blender'], ['shinano', 'IJN-Shinano-blender'], ['ryujo', 'IJN-Ryujo-blender'], ['akagi', 'IJN-Akagi-blender'], ['oyodo', 'IJN-Oyodo-blender'], ['yodo', 'IJN-Yodo-blender'], ['mogami', 'IJN-Mogami-blender'], ['suzuya', 'IJN-Suzuya-blender'], ['tone', 'IJN-Tone-blender']];
 const NEW_MODELS = [
   { id: 'victory' },
   { id: 'dunkerque' },
@@ -7869,13 +7873,6 @@ check('the RF Sovremenny is commissioned before the Slava, in the Modern yard, a
   }
 });
 
-check('the Credits screen credits the model the Sovremenny is drawn from', () => {
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const screen = html.slice(html.indexOf('id="screen-credits"'));
-  assert.ok(screen.includes('Sovremenny-class destroyer'), 'the model is not credited');
-  assert.ok(screen.includes('https://skfb.ly/pBN6X') && screen.includes('SB-129'), 'the credit is not as its licence asks');
-});
-
 check('the RF Slava is commissioned after the Sovremenny, in the Modern yard, armed as the owner asked', () => {
   const i = SHIP_ORDER.indexOf('slava');
   assert.ok(i >= 0, 'the Slava is not in the yard');
@@ -8602,7 +8599,7 @@ check('a tank in a landing craft that goes down goes down with her', () => {
   assert.ok(!t.alive, 'it survived her');
 });
 
-check("the Slava's AK-630s are the owner's AK-630 model: the turret alone, off its pedestal", () => {
+check("the owner's AK-630 model is the turret alone, off its pedestal; the Slava's six are her own, each a casing that trains and a gun that lifts", () => {
   // A gunhouse under a metre tall and under two across, its barrels out in
   // front of it -- nothing of the cone, the rail or the deck it stood on.
   const P = decodeSculptPiece(AK630.house).attributes.position.array;
@@ -8612,10 +8609,10 @@ check("the Slava's AK-630s are the owner's AK-630 model: the turret alone, off i
   assert.ok(hi[0] - lo[0] < 2.0, `the gunhouse is ${(hi[0] - lo[0]).toFixed(2)} m across`);
   assert.ok(AK630.muzzles[0][2] > 0.5, 'its barrels do not stand out in front of it');
   const built = buildSlava();
+  assert.equal(built.aaMounts.length, 6);
   for (const m of built.aaMounts) {
-    const houses = m.children.filter((o) => o.isMesh);
-    assert.ok(houses.some((o) => o.geometry.attributes.position.count === decodeSculptPiece(AK630.house).attributes.position.count),
-      'an AK-630 of hers is not the owner\'s model');
+    const box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3());
+    assert.ok(size.y > 1.2 && size.y < 2.2 && Math.min(size.x, size.z) < 2.7, `an AK-630 of hers is ${size.x.toFixed(2)} by ${size.y.toFixed(2)} by ${size.z.toFixed(2)} m`);
   }
 });
 
@@ -8630,13 +8627,6 @@ check('the Slava fires each missile out of its own tubes: Vulcans forward, S-300
   assert.ok(v.pitch < 0.4, 'the Vulcan did not leave its tube cocked forward');
   assert.equal(s.missiles.left.vulcan, 15);
   assert.equal(s.missiles.left.s300, 64, 'firing a Vulcan spent an S-300F');
-});
-
-check('the Credits screen credits the model the Slava is drawn from', () => {
-  const html = readFileSync(new URL('../client/index.html', import.meta.url), 'utf8');
-  const screen = html.slice(html.indexOf('id="screen-credits"'));
-  assert.ok(screen.includes('Project 1164'), 'the model is not credited');
-  assert.ok(screen.includes('KlyushnikovAI'), 'the credit is not as its licence asks');
 });
 
 check('the IJN Mutsu is commissioned after the Fuso, in the Second World War yard, armed as she was built', () => {
