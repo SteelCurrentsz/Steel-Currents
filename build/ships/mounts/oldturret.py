@@ -1,6 +1,11 @@
 """The earlier American 14-inch turrets: the front of each flank one curved plate that stands on the round barbette and leans in to a straight roof edge, the back
 of it upright, a flat face laid well back, the roof arched across. Ports open, with the toggles for the canvas round them. The outside only."""
 from flatturret import *
+def stad(w, h0, h1, k, r=.15):
+    """A port: round at the top, straight down the sides to a foot with small round corners."""
+    b = h0-w; n = max(2, k//8); m = k-2*n; P = [(w*math.cos(a), h1+w*math.sin(a)) for a in [pi*i/(m-1) for i in range(m)]]
+    return P+[(-w+r-r*math.cos(a), b+r-r*math.sin(a)) for a in [pi/2*i/(n-1) for i in range(n)]]+[(w-r+r*math.sin(a), b+r-r*math.cos(a)) for a in [pi/2*i/(n-1) for i in range(n)]]
+PORT = stad
 class Hull:
     """F, M, E, R: the foot, (x, y): face corner, widest place, where the curved plate ends, back corner. f, e, r: the roof's edge over F, E and R. zf, zr: how high that edge is ahead and
     behind; crown: how far the roof rises over it in the middle; tip: how far the back stands out there."""
