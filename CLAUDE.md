@@ -3106,11 +3106,16 @@ untouched.
   between two walls of her own.
   A pagoda is made with the kit in `mutsu_bridge.py` (`deckp` a platform's plate, `under` the holed knees below it,
   `bulwark`, `hooded`, `shut_sight`, `legs`).
+- **Tosa, Yumihari, Owari, Aki and B-65 drawn again the same way** (1 Jan 2027, owner's asking). The Tosa has no side plates where the
+  owner ringed them. The Owari's tower is the Ise's own, taken whole out of `IJN-Ise-blender.glb` (`BORROW` in owari.py, `borrow` in
+  run.py), as the Ise's model is newer than `ise_bridge.py`: **after a change to the Ise, build the Owari again**. Her funnel is the
+  Yumihari's (`yumihari_funnel.py`). The Aki's and B-65's upperworks are `aki_up.py` and `b65_up.py`; the B-65's stern is off the owner's own picture of it (flush deck, two rudders): don't give her the Musashi's back. A battery's `reach` is the
+  model's own (the cut's log prints it): the Aki's was 3 m short of her muzzles.
 - **Musashi, Kongō and Fusō drawn again over the owner's pictures** (31 Dec 2026, owner's asking: "trace exact", heights
   and scale first, weapons last). A picture's camera is worked out from points of known place, then anything seen in two
   pictures can be measured. `musashi42.py` and `fuso42.py` (with `fuso_lines.py`) are the old scripts: **leave them**, the
   Aki, B-65, Amagi, Ise, Kongō and Tosa are read out of them.
-  The Aki and the B-65 wear the new Musashi's funnel (`musashi_bridge.funnel`). To see what blocks a layer's sight on every
+  The Aki wears the new Musashi's funnel (`musashi_bridge.funnel`). To see what blocks a layer's sight on every
   bearing without running the suite, lay each gun round as `layerLooksOut` in test/run.js does; where a staff stands in it the
   mounting's mask is raised to 0.105 there by hand, **after** `sheet.py` has written the arcs.
 

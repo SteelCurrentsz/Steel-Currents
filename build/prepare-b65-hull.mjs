@@ -10,6 +10,6 @@ import { cutShip } from './ships/prepare.mjs';
 await cutShip({
   name: 'B-65', id: 'b65', src: 'assets/models/IJN-B65-blender.glb',
   credit: 'IJN B-65, made for Steel Currents', loa: 240, draught: 8.8, deckFallback: 7.2, deckFromAbove: true,
-  // Her 10 cm are her second battery.
-  as: { t100s: 'sec' },
+  // Her 10 cm are her second battery; her open triples are apart from her hooded ones.
+  as: { t100s: 'sec', aa25t: 'aa25' },
 });

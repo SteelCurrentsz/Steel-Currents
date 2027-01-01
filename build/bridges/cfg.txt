@@ -5,7 +5,7 @@ algerie o D 6
 amagi F 19.25 Z 44.6 o D 8
 aoba o D 5.5
 aquila o D 4
-b65 F 16.17 Z 30.1 o D 6
+b65 F 22.15 Z 24.2 D 6
 bearn D 3.6
 beowulf F 15.67 Z 37.2 o D 6
 bismarck F 16.1 Z 35.3 o D 5
@@ -67,7 +67,7 @@ nakhimov o D 6
 nimitz o D 6 W 4.2
 northcarolina o D 6
 oregon F 16.39 Z 48.15 o D 6
-owari F 18.47 Z 35.6 o D 6
+owari F 17.04 Z 35.7 o D 7
 oyodo o D 5.5
 pensacola D 4
 puertorico o D 6
@@ -106,12 +106,12 @@ wichita o D 6
 yubari F 11.35 Z 23 o D 3.4
 yugumo F 9.20 Z 29.85 o D 3.4
 yukikaze o D 3.4
-yumihari F 19.25 Z 41.3 o D 8
+yumihari F 17.35 Z 40.2 o D 8
 z1 F 9.5 Z 30.45 o D 6
 z57 F 12.07 Z 23.2 o D 6
 frithjof F 16.87 Z 34.85 o D 6
 hood F 18.1 Z 38.95 o D 5.5
-aki F 21.87 Z 8.0 o D 6
+aki F 33.95 Z -2.4 D 5
 musashi o D 4
 yamato D 3.6
 satsuma D 4
@@ -126,7 +126,7 @@ trento o D 4.4
 chapayev o D 4
 arkhangelsk o D 4
 tiger D 5.4
-tosa F 17.25 Z 33.0 o D 8
+tosa F 18.1 Z 32.3 o D 6
 agano F 13.65 Z 26.55 o D 3.4
 tenryu F 11.00 Z 46.55 o D 3.4
 shokaku F 19.18 Z 45.5 o D 5.5

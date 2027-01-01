@@ -5,6 +5,8 @@
 // how big a thing (metres corner to corner) met on the way may be and still be
 // taken off without being named (6). `auto: false`: only what is named.
 export const CLEAR = {
+  // The little staff on her launch's cabin, under the girder as it swings.
+  b65: { take: [[3.2, 3.9, 10.3, 12, -20.3, -19.1]] },
   // The models' own scouts, and the gear they stood on.
   // (And the derrick boom that lay across hers.)
   napoli: { take: [[-4.8, -3.8, 5.1, 7.1, -12, -11.8], [3.8, 4.8, 5.1, 7.1, -12, -11.8], [4.4, 5.9, 5.85, 9, -14, 7], [-5.9, -4.4, 5.85, 9, -14, 7]] },

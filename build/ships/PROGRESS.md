@@ -104,13 +104,13 @@ real plate shapes off photographs of detailed models, no boxes and cylinders sta
 - [x] Mutsu (26 Dec 2026), as in 1933 with her two funnels (`mutsu_bridge.py` is her pagoda)
 - [x] Kongō (26 Dec 2026; again 31 Dec 2026, over the owner's pictures), as in December 1941 (`kongo_bridge.py` is her tower)
 - [x] Amagi (26 Dec 2026), as she might have been rebuilt (`amagi_bridge.py` is her tower)
-- [x] Yumihari (26 Dec 2026), a battlecruiser of the game's own, off the Amagi's lines
-- [x] Tosa (26 Dec 2026), as she would have been finished (`tosa_bridge.py` is her fore mast)
+- [x] Yumihari (26 Dec 2026; her upperworks again 1 Jan 2027, over the owner's pictures), a battlecruiser of the game's own, off the Amagi's lines
+- [x] Tosa (26 Dec 2026; her upperworks again 1 Jan 2027, over the owner's picture), as she would have been finished (`tosa_bridge.py` is her fore mast)
 - [x] Ise (26 Dec 2026), as she was from 1937 to 1942 (`ise_bridge.py` is her pagoda)
 - [x] Hyuga (26 Dec 2026), the battlecarrier of 1943
-- [x] Owari (26 Dec 2026), a battleship of the game's own on the Ise's lines
-- [x] Aki (26 Dec 2026), a hybrid battleship of the game's own on the Musashi's hull (`aki_bridge.py` is her tower)
-- [x] B-65 (26 Dec 2026), the super cruiser drawn in 1941 and never laid down (`b65_bridge.py` is her tower)
+- [x] Owari (26 Dec 2026; again 1 Jan 2027, with the Ise's tower and the Yumihari's funnel), a battleship of the game's own on the Ise's lines
+- [x] Aki (26 Dec 2026; her upperworks again 1 Jan 2027, over the owner's pictures), a hybrid battleship of the game's own on the Musashi's hull (`aki_up.py` is her upperworks)
+- [x] B-65 (26 Dec 2026; her upperworks and stern again 1 Jan 2027, over the owner's pictures), the super cruiser drawn in 1941 and never laid down (`b65_up.py` is her upperworks)
 - [x] Agano (26 Dec 2026), as her class was in 1944 (`agano_bridge.py` is her bridge)
 - [x] Yūgumo (26 Dec 2026), the Yukikaze's hull lengthened, a bridge and masts of her own (`dd_fine.py`)
 - [x] Shimakaze (26 Dec 2026), the Yukikaze drawn up to her size, three banks of five tubes

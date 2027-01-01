@@ -43,13 +43,13 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `mutsu_lines.py`, `mutsu_bridge.py`, `mutsu.py` | The Mutsu in 1933, with two funnels, the fore one swept back, off photographs of the Nagatos between 1924 and 1934 and pictures of detailed models; her pagoda, platform by platform, is a file of its own; what she shares with the rebuilt Nagato is read out of `nagato.py`. |
 | `kongo_lines.py`, `kongo_bridge.py`, `kongo.py` | The Kongō of December 1941: two funnels with her mainmast between them, off photographs of 1936 to 1944 and pictures of detailed models; her tower bridge, storey by storey, is a file of its own; what battleships of her navy had alike is read out of `fuso42.py`. Her tower and upperworks were drawn again over two pictures given by the owner |
 | `amagi_lines.py`, `amagi_bridge.py`, `amagi.py` | The Amagi as she might have been finished and rebuilt: her design's figures, her sister the Akagi's hull, a pagoda of her own built on the face of a thick mast; the after tower and mainmast read out of `mutsu.py` and `nagato.py`. |
-| `yumihari_lines.py`, `yumihari.py` | The Yumihari, a battlecruiser of the game's own: `amagi.py` read with her places put in, a trunked funnel on two uptakes, an open aircraft deck, and the light guns laid out as Patrick set them. |
-| `tosa_lines.py`, `tosa_bridge.py`, `tosa.py` | The Tosa as she would have been finished: `fuso42.py` read with her places put in for the gear all battleships of her navy had, her own casemates on two decks, funnel, after control and mainmast, and her fore mast on seven legs. |
+| `yumihari_lines.py`, `yumihari_bridge.py`, `yumihari_funnel.py`, `yumihari.py` | The Yumihari, a battlecruiser of the game's own: `amagi.py` read with her places put in; her tower, after tower and trunked funnel drawn over two pictures of her given by the owner, through cameras worked out from points of known place. |
+| `tosa_lines.py`, `tosa_bridge.py`, `tosa.py` | The Tosa as she would have been finished: `fuso42.py` read with her places put in for the gear all battleships of her navy had; her bridge, fore mast, funnel and mainmast drawn over the owner's picture of her, less the side plates the owner ringed. |
 | `ise_lines.py`, `ise_bridge.py`, `ise.py` | The Ise as she was from 1937 to 1942: `fuso42.py` read with her places put in, her pagoda deck by deck of her own, her casemates, funnel and after control. |
 | `hyuga_bridge.py`, `hyuga.py` | The Hyuga as rebuilt in 1943: `ise.py` read with her quarter changed for a hangar and a flight deck, their galleries, rocket launchers and catapult columns, and her pagoda with its radar. |
-| `owari.py` | The Owari, a battleship of the game's own: `ise.py` read with six twin 41 cm, two uptakes trunked into one stack, a long house before it and forty light guns. |
-| `aki_bridge.py`, `aki.py` | The Aki, a hybrid battleship of the game's own: `musashi42.py` read without her after turret, with the funnel of `musashi_bridge.py`, a closed tower of her own deck by deck, and the Hyuga's hangar and flight deck stood on her quarter. |
-| `b65_lines.py`, `b65_bridge.py`, `b65.py` | The B-65, the super cruiser of 1941 that was never laid down: the Musashi's form and weather deck brought to her published size, nine 31 cm of her own, a closed tower varied from the Aki's, one raked funnel, a catapult amidships. |
+| `owari.py` | The Owari, a battleship of the game's own: `ise.py` read with six twin 41 cm; her tower is the Ise's own, taken whole out of the Ise's .glb (`BORROW` in run.py), her funnel the Yumihari's. |
+| `aki_up.py`, `aki_bridge.py`, `aki.py` | The Aki, a hybrid battleship of the game's own: `musashi42.py` read without her after turret; all that stands on her between her turrets is `aki_up.py`, drawn over the owner's two pictures of her; the Hyuga's hangar and flight deck stand on her quarter. `aki_bridge.py` is her first tower, kept for the small makers other ships take out of it. |
+| `b65_lines.py`, `b65_up.py`, `b65.py` | The B-65, the super cruiser of 1941 that was never laid down: the Musashi's form and weather deck brought to her published size, nine 31 cm of her own; her long house, tower, funnel, masts, boats and after tower are `b65_up.py`, drawn over the owner's two pictures of her. |
 | `agano_lines.py`, `agano_bridge.py`, `agano.py` | The Agano as her class was in 1944: the Ōyodo's hull brought to her size and her weather decks read out of `oyodo.py`; her bridge tier by tier, her two high-angle twins, her aircraft deck over the fore tubes with its pierced side walls, her masts and her catapult of her own. |
 | `dd_fine.py`, `yugumo.py` | The Yūgumo: the hull and the weather decks of `yukikaze.py`, with what the big destroyers of 1942 to 1944 share drawn in `dd_fine.py`: the closed bridge that spreads as it rises, the tripod foremast, the bow-tie platforms, the cutters' cradles. |
 | `shimakaze.py` | The Shimakaze: `yukikaze.py` read at her own scale, her bridge with the comb of vanes under its windows, her forecastle deck carried aft over openings in her side, her long after house. |
@@ -620,7 +620,8 @@ Her searchlights are the game's own.
 The Amagi was never finished and the Yumihari never existed, so neither can be measured. *Off published figures*: the Amagi's length,
 beam, draught, guns and armour. *Off photographs*: the run of the hull, from the Akagi. *Off pictures of models others have made of the
 Amagi*: the two funnels, the shut fighting bridge with its two rows of windows, the shape of the pagoda. *The game's own*: the make-up of
-every platform, the after tower's place, the light guns, and all of the Yumihari but her guns' sizes.
+every platform, the after tower's place and the light guns. The Yumihari's tower, funnel and after tower are off the owner's two
+pictures of her.
 
 Their searchlights and the Yumihari's catapult girder are the game's own shared pieces.
 
@@ -628,7 +629,8 @@ Their searchlights and the Yumihari's catapult girder are the game's own shared 
 
 She was launched and never finished. *Off published figures*: her length, beam, draught, guns, armour. *Off photographs*: her hull under
 tow in 1922 and 1925; the Nagato and the Mutsu as new, for the seven-legged mast. *Off pictures of models of the Kaga class*: her one
-funnel, her two closed bridges, where her casemates stand. *Worked out*: her boats, the make-up of her decks between the guns, the
+funnel, her two closed bridges, where her casemates stand. *Off the owner's picture of her*: her bridge, mast, funnel and
+mainmast. *Worked out*: her boats, the make-up of her decks between the guns, the
 quarterdeck's gear.
 
 ## IJN Ise, Hyuga and Owari
@@ -638,19 +640,22 @@ pictures of detailed models of the class. One pagoda, `ise_bridge.py`, stands on
 seven decks are each their own outline with their own windows, brackets, shut sights and glasses, and the
 Hyuga's and the Owari's carry their aerials. The Hyuga's flight deck stands 11.95 m up over her hangar,
 its galleries under its edge, her six rocket launchers aft. The Owari was never laid down: her figures are
-the game's, and the shape of her trunked stack is after the navy's cruisers and the Nagato's first years.
+the game's, her tower is the Ise's and her trunked stack the Yumihari's.
 
 ## IJN Aki
 
-Never laid down: her figures are the game's, on the Musashi's hull. Her tower (`aki_bridge.py`) is after pictures of
-detailed models of such a ship and photographs of the Yamato and the Musashi; her hangar and flight deck are put together
+Never laid down: her figures are the game's, on the Musashi's hull. Her upperworks (`aki_up.py`) are drawn over
+the owner's two pictures of her, every height and place read through a camera worked out for each; her hangar and flight deck are put together
 the way the Hyuga's are.
 
 ## IJN B-65
 
 Never laid down. Her length, breadth, draught and guns are the design's published figures; the rest is worked out from the
-Yamato's class, drawn by the same office in the same years, and from pictures of detailed models of such a ship. Her catapult
-stands on her long house between funnel and mainmast, and the crane's jib is stowed topped up clear of the floatplanes.
+Yamato's class, drawn by the same office in the same years. Her upperworks (`b65_up.py`) are drawn over the owner's two pictures of her:
+her catapult stands on a drum between her boats, her crane lies along the deck to port. Her after end is off a third picture of the owner's:
+one flush deck to a raked stern (the Musashi's stepped quarterdeck is gone), planked to z -95 and steel abaft it, eight-sided
+tubs, two hooded vents, a balanced rudder behind a small one on the end of her fin, inner screws abaft the outer ones, and
+three openings a side with what is stowed in them (`afterdeck`, `ledge`, `recesses`, `underwater` in `b65.py`).
 
 ## IJN Agano
 
