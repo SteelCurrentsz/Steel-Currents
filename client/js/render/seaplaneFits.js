@@ -227,10 +227,6 @@ export const SEAPLANE_FITS = {
     deep: 0.83, aero: 'loire', at: [0, 6.0, -68], base: PI, back: -3, front: 11, out: 0.9,
     cut: [[-4.6, 4.2, 5.0, 8.5, -71, -58]],
   },
-  kirov: {
-    deep: 1, aero: 'kor1', at: [0, 10.6, -1], base: 0, back: -9.5, front: 9.5, out: 1.2,
-    cut: [[-1.4, 1.4, 9.9, 13, -11, 10]],
-  },
   // On her turntable abaft her funnel (build/ships/panzer.py), stowed over her port bow and trained out over
   // her port side to shoot.
   scheer: {
