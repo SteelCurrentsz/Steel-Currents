@@ -82,6 +82,8 @@ already done included. `fitout.py` is what does it (see the README); the ten wer
 with it the same day, and the Nevada is the first drawn with it from the start.
 - [x] Tiger (26 Dec 2026; a new ship, not one of the 66: HMS Tiger as a 1930s rebuilding might have left her)
 - [x] Soldati (1 Jan 2027, laid out over the owner's pictures of her; `soldati.py`, her guns in `regia_dd.py`)
+- [x] Kirov (1 Jan 2027, laid out over the owner's pictures of her; `kirov.py`, her guns in `kirov_guns.py`)
+- [x] Surcouf (January 2027, over the owner's pictures)
 
 ## To do: War Thunder (0 left of 43)
 
@@ -189,6 +191,13 @@ The owner's list of 28 December 2026.
 - [x] Tribal (`tribal.py`, her hull in `tribal_lines.py`)
 - [x] H-Class, drawn as the Harvester (`hclass.py`, her hull in `hclass_lines.py`)
 - [x] U-class III (`uclass3.py`, with `type7.py`'s small parts)
+
+## The last ships before release, over the owner's pictures (January 2027)
+
+- [x] Richelieu (1 Jan 2027; `richelieu.py`, `richelieu_lines.py`, `richelieu_up.py`, `richelieu_guns.py`)
+- [x] Dunkerque (1 Jan 2027; `dunkerque.py`, `dunkerque_lines.py`, `dunkerque_up.py`, `dunkerque_guns.py`)
+- [x] Lorraine (1 Jan 2027; `lorraine.py`, `lorraine_lines.py`, `lorraine_up.py`, `lorraine_guns.py`)
+- [x] Condé (1 Jan 2027; `conde.py`, `conde_lines.py`, `conde_up.py`, `conde_guns.py`)
 
 ## Who borrows from the old models
 

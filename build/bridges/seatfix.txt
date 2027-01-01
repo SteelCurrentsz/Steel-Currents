@@ -1,5 +1,5 @@
 # ship  light  x  y  z  side      (a ship named here has only the lights named here)
-surcouf sl_modern 0 7.1 -2.75 0         # the after end of her tower
+surcouf sl_modern 0 6.95 -2.48 0         # the after end of her tower
 gato sl_us12 0 6.06 12.15 0        # its post in her bridge
 sboat sl_ger60 0 3.35 3.62 0           # behind her Kalottenbrücke
 balao sl_us12 -.62 5.97 9.13 -1        # its bracket abaft her bridge

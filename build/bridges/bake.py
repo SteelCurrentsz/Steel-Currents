@@ -4,7 +4,7 @@ PAIR=dict(type7c41='type7c')
 # Her windows stand further out than the wall the plan was read off (a visor, a
 # second screen before it): the front of the room goes out to them by so much;
 # the Hosho's whole room does, to the after face of her forward screen.
-AHEAD=dict(conde=.8,vanguard=.5,satsuma2=.75); SHIFT=dict(hosho=2.85)
+AHEAD=dict(vanguard=.5,satsuma2=.75); SHIFT=dict(hosho=2.85)
 for i,r in sorted(R.items()):
     a=AHEAD.get(i,0); b=SHIFT.get(i,0); fr=max(q[1] for q in r['poly'])
     if a:

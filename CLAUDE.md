@@ -2762,7 +2762,7 @@ The recipe, per ship:
 ### Every ship's catapult works, and nothing is in its way (24 Dec 2026, owner's asking)
 
 - 79 ships fly scouts off a catapult: every ship whose model draws one. None on the model, so none
-  given: the County, Leviathan, Dido, Atlanta, Yubari, Tenryu, Kitakami, Ticonderoga, Chapayev, Conde,
+  given: the County, Kirov, Leviathan, Dido, Atlanta, Yubari, Tenryu, Kitakami, Ticonderoga, Chapayev, Conde,
   Trento, Hood, Rodney, Revenge, Vanguard, Agincourt, Andrea Doria, Arkhangelsk,
   Ushakov, Nakhimov, Stalingrad, Amagi, Tosa, Maine, Missouri and Oregon (and destroyers and smaller).
 - A fit goes in `seaplaneFits.js` (all keys are told at the head of `seaplaneFit.js`), her aircraft and
@@ -2800,7 +2800,7 @@ Where a model's
 hull sections butt without meeting, `render/seams.js` closes the slit with a
 bulkhead at the station.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Amagi, the Yumihari, the Tosa, the Ise, the Hyuga, the Owari, the Aki, the B-65, the Agano, the Yūgumo, the Shimakaze, the Fubuki, the Samidare, the Kitakami, the Tenryū, the Yūbari, the Hōshō, the Sōryū, the Shōkaku, the Taihō, the Massachusetts, the Alaska, the Cleveland, the Brooklyn, the Des Moines, the Indianapolis, the Maryland, the California, the Pennsylvania, the New Mexico, the Texas, the Maine, the Gato, the Hornet, the Essex, the Lexington, the Midway, the Evarts, the Higgins, the LCM, the PT boat, the Liberty Ship, the Victory Ship, the Tillman, the Oregon, the Missouri, the Ticonderoga, the Arleigh Burke, the Nimitz, the Gerald R. Ford, the Admiral Graf Spee, the Admiral Scheer, the Admiral Hipper, the Beowulf, the Frithjof, the Graf Zeppelin, the Hagen, the Hildebrand, the Z1, the Z-57, the Type VIIC, the Type VIIC/41, the Agincourt, the Revenge, the Implacable, the County, the Ajax, the Dido, the Tribal, the H-class, the U-class III, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk, the Kuznetsov and the Soldati are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Amagi, the Yumihari, the Tosa, the Ise, the Hyuga, the Owari, the Aki, the B-65, the Agano, the Yūgumo, the Shimakaze, the Fubuki, the Samidare, the Kitakami, the Tenryū, the Yūbari, the Hōshō, the Sōryū, the Shōkaku, the Taihō, the Massachusetts, the Alaska, the Cleveland, the Brooklyn, the Des Moines, the Indianapolis, the Maryland, the California, the Pennsylvania, the New Mexico, the Texas, the Maine, the Gato, the Hornet, the Essex, the Lexington, the Midway, the Evarts, the Higgins, the LCM, the PT boat, the Liberty Ship, the Victory Ship, the Tillman, the Oregon, the Missouri, the Ticonderoga, the Arleigh Burke, the Nimitz, the Gerald R. Ford, the Admiral Graf Spee, the Admiral Scheer, the Admiral Hipper, the Beowulf, the Frithjof, the Graf Zeppelin, the Hagen, the Hildebrand, the Z1, the Z-57, the Type VIIC, the Type VIIC/41, the Agincourt, the Revenge, the Implacable, the County, the Ajax, the Dido, the Tribal, the H-class, the U-class III, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk, the Kuznetsov, the Soldati, the Kirov and the Surcouf are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
@@ -2846,6 +2846,9 @@ over them (`D1E`, `D2E`) reach out over each gun's drum. Every platform of her t
 of her elsewhere in this file is history.
 The Fuso (`fuso.py`) is built the same way, with one row of casemates.
 The Musashi (`musashi.py`) has openings cut in her sides aft for her boats (`recess_cut`), boxed in behind.
+The Richelieu, the Dunkerque, the Lorraine and the Condé (1 Jan 2027; the Condé has twelve 240 mm) are drawn over the owner's pictures (the Lorraine 252 x 35 m with nine 340 mm, and a catapult for the picture's helicopter deck, his word). A bridge must be hollow: a loft with its caps on filled
+the room, and nothing of `fitBridge` could stand in it. `own` in a catapult's fit takes the model's own girder off her hull and
+trains it. `sheet.py` run without the surveys (as `cut` does) drops her arcs from `shared/ships.js`: run the survey after every cut.
 The Yamato's class still takes what it doesn't name from hers in `shared/ships.js`: change the Musashi's there and check the Yamato's and the two Satsumas' come out the same.
 The Tiger (`tiger.py`, the Royal Navy's guns in `rnguns.py`) is a ship that might have been: HMS Tiger kept in 1932 and rebuilt
 as the Warspite was, one long funnel, twelve 6-inch in casemates (26 Dec 2026, a new ship at the owner's asking). Her bridge is laid
@@ -2955,6 +2958,11 @@ boat deck, `HP`, `AB` and `CP` her bridge's platforms, `AD` the roof of her afte
 The Soldati (`soldati.py`, `soldati_lines.py`, her guns and fittings in `regia_dd.py`) is laid out over two pictures the owner supplied
 (1 Jan 2027, "copy EXACTLY", her bridge above all). Her mainmast's forward stay is set clear of her after tubes' circle: move it and
 they can't train. Her tubes' `mouths` are at the spoons' ends, as the fish is longer than the barrels.
+
+The Kirov (`kirov.py`, `kirov_lines.py`, `kirov_guns.py`) and the Surcouf (`surcouf.py`) are laid out the same way, over the owner's
+pictures (1 Jan 2027). The Kirov has no catapult and no scouts: the pictures show none. The Surcouf's `BRIDGE_FACE_Z`, periscopes
+(`SCOPES`) and bridge (`fix.txt`) go with her model; look at her turret's nose from ahead and low after any change (the owner
+found a hole there).
 
 There are no naval mines: they were taken out and the S-100 is a torpedo boat.
 

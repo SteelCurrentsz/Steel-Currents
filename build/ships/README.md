@@ -50,6 +50,10 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `owari.py` | The Owari, a battleship of the game's own: `ise.py` read with six twin 41 cm; her tower is the Ise's own, taken whole out of the Ise's .glb (`BORROW` in run.py), her funnel the Yumihari's. |
 | `aki_up.py`, `aki_bridge.py`, `aki.py` | The Aki, a hybrid battleship of the game's own: `musashi42.py` read without her after turret; all that stands on her between her turrets is `aki_up.py`, drawn over the owner's two pictures of her; the Hyuga's hangar and flight deck stand on her quarter. `aki_bridge.py` is her first tower, kept for the small makers other ships take out of it. |
 | `b65_lines.py`, `b65_up.py`, `b65.py` | The B-65, the super cruiser of 1941 that was never laid down: the Musashi's form and weather deck brought to her published size, nine 31 cm of her own; her long house, tower, funnel, masts, boats and after tower are `b65_up.py`, drawn over the owner's two pictures of her. |
+| `richelieu_lines.py`, `richelieu_up.py`, `richelieu_guns.py`, `richelieu.py` | The Richelieu, drawn over the owner's pictures of her: her form with its two steps (`Stepped` in `hullform.py`), her tower, her mack and her after houses, her own 380, 152 and 100 mm. |
+| `dunkerque_lines.py`, `dunkerque_up.py`, `dunkerque_guns.py`, `dunkerque.py` | The Dunkerque of 1939 in the same way: her square tower with three directors one over another, the bridge wrapped round her conning tower, her hooded funnel, hangar, crane and catapult, her own 330 and 130 mm. |
+| `lorraine_lines.py`, `lorraine_up.py`, `lorraine_guns.py`, `lorraine.py` | The Lorraine as the owner's three pictures show her, a great rebuilt ship of 252 by 35 m: her round tower with its stepped galleries, the mack abaft it, domed directors and triple 138.6 mm, her own 340 and 100 mm. Where the pictures have a helicopter deck she has a catapult and a Loire 130, the owner's word. |
+| `conde_lines.py`, `conde_up.py`, `conde_guns.py`, `conde.py` | The Condé over the owner's three pictures, a camera solved for each: her long flush hull of 228 by 22 m, the closed bridge and conning tower, the slab-sided tower, two flat funnels thrown apart off one trunk, her own 240 mm quadruples, 130 and 100 mm twins. Her torpedo tubes are shown and not fired. |
 | `agano_lines.py`, `agano_bridge.py`, `agano.py` | The Agano as her class was in 1944: the Ōyodo's hull brought to her size and her weather decks read out of `oyodo.py`; her bridge tier by tier, her two high-angle twins, her aircraft deck over the fore tubes with its pierced side walls, her masts and her catapult of her own. |
 | `dd_fine.py`, `yugumo.py` | The Yūgumo: the hull and the weather decks of `yukikaze.py`, with what the big destroyers of 1942 to 1944 share drawn in `dd_fine.py`: the closed bridge that spreads as it rises, the tripod foremast, the bow-tie platforms, the cutters' cradles. |
 | `shimakaze.py` | The Shimakaze: `yukikaze.py` read at her own scale, her bridge with the comb of vanes under its windows, her forecastle deck carried aft over openings in her side, her long after house. |
@@ -137,6 +141,8 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `sanmartin_lines.py`, `sanmartin.py` | ARA San Martín, never built: the Fargo's hull grown to 200 m, upperworks laid out for the game with two funnels |
 | `chapayev_lines.py`, `chapayev.py`, `soviet.py` | the Chapayev: her lines between her published figures and photographs of her sisters; the Soviet cruisers' 152 mm triple, 100 mm twin, 37 mm twin and directors |
 | `soldati_lines.py`, `soldati.py`, `regia_dd.py` | the Soldati: laid out over the owner's pictures of her; the Italian destroyers' 120 mm twin, triple tubes, 20 mm and 13.2 mm twins |
+| `kirov_lines.py`, `kirov.py`, `kirov_guns.py` | the Kirov as rebuilt by 1953: laid out over the owner's two pictures of her; the Soviet 180 mm triple and single 100 mm, her director |
+| `surcouf.py` | the Surcouf, hull and all: laid out over the owner's two pictures of her; her 203 mm turret and her 13.2 mm guns |
 | `sevastopol_lines.py`, `sevastopol.py`, `soviet_big.py` | the Sevastopol of Project 69, never launched: off a small published copy of the design's drawing; the 305 mm triple, the 152 mm and 100 mm twins, the 37 mm quadruple |
 | `arkhangelsk_lines.py`, `arkhangelsk.py`, `rsov.py` | the Arkhangelsk (HMS Royal Sovereign as lent in 1944), off the plan of her in Warships To-day (1936) and a wartime photograph from the air; her guns |
 | `kuznetsov_lines.py`, `kuznetsov.py`, `kuzguns.py`, `kuznetsov_deck.py` | the Admiral Kuznetsov: no plans of her are public, so her lines, deck edge and ramp were solved from five photographs of her at once (where each camera stood, then every point seen in two of them); `kuznetsov_deck.py` paints her flight deck and makes her lifts |
@@ -662,6 +668,12 @@ one flush deck to a raked stern (the Musashi's stepped quarterdeck is gone), pla
 tubs, two hooded vents, a balanced rudder behind a small one on the end of her fin, inner screws abaft the outer ones, and
 three openings a side with what is stowed in them (`afterdeck`, `ledge`, `recesses`, `underwater` in `b65.py`).
 
+## FS Richelieu, FS Dunkerque
+
+Each off three pictures of the owner's, a camera solved for each, and every height and place read through two of them at least; her
+length, breadth and draught are the published ones. The Richelieu has no catapult, as the pictures show none. The Dunkerque's girder is
+built here and trains in the game: `own` in her fit (`seaplaneFits.js`) is the box it is lifted out of, and nothing else may stand in it.
+
 ## IJN Agano
 
 Measured off pictures of a detailed model of her and the photographs of her at Sasebo in October 1942. Her fore tubes
@@ -864,6 +876,24 @@ known place (her stem, her masts' heads, her yards' ends), then her bridge, funn
 agree they are, and her edges laid back over the pictures to check. Every face is drawn new in the script, in her own plain
 greys; no mesh of anybody's was opened. Her size is the published one (106.7 m, 10.15 m, 3.6 m). Below her water, and whatever
 neither picture shows, is worked out.
+
+## Kirov
+
+Laid out over two pictures the owner supplied. Each picture's camera was worked out from points of known place (her
+length and beam as published, what is alike to port and starboard), then everything seen in both was measured. Her
+bridge, her round top on its four legs and her funnels' slanted mouths are within a few centimetres of the pictures.
+Her tower's rooms behind the plate, her sides below the water and what the pictures hide are worked out. They show no
+catapult, so she flies no scouts now. Her waist wall is set back and her rails left open abreast her tubes, so that
+they train.
+
+## Surcouf
+
+Laid out the same way; the two pictures gave her published 7.25 m of draught by themselves. Her open bridge (`NOSE` its
+plan, `HEAD` how high its plating stands along her), the rangefinder across its front, the gun deck and the turret are
+read off them; what stands inside her bridge, and the door and ladder under it, are worked out. Her turret parts from
+the drum behind it on a circle about its own pivot (`rj`), so it trains without meeting it. Her nose must be closed
+under the guns (`tidy` over each ring's foot in `turret203c`): left open it was a black hole from ahead. Her derrick and
+Besson are `surcouf.js`'s.
 
 ## Plating that faces the wrong way
 
