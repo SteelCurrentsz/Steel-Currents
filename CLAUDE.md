@@ -3210,6 +3210,8 @@ untouched.
   houses and canvases; the Pennsylvania and Texas stay in `oldturret.py` with a curved `Hull`. Each script's head names its photograph. Every turret needs something in `Elev_Group` or its export fails and the old file is used again. The Takao's house (`turret203e.py`) rests on two photographs at once, the Takao from ahead (1932) and the Chokai from the
   side (1938): off the front one alone its length was a guess and came out 1.5 m short. The Aoba's (`turret203.py`) had the same fault, about 1 m, and is fixed off the 1945 photograph with a side one. The German houses are in `gerturret.py`: Bismarck, Gneisenau, Prinz Eugen, the Königsberg's 15 cm triple and the 15 cm twin, each off one to three photographs. Get a side photograph before calling a
   turret traced.
+- Traced British turrets (1 Jan 2027): `mounts/mk1.py` is the crowned-roof house of the 15-inch (`rn15`) and the Nelson 16-inch (`rn16`); `rn14.kgv()` makes both 14-inch
+  turrets; `rncruiser` the County 8-inch (`rn8`); `rn6t` the Town/Colony 6-inch. Each was fitted to two to four photographs at once. On no ship until Samantha names one.
 - `fine: true` in `GUNS` packs a mounting in millimetres (0x20000000 in its head, `packPieceCompact` and `decodePiece`): in the usual
   centimetres rivets, window frames and 12 mm plates run into one another and show black. A piece holds 65535 points at
   most once its hard edges are parted; the hooded tubes come to 61400. `mouths` gives muzzles that all but touch.

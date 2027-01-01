@@ -10,7 +10,7 @@ class Shell:
     def __init__(s, secs, toe, cheek, top, GX, w, low, high, nose=None):
         # nose: (half width, top y, top z, foot y) of a middle plate standing out before two that fall back to the corners; cheek then carries its own y, last
         s.nose = nose; c0, c1 = ((nose[3], toe[1]), (nose[1], nose[2])) if nose else ((toe[0], toe[1]), (top[0], top[1]))
-        s.secs, s.GX, s.w = secs, GX, w; s.fy = lambda z: c0[0]+(z-c0[1])*(c1[0]-c0[0])/(c1[1]-c0[1]); s.toe, s.cheek, s.topp = toe, cheek, c1
+        s.secs, s.GX, s.w = secs, GX, w; s.fy = lambda z: c0[0]+(z-c0[1])*(c1[0]-c0[0])/(c1[1]-c0[1]); s.toe, s.cheek, s.topp = toe, cheek, (*c1, top[2])
         s.F = [V((x, y, z0)) for y, z0, x, zk, xr, zr in secs]+[V((toe[2], toe[0], toe[1]))]; s.K = [V((x, y, zk)) for y, z0, x, zk, xr, zr in secs]+[V((cheek[0], cheek[2] if nose else s.fy(cheek[1]), cheek[1]))]; s.R = [V((xr, y, zr)) for y, z0, x, zk, xr, zr in secs]+[V((top[2], top[0], top[1]))]
         s.nf = V((0, c1[1]-c0[1], c0[0]-c1[0])).normalized(); a, b = s.R[-2], V((0, c1[0], c1[1])) if nose else s.R[-1]; s.nr = V((0, a.z-b.z, b.y-a.y)).normalized(); s.ur = V((0, a.y-b.y, a.z-b.z)).normalized(); s.uf = V((0, c1[0]-c0[0], c1[1]-c0[1])).normalized(); s.low, s.high = low, high; s.YF, s.YR = c0[0], secs[0][0]
     def at(s, q, y, v):
