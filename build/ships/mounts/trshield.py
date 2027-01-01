@@ -86,10 +86,10 @@ class Shield:
             for a, b in ((-1, 1), (1, -1)): h.tube([P(-.9, -.9*a, .024), P(.9, .9*a, .024)], .007, 4, 'rail')
             for a in (-.55, .55): h.box((.07, .11, .03), F_(P(a, 1.02, 0), n, Z), c=.006); hexb(h, P(a, -1.0, .03), n, .016, .014, False)
 def F_(p, n, up): return frame(p, n, up)
-def sack(c, S, x, o, s1, r1, hi, seed=0, mat='white', sag=.30, deep=1.0):
+def sack(c, S, x, o, s1, r1, hi, seed=0, mat='white', sag=.30, deep=1.0, pw=None):
     """The canvas over one slot: laced round its edge, drawn forward round the gun to (s1, r1) ahead of the trunnion, the slack hanging in long folds under it."""
     rnd = random.Random(seed*7+3); ph = [rnd.uniform(0, 6) for _ in range(6)]; v0, v1 = S.slots(); v0 -= .05; v1 += .03; w = S.sl[0]+.055; k, m = (72, 30) if hi else (18, 6); vs = []; yc = o.y+s1
-    def edge(a): u, v = math.cos(a), math.sin(a); e_ = 7 if deep == 1 else 16; f = (abs(u)**e_+abs(v)**e_)**(-1/e_); p, n = S.at(lerp(v0, v1, (v*f+1)/2)); return V((x+w*u*f, p.y, p.z)), n
+    def edge(a): u, v = math.cos(a), math.sin(a); e_ = pw or (7 if deep == 1 else 16); f = (abs(u)**e_+abs(v)**e_)**(-1/e_); p, n = S.at(lerp(v0, v1, (v*f+1)/2)); return V((x+w*u*f, p.y, p.z)), n
     for j in range(m+1):
         t = j/m
         for i in range(k):

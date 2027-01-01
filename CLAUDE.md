@@ -3199,6 +3199,8 @@ untouched.
   turret traced.
 - Traced British turrets (1 Jan 2027): `mounts/mk1.py` is the crowned-roof house of the 15-inch (`rn15`) and the Nelson 16-inch (`rn16`); `rn14.kgv()` makes both 14-inch
   turrets; `rncruiser` the County 8-inch (`rn8`); `rn6t` the Town/Colony 6-inch. Each was fitted to two to four photographs at once. On no ship until Samantha names one.
+- Traced French turrets (1 Jan 2027): `frturret.quad()` is the plated house of the 330 mm (`fr33`) and 380 mm (`fr38`) quadruples, the 203 mm twin (`fr8`) and the 152 mm triple (`fr6`): each slot is a dark well closed by stepped plates fixed on the roof.
+  Each script's head names its photographs. On no ship until Samantha names one.
 - `fine: true` in `GUNS` packs a mounting in millimetres (0x20000000 in its head, `packPieceCompact` and `decodePiece`): in the usual
   centimetres rivets, window frames and 12 mm plates run into one another and show black. A piece holds 65535 points at
   most once its hard edges are parted; the hooded tubes come to 61400. `mouths` gives muzzles that all but touch.
