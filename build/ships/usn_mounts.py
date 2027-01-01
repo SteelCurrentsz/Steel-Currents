@@ -8,9 +8,16 @@ and names one in her SEATS.
   dp538   5-inch/38 twin in its enclosed gun house, Marks 28 and 32           on no ship yet
   tt21h   21-inch quintuple torpedo tubes, Mark 15, under the blast hood      on no ship yet
   tt21o   the same without it, Mark 14: the trainer's station in the open     on no ship yet
+  hpn4    Harpoon, four canisters on their slanted frame, Mark 141            on no ship yet; neither trains nor lifts
+  vls8    Mark 41 vertical launcher, one module of eight on its skirt        on no ship yet; what stands on deck, lids shut
+  vls32   the same, four modules in one coaming on their low house           on no ship yet
+  phx     Phalanx, Mark 15, as in the eighties                                on no ship yet
+  phxb    the later one, Block 1B: its camera, its braced long barrels        on no ship yet
 
 Pictures of the outside only: gun, drum and pedestal are plain solids."""
 from ijn_mounts import take
 
 KINDS = {'oer20': (take('oerlikon20'), 1), 'bof40t': (take('bofors2'), 2), 'bof40q': (take('bofors4'), 4), 'dp538': (take('gun538'), 2),
-         'tt21h': (take('tubes21', one=True), 5), 'tt21o': (take('tubes21o', one=True), 5)}
+         'tt21h': (take('tubes21', one=True), 5), 'tt21o': (take('tubes21o', one=True), 5), 'hpn4': (take('harpoon', one=True), 0),
+         'vls8': (take('vls8', one=True), 0), 'vls32': (take('vls32', one=True), 0),
+         'phx': (take('phalanx'), 1), 'phxb': (take('phalanx1b'), 1)}
