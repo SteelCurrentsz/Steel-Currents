@@ -114,3 +114,47 @@ Vector_ = V
 def ring(base, r, z=.11):
     """The roller path's cover the house turns on."""
     base.lathe([(r-.5, 0), (r+.06, 0), (r+.06, .035), (r, .050), (r, z-.012), (r-.5, z-.012), (r-.5, 0)], (0, 0, 0), Z, U.sg(96))
+def plan_at(plan, a):
+    """How far out the foot of the walls is at angle a, and which way that wall faces. plan: (x, y) round the house."""
+    d = V((math.cos(a), math.sin(a), 0)); best = (0, d)
+    for p, q in zip(plan, plan[1:]+plan[:1]):
+        e = V((q[0]-p[0], q[1]-p[1], 0)); den = d.x*e.y-d.y*e.x
+        if abs(den) < 1e-9: continue
+        t = (p[0]*e.y-p[1]*e.x)/den; u = (p[0]*d.y-p[1]*d.x)/den
+        if t > 0 and -1e-6 <= u <= 1+1e-6 and t > best[0]: n = V((e.y, -e.x, 0)).normalized(); best = (t, n if n.dot(d) > 0 else -n)
+    return best
+def apron(h, plan, R, z, step=7.5, drop=.10, lo=.10, a0=-200, a1=200):
+    """The round shelf that stands out from under the walls: its plate, its lip, the three-cornered webs up to the wall, a row of bolts."""
+    h.lathe([(R-1.25, z+.035), (R-.02, z-.012), (R, z-.022), (R, z-drop), (R-.05, z-drop), (R-1.25, z-drop+.02)], (0, 0, 0), Z, U.sg(112)); hi = not U.LOD
+    for i in range(round(360/step)):
+        a = math.radians(i*step+step/2); r, n = plan_at(plan, a); gap = R-r
+        if gap < lo or gap > .9: continue
+        d = V((math.cos(a), math.sin(a), 0)); t = V((-d.y, d.x, 0)); f = lambda q: z+.035-.047*(q-(R-1.25))/1.23; k = min(.17, gap*.75)
+        hi and h.plate([d*(r-.02)+t*.008+Z*(f(r)-.004), d*(R-.05)+t*.008+Z*(f(R-.05)-.002), d*(R-.05)+t*.008+Z*(f(R-.05)+.016), d*(r-.02)+t*.008+Z*(f(r)+k)], t, .016)
+        if hi:
+            for j in range(3): b = a+math.radians(step*(j-1)/3+step/6); r2, _ = plan_at(plan, b); R-r2 > lo+.04 and h.rivet(V((math.cos(b), math.sin(b), 0))*(r2+.05)+Z*f(r2+.05), Z, .020)
+def lug(h, p, n, r=.055, l=.13):
+    """A bent iron eye standing off a wall."""
+    if U.LOD: return
+    p, n = V(p), V(n).normalized(); c = p+n*(l+r*.6); h.tube([p-n*.005, p+n*l]+[c+(Z*math.cos(a)*1+n*math.sin(a))*r for a in [-pi/2+.5+1.55*pi*i/9 for i in range(10)]], .011, 5)
+def hoopr(h, P, ht=.30, r=.017, n=(0, 0, 1)):
+    """A low pipe rail: legs down at its ends and every so often between, its corners round."""
+    n = V(n); Q = [V(p) for p in P]; d0 = (Q[1]-Q[0]).normalized(); d1 = (Q[-1]-Q[-2]).normalized(); c = min(.09, ht*.4); L = [Q[0]-n*.005, Q[0]+n*(ht-c), Q[0]+n*(ht-c*.3)+d0*c*.3, Q[0]+n*ht+d0*c]+[q+n*ht for q in Q[1:-1]]+[Q[-1]+n*ht-d1*c, Q[-1]+n*(ht-c*.3)-d1*c*.3, Q[-1]+n*(ht-c), Q[-1]-n*.005]
+    h.tube(L, r, 7 if not U.LOD else 3); R = resample(Q, 1.1); [h.tube([p-n*.004, p+n*(ht-r*.5)], r*.8, 6 if not U.LOD else 3, cap=False) for p in R[1:-1]]
+def steps(h, a, b, n, w=.40, step=.29, off=.10, mat='dark'):
+    """Rungs bent out of bar, each made fast to the plate by itself."""
+    a, b, n = V(a), V(b), V(n).normalized(); t = (b-a).normalized(); s = t.cross(n); m = round((b-a).length/step)
+    for k in range(m): p = a+(b-a)*(k+.5)/m; h.bar([p-s*w/2-n*.004, p-s*w/2+n*off, p+s*w/2+n*off, p+s*w/2-n*.004], t, .034, .012, mat, cap=False)
+def rangebox2(h, q, y0, y1, zt, zb, reach, xs):
+    """The rounder rangefinder box of the earlier ships: every edge rolled, its outer end a plate studded all round, its window in the forward side."""
+    hi = not U.LOD; H = zt-zb; D = y1-y0; k = 5 if hi else 2; x0 = xs((y0+y1)/2)
+    def sec(x, i=0.0, ins=0.0):
+        rt, rb = .13, .44; o = []
+        for cy, cz, r, a0 in ((y1-rt-ins, zt-rt-ins, rt, 0), (y0+rt+ins, zt-rt-ins, rt, pi/2), (y0+rb+ins, zb+rb+ins, rb, pi), (y1-rb-ins, zb+rb+ins, rb, 1.5*pi)): o += [V((q*(x-i*max(0, (cy+r*math.cos(t)-y0)/D)), cy+r*math.cos(t), cz+r*math.sin(t))) for t in [a0+pi/2*j/k for j in range(k+1)]]
+        return o
+    a, b, c, e = sec(x0-.75), sec(x0+reach-.07, .22), sec(x0+reach-.015, .22, .018), sec(x0+reach, .22, .07); m = len(a); vs = a+b+c+e
+    h.add(vs, [(j*m+i, j*m+(i+1) % m, j*m+m+(i+1) % m, j*m+m+i) for j in range(3) for i in range(m)]+[tuple(range(m))[::-1], tuple(3*m+i for i in range(m))]); n = (e[m//4]-e[0]).cross(e[m//2]-e[0]); n = (n if n.x*q > 0 else -n).normalized()
+    hi and h.rivets([p for p in sec(x0+reach+.001, .22, .125)], n, .13, .016, closed=True)
+    o = [p+V((0, p.y-(y0+y1)/2, p.z-(zt+zb)/2)).normalized()*.10 for p in sec(x0)]; o = [V((q*(xs(p.y)+.045), p.y, min(p.z, zt+.06))) for p in o]; nn = (o[0]-o[m//2]).cross(Z); nn = (nn if nn.x*q > 0 else -nn).normalized(); h.plate(o, nn, .08)
+    hi and [hexb(h, p-(p-V((p.x, (y0+y1)/2, (zt+zb)/2))).normalized()*.05, nn, .021, .020, False) for p in resample(o, .21, closed=True)]
+    w = F_((q*(x0+reach*.60), y1-.004, zt-H*.44), Y, Z); h.box((.92, .62, .030), w, c=.008 if hi else 0); h.box((.74, .46, .008), w @ Matrix.Translation(V((0, 0, .027))), 'glass'); hi and [hexb(h, w @ V((a*.41, b*.26, .030)), Y, .012, .010, False) for a in (-1, -.33, .33, 1) for b in (-1, 1)]

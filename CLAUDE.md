@@ -3127,7 +3127,8 @@ untouched.
   (Harpoon, four canisters on the Mark 141 frame, fixed: pointed by its seat's yaw), `vls8` and `vls32`
   (Mark 41, one module on a skirt and four in one coaming; lids shut, one lid's place each in `mouths`), `phx` and `phxb` (Phalanx as in
   the eighties, and the later one with its camera and braced barrels). **On no ship until the owner names one.**
-  `t16m7` is the Iowa class's 16-inch/50 triple turret (`mounts/turret16mk7.py`). Big turrets share `mounts/bigturret.py`: the house is one
+  `t16m7` is the Iowa class's 16-inch/50 triple turret (`mounts/turret16mk7.py`), `t16m6` the 16-inch/45 triple of the South Dakotas and
+  North Carolinas (`turret16mk6.py`). Big turrets share `mounts/bigturret.py`: the house is one
   shut body of flat plates with chamfered edges and its gun ports cut through, the canvas a still dome over each port (`BlastBag`, which trains
   with the house) and a neck that lifts with the gun and passes through the dome, so no lift shows a gap. Look at one with
   `SC=3.1 CY=1.5 CZ=2` or the camera stands inside it.
