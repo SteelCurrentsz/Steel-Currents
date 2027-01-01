@@ -8,7 +8,7 @@ SPEC = dict(name='16-inch/50 Mark 7, triple (Iowa class)', category='Main batter
 S = SPEC; T0 = V(S['trunnion']); GX = (-3.10, 0, 3.10); U_ = V((0, YT-YF, H1-H0)).normalized(); NF = V((0, U_.z, -U_.y)); SLANT = math.hypot(YF-YT, H1-H0)
 def onface(x, s): return V((x, YF, H0))+U_*s
 def build():
-    hi = not U.LOD; base = Part('Base_Static'); h = Part('Housing_Static'); c = Part('BlastBag'); g = Part('Elev_Group', T0); bars = []; ring(base, 5.62)
+    hi = not U.LOD; base = Part('Base_Static'); h = Part('Housing_Static'); c = Part('BlastBag'); g = Part('Elev_Group', T0); bars = []; ring(base, 5.62); plan = [(W1, YF), (W0, 0), (WR, YR), (-WR, YR), (-W0, 0), (-W1, YF)]; apron(h, plan, 6.46, H0+.05)
     # --- the armoured house: seven flat plates round it, roof and floor, the ports through its face
     P = [(W1, YF, H0), (W0, 0, H0), (hw(YU), YU, H0), (WR, YR, ZR)]; Q = [(hw(YT), YT, H1), (W0, 0, H1), (WR, YR, H1)]; VS = P+[(-x, y, z) for x, y, z in P]+Q+[(-x, y, z) for x, y, z in Q]
     a, b = 0, 4; r, l = 8, 11; FS = [(0, 4, l, r), (1, 0, r, r+1), (3, 2, 1, r+1, r+2), (4, 5, l+1, l), (5, 6, 7, l+2, l+1), (7, 3, r+2, l+2), (r, l, l+1, l+2, r+2, r+1), (0, 1, 2, 6, 5, 4), (2, 3, 7, 6)]
@@ -23,7 +23,7 @@ def build():
         seam(h, V((q*hw(YT-.3), YT-.3, H1-.18)), V((q*(W0-.0), .06, H1-.18)), n, .010); seam(h, V((q*W0, -.06, H1-.18)), V((q*(WR+.01), YR+.1, H1-.18)), n2, .010)
         if hi:
             for y, s in ((YT-.52, 0), (.35, 0), (-.35, 1), (-2.85, 1), (-3.35, 1), (-6.45, 1), (-9.3, 1)):                     # the big countersunk bolts that hold armour to frames
-                for z in [H0+.22+.44*i for i in range(6)]: x = hw(y); h.rivet((q*x, y, z), n2 if s else n, .030)
+                for z in [H0+.22+.44*i for i in range(6)]: x = hw(y); z > H0+.12+max(0, (YU-y)/(YU-YR))*(ZR-H0) and h.rivet((q*x, y, z), n2 if s else n, .030)
         jackstay(h, [V((q*hw(y), y, H0+.10)) for y in (YF-.35, .05)], n); jackstay(h, [V((q*hw(y), y, H0+.10)) for y in (-.05, -6.6)], n2)
         # the two sights each side: the trainer's or pointer's well forward and high, the other lower behind the knuckle
         t = V((-n.y*q, n.x*q, 0)); y = 1.05; sight(h, F_(V((q*hw(y), y, 2.16)), n, Z), .74, .62, .46, q)
