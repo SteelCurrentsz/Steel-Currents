@@ -138,8 +138,8 @@ export const SEAPLANE_FITS = {
   furutaka: {
     deep: 0.55, aero: 'jake', at: [0, 9.45, -27.5], base: 0, back: -8.6, front: 10.6, out: 1.2,
   },
-  // Hers on its column amidships on her long house (build/ships/b65.py), stowed pointing aft.
-  b65: { deep: 0.55, aero: 'jake', at: [0, 12.85, -19.6], base: PI, back: -7.6, front: 8.0, a: -1, out: -1.2 },
+  // Hers on its drum between her boats (build/ships/b65_up.py), stowed pointing aft, trained out to starboard.
+  b65: { deep: 0.55, aero: 'jake', at: [0, 11.75, -21.9], base: PI, back: -7.6, front: 9.6, a: -1, out: 1.2 },
   // Hers on her starboard quarter on its column (build/ships/fuso.py), stowed along her deck
   // edge pointing ahead and trained out over her starboard side.
   fuso: {
@@ -148,9 +148,9 @@ export const SEAPLANE_FITS = {
   // On the raised deck between her after turrets, on its column (build/ships/kongo.py), stowed
   // pointing ahead and trained out over her beam.
   kongo: { deep: 0.55, aero: 'jake', at: [0, 9.30, -48.6], base: 0, out: 1.45, back: -5.6, front: 10.4, a: -1 },
-  // On its column on her open deck abaft her funnel (build/ships/yumihari.py), stowed pointing
-  // ahead and trained out over her beam.
-  yumihari: { deep: 0.55, aero: 'jake', at: [0, 9.45, -19.3], base: 0, out: 1.45, back: -5.6, front: 10.4, a: -1 },
+  // One on its column at either edge of her aeroplane deck (build/ships/yumihari.py), stowed along
+  // her side and trained out over her beam.
+  yumihari: { deep: 0.55, aero: 'jake', pair: true, at: [13.9, 8.9, -26.4], base: 0, out: 1.3, back: -7.6, front: 13.4, a: -1 },
   // The aircraft cruisers: a catapult either side at the fore end of the
   // aircraft deck, abreast the mainmast, stowed aft and trained out -- far
   // enough out that the two Jakes' wings clear each other.
@@ -252,7 +252,7 @@ export const SEAPLANE_FITS = {
     aero: 'arado', cross: true, at: [0, 9.5, -10], gauge: 1.9, front: 17, a: 6.75, draw: false,
   },
   // Hers on their columns at the fore end of her flight deck (build/ships/aki.py).
-  aki: { deep: 0.7, aero: 'suisei', pair: true, at: [13.9, 14.95, -47.7], base: 0, out: 1.0, back: -7.0, front: 16.4, a: -1 },
+  aki: { deep: 0.7, aero: 'suisei', pair: true, at: [17.2, 18.4, -49.6], base: 0, out: 1.0, back: -6.0, front: 15.0, a: -1 },
   // A cross-deck catapult between her funnels, bare.
   // Her own girder across her waist abaft her funnel (build/ships/hannover.py), one Arado to each beam.
   hannover: { aero: 'arado', cross: true, at: [0, 12.45, -16], gauge: 1.2, a: 6.35, front: 10.8, draw: false },

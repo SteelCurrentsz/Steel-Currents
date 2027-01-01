@@ -38,6 +38,16 @@ def place(p, mats, extra=None):
     return sum(len(f)-2 for f in p.F)
 
 
+def borrow(ship_, mats):
+    """Pieces she shares with another of the game's own ships, taken whole out of that one's model: BORROW = (her .glb, {piece: metres it goes ahead})."""
+    f, want = ship_.BORROW; was = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/models', f)); got = [o for o in bpy.data.objects if o not in was]; n = 0
+    for o in got:
+        if o.type != 'MESH' or o.name not in want: bpy.data.objects.remove(o); continue
+        for i, m in enumerate(o.data.materials): o.data.materials[i] = mats[m.name.split('.')[0]]
+        o.location += G2B.to_3x3() @ Vector((0, 0, want[o.name])) if len(G2B) == 4 else G2B @ Vector((0, 0, want[o.name])); n += 1; o.pop('brand', None)
+    assert n == len(want), (n, len(want))
+
+
 def built(ship_):
     """Her pieces and her trunnions, with what a yard hangs on her walls once she stands (fitout.py)."""
     parts, tr = ship_.build()
@@ -63,6 +73,7 @@ def main():
         assert p.name not in names, p.name; names.add(p.name)
         n = place(p, mats, (seat[p.name][2:6], seat[p.name][0], list(tr[seat[p.name][0]])) if p.name in seat else None); total += n
         if not getattr(p, 'solid', False): print(f'{p.name}: {n} faces')
+    if hasattr(ship_, 'BORROW'): borrow(ship_, mats)
     print('all told', total, 'faces')
     if out != '-': bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_yup=True, export_texcoords=False, export_apply=True, export_extras=True)
     if '--look' in sys.argv: scene(bottom=True); mooded(ship_); look(sys.argv[sys.argv.index('--look')+1], kind, ship_.VIEWS)
