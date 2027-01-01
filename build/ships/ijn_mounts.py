@@ -15,7 +15,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.geometry import tessellate_polygon
 
-PAINT = {'paint': 'grey', 'hoop': 'grey', 'slat': 'grey', 'rail': 'rail', 'gun': 'gun', 'bore': 'black', 'glass': 'glass', 'dark': 'dark', 'brass': 'brass', 'canvas': 'canvas', 'wood': 'wood', 'cover': 'canvas', 'tread': 'deck', 'red': 'red', 'white': 'white'}
+PAINT = {'paint': 'grey', 'hoop': 'grey', 'slat': 'grey', 'rail': 'rail', 'gun': 'gun', 'bore': 'black', 'glass': 'glass', 'dark': 'dark', 'brass': 'brass', 'canvas': 'canvas', 'wood': 'wood', 'cover': 'canvas', 'tread': 'deck', 'red': 'red', 'white': 'white', 'bloomer': 'black'}
 MADE = {}; BACKS = [0]
 
 
@@ -88,7 +88,7 @@ def take(name, one=False):
         """What trains goes to b, what lifts to g."""
         W = drawn(name)
         for p in W['parts']:
-            to = b if one or p.name in ('Base_Static', 'Housing_Static') else g; fr = lambda V: [(-v[0], v[2], v[1]) for v in V]
+            to = b if one or p.name in ('Base_Static', 'Housing_Static', 'BlastBag') else g; fr = lambda V: [(-v[0], v[2], v[1]) for v in V]
             for i, m in enumerate(p.mats): to_faces(to, fr(p.v), [f for f, k in zip(p.f, p.m) if k == i], PAINT[m])
             if p.riv: v, f = mountkit.rivet_geo(p.riv, getattr(p, 'dome', 5)); to_faces(to, fr(v), f, 'grey')
         b.sided = g.sided = True; t = W['trunnion']; return round(t[2], 4), round(t[1], 4)
