@@ -41,7 +41,7 @@ iowa o D 6
 ironduke F 20.15 Z 23.3 o D 3.5
 ise F 18.47 Z 35.6 o D 6
 kgv F 22.4 Z 28.55 o D 5.2
-kirov o D 5.5
+kirov D 5.5
 kitakami F 12.20 Z 49.05 o D 3.4
 kongo F 18.5 Z 38.6 o D 5.6
 kurfurst F 15.32 Z 33.9 o D 5.5

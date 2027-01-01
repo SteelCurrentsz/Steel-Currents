@@ -7,16 +7,21 @@ def pl(P, y):
     i = next((i for i in range(len(P)-1) if P[i+1].y >= y), len(P)-2); a, b = P[i], P[i+1]; return a.lerp(b, (y-a.y)/(b.y-a.y) if abs(b.y-a.y) > 1e-6 else 0), (b-a)
 class Shell:
     """secs: (y, foot z, half width, knee z, roof's half width, roof z) from the rear forward; then the face: toe (y, z, half width), cheek (half width, z), top (y, z, half width)."""
-    def __init__(s, secs, toe, cheek, top, GX, w, low, high, nose=0):
-        s.secs, s.GX, s.w = secs, GX, w; s.fy = lambda z: toe[0]+(z-toe[1])*(top[0]-toe[0])/(top[1]-toe[1]); s.toe, s.cheek, s.topp = toe, cheek, top
-        s.F = [V((x, y, z0)) for y, z0, x, zk, xr, zr in secs]+[V((toe[2], toe[0], toe[1]))]; s.K = [V((x, y, zk)) for y, z0, x, zk, xr, zr in secs]+[V((cheek[0], s.fy(cheek[1]), cheek[1]))]; s.R = [V((xr, y, zr)) for y, z0, x, zk, xr, zr in secs]+[V((top[2], top[0], top[1]))]
-        s.nf = V((0, top[1]-toe[1], toe[0]-top[0])).normalized(); a, b = s.R[-2], s.R[-1]; s.nr = V((0, a.z-b.z, b.y-a.y)).normalized(); s.ur = V((0, a.y-b.y, a.z-b.z)).normalized(); s.uf = V((0, top[0]-toe[0], top[1]-toe[1])).normalized(); s.low, s.high = low, high; s.YF, s.YR = toe[0], secs[0][0]
+    def __init__(s, secs, toe, cheek, top, GX, w, low, high, nose=None):
+        # nose: (half width, top y, top z, foot y) of a middle plate standing out before two that fall back to the corners; cheek then carries its own y, last
+        s.nose = nose; c0, c1 = ((nose[3], toe[1]), (nose[1], nose[2])) if nose else ((toe[0], toe[1]), (top[0], top[1]))
+        s.secs, s.GX, s.w = secs, GX, w; s.fy = lambda z: c0[0]+(z-c0[1])*(c1[0]-c0[0])/(c1[1]-c0[1]); s.toe, s.cheek, s.topp = toe, cheek, c1
+        s.F = [V((x, y, z0)) for y, z0, x, zk, xr, zr in secs]+[V((toe[2], toe[0], toe[1]))]; s.K = [V((x, y, zk)) for y, z0, x, zk, xr, zr in secs]+[V((cheek[0], cheek[2] if nose else s.fy(cheek[1]), cheek[1]))]; s.R = [V((xr, y, zr)) for y, z0, x, zk, xr, zr in secs]+[V((top[2], top[0], top[1]))]
+        s.nf = V((0, c1[1]-c0[1], c0[0]-c1[0])).normalized(); a, b = s.R[-2], V((0, c1[0], c1[1])) if nose else s.R[-1]; s.nr = V((0, a.z-b.z, b.y-a.y)).normalized(); s.ur = V((0, a.y-b.y, a.z-b.z)).normalized(); s.uf = V((0, c1[0]-c0[0], c1[1]-c0[1])).normalized(); s.low, s.high = low, high; s.YF, s.YR = c0[0], secs[0][0]
     def at(s, q, y, v):
         """On the flank (v 0 foot to 1 knee) or the sloping plate above it (1 to 2), at y: the point and how it faces."""
         A, B = (s.F, s.K) if v <= 1 else (s.K, s.R); (a, ta), (b, tb) = pl(A, y), pl(B, y); t = v if v <= 1 else v-1; p = a.lerp(b, t); n = (ta.lerp(tb, t)).cross(b-a); n = n if n.x > 0 else -n; n.normalize(); return V((q*p.x, p.y, p.z)), V((q*n.x, n.y, n.z))
     def top(s, x, y, o=0): p, t = pl(s.R, y); return V((x, y, p.z+o))
     def rn(s, y): t = pl(s.R, y)[1]; return V((0, -t.z, t.y)).normalized()
     def half(s, y): return pl(s.R, y)[0].x
+    def wing(s):
+        """The starboard plate that falls back from the nose: a point of it and its facing."""
+        xc, yt, zt, yf = s.nose; a, b, c = V((xc, yf, s.toe[1])), V((xc, yt, zt)), s.F[-1]; return a, (c-a).cross(b-a).normalized()
     def face(s, x, z, o=0): return V((x, s.fy(z), z))+s.nf*o
     def slot(s, g, w=None, out=0):
         """Round a slot: from its starboard lip at the face's top edge down, under, and up over the roof."""
@@ -32,7 +37,10 @@ class Shell:
         FS.append(tuple(range(6))); e = n-1; lo, up = [], []; rims = []
         for g in sorted(s.GX, reverse=True):
             O = s.slot(g); a = len(VS); VS += O; I = V((0, -1, -.25)).normalized()*dep; b = len(VS); VS += [p+I for p in O]; c = len(O); lo += [a+i for i in range(k+3)]; up += [a]+[a+i for i in range(c-1, k+1, -1)]; rims += [(a+i, a+(i+1) % c, b+(i+1) % c, b+i) for i in range(c)]
-        FS += [(ix(e, 5), ix(e, 0), ix(e, 1), ix(e, 2), *lo, ix(e, 3), ix(e, 4)), (ix(e-1, 3), ix(e-1, 2), ix(e, 2), *up, ix(e, 3))]+rims
+        if s.nose:
+            xc, yt, zt, yf = s.nose; q = len(VS); z0 = s.toe[1]; VS += [V((xc, yf, z0)), V((xc, yt, zt)), V((-xc, yt, zt)), V((-xc, yf, z0))]; CF, CT, DT, DF = range(q, q+4)
+            FS += [(DF, CF, CT, *lo, DT), (CF, ix(e, 0), ix(e, 1), ix(e, 2), CT), (DF, DT, ix(e, 3), ix(e, 4), ix(e, 5)), (ix(e-1, 3), ix(e-1, 2), ix(e, 2), CT, *up, DT, ix(e, 3)), (ix(e, 0), CF, DF, ix(e, 5))]+rims
+        else: FS += [(ix(e, 5), ix(e, 0), ix(e, 1), ix(e, 2), *lo, ix(e, 3), ix(e, 4)), (ix(e-1, 3), ix(e-1, 2), ix(e, 2), *up, ix(e, 3))]+rims
         a = len(h.f); house(h, VS, FS, chamfer, ang=12); new, mats = [], []
         for f, mt in zip(h.f[a:], h.m[a:]):
             if len(f) < 5: new.append(f); mats.append(mt); continue
@@ -56,24 +64,29 @@ def shutter(g, T, x, R, w, a0, a1, mat='bloomer'):
     g.add(VS, F+[(0, m, m+1, 1), (m-2, m-1, 2*m-1, 2*m-2)], mat)
 def sightbox(h, F, w=.44, t=.50):
     """A layer's port in its frame: the sliding lid half across it, a hinge bar with two lugs above and below."""
-    hi = not U.LOD; M = lambda x, y, z: F @ Matrix.Translation(V((x, y, z))); [h.box((.045, t, .085), M(q*(w/2-.022), 0, 0), c=.008 if hi else 0) for q in (-1, 1)]; h.box((w-.08, t, .020), M(0, 0, 0), 'bore', c=0); h.box((w*.46, t*.96, .035), M(-w*.20, 0, .025), c=.008 if hi else 0)
+    hi = not U.LOD; M = lambda x, y, z: F @ Matrix.Translation(V((x, y, z))); [h.box((.045, t, .085), M(q*(w/2-.022), 0, 0), c=.008 if hi else 0) for q in (-1, 1)]; h.box((w-.08, t, .020), M(0, 0, 0), 'bore', c=0); h.box((w*.46, t*.96, .035), M(w*.20, 0, .025), c=.008 if hi else 0)
     for q in (-1, 1):
         h.box((w+.05, .070, .105), M(0, q*(t/2+.02), 0), c=.012 if hi else 0)
         for e in (-1, 1): h.box((.10, .10, .125), M(e*w*.34, q*(t/2+.03), 0), c=.014 if hi else 0); h.lathe([(0, -.075), (.024, -.075), (.024, .075), (0, .075)], F @ V((e*w*.34, q*(t/2+.03), .125)), F.to_3x3() @ X, 10 if hi else 5)
         hi and [hexb(h, F @ V((e*(w/2+.005), q*(t/2+.02), .105)), F.to_3x3() @ Z, .013, .011, False) for e in (-1, 1)]
-def peri(h, p, n, q, r=.20, ht=.50):
+def peri(h, p, n, q, r=.20, ht=.50, seat=1.0, lower=.35):
     """A periscope standing upright out of the sloping plate in its dished oval socket."""
-    hi = not U.LOD; p = V(p); n = V(n).normalized(); u = (Z-n*n.z).normalized(); s = n.cross(u); k = 30 if hi else 12; E = [p-u*r*.35+s*r*1.95*math.cos(a)+u*r*(2.35 if math.sin(a) < 0 else 1.9)*math.sin(a) for a in [2*pi*i/k for i in range(k)]]; h.plate([e+n*.022 for e in E], n, .05); hi and h.tube([e+n*.022 for e in E], .016, 5, closed=True)
+    hi = not U.LOD; p = V(p); n = V(n).normalized(); u = (Z-n*n.z).normalized(); s = n.cross(u); k = 30 if hi else 12; E = [p-u*r*lower+s*r*1.95*seat*math.cos(a)+u*r*seat*(2.35 if math.sin(a) < 0 else 1.9)*math.sin(a) for a in [2*pi*i/k for i in range(k)]]; h.plate([e+n*.022 for e in E], n, .05); hi and h.tube([e+n*.022 for e in E], .016, 5, closed=True)
     h.lathe([(r*1.02, -.45), (r*1.02, ht*.42), (r*1.16, ht*.44), (r*1.16, ht*.50), (r, ht*.53), (r, ht*.86), (r*1.12, ht*.88), (r*1.12, ht*.97), (r*.9, ht), (0, ht)], p, Z, U.sg(28)); G = F_(p+Z*ht*.69+Y*(r*.97), Y, Z); h.box((r*1.25, ht*.26, .035), G, c=.006 if hi else 0); h.box((r*1.0, ht*.17, .005), G @ Matrix.Translation(V((0, 0, .035))), 'glass')
-def rfbox(h, q, y, z, x0, x1, a, b, r, lens=True, seat=None):
+def rfbox(h, q, y, z, x0, x1, a, b, r, lens=True, seat=None, back=True, irons=0):
     """A rangefinder arm: a smooth round-edged trunk, its end rolled over; the lens low in its forward side, the grab irons on its end."""
-    hi = not U.LOD; k = 6 if hi else 2; m = 5 if hi else 2; e = r*.62; S_ = [(x0, 0), (x1-e, 0)]+[(x1-e+e*math.sin(t), e*(1-math.cos(t))) for t in [pi/2*i/m for i in range(1, m+1)]]; loft(h, [rsec(q*x, y, z, a-i, b-i, max(.05, r-i*.8), k) for x, i in S_])
+    hi = not U.LOD; k = 11 if hi else 2; m = 8 if hi else 2; e = r*.62; S_ = [(x0, 0), (x1-e, 0)]+[(x1-e+e*math.sin(t), e*(1-math.cos(t))) for t in [pi/2*i/m for i in range(1, m+1)]]; loft(h, [rsec(q*x, y, z, a-i, b-i, max(.05, r-i*.8), k) for x, i in S_])
     hi and h.tube(rsec(q*(x1-e-.34), y, z, a+.002, b+.002, r, 5), .010, 5, closed=True)
-    if lens: G = F_((q*(x1-e-.05), y+a-.012, z), Y, Z); w, t = min(.62, b*1.1), b*1.0; h.box((w, t, .07), G, c=.02 if hi else 0); h.box((w*.72, t*.68, .010), G @ Matrix.Translation(V((0, 0, .068))), 'glass'); hi and [hexb(h, G @ V((i*w*.43, j*t*.42, .07)), Y, .013, .011, False) for i in (-1, 0, 1) for j in (-1, 1)]; G = F_((q*(x1-e-.05), y-a+.012, z), -Y, Z); h.box((w, t, .035), G, c=.01 if hi else 0)
-    if hi: [h.tube([V((q*(x1-.012), y+c-.09, z+d)), V((q*(x1+.085), y+c-.09, z+d)), V((q*(x1+.085), y+c+.09, z+d)), V((q*(x1-.012), y+c+.09, z+d))], .012, 5, 'rail') for c in (-a*.35,) for d in (-b*.45, -.05, b*.42)]
+    if lens: G = F_((q*(x1-e-.05), y+a-.012, z), Y, Z); w, t = min(.62, b*1.1), b*1.0; h.box((w, t, .07), G, c=.02 if hi else 0); h.box((w*.72, t*.68, .010), G @ Matrix.Translation(V((0, 0, .068))), 'glass'); hi and [hexb(h, G @ V((i*w*.43, j*t*.42, .07)), Y, .013, .011, False) for i in (-1, 0, 1) for j in (-1, 1)]; G = F_((q*(x1-e-.05), y-a+.012, z), -Y, Z); back and h.box((w, t, .035), G, c=.01 if hi else 0)
+    if hi and irons: [h.tube([V((q*(x1-e-.02), y+a-.01, z+d)), V((q*(x1-e-.02), y+a+.09, z+d)), V((q*(x1-e-.22), y+a+.09, z+d)), V((q*(x1-e-.22), y+a-.01, z+d))], .012, 5, 'rail') for d in (-b*.55, -b*.15, b*.25)]
+    elif hi: [h.tube([V((q*(x1-.012), y+c-.09, z+d)), V((q*(x1+.085), y+c-.09, z+d)), V((q*(x1+.085), y+c+.09, z+d)), V((q*(x1-.012), y+c+.09, z+d))], .012, 5, 'rail') for c in (-a*.35,) for d in (-b*.45, -.05, b*.42)]
 def jack(h, A, q, y0, y1, v, off=.07, r=.014, step=.62):
     """A rod along the flank on little posts."""
     P = [(lambda a: a[0]+a[1]*off)(A.at(q, lerp(y0, y1, i/8), v)) for i in range(9)]; h.tube([A.at(q, y0, v)[0]]+P+[A.at(q, y1, v)[0]], r, 6 if not U.LOD else 3, 'rail'); n = max(2, round((y1-y0)/step)); [h.tube([a[0], a[0]+a[1]*off], r*.8, 5 if not U.LOD else 3, 'rail', cap=False) for a in [A.at(q, lerp(y0, y1, i/n), v) for i in range(1, n)]]
+def plug(h, p, n, r=.060):
+    """An armour bolt as the deck photographs show it: a shallow dished socket, dark in the middle."""
+    if U.LOD: return
+    p = V(p); n = V(n).normalized(); h.lathe([(r*1.12, -.004), (r*1.05, .012), (r*.86, .016), (r*.52, .006), (0, .006)], p, n, 16); h.lathe([(r*.50, .004), (r*.46, .010), (0, .010)], p, n, 12, 'dark')
 def studs(h, P, n, step=.34, r=.040):
     """Armour bolts: flat domed heads, well apart."""
     if U.LOD: return
@@ -87,7 +100,9 @@ def german(S, A, GX, prof, bore, hoops, O, seed=1):
         o = T0+X*x; R, a0, a1 = O['drum']; shutter(g, T0, x, R, W-.025, a0, a1, O.get('curtain', 'bloomer')); s0, s1, rc = O['cuff']; cheeks(h, A, x, T0, R, (S['elev'][1], S['recoil']), rc+.10)
         L = A.slot(x, W+.035); L = [p+(A.nf if i < len(L)//2+1 else A.nr)*.008 for i, p in enumerate(L)]; hi and h.tube(L, .018, 5, closed=True)
     for x in O.get('guns', GX):
-        o = T0+X*x; s0, s1, rc = O['cuff']; g.lathe([(rc-.06, s0), (rc+.10, s0), (rc+.05, s0+.12), (rc+.012, s0+.30), (rc, s1-.10), (rc+.012, s1-.09), (rc+.012, s1-.03), (rc-.008, s1), (rc-.06, s1)], o, Y, sg(44), 'bloomer'); hi and [g.lathe([(rc-.01, s), (rc+.016, s+.012), (rc+.016, s+.030), (rc-.01, s+.042)], o, Y, 40, 'dark') for s in (s1-.16,)]
+        o = T0+X*x; s0, s1, rc = O['cuff']
+        if O.get('boot'): boot(c, g, A, x, T0, *O['boot'], seed=seed+round(x*3)); continue
+        g.lathe([(rc-.06, s0), (rc+.10, s0), (rc+.05, s0+.12), (rc+.012, s0+.30), (rc, s1-.10), (rc+.012, s1-.09), (rc+.012, s1-.03), (rc-.008, s1), (rc-.06, s1)], o, Y, sg(44), 'bloomer'); hi and [g.lathe([(rc-.01, s), (rc+.016, s+.012), (rc+.016, s+.030), (rc-.01, s+.042)], o, Y, 40, 'dark') for s in (s1-.16,)]
     for q in (-1, 1):
         for x, z, w, t in O['boxes']: sightbox(h, F_(A.face(q*x, z), A.nf, Z) @ Matrix.Scale(1, 4), w, t)
         for y, v, r in O['peris']: p, n = A.at(q, y, v); peri(h, p, n, q, r, r*2.6)
@@ -95,16 +110,17 @@ def german(S, A, GX, prof, bore, hoops, O, seed=1):
         E0 = [A.at(q, A.K[-1].y-.16, .07)[0], A.at(q, A.K[-1].y-.16, .95)[0]]; n = A.at(q, A.K[-1].y-.3, .5)[1]; studs(h, E0, n, O.get('pitch', .34)); E1 = [A.at(q, A.R[-1].y-.20, v)[0] for v in (1.10, 1.9)]; studs(h, E1, A.at(q, A.R[-1].y-.3, 1.5)[1], O.get('pitch', .34))
         for v, e in ((1.06, 0), (.95, 0)) if O.get('knee', True) else (): studs(h, [A.at(q, y, v)[0] for y in [lerp(A.secs[0][0]+.3, A.K[-1].y-.45, i/24) for i in range(25)]], lambda p, v=v: A.at(q, p.y, v)[1], O.get("pitch", .34), .030)
         for y in (O['joints'] if 'joints' in O else [s[0] for s in A.secs[1:]])+list(O.get('butts', ())): [seam(h, A.at(q, y, a)[0], A.at(q, y, b)[0], A.at(q, y-.01, (a+b)/2)[1], .012) for a, b in ((.03, .98), (1.02, 1.97))]
-        y0, y1 = O['skirt']
-        for i in range(8 if hi else 3): a, b = [lerp(y0, y1, (i+e)/(8 if hi else 3)) for e in (0, 1)]; (p, n), (r_, _) = A.at(q, a, O.get('band', .07)), A.at(q, b, O.get('band', .07)); h.bar([p, r_], n, O.get('bandw', .20), .022)
-        studs(h, [A.at(q, lerp(y0+.1, y1-.1, i/12), O.get('band', .07))[0]+A.at(q, lerp(y0, y1, i/12), .07)[1]*.020 for i in range(13)], lambda p: A.at(q, p.y, .07)[1], .32, .034)
+        if O.get('skirt'):
+            y0, y1 = O['skirt']
+            for i in range(8 if hi else 3): a, b = [lerp(y0, y1, (i+e)/(8 if hi else 3)) for e in (0, 1)]; (p, n), (r_, _) = A.at(q, a, O.get('band', .07)), A.at(q, b, O.get('band', .07)); h.bar([p, r_], n, O.get('bandw', .20), .022)
+            studs(h, [A.at(q, lerp(y0+.1, y1-.1, i/12), O.get('band', .07))[0]+A.at(q, lerp(y0, y1, i/12), .07)[1]*.020 for i in range(13)], lambda p: A.at(q, p.y, .07)[1], .32, .034)
         for y0, y1, v in O['jacks']: jack(h, A, q, y0, y1, v)
         if O.get('ladder') is not None:
             y = O['ladder']; (a, n), (b, m), (d, _) = A.at(q, y, .10), A.at(q, y, .98), A.at(q, y, 1.85); t = Y; w = .19
             for e in (-1, 1): h.tube([a+Y*e*w, a+n*.13+Y*e*w+Z*.02, b+n*.13+Y*e*w, d+A.at(q, y, 1.5)[1]*.12+Y*e*w, d+Y*e*w], .018, 6 if hi else 3, 'rail')
             K0, K1, K2 = a+n*.13, b+n*.13, d+A.at(q, y, 1.5)[1]*.12; [h.tube([p-Y*w, p+Y*w], .013, 5 if hi else 3, 'rail', cap=False) for P, Q in ((K0, K1), (K1, K2)) for p in resample([P, Q], .30)[1:-1]]
         if O.get('rf'):
-            y, z, x1, a, b, r = O['rf']; x0 = A.at(1, y, 1)[0].x*.55; rfbox(h, q, y, z, x0, x1, a, b, r, O.get('lens', True))
+            y, z, x1, a, b, r = O['rf']; x0 = A.at(1, y, 1)[0].x*.55; rfbox(h, q, y, z, x0, x1, a, b, r, O.get('lens', True), back=O.get('rfback', True), irons=O.get('irons', 0))
             if hi:
                 P = rsec(0, y, z, a+.012, b+.012, r, 5); V_ = []
                 for p in P: m = max(.0, min(1.0, (p.z-pl(A.K, p.y)[0].z)/max(.01, pl(A.R, p.y)[0].z-pl(A.K, p.y)[0].z))); e = A.at(q, p.y, 1+m)[0]; V_.append(V((e.x, p.y, max(p.z, pl(A.F, p.y)[0].z) if m in (0.0, 1.0) else p.z)))
@@ -123,5 +139,30 @@ def german(S, A, GX, prof, bore, hoops, O, seed=1):
     for y, x, d in O.get('cross', ()):                                         # the bent grab rod athwart it
         P = [A.top(-x, y), A.top(-x, y)+A.rn(y)*.09, A.top(0, y-d)+A.rn(y)*.09, A.top(x, y)+A.rn(y)*.09, A.top(x, y)]; h.tube(P, .014, 6 if hi else 3, 'rail'); hi and [h.tube([p-A.rn(y)*.09, p], .010, 5, 'rail', cap=False) for p in resample(P[1:4], .8)[1:-1]]
     for x, y, r, t in O.get('domes', ()): dome(h, A.top(x, y), r, t)
-    yr = A.YR; z = O['door'][1]; F = F_((0, yr, z), -Y, Z); w, t = O['door'][0], O['door'][2]; h.box((w+.16, t+.16, .035), F, c=.012 if hi else 0); h.box((w, t, .060), F @ Matrix.Translation(V((0, 0, .03))), c=.018 if hi else 0); grab(h, F @ Matrix.Translation(V((-w*.3, 0, .09))) @ Matrix.Rotation(pi/2, 4, 'Z'), .24, .06, .012); hi and [h.lathe([(0, -.09), (.026, -.09), (.026, .09), (0, .09)], F @ V((w/2+.03, e*t*.33, .055)), Z, 10) for e in (-1, 1)]
+    if O.get('more'): O['more'](h, A, hi)
+    if O.get('door'):
+        yr = A.YR; z = O['door'][1]; F = F_((0, yr, z), -Y, Z); w, t = O['door'][0], O['door'][2]; h.box((w+.16, t+.16, .035), F, c=.012 if hi else 0); h.box((w, t, .060), F @ Matrix.Translation(V((0, 0, .03))), c=.018 if hi else 0); grab(h, F @ Matrix.Translation(V((-w*.3, 0, .09))) @ Matrix.Rotation(pi/2, 4, 'Z'), .24, .06, .012); hi and [h.lathe([(0, -.09), (.026, -.09), (.026, .09), (0, .09)], F @ V((w/2+.03, e*t*.33, .055)), Z, 10) for e in (-1, 1)]
     return finish(S, base, h, c, g, O.get("guns", GX), prof, bore, hoops, None)
+def apron(h, A, hi, y0, y1, zt, zm, zf, zb, out, pitch=.53, cap=True):
+    """The apron along the foot: a plain strip, then a flange falling out to the barbette's edge, its fore end rounded off, bolts along both."""
+    F0, F1 = A.F[0].z, A.K[0].z
+    for q in (-1, 1):
+        n_ = 12 if hi else 5; at = lambda y, o, z: (lambda a: V((q*(a.x+o), y, z)))(pl(A.F, y)[0].lerp(pl(A.K, y)[0], (z-F0)/(F1-F0))); S_ = []
+        for i in range(n_+1): y = lerp(y0, y1, i/n_); S_.append([at(y, -.02, zt), at(y, .030, zt), at(y, .034, zm), at(y, out, zf), at(y, out, zb), at(y, -.02, zb)])
+        loft(h, [s_[::q] for s_ in S_], caps=False)
+        for y, e in ((y0, -1), (y1, 1)): [h.plate([at(y, o, z) for o, z in Q], Y*e, .03) for Q in (((-.02, zt), (.031, zt), (.034, zm), (-.02, zm)), ((-.02, zm), (.034, zm), (out, zf), (out, zb), (-.02, zb)))]
+        n = max(2, round((y1-y0-.5)/pitch)); [plug(h, at(y, .030, zt-.065), V((q, .07, 0)), .042) for y in [lerp(y0+.35, y1-.18, i/n) for i in range(n+1)]]; hi and [h.rivet(at(y, out-.02, zf+.022), V((q*.7, 0, .7)), .020) for y in [lerp(y0+.25, y1-.15, i/(2*n)) for i in range(2*n+1)]]
+        hi and h.tube([at(y0+.08, .06, zm-.01)]+[at(lerp(y0+.1, y1-.25, i/8), .065, zm-.01) for i in range(9)], .011, 5, 'rail')
+def boot(c, g, A, x, T0, rc, y1, zt, zb, w, d, seed=0, mat='canvas'):
+    """The canvas a slot was laced up with at sea: a loose pouch hanging from its lips, and inside it the gun's own belly of cloth, which lifts with the gun and keeps the two joined."""
+    hi = not U.LOD; rnd = random.Random(seed); ph = [rnd.uniform(0, 2*pi) for _ in range(6)]; m, k = (16, 40) if hi else (5, 12); fz = A.toe[1]; VS, FS = [], []
+    for j in range(m+1):
+        t = j/m; z = lerp(zt, zb, t); W_, D_ = w*(1-.66*t**2.4), d*(1-t)**.62+.10; yb = A.fy(max(z, fz))+.004
+        for i in range(k+1):
+            a = pi*i/k; e = math.sin(a)*min(1, t*5)*(1-.5*t); f = (.045*math.sin(7*a+ph[0]+2.0*t)+.030*math.sin(12*a+ph[1]-3*t)+.018*math.sin(19*a+ph[2]+4*t))*e; VS.append(V((x+(W_+f*.6)*math.cos(a), yb+(D_+f)*math.sin(a)**.8 if 0 < i < k else yb, z-.44*math.sin(a)*(1-t)**1.5)))
+    for j in range(m): FS += [(j*(k+1)+i, (j+1)*(k+1)+i, (j+1)*(k+1)+i+1, j*(k+1)+i+1) for i in range(k)]
+    b = m*(k+1); FS.append(tuple(b+i for i in range(k, -1, -1))); n = len(VS); VS.append(V((x, A.fy(zt)+d*.42, zt-.34))); FS += [(i, i+1, n) for i in range(k)]+[(k, 0, n)]; c.add(VS, FS, mat)
+    S_ = []; r = 9 if hi else 3; K = 20 if hi else 8; y0 = A.fy(T0.z)+.05; o = T0+X*x
+    for j in range(r+1):
+        t = j/r; y = lerp(y0, y1, t); R_ = rc+.035*(1-t); W2, D2 = lerp(w*.80, R_, t**1.3), lerp((zt-zb)*.40+(T0.z-zt), R_, t**.8); S_.append([V((x+(R_*math.cos(a) if math.sin(a) >= 0 else W2*math.cos(a)) if abs(math.cos(a)) < .999 else x+math.copysign((R_+W2)/2, math.cos(a)), y+(.10*math.sin(a) if math.sin(a) < 0 else 0), T0.z+(R_ if math.sin(a) >= 0 else D2)*math.sin(a)+(.018*math.sin(5*a+ph[3]+6*t)*(1-t) if hi else 0))) for a in [2*pi*i/K for i in range(K)]])
+    loft(g, S_, mat); g.lathe([(rc-.05, y1-T0.y-.05), (rc+.020, y1-T0.y-.05), (rc+.026, y1-T0.y), (rc+.020, y1-T0.y+.05), (rc-.05, y1-T0.y+.05)], o, Y, U.sg(40), 'dark'); hi and [hexb(g, o+Y*(y1-T0.y+.02)+V((math.cos(a), 0, math.sin(a)))*(rc+.02), V((math.cos(a), 0, math.sin(a))), .014, .02, False) for a in [2*pi*i/10 for i in range(10)]]

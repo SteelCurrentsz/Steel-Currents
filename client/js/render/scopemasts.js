@@ -17,7 +17,7 @@ export const SCOPES = {
   balao: [{ kind: 'attack', x: 0, z: 10.08, top: 13.2, rest: 9.2 }, { kind: 'search', x: 0, z: 10.96, top: 13.2, rest: 9.2 }],
   type7c: [{ kind: 'attack', x: 0, z: 1.9, top: 10.2, rest: 5.35 }, { kind: 'search', x: 0, z: 3.05, top: 9.9, rest: 4.5 }],
   uclass3: [{ kind: 'attack', x: 0, z: -1.47, top: 9.9, rest: 5.72 }, { kind: 'search', x: 0, z: -3.67, top: 9.6, rest: 5.72 }],
-  surcouf: [{ kind: 'attack', x: 0, z: -2.62, top: 12.6, own: true }, { kind: 'search', x: 0, z: -1.25, top: 12.2, rest: 8.6 }],
+  surcouf: [{ kind: 'attack', x: 0, z: -1.94, top: 11.4, own: true }, { kind: 'search', x: 0, z: -1.25, top: 12.2, rest: 8.6 }],
 };
 SCOPES.type7c41 = SCOPES.type7c;
 

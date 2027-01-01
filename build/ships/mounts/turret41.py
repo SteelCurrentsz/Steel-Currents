@@ -4,12 +4,12 @@ stern turrets in the 1930s. Scaled by the guns' spacing. The outside only."""
 from traced import *
 F0 = .42; GX = (-1.22, 1.22); T0 = V((0, 2.05, F0+.84)); L = 14.75; z = lambda v: F0+v
 SPEC = dict(name='41 cm/45 3rd Year Type, twin (Nagato class)', category='Main battery', caliber_mm=410, bore_length_m=18.45, barrel_count=2, spacing=1.22, trunnion=tuple(T0), muzzle=L, recoil=1.15, elev=(-3, 43), traverse=(-150, 150),
-            view=3.5, centre=(-.3, 4.0, 2.0), ortho=34, side=(0, 2.9, 1.5), hero=(-6.2, 5.6, 3.9), hero2=(5.8, 6.2, 3.2), rear=(-5.0, -7.2, 3.6), show=10, clear_r=0, gap=.02, mz=3.0)
+            view=4.5, centre=(-.1, 3.6, 2.0), ortho=34, side=(0, 2.9, 1.5), hero=(-6.2, 5.6, 3.9), hero2=(5.8, 6.2, 3.2), rear=(-5.0, -7.2, 3.6), show=5, clear_r=0, gap=.02, mz=3.0)
 W = Strips([(2.95, 1.47, z(2.37), 2.79, z(1.70)), (-.30, 1.47, z(2.52), 3.10, z(2.05)), (-2.94, 1.47, z(2.74), 3.25, z(2.20)), (-5.26, 1.47, z(2.88), 3.26, z(2.28)), (-7.40, 1.47, z(2.96), 3.20, z(2.30))],
            [(2.73, 4.56), (3.62, 3.35), (4.22, 1.95), (4.55, .30), (4.62, -1.30), (4.45, -3.60), (4.18, -5.60), (3.92, -7.35)], .42, F0)
 def sheet(c, x, hi, seed):
     """The white canvas over a slot: laced flat all round its edge, its head standing out like a box with a stiff step across it, the rest drawn down and out to the gun's collar."""
-    w, k, m = .79, 64 if hi else 16, 20 if hi else 5; rnd = random.Random(seed); ph = [rnd.uniform(0, 6) for _ in range(5)]; zt, zb = z(2.34), z(.06); o = T0+X*x; d = 3.86; rc = .62
+    w, k, m = .79, 64 if hi else 16, 20 if hi else 5; rnd = random.Random(seed); ph = [rnd.uniform(0, 6) for _ in range(5)]; zt, zb = z(2.34), z(.06); o = T0+X*x; d = 3.86; rc = .655
     def edge(a): u, v = math.cos(a), math.sin(a); n = 8; f = (abs(u)**n+abs(v)**n)**(-1/n); return V((x+w*u*f, 0, lerp(zb, zt, (v*f+1)/2)))
     yc = T0.y+d; ht = lambda y: lerp(zt+.03, zt-.10, (y-2.95)/.72) if y < 3.67 else lerp(zt-.10, zt-.47, min(1, (y-3.67)/.16)) if y < 3.95 else lerp(zt-.47, o.z+rc, ((y-3.95)/(yc-3.95))**.9)
     vs = []
@@ -17,9 +17,10 @@ def sheet(c, x, hi, seed):
         t = j/m; sm = t**1.25
         for i in range(k):
             a = 2*pi*i/k; p = edge(a); p.y = W.fy(p.z)+.045; e = o+V((rc*math.cos(a), d, rc*math.sin(a))); r = V((lerp(p.x, e.x, sm), lerp(p.y, e.y, t), lerp(p.z, e.z, t))); v = (p.z-zb)/(zt-zb)
-            if v > .5: g_ = min(1, (v-.5)/.42); g_ = g_*g_*(3-2*g_); r.z = lerp(r.z, ht(r.y), g_)
+            if v > .5: g_ = min(1, (v-.5)/.42); g_ = g_*g_*(3-2*g_)*min(1, t*9); r.z = lerp(r.z, ht(r.y), g_)
             r.x += math.cos(a)*.10*math.sin(pi*t); f = (.022*math.sin(7*a+ph[0]+5*t)+.014*math.sin(15*a+ph[1]-8*t)+.026*math.sin(3*a+ph[2]+3*t)+(.05*abs(math.sin(4.5*a+ph[3]))*t if v < .6 else 0))*math.sin(pi*min(1, t*1.05)); vs.append(r+V((math.cos(a), .3, math.sin(a)))*f)
-    c.add(vs, [(j*k+i, j*k+(i+1) % k, j*k+k+(i+1) % k, j*k+k+i) for j in range(m) for i in range(k)], 'white'); E = [edge(2*pi*i/k) for i in range(k)]; [setattr(p, 'y', W.fy(p.z)+.03) for p in E]; c.tube(E, .030, 6 if hi else 3, 'white', closed=True)
+    for i in range(k): a = 2*pi*i/k; vs.append(o+V((.03*math.cos(a), d-.10, .03*math.sin(a))))
+    m += 1; c.add(vs, [(j*k+i, j*k+(i+1) % k, j*k+k+(i+1) % k, j*k+k+i) for j in range(m) for i in range(k)], 'white'); E = [edge(2*pi*i/k) for i in range(k)]; [setattr(p, 'y', W.fy(p.z)+.03) for p in E]; c.tube(E, .030, 6 if hi else 3, 'white', closed=True)
     if hi: return resample(E, .16, closed=True)
 def build():
     hi, _t, base, h, c, g = start(SPEC); h.dome = base.dome = 4; sg = U.sg; W.build(h, [(x, .72) for x in GX], hi)
@@ -57,10 +58,10 @@ def build():
     rangefinder(h, hi)
     # the back: a door and louvres under the rangefinder's overhang
     B, T_ = W.backs; nb = V((0, -1, .04)).normalized(); yb = -7.35-W.tail; backdoor(h, yb-.02, 0, z(1.10), nb); [louvres(h, (B[4+q*3]+T_[4+q*3])/2+V((-q*.32, -.03, .1)), V((q*.16, -1, .04)), .70, .55) for q in (-1, 1)]; [lamp(h, V((q*.75, yb-.0, z(2.1))), nb, hi) for q in (-1, 1)]
-    prof = [(.43, .9), (.44, 1.0), (.44, 3.0), (.50, 3.2), (.60, 3.35), (.60, 3.82), (.66, 3.88), (.66, 5.86), (.58, 5.94), (.545, 6.35), (.530, 6.41), (.430, 10.2), (.352, L-.95), (.350, L-.70), (.362, L-.50), (.372, L-.10), (.356, L-.03), (.345, L)]
+    prof = [(.43, .9), (.44, 1.0), (.44, 3.0), (.50, 3.2), (.50, 3.76), (.66, 3.82), (.66, 5.86), (.58, 5.94), (.545, 6.35), (.530, 6.41), (.430, 10.2), (.352, L-.95), (.350, L-.70), (.362, L-.50), (.372, L-.10), (.356, L-.03), (.345, L)]
     M_ = finish(SPEC, base, h, c, g, GX, prof, .205, (), None)
     for b, x in zip(M_['parts'][4:], GX):
-        o = T0+X*x; [b.lathe([(.655, s-.10), (.705, s-.085), (.705, s+.085), (.655, s+.10)], o, Y, sg(44)) for s in (4.02, 4.60, 5.18, 5.74)]
+        o = T0+X*x; b.lathe([(.44, 2.75), (.57, 3.15), (.60, 3.30), (.60, 3.83)], o, Y, sg(44), 'white'); [b.lathe([(.655, s-.10), (.705, s-.085), (.705, s+.085), (.655, s+.10)], o, Y, sg(44)) for s in (4.02, 4.60, 5.18, 5.74)]
         for a in (pi/2-.32, pi/2+.32, -pi/2-.5, -pi/2+.5, 0, pi):
             n = V((math.cos(a), 0, math.sin(a))); b.bar([o+n*.66+Y*3.96, o+n*.66+Y*5.79], n, .11, .075 if a not in (0, pi) else .055); hi and [hexb(b, o+n*(.735 if a not in (0, pi) else .715)+Y*s, n, .026, .022, False) for s in (4.02, 4.60, 5.18, 5.74)]
         for e in (-1, 1): a = pi/2+e*.32; n = V((math.cos(a), 0, math.sin(a))); b.plate([o+n*r_+Y*s for r_, s in ((.70, 5.26), (.70, 5.80), (.88, 5.76), (.92, 5.60), (.84, 5.36))], V((-n.z, 0, n.x)), .07)

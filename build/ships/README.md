@@ -145,6 +145,8 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `sanmartin_lines.py`, `sanmartin.py` | ARA San Martín, never built: the Fargo's hull grown to 200 m, upperworks laid out for the game with two funnels |
 | `chapayev_lines.py`, `chapayev.py`, `soviet.py` | the Chapayev: her lines between her published figures and photographs of her sisters; the Soviet cruisers' 152 mm triple, 100 mm twin, 37 mm twin and directors |
 | `soldati_lines.py`, `soldati.py`, `regia_dd.py` | the Soldati: laid out over the owner's pictures of her; the Italian destroyers' 120 mm twin, triple tubes, 20 mm and 13.2 mm twins |
+| `kirov_lines.py`, `kirov.py`, `kirov_guns.py` | the Kirov as rebuilt by 1953: laid out over the owner's two pictures of her; the Soviet 180 mm triple and single 100 mm, her director |
+| `surcouf.py` | the Surcouf, hull and all: laid out over the owner's two pictures of her; her 203 mm turret and her 13.2 mm guns |
 | `sevastopol_lines.py`, `sevastopol.py`, `soviet_big.py` | the Sevastopol of Project 69, never launched: off a small published copy of the design's drawing; the 305 mm triple, the 152 mm and 100 mm twins, the 37 mm quadruple |
 | `arkhangelsk_lines.py`, `arkhangelsk.py`, `rsov.py` | the Arkhangelsk (HMS Royal Sovereign as lent in 1944), off the plan of her in Warships To-day (1936) and a wartime photograph from the air; her guns |
 | `kuznetsov_lines.py`, `kuznetsov.py`, `kuzguns.py`, `kuznetsov_deck.py` | the Admiral Kuznetsov: no plans of her are public, so her lines, deck edge and ramp were solved from five photographs of her at once (where each camera stood, then every point seen in two of them); `kuznetsov_deck.py` paints her flight deck and makes her lifts |
@@ -878,6 +880,24 @@ known place (her stem, her masts' heads, her yards' ends), then her bridge, funn
 agree they are, and her edges laid back over the pictures to check. Every face is drawn new in the script, in her own plain
 greys; no mesh of anybody's was opened. Her size is the published one (106.7 m, 10.15 m, 3.6 m). Below her water, and whatever
 neither picture shows, is worked out.
+
+## Kirov
+
+Laid out over two pictures the owner supplied. Each picture's camera was worked out from points of known place (her
+length and beam as published, what is alike to port and starboard), then everything seen in both was measured. Her
+bridge, her round top on its four legs and her funnels' slanted mouths are within a few centimetres of the pictures.
+Her tower's rooms behind the plate, her sides below the water and what the pictures hide are worked out. They show no
+catapult, so she flies no scouts now. Her waist wall is set back and her rails left open abreast her tubes, so that
+they train.
+
+## Surcouf
+
+Laid out the same way; the two pictures gave her published 7.25 m of draught by themselves. Her open bridge (`NOSE` its
+plan, `HEAD` how high its plating stands along her), the rangefinder across its front, the gun deck and the turret are
+read off them; what stands inside her bridge, and the door and ladder under it, are worked out. Her turret parts from
+the drum behind it on a circle about its own pivot (`rj`), so it trains without meeting it. Her nose must be closed
+under the guns (`tidy` over each ring's foot in `turret203c`): left open it was a black hole from ahead. Her derrick and
+Besson are `surcouf.js`'s.
 
 ## Plating that faces the wrong way
 
