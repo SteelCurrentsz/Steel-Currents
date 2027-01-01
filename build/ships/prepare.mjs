@@ -129,7 +129,7 @@ const GUNS = {
   d525: { as: 'sec', fine: true, guns: 2, tris: 26000, barrelTris: 4400 },
   t47t: { as: 'main', fine: true, guns: 2, tris: 26000, barrelTris: 3800 },
   t4t: { as: 'dp', fine: true, guns: 2, tris: 24000, barrelTris: 3000 },
-  pom8: { as: 'mid', fine: true, guns: 8, tris: 30000, barrelTris: 6400 },
+  pom8v: { as: 'pompom', fine: true, guns: 8, tris: 30000, barrelTris: 6400 },
   tt21bq: { as: 'tubes', fine: true, tubes: 4, tris: 40000, mouths: [-1.11, -0.37, 0.37, 1.11].map((x) => [x, 1.10, 4.55]) }, tt21b5: { as: 'tubes', fine: true, tubes: 5, tris: 46000, mouths: [-1.48, -0.74, 0, 0.74, 1.48].map((x) => [x, 1.10, 4.55]) },
   vls8: { as: 'vls', fine: true, whole: true, tris: 12000, error: 0.001, mouths: cells41(1, 1, 0.52) }, vls32: { as: 'vls', fine: true, whole: true, tris: 40000, error: 0.001, mouths: cells41(2, 2, 0.72) },
   t36: { as: 'main', guns: 2, tris: 17000, barrelTris: 3200 },

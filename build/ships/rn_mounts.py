@@ -10,7 +10,7 @@ ijn_mounts.py does it. A ship takes one with KINDS.update(rn_mounts.KINDS) and i
   d525    5.25-inch/50 twin turret, Mark I: King George V, Dido               on no ship yet
   t47t    4.7-inch/45 twin, CP Mark XIX: Tribal, J, K, N classes              on no ship yet
   t4t     4-inch/45 twin, Mark XIX: cruisers, battleships, escorts            on no ship yet
-  pom8    2-pounder pom-pom, eight barrels, Mark VI                           on no ship yet
+  pom8v   2-pounder pom-pom, eight barrels, Mark VI                           on no ship yet
   tt21bq  21-inch quadruple torpedo tubes, QR: I, L and war class destroyers  on no ship yet
   tt21b5  21-inch quintuple torpedo tubes, PR: J, K and N class destroyers    on no ship yet
 
@@ -26,5 +26,5 @@ KINDS = {'t15n': (take('rn15'), 2),
          'd525': (take('rn525'), 2),
          't47t': (take('rn47'), 2),
          't4t': (take('rn4'), 2),
-         'pom8': (take('rnpom8'), 8),
+         'pom8v': (take('rnpom8'), 8),
          'tt21bq': (take('rntubes', one=True), 4), 'tt21b5': (take('rntubes5', one=True), 5)}
