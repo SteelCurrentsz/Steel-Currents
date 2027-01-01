@@ -126,6 +126,13 @@ const GUNS = {
   aa13d: { as: 'aa13d', guns: 2, tris: 3000, barrelTris: 2000 },
   c20: { as: 'main', guns: 1, tris: 7000, barrelTris: 1500 },
   h120t: { as: 'dp', guns: 2, tris: 7000, barrelTris: 2200 },
+  // The Richelieu's (richelieu_guns.py), and her countrywomen's.
+  q240: { as: 'main', fine: true, guns: 4, tris: 30000, barrelTris: 9000 }, t130c: { as: 'sec', fine: true, guns: 2, tris: 12000, barrelTris: 2800 }, t100c: { as: 'dp', fine: true, guns: 2, tris: 7000, barrelTris: 1900 },
+  t340: { as: 'main', fine: true, guns: 3, tris: 30000, barrelTris: 6500 }, t138: { as: 'sec', fine: true, guns: 3, tris: 12000, barrelTris: 3600 },
+  t100l: { as: 'dp', fine: true, guns: 2, tris: 7000, barrelTris: 1900 }, t57: { as: 'aa37', fine: true, guns: 2, tris: 7000, barrelTris: 1900 }, s20l: { as: 'oer', fine: true, guns: 1, tris: 3000, barrelTris: 1900 },
+  q330: { as: 'main', fine: true, guns: 4, tris: 30000, barrelTris: 9000 }, q130: { as: 'sec', fine: true, guns: 4, tris: 20000, barrelTris: 5600 }, t130d: { as: 'sec', fine: true, guns: 2, tris: 14000, barrelTris: 2800 },
+  q380: { as: 'main', fine: true, guns: 4, tris: 30000, barrelTris: 9000 }, q380b: { as: 'main', fine: true, guns: 4, tris: 34000, barrelTris: 9000 },
+  t152f: { as: 'sec', fine: true, guns: 3, tris: 16000, barrelTris: 4200 }, t152ft: { as: 'sec', fine: true, guns: 3, tris: 18000, barrelTris: 4200 }, s100b: { as: 'dp', fine: true, guns: 2, tris: 12000, barrelTris: 3600 },
   // The Italian navy's (regia.py).
   t381f: { as: 'main', guns: 3, tris: 22000, barrelTris: 5200 },
   t381t: { as: 'main', guns: 3, tris: 24000, barrelTris: 5200 },

@@ -2846,6 +2846,9 @@ over them (`D1E`, `D2E`) reach out over each gun's drum. Every platform of her t
 of her elsewhere in this file is history.
 The Fuso (`fuso.py`) is built the same way, with one row of casemates.
 The Musashi (`musashi.py`) has openings cut in her sides aft for her boats (`recess_cut`), boxed in behind.
+The Richelieu, the Dunkerque, the Lorraine and the Condé (1 Jan 2027; the Condé has twelve 240 mm) are drawn over the owner's pictures (the Lorraine 252 x 35 m with nine 340 mm, and a catapult for the picture's helicopter deck, his word). A bridge must be hollow: a loft with its caps on filled
+the room, and nothing of `fitBridge` could stand in it. `own` in a catapult's fit takes the model's own girder off her hull and
+trains it. `sheet.py` run without the surveys (as `cut` does) drops her arcs from `shared/ships.js`: run the survey after every cut.
 The Yamato's class still takes what it doesn't name from hers in `shared/ships.js`: change the Musashi's there and check the Yamato's and the two Satsumas' come out the same.
 The Tiger (`tiger.py`, the Royal Navy's guns in `rnguns.py`) is a ship that might have been: HMS Tiger kept in 1932 and rebuilt
 as the Warspite was, one long funnel, twelve 6-inch in casemates (26 Dec 2026, a new ship at the owner's asking). Her bridge is laid
