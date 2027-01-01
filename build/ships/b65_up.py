@@ -14,7 +14,8 @@ DOME = [(5.6, 9.1, 29.5), (5.55, 9.35, 12.4), (5.5, 9.35, 2.8)]                 
 TUBS = [(4.5, 11.25, 5.2), (5.0, 12.5, -33.7), (5.75, 12.5, -42.2)]                         # the floors of her open triples' round stands
 PROW = [(1.3, 15.4, 27.5)]
 SINGLE = [(10.3, -28.4), (10.35, -32.0), (10.3, -35.6), (10.0, -39.4)]
-STERN = [(7.9, -62.4), (7.2, -77.5), (6.2, -94.4), (3.6, -106.4)]
+STERN = [(7.3, -66.9), (7.6, -78.9), (6.0, -99.1), (3.3, -114.3)]
+AFTER = [(7.3, -84.4), (6.1, -89.3), (4.1, -106.3)]                                       # singles on her quarterdeck, each in its own bend of pale screen
 CAT = (0, 10.2, -21.9)
 
 
@@ -279,7 +280,12 @@ def stands(out, U):
         for x, z in SINGLE: A.locker(s*(x-1.3), U(x, z), z-1.1, .7, .5, .4, s*.6, 'grey')
         for x, z in STERN:
             if not x and s < 0: continue
-            v = U(x, z); A.lathe([(1.15, -.02), (1.15, .05), (1.05, .07), (0, .07)], s*x, v, z, 'y', 36, 'grey'); c = [(s*x+1.95*math.sin(t), z+1.95*math.cos(t)) for t in [lerp(-pi+.5, pi-.5, k/26)+(pi if z < 0 else 0) for k in range(27)]]; A.wall(c, v-.05, v+1.0, .045, 'grey'); A.tube([(a, v+1.0, b) for a, b in c], .03, 6, 'grey'); [A.box(.5, .4, .8, s*x+2.15*math.sin(t), v+.25, z+2.15*math.cos(t), .03, 'grey', RY(t+pi/2)) for t in (pi+1.1, pi-1.1, pi+2.1)]
+            v = U(x, z); A.lathe([(1.15, -.02), (1.15, .05), (1.05, .07), (0, .07)], s*x, v, z, 'y', 36, 'grey'); R = 2.3; c = [(s*x+R*math.sin(pi/8+k*pi/4), z+R*math.cos(pi/8+k*pi/4)) for k in range(8)]; c.append(c[0])       # eight flat plates, knees inside their corners, lockers outside
+            A.wall(c, v-.06, v+1.05, .045, 'grey'); A.tube([(a, v+1.05, b) for a, b in c], .03, 6, 'grey')
+            for a, b in c[:8]: A.push(T(s*x, v+.02, z) @ RY(math.atan2(a-s*x, b-z))); A.side([(R-.05, 0), (R-.05, .8), (R-.13, .8), (R-.55, .05), (R-.55, 0)], .03, 0, mat='grey'); A.pop()
+            for t in ((0, pi, s*pi/2) if z < -90 else (0, pi, -s*(pi/2-.4), -s*(pi/2+.4))): A.push(T(s*x, v, z) @ RY(t)); A.box(1.05, .5, .6, 0, .3, R*.924+.33, .03, 'grey'); A.box(1.1, .05, .65, 0, .57, R*.924+.33, .015, 'grey'); A.pop()
+        for x, z in AFTER:
+            v = U(x, z); c = [(s*x+s*r_*math.sin(t), z+r_*math.cos(t)) for t, r_ in [(lerp(.25, pi+.1, k/22), 1.45) for k in range(23)]]; A.wall(c, v-.08, v+1.05, .16, 'canvas'); A.tube([(a, v+1.05, b) for a, b in c], .085, 7, 'canvas'); A.locker(s*(x-1.0), v, z+1.0, .6, .45, .4, 0, 'grey')
 
 
 # ---- abaft ---------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -364,7 +370,7 @@ def rigging(out, U, F0):
     (a, b, c), (d, e, f) = YT
     for s in (1, -1):
         for k in (0, .5): p = aerial((s*(d-k), e+.1, f), (s*(2.7-k), 29.85-.1*k, MZ+.9), .5); w.rod(tuple(p(.45)), (s*2.7, 18.95, 4.0), .009, 3, 'rail') if not k else None
-        for k in (0, .45): aerial((s*(2.7-k), 29.8, MZ+.9), (s*1.0, U(0, -113)+3.4, -113.0), .5)
+        for k in (0, .45): aerial((s*(2.7-k), 29.8, MZ+.9), (0, U(0, -119.8)+5.9-k*3, -119.85-.19*(5.9-k*3)), .5)
         for k in range(5): w.rod((s*lerp(a, d, .3+.16*k), 24.0, lerp(c, f, .3+.16*k)), (s*(3.0+.12*k), S2+1.05, 13.6-1.1*k), .009, 3, 'rail')
         for k in range(5): w.rod((s*(.9+.6*k), 25.05, MZ-.85-.27*k), (s*(1.9+.35*k), 15.75 if k < 2 else 12.6, -38.4-.5*k), .009, 3, 'rail')
         aerial((s*2.6, 24.4, 22.0), (s*.5, U(0, F0-4)+4.5, F0-4.0), .7); aerial((s*4.1, 24.4, 19.4), (s*.7, U(0, F0-4)+4.3, F0-4.0), .7)

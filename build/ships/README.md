@@ -651,7 +651,10 @@ the way the Hyuga's are.
 
 Never laid down. Her length, breadth, draught and guns are the design's published figures; the rest is worked out from the
 Yamato's class, drawn by the same office in the same years. Her upperworks (`b65_up.py`) are drawn over the owner's two pictures of her:
-her catapult stands on a drum between her boats, her crane lies along the deck to port.
+her catapult stands on a drum between her boats, her crane lies along the deck to port. Her after end is off a third picture of the owner's:
+one flush deck to a raked stern (the Musashi's stepped quarterdeck is gone), planked to z -95 and steel abaft it, eight-sided
+tubs, two hooded vents, a balanced rudder behind a small one on the end of her fin, inner screws abaft the outer ones, and
+three openings a side with what is stowed in them (`afterdeck`, `ledge`, `recesses`, `underwater` in `b65.py`).
 
 ## IJN Agano
 

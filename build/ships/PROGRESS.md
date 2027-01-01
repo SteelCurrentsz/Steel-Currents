@@ -110,7 +110,7 @@ real plate shapes off photographs of detailed models, no boxes and cylinders sta
 - [x] Hyuga (26 Dec 2026), the battlecarrier of 1943
 - [x] Owari (26 Dec 2026; again 1 Jan 2027, with the Ise's tower and the Yumihari's funnel), a battleship of the game's own on the Ise's lines
 - [x] Aki (26 Dec 2026; her upperworks again 1 Jan 2027, over the owner's pictures), a hybrid battleship of the game's own on the Musashi's hull (`aki_up.py` is her upperworks)
-- [x] B-65 (26 Dec 2026; her upperworks again 1 Jan 2027, over the owner's pictures), the super cruiser drawn in 1941 and never laid down (`b65_up.py` is her upperworks)
+- [x] B-65 (26 Dec 2026; her upperworks and stern again 1 Jan 2027, over the owner's pictures), the super cruiser drawn in 1941 and never laid down (`b65_up.py` is her upperworks)
 - [x] Agano (26 Dec 2026), as her class was in 1944 (`agano_bridge.py` is her bridge)
 - [x] Yūgumo (26 Dec 2026), the Yukikaze's hull lengthened, a bridge and masts of her own (`dd_fine.py`)
 - [x] Shimakaze (26 Dec 2026), the Yukikaze drawn up to her size, three banks of five tubes
