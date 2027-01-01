@@ -1,7 +1,7 @@
 """What the Royal Navy's big turrets share: the many-sided house of flat plates, its roof plates butted under straps with great domed bolts either side, the armoured caps over ports cut higher than the face, the sighting ports in the shoulders, the rangefinder's squared ends
 at the rear corners, the gun seen in an open port with the dark slide behind it. The outside only: what is behind a plate is a plain solid."""
 from jturret import *
-from turret41 import rsm
+from plates41 import rsm
 def heads(h, P, n, step=.30, r=.040):
     """A row of big domed bolts."""
     if U.LOD: return

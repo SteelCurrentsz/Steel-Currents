@@ -2846,6 +2846,9 @@ over them (`D1E`, `D2E`) reach out over each gun's drum. Every platform of her t
 of her elsewhere in this file is history.
 The Fuso (`fuso.py`) is built the same way, with one row of casemates.
 The Musashi (`musashi.py`) has openings cut in her sides aft for her boats (`recess_cut`), boxed in behind.
+The Richelieu, the Dunkerque, the Lorraine and the Condé (1 Jan 2027; the Condé has twelve 240 mm) are drawn over the owner's pictures (the Lorraine 252 x 35 m with nine 340 mm, and a catapult for the picture's helicopter deck, his word). A bridge must be hollow: a loft with its caps on filled
+the room, and nothing of `fitBridge` could stand in it. `own` in a catapult's fit takes the model's own girder off her hull and
+trains it. `sheet.py` run without the surveys (as `cut` does) drops her arcs from `shared/ships.js`: run the survey after every cut.
 The Yamato's class still takes what it doesn't name from hers in `shared/ships.js`: change the Musashi's there and check the Yamato's and the two Satsumas' come out the same.
 The Tiger (`tiger.py`, the Royal Navy's guns in `rnguns.py`) is a ship that might have been: HMS Tiger kept in 1932 and rebuilt
 as the Warspite was, one long funnel, twelve 6-inch in casemates (26 Dec 2026, a new ship at the owner's asking). Her bridge is laid
@@ -3177,6 +3180,17 @@ untouched.
   guns `f138s`, `f100t`, `f37t`; `tt55t` the 550 mm triple tubes. The turrets share `mounts/frturret.py` (on `gerturret.py`'s Shell), the open-backed guns `mounts/frguns.py`
   (`OpenShield`: a shield of flat plates off a few numbers). `tubes55.py` draws tubes53.py's barrel through its own copy of that module, so the German sizes stay as they are.
   `marine.py` keeps the earlier, plainer guns that the French ships carry today.
+- The Italian ones, `build/ships/rm_mounts.py` (1 Jan 2027, all on no ship): turrets `t381v` Littorio, `t320v` and `t320u` the rebuilt Cavours and Dorias, `t203v` Zara, `t152v` Garibaldi;
+  guns `d120i`, `d100i`, `h90s`, `aa37b`, `aa20b`; `tt533i` the 533 mm triple tubes. The turrets share `mounts/itturret.py` (`Raked`: a house whose face, knee and roof are laid off a few stations).
+  `regia.py` keeps the earlier, plainer guns that the Italian ships carry today.
+- The Soviet ones, `build/ships/vmf_mounts.py` (1 Jan 2027, all on no ship): turrets `t305g` Gangut, `t180k` Kirov, `t152k` Chapayev; guns `d130s` (B-13), `d100s` (B-34),
+  `d85s` (90-K), `aa37n` (V-11 twin), `aa37o` (70-K), `aa45s` (21-K); `tt533s` the 533 mm triple tubes with their closed cab (drawn without a photograph of the mount). The 180 and 152 mm share
+  `mounts/sovturret.py`, the 130 mm's rolled shield is `mounts/rollshield.py`. `soviet.py` keeps the earlier, plainer guns that the Soviet ships carry today.
+- The big Japanese turrets were redrawn finer on 1 Jan 2027 at Samantha's word: `mounts/jdetail.py` (bolted thick plates, pierced port hoods, pleated canvas, rangefinder heads, backs) for the 46, 41 and 36 cm,
+  `mounts/jcruiser.py` on top of it for the curved-face 20.3 and 15.5 cm. `hoodturret.py` still gives those their face curve and slots.
+- Traced turrets (1 Jan 2027, Samantha: "TRACE OUT EXACT PHOTOS"): `mounts/traced.py` holds the houses laid off a photograph. The camera is solved from marks on the picture together with the
+  corners of the house (least squares, scaled by the guns' spacing), then the model is drawn through that camera over the photo and corrected. `turret36.py` (her photo of a Fuso turret), `turret41.py`
+  (Nagato). `plates41.py` keeps the flat-plate helpers the Soviet 305 mm and the British turrets borrow. `mountkit.settle` lays every rivet on the skin under it and drops one that has none.
 - `fine: true` in `GUNS` packs a mounting in millimetres (0x20000000 in its head, `packPieceCompact` and `decodePiece`): in the usual
   centimetres rivets, window frames and 12 mm plates run into one another and show black. A piece holds 65535 points at
   most once its hard edges are parted; the hooded tubes come to 61400. `mouths` gives muzzles that all but touch.
