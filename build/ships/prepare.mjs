@@ -80,6 +80,7 @@ const GUNS = {
   dp538: { as: 'sec', fine: true, guns: 2, tris: 20000, barrelTris: 5000 },
   tt21h: { as: 'tubes', fine: true, tubes: 5, tris: 50000, mouths: LANES21 }, tt21o: { as: 'tubes', fine: true, tubes: 5, tris: 47000, mouths: LANES21 },
   hpn4: { as: 'hpn', fine: true, whole: true, tris: 33000, error: 0.001, mouths: CANS141 },
+  phx: { as: 'ciws', fine: true, guns: 1, tris: 16000, barrelTris: 15000 }, phxb: { as: 'ciws', fine: true, guns: 1, tris: 16000, barrelTris: 18000 },
   vls8: { as: 'vls', fine: true, whole: true, tris: 12000, error: 0.001, mouths: cells41(1, 1, 0.52) }, vls32: { as: 'vls', fine: true, whole: true, tris: 40000, error: 0.001, mouths: cells41(2, 2, 0.72) },
   t36: { as: 'main', guns: 2, tris: 17000, barrelTris: 3200 },
   t36a: { as: 'main', guns: 2, tris: 19000, barrelTris: 3200 },
