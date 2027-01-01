@@ -3185,7 +3185,9 @@ untouched.
   (Nagato). `plates41.py` keeps the flat-plate helpers the Soviet 305 mm and the British turrets borrow. `mountkit.settle` lays every rivet on the skin under it and drops one that has none.
   The same was done for every other big gun on 1 Jan 2027: `trshield.py` holds the Japanese cruisers' shields (Takao 1932, Furutaka 1939 and Aoba 1945, Oyodo), `usturret.py` the American fast battleships' and the Alaska's
   houses (`House3`: three plan corners below and above, a roof that may fall toward the face, `pillow` and `neck` for the canvas), `usold.py` the Maryland, Tennessee and New Mexico and, as `Seen` and `soft`, the cruisers'
-  houses and canvases; the Pennsylvania and Texas stay in `oldturret.py` with a curved `Hull`. Each script's head names its photograph. Every turret needs something in `Elev_Group` or its export fails and the old file is used again.
+  houses and canvases; the Pennsylvania and Texas stay in `oldturret.py` with a curved `Hull`. Each script's head names its photograph. Every turret needs something in `Elev_Group` or its export fails and the old file is used again. The Takao's house (`turret203e.py`) rests on two photographs at once, the Takao from ahead (1932) and the Chokai from the
+  side (1938): off the front one alone its length was a guess and came out 1.5 m short. Get a side photograph before calling a
+  turret traced.
 - `fine: true` in `GUNS` packs a mounting in millimetres (0x20000000 in its head, `packPieceCompact` and `decodePiece`): in the usual
   centimetres rivets, window frames and 12 mm plates run into one another and show black. A piece holds 65535 points at
   most once its hard edges are parted; the hooded tubes come to 61400. `mouths` gives muzzles that all but touch.
