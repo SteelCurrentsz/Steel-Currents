@@ -56,7 +56,7 @@ const GUNS = {
   t203p2: { as: 'main', guns: 2, tris: 6500, barrelTris: 2000 }, t203p3: { as: 'main', guns: 3, tris: 7200, barrelTris: 2300 },
   aa11: { as: 'quad', guns: 4, tris: 2700, barrelTris: 2000 }, aa4: { as: 'quad', guns: 4, tris: 2700, barrelTris: 2000 },
   aa1: { as: 'oer', guns: 1, tris: 1500, barrelTris: 1400 },
-  t120i: { as: 'main', guns: 2, tris: 12000, barrelTris: 3000 }, tt3i: { as: 'tubes', tubes: 3, tris: 16000 }, aa20d: { as: 'aa20', guns: 2, tris: 2600, barrelTris: 1400 }, mg13i: { as: 'mg', guns: 2, tris: 2200, barrelTris: 1400 },
+  t120i: { as: 'main', guns: 2, tris: 12000, barrelTris: 3000 }, tt3i: { as: 'tubes', tubes: 3, tris: 16000, mouths: [[-0.71, 0.62, 3.75], [0, 0.62, 3.75], [0.71, 0.62, 3.75]] }, aa20d: { as: 'aa20', guns: 2, tris: 2600, barrelTris: 1400 }, mg13i: { as: 'mg', guns: 2, tris: 2200, barrelTris: 1400 },
   // The French navy's (marine.py).
   t203f: { as: 'main', guns: 2, tris: 9000, barrelTris: 2300 }, t203fr: { as: 'main', guns: 2, tris: 9600, barrelTris: 2300 },
   s100f: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2600 }, tt3f: { as: 'tubes', tubes: 3, tris: 16000 },
