@@ -150,3 +150,8 @@ were other people's models until 27 Dec 2026. Commit `75fb42a1` is the last
 that has them: their glbs in `assets/models/`, `client/js/render/flak88.js`, `gustav.js`,
 `airmanParts.js` and `infantry.data.js`, `build/prepare-vehicles.mjs`, `prepare-infantry.mjs`
 and `prepare-airman.mjs`, and their credits.
+
+## Six more ships, January 2027
+
+The Soldati, Kirov, Surcouf, Sovetsky Soyuz, Stalingrad and Napoli stood on models from Sketchfab until
+January 2027. Commit `fd368856` is the last that has all six: their glbs, hull data, build scripts and credits.

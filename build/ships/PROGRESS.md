@@ -81,6 +81,7 @@ On 24 Dec 2026 the owner asked for far more detail on every bridge and superstru
 already done included. `fitout.py` is what does it (see the README); the ten were built again
 with it the same day, and the Nevada is the first drawn with it from the start.
 - [x] Tiger (26 Dec 2026; a new ship, not one of the 66: HMS Tiger as a 1930s rebuilding might have left her)
+- [x] Soldati (1 Jan 2027, laid out over the owner's pictures of her; `soldati.py`, her guns in `regia_dd.py`)
 
 ## To do: War Thunder (0 left of 43)
 

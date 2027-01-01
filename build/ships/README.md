@@ -136,6 +136,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `morosini_lines.py`, `morosini.py` | the battleship Francesco Morosini, finished and rebuilt as she never was, on the Caracciolos' published sizes |
 | `sanmartin_lines.py`, `sanmartin.py` | ARA San Martín, never built: the Fargo's hull grown to 200 m, upperworks laid out for the game with two funnels |
 | `chapayev_lines.py`, `chapayev.py`, `soviet.py` | the Chapayev: her lines between her published figures and photographs of her sisters; the Soviet cruisers' 152 mm triple, 100 mm twin, 37 mm twin and directors |
+| `soldati_lines.py`, `soldati.py`, `regia_dd.py` | the Soldati: laid out over the owner's pictures of her; the Italian destroyers' 120 mm twin, triple tubes, 20 mm and 13.2 mm twins |
 | `sevastopol_lines.py`, `sevastopol.py`, `soviet_big.py` | the Sevastopol of Project 69, never launched: off a small published copy of the design's drawing; the 305 mm triple, the 152 mm and 100 mm twins, the 37 mm quadruple |
 | `arkhangelsk_lines.py`, `arkhangelsk.py`, `rsov.py` | the Arkhangelsk (HMS Royal Sovereign as lent in 1944), off the plan of her in Warships To-day (1936) and a wartime photograph from the air; her guns |
 | `kuznetsov_lines.py`, `kuznetsov.py`, `kuzguns.py`, `kuznetsov_deck.py` | the Admiral Kuznetsov: no plans of her are public, so her lines, deck edge and ramp were solved from five photographs of her at once (where each camera stood, then every point seen in two of them); `kuznetsov_deck.py` paints her flight deck and makes her lifts |
@@ -855,6 +856,14 @@ they stood. The older models of them in the game, and pictures of others, were l
 *Worked out*: every one's sections, from her length, breadth, draught and what she weighed; what is on the walls of her houses; the backs of
 mountings that no picture shows. *Off published plans, figures and photographs*: where her guns, funnels, masts and houses stand, and the year
 she is drawn as. The older models of them in the game, and pictures of others, were looked at for arrangement; nothing of theirs is in these files.
+
+## RN Soldati (January 2027)
+
+Laid out over two pictures of a model of her that the owner supplied: the cameras behind them were worked out from points of
+known place (her stem, her masts' heads, her yards' ends), then her bridge, funnel, masts and guns were put where both pictures
+agree they are, and her edges laid back over the pictures to check. Every face is drawn new in the script, in her own plain
+greys; no mesh of anybody's was opened. Her size is the published one (106.7 m, 10.15 m, 3.6 m). Below her water, and whatever
+neither picture shows, is worked out.
 
 ## Plating that faces the wrong way
 
