@@ -84,15 +84,17 @@ def german(S, A, GX, prof, bore, hoops, O, seed=1):
     base.lathe([(rr-O.get('lip', .6), 0), (rr+.10, 0), (rr+.10, .05), (rr+.03, .06), (rr+.03, zr-.14), (rr+.07, zr-.13), (rr+.07, zr-.05), (rr-.02, zr-.045), (rr-.02, zr-.012), (rr-O.get('lip', .6), zr-.012)], (0, 0, 0), Z, sg(96)); hi and bolts(base, (0, 0, .05), Z, rr+.065, 56, .018, .018)
     A.solid(h, O.get('chamfer', .03)); h.lathe([(rr-O.get('lip', .6), zr), (rr+.05, zr), (rr+.05, zr+.05), (rr, zr+.06), (rr, zr+.09), (rr-O.get('lip', .6), zr+.09)], (0, 0, 0), Z, sg(96)); dz = math.degrees
     for x in GX:
-        o = T0+X*x; R, a0, a1 = O['drum']; shutter(g, T0, x, R, W-.025, a0, a1); s0, s1, rc = O['cuff']; cheeks(h, A, x, T0, R, (S['elev'][1], S['recoil']), rc+.10); g.lathe([(rc-.06, s0), (rc+.10, s0), (rc+.05, s0+.12), (rc+.012, s0+.30), (rc, s1-.10), (rc+.012, s1-.09), (rc+.012, s1-.03), (rc-.008, s1), (rc-.06, s1)], o, Y, sg(44), 'bloomer'); hi and [g.lathe([(rc-.01, s), (rc+.016, s+.012), (rc+.016, s+.030), (rc-.01, s+.042)], o, Y, 40, 'dark') for s in (s1-.16,)]
+        o = T0+X*x; R, a0, a1 = O['drum']; shutter(g, T0, x, R, W-.025, a0, a1, O.get('curtain', 'bloomer')); s0, s1, rc = O['cuff']; cheeks(h, A, x, T0, R, (S['elev'][1], S['recoil']), rc+.10)
         L = A.slot(x, W+.035); L = [p+(A.nf if i < len(L)//2+1 else A.nr)*.008 for i, p in enumerate(L)]; hi and h.tube(L, .018, 5, closed=True)
+    for x in O.get('guns', GX):
+        o = T0+X*x; s0, s1, rc = O['cuff']; g.lathe([(rc-.06, s0), (rc+.10, s0), (rc+.05, s0+.12), (rc+.012, s0+.30), (rc, s1-.10), (rc+.012, s1-.09), (rc+.012, s1-.03), (rc-.008, s1), (rc-.06, s1)], o, Y, sg(44), 'bloomer'); hi and [g.lathe([(rc-.01, s), (rc+.016, s+.012), (rc+.016, s+.030), (rc-.01, s+.042)], o, Y, 40, 'dark') for s in (s1-.16,)]
     for q in (-1, 1):
         for x, z, w, t in O['boxes']: sightbox(h, F_(A.face(q*x, z), A.nf, Z) @ Matrix.Scale(1, 4), w, t)
         for y, v, r in O['peris']: p, n = A.at(q, y, v); peri(h, p, n, q, r, r*2.6)
         # bolts up the corners fore and aft, along the knee on both plates, along the foot over the skirt's band
         E0 = [A.at(q, A.K[-1].y-.16, .07)[0], A.at(q, A.K[-1].y-.16, .95)[0]]; n = A.at(q, A.K[-1].y-.3, .5)[1]; studs(h, E0, n, O.get('pitch', .34)); E1 = [A.at(q, A.R[-1].y-.20, v)[0] for v in (1.10, 1.9)]; studs(h, E1, A.at(q, A.R[-1].y-.3, 1.5)[1], O.get('pitch', .34))
         for v, e in ((1.06, 0), (.95, 0)) if O.get('knee', True) else (): studs(h, [A.at(q, y, v)[0] for y in [lerp(A.secs[0][0]+.3, A.K[-1].y-.45, i/24) for i in range(25)]], lambda p, v=v: A.at(q, p.y, v)[1], O.get("pitch", .34), .030)
-        for y in [s[0] for s in A.secs[1:]]+list(O.get('butts', ())): [seam(h, A.at(q, y, a)[0], A.at(q, y, b)[0], A.at(q, y-.01, (a+b)/2)[1], .012) for a, b in ((.03, .98), (1.02, 1.97))]
+        for y in (O['joints'] if 'joints' in O else [s[0] for s in A.secs[1:]])+list(O.get('butts', ())): [seam(h, A.at(q, y, a)[0], A.at(q, y, b)[0], A.at(q, y-.01, (a+b)/2)[1], .012) for a, b in ((.03, .98), (1.02, 1.97))]
         y0, y1 = O['skirt']
         for i in range(8 if hi else 3): a, b = [lerp(y0, y1, (i+e)/(8 if hi else 3)) for e in (0, 1)]; (p, n), (r_, _) = A.at(q, a, O.get('band', .07)), A.at(q, b, O.get('band', .07)); h.bar([p, r_], n, O.get('bandw', .20), .022)
         studs(h, [A.at(q, lerp(y0+.1, y1-.1, i/12), O.get('band', .07))[0]+A.at(q, lerp(y0, y1, i/12), .07)[1]*.020 for i in range(13)], lambda p: A.at(q, p.y, .07)[1], .32, .034)
@@ -122,4 +124,4 @@ def german(S, A, GX, prof, bore, hoops, O, seed=1):
         P = [A.top(-x, y), A.top(-x, y)+A.rn(y)*.09, A.top(0, y-d)+A.rn(y)*.09, A.top(x, y)+A.rn(y)*.09, A.top(x, y)]; h.tube(P, .014, 6 if hi else 3, 'rail'); hi and [h.tube([p-A.rn(y)*.09, p], .010, 5, 'rail', cap=False) for p in resample(P[1:4], .8)[1:-1]]
     for x, y, r, t in O.get('domes', ()): dome(h, A.top(x, y), r, t)
     yr = A.YR; z = O['door'][1]; F = F_((0, yr, z), -Y, Z); w, t = O['door'][0], O['door'][2]; h.box((w+.16, t+.16, .035), F, c=.012 if hi else 0); h.box((w, t, .060), F @ Matrix.Translation(V((0, 0, .03))), c=.018 if hi else 0); grab(h, F @ Matrix.Translation(V((-w*.3, 0, .09))) @ Matrix.Rotation(pi/2, 4, 'Z'), .24, .06, .012); hi and [h.lathe([(0, -.09), (.026, -.09), (.026, .09), (0, .09)], F @ V((w/2+.03, e*t*.33, .055)), Z, 10) for e in (-1, 1)]
-    return finish(S, base, h, c, g, GX, prof, bore, hoops, None)
+    return finish(S, base, h, c, g, O.get("guns", GX), prof, bore, hoops, None)

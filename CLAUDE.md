@@ -2800,7 +2800,7 @@ Where a model's
 hull sections butt without meeting, `render/seams.js` closes the slit with a
 bulkhead at the station.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Amagi, the Yumihari, the Tosa, the Ise, the Hyuga, the Owari, the Aki, the B-65, the Agano, the Yūgumo, the Shimakaze, the Fubuki, the Samidare, the Kitakami, the Tenryū, the Yūbari, the Hōshō, the Sōryū, the Shōkaku, the Taihō, the Massachusetts, the Alaska, the Cleveland, the Brooklyn, the Des Moines, the Indianapolis, the Maryland, the California, the Pennsylvania, the New Mexico, the Texas, the Maine, the Gato, the Hornet, the Essex, the Lexington, the Midway, the Evarts, the Higgins, the LCM, the PT boat, the Liberty Ship, the Victory Ship, the Tillman, the Oregon, the Missouri, the Ticonderoga, the Arleigh Burke, the Nimitz, the Gerald R. Ford, the Admiral Graf Spee, the Admiral Scheer, the Admiral Hipper, the Beowulf, the Frithjof, the Graf Zeppelin, the Hagen, the Hildebrand, the Z1, the Z-57, the Type VIIC, the Type VIIC/41, the Agincourt, the Revenge, the Implacable, the County, the Ajax, the Dido, the Tribal, the H-class, the U-class III, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk and the Kuznetsov are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Amagi, the Yumihari, the Tosa, the Ise, the Hyuga, the Owari, the Aki, the B-65, the Agano, the Yūgumo, the Shimakaze, the Fubuki, the Samidare, the Kitakami, the Tenryū, the Yūbari, the Hōshō, the Sōryū, the Shōkaku, the Taihō, the Massachusetts, the Alaska, the Cleveland, the Brooklyn, the Des Moines, the Indianapolis, the Maryland, the California, the Pennsylvania, the New Mexico, the Texas, the Maine, the Gato, the Hornet, the Essex, the Lexington, the Midway, the Evarts, the Higgins, the LCM, the PT boat, the Liberty Ship, the Victory Ship, the Tillman, the Oregon, the Missouri, the Ticonderoga, the Arleigh Burke, the Nimitz, the Gerald R. Ford, the Admiral Graf Spee, the Admiral Scheer, the Admiral Hipper, the Beowulf, the Frithjof, the Graf Zeppelin, the Hagen, the Hildebrand, the Z1, the Z-57, the Type VIIC, the Type VIIC/41, the Agincourt, the Revenge, the Implacable, the County, the Ajax, the Dido, the Tribal, the H-class, the U-class III, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk, the Kuznetsov and the Soldati are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
@@ -2954,6 +2954,10 @@ The Warspite (`build/ships/warspite.py`, `render/warspite.js`) is as in 1943, of
 of her turned up, so `warspite_lines.py` opens out the Iron Duke's sections to her size and lays her bulge over them: change
 `ironduke_lines.py` and rebuild both. `S` is her shelter deck, `BD1` the deck round her hangar, `PF` her fore pom-poms' platforms, `BK` her
 boat deck, `HP`, `AB` and `CP` her bridge's platforms, `AD` the roof of her after house. Every gun of hers is another ship's kind.
+
+The Soldati (`soldati.py`, `soldati_lines.py`, her guns and fittings in `regia_dd.py`) is laid out over two pictures the owner supplied
+(1 Jan 2027, "copy EXACTLY", her bridge above all). Her mainmast's forward stay is set clear of her after tubes' circle: move it and
+they can't train. Her tubes' `mouths` are at the spoons' ends, as the fish is longer than the barrels.
 
 There are no naval mines: they were taken out and the S-100 is a torpedo boat.
 
@@ -3163,6 +3167,14 @@ untouched.
   guns `f138s`, `f100t`, `f37t`; `tt55t` the 550 mm triple tubes. The turrets share `mounts/frturret.py` (on `gerturret.py`'s Shell), the open-backed guns `mounts/frguns.py`
   (`OpenShield`: a shield of flat plates off a few numbers). `tubes55.py` draws tubes53.py's barrel through its own copy of that module, so the German sizes stay as they are.
   `marine.py` keeps the earlier, plainer guns that the French ships carry today.
+- The Italian ones, `build/ships/rm_mounts.py` (1 Jan 2027, all on no ship): turrets `t381v` Littorio, `t320v` and `t320u` the rebuilt Cavours and Dorias, `t203v` Zara, `t152v` Garibaldi;
+  guns `d120i`, `d100i`, `h90s`, `aa37b`, `aa20b`; `tt533i` the 533 mm triple tubes. The turrets share `mounts/itturret.py` (`Raked`: a house whose face, knee and roof are laid off a few stations).
+  `regia.py` keeps the earlier, plainer guns that the Italian ships carry today.
+- The Soviet ones, `build/ships/vmf_mounts.py` (1 Jan 2027, all on no ship): turrets `t305g` Gangut, `t180k` Kirov, `t152k` Chapayev; guns `d130s` (B-13), `d100s` (B-34),
+  `d85s` (90-K), `aa37n` (V-11 twin), `aa37o` (70-K), `aa45s` (21-K); `tt533s` the 533 mm triple tubes with their closed cab (drawn without a photograph of the mount). The 180 and 152 mm share
+  `mounts/sovturret.py`, the 130 mm's rolled shield is `mounts/rollshield.py`. `soviet.py` keeps the earlier, plainer guns that the Soviet ships carry today.
+- The big Japanese turrets were redrawn finer on 1 Jan 2027 at Samantha's word: `mounts/jdetail.py` (bolted thick plates, pierced port hoods, pleated canvas, rangefinder heads, backs) for the 46, 41 and 36 cm,
+  `mounts/jcruiser.py` on top of it for the curved-face 20.3 and 15.5 cm. `hoodturret.py` still gives those their face curve and slots.
 - `fine: true` in `GUNS` packs a mounting in millimetres (0x20000000 in its head, `packPieceCompact` and `decodePiece`): in the usual
   centimetres rivets, window frames and 12 mm plates run into one another and show black. A piece holds 65535 points at
   most once its hard edges are parted; the hooded tubes come to 61400. `mouths` gives muzzles that all but touch.
