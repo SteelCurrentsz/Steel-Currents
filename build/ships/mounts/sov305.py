@@ -1,6 +1,6 @@
 """305 mm/52 triple turret, MK-3-12, of the Gangut class as the Marat, Oktyabrskaya Revolutsiya and Parizhskaya Kommuna carried it: off a photograph of the Marat's fore turret from ahead in 1925 (the tall face laid back, three high oval ports rimmed with laced canvas, the ladder between two of them, the row of box hoods along the roof's front) and one of her sister's guns from abreast (the great bags of canvas hanging under them, the barrels' two steps, the pale bands); this game's own earlier turret (soviet_big.py) gives plan and pitch; gun length, lift and recoil are published figures. The outside only."""
 from jdetail import *
-from turret41 import rsm
+from plates41 import rsm
 GX = (-2.28, 0, 2.28); L = 12.35
 SPEC = dict(name='305 mm/52 triple turret, MK-3-12 (Gangut class)', category='Main battery', caliber_mm=305, bore_length_m=15.24, barrel_count=3, spacing=2.28, trunnion=(0, 2.75, 1.62), muzzle=L, recoil=1.27, elev=(-5, 40), traverse=(-150, 150),
             view=3.35, centre=(-.3, 3.6, 1.9), ortho=32, side=(0, 2.0, 1.3), hero=(-6.2, 6.4, 2.9), hero2=(5.8, 6.2, 3.2), rear=(-5.0, -7.0, 3.4), show=12, clear_r=0, gap=.02, mz=2.6)
