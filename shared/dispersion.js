@@ -132,6 +132,7 @@ const BIG = [
   [/^180 mm\/57/, { p: 0.8 }],
   [/^152 mm.*B-38/, { p: 0.55 }],
   [/B-54|B-34/, { p: 0.75, m: 1.1 }],
+  [/^130 mm\/58/, { p: 0.75, m: 1.1 }],
   // Rockets go their own way as soon as they are off the rail; left as they were.
   [/M-13|rocket/i, { p: 0 }],
 ];

@@ -6,14 +6,8 @@ SPEC = dict(name='38 cm/52 twin turret, Drh LC/34 (Bismarck class)', category='M
             view=3.5, centre=(-.3, 3.6, 2.0), ortho=34, side=(0, 2.2, 1.4), hero=(-6.4, 7.0, 2.9), hero2=(6.0, 6.8, 3.4), rear=(-5.2, -7.4, 3.3), show=12, check_elev=True, clear_r=0, gap=.01, mz=3.2)
 A = Shell([(-6.92, .655, 4.60, 2.47, 2.60, 3.75), (-6.39, .655, 4.555, 2.466, 3.07, 3.93), (2.98, .655, 3.80, 2.40, 2.82, 3.976)], (5.28, .655, 3.61), (3.60, 2.385), (5.06, 2.86, 3.38), GX, .64, .98, .81)
 def more(h, A, hi):
-    # the apron along the foot, from the ladder forward: a plain strip, then a flange falling out to the barbette's edge, its fore end rounded off
+    apron(h, A, hi, -2.62, 3.78, 1.13, .88, .70, .635, .215)
     for q in (-1, 1):
-        y0, y1 = -2.62, 3.78; n_ = 10 if hi else 4; out = lambda y, o, z: (lambda a: V((q*(a.x+o), y, z)))(pl(A.F, y)[0].lerp(pl(A.K, y)[0], (z-.655)/1.8)); S_ = []
-        for i in range(n_+1):
-            y = lerp(y0, y1, i/n_); S_.append([out(y, -.02, 1.13), out(y, .030, 1.13), out(y, .034, .88), out(y, .215, .70), out(y, .215, .635), out(y, -.02, .635)])
-        loft(h, [s_[::q] for s_ in S_]); e = S_[-1]; k = 5 if hi else 2; a, c = out(y1, .0, 1.13), out(y1, .215, .70); h.plate([a+V((q*.03, 0, 0)), a, V((a.x, y1, .64)), V((c.x, y1, .64)), c]+[out(y1, lerp(.215, .03, math.sin(t)), lerp(.70, 1.13, 1-math.cos(t))) for t in [pi/2*i/k for i in range(1, k)]], Y, .035)
-        for i in range(12): y = lerp(-2.15, 3.60, i/11); p = out(y, .030, 1.065); plug(h, p, V((q, .07, 0)), .045); hi and h.rivet(out(y+.1, .195, .722), V((q*.7, 0, .7)), .020)
-        hi and h.tube([out(y0+.08, .06, .87)]+[out(lerp(y0+.1, y1-.25, i/8), .065, .87) for i in range(9)], .011, 5, 'rail')
         # the bolts up the plates' ends, the row along the foot of the sloping plate
         [plug(h, A.at(q, y, v)[0], A.at(q, y, v)[1]) for y, v in ((4.90, .42), (4.97, .25), (5.04, .08), (4.82, .60), (4.74, .78), (4.66, .94))]; [plug(h, A.at(q, -6.72, v)[0], A.at(q, -6.72, v)[1]) for v in (.95, .77, .60, .42, .24, .07)]
         for v in (1.16, 1.42, 1.66, 1.90): a, b = A.at(q, -6.74, v); plug(h, a+b*.022, b, .050); a, b = A.at(q, 3.35+(v-1)*-.42, v); plug(h, a, b, .050)

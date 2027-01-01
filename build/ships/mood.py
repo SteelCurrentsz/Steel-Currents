@@ -12,6 +12,9 @@ from math import radians as D
 STEEL = ('grey', 'smooth', 'hull', 'dark', 'deck', 'canvas', 'white', 'gun', 'rail')
 
 
+WEAR = float(os.environ.get('WEAR', 1))                                                # how worn her paint is shown: 0 fresh from the yard
+
+
 def light(key=(40, 56), strength=1.0):
     """key: bearing off her bow to port, and height, in degrees."""
     sc = bpy.context.scene; [bpy.data.objects.remove(o) for o in list(bpy.data.objects) if o.type == 'LIGHT']
@@ -45,11 +48,11 @@ class Net:
 def worn(m, base=None, rough=.36):
     n = Net(m); b = n.b; c = b.inputs['Base Color']; base = c.links[0].from_socket if c.is_linked else (base or tuple(c.default_value))
     plates = n.add('TexVoronoi', distance='CHEBYCHEV'); mp = n.add('Mapping'); n.link(n.pos, mp.inputs[0]); mp.inputs['Scale'].default_value = (.32, .2, .55); n.link(mp.outputs[0], plates.inputs['Vector']); plates.inputs['Scale'].default_value = 1
-    tone = n.math('MULTIPLY_ADD', n.add('RGBToBW').outputs[0], .3); bw = tone.node.inputs[0].links[0].from_node; n.link(plates.outputs['Color'], bw.inputs[0]); tone.node.inputs[2].default_value = .82
+    tone = n.math('MULTIPLY_ADD', n.add('RGBToBW').outputs[0], .3*WEAR); bw = tone.node.inputs[0].links[0].from_node; n.link(plates.outputs['Color'], bw.inputs[0]); tone.node.inputs[2].default_value = .97-.15*WEAR
     k = n.add('CombineColor'); [n.link(tone, k.inputs[i]) for i in range(3)]; col = n.mix(base, k.outputs[0], 1.0, 'MULTIPLY')
-    col = n.mix(col, (.115, .085, .062, 1), n.math('MULTIPLY', n.step(n.noise(.9), .52, .74), .4))                  # salt and dirt in blots
-    runs = n.math('MULTIPLY', n.step(n.noise(3.2, (1, 1, .07)), .56, .78), n.step(n.noise(.5), .42, .62)); col = n.mix(col, (.13, .085, .06, 1), n.math('MULTIPLY', runs, .38))   # what the rain brings down
-    ao = n.add('AmbientOcclusion', samples=5); ao.inputs['Distance'].default_value = 1.1; dirt = n.step(ao.outputs['AO'], .85, .25); col = n.mix(col, (.045, .034, .026, 1), n.math('MULTIPLY', dirt, .72))
+    col = n.mix(col, (.115, .085, .062, 1), n.math('MULTIPLY', n.step(n.noise(.9), .52, .74), .4*WEAR))                  # salt and dirt in blots
+    runs = n.math('MULTIPLY', n.step(n.noise(3.2, (1, 1, .07)), .56, .78), n.step(n.noise(.5), .42, .62)); col = n.mix(col, (.13, .085, .06, 1), n.math('MULTIPLY', runs, .38*WEAR))   # what the rain brings down
+    ao = n.add('AmbientOcclusion', samples=5); ao.inputs['Distance'].default_value = 1.1; dirt = n.step(ao.outputs['AO'], .85, .25); col = n.mix(col, (.045, .034, .026, 1), n.math('MULTIPLY', dirt, .72*WEAR))
     n.link(col, c); r = n.math('MULTIPLY_ADD', n.noise(2.5), .3); r.node.inputs[2].default_value = rough-.15; n.link(r, b.inputs['Roughness']); b.inputs['Metallic'].default_value = .32
     bv = n.add('Bevel', samples=3); bv.inputs['Radius'].default_value = .022; bp = n.add('Bump'); bp.inputs['Strength'].default_value = .1; bp.inputs['Distance'].default_value = .04; n.link(n.noise(1.4), bp.inputs['Height']); n.link(bv.outputs[0], bp.inputs['Normal']); n.link(bp.outputs[0], b.inputs['Normal'])
     return n
@@ -68,11 +71,12 @@ def planks(m):
 
 
 def mood(funnel=None, key=(40, 56)):
-    M = bpy.data.materials; light(key); lift = {'grey': (.235, .23, .29), 'smooth': (.235, .23, .29), 'hull': None, 'deck': (.17, .168, .205), 'dark': (.085, .08, .082), 'canvas': (.4, .37, .3), 'gun': (.09, .09, .1), 'rail': (.2, .2, .23)}
+    M = bpy.data.materials; light(key); lift = {'grey': (.235, .23, .29), 'smooth': (.235, .23, .29), 'hull': None, 'deck': (.17, .168, .205), 'dark': (.07, .075, .09), 'canvas': (.4, .37, .3), 'gun': (.09, .09, .1), 'rail': (.2, .2, .23)}
     for k in STEEL:
         if k in M: c = lift.get(k); n = worn(M[k], (*c, 1) if c else None); funnel and k in ('grey', 'dark') and soot(n, *funnel)
     if 'wood' in M: planks(M['wood'])
     if os.environ.get('MOOD') == '2': yard(M)
+    if 'glass' in M and WEAR < 1: b = M['glass'].node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (.03, .036, .045, 1); b.inputs['Roughness'].default_value = .5; b.inputs['Specular IOR Level'].default_value = .2
     if 'amber' in M: b = M['amber'].node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value = (1, .55, .12, 1); b.inputs['Emission Strength'].default_value = 2.6
     if 'lit' in M: b = M['lit'].node_tree.nodes['Principled BSDF']; b.inputs['Emission Color'].default_value = (1, .74, .42, 1); b.inputs['Emission Strength'].default_value = .0 if os.environ.get('MOOD') == '2' else .22
 

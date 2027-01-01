@@ -922,7 +922,6 @@ export async function elevateShip(file, { kinds = null, dry = false, opts = {}, 
 export const SHIPS = {
   // SM-20-ZIF: two pairs one over the other, the lower welded into the
   // shield; one cradle turning between them, inside the shield.
-  stalingrad: { aa45: { trunnion: [1.76, 0.6] } },
   // Read wrong on every mounting (sheets of 20 Dec 2026): left whole.
   frithjof: { aa30: { skip: true } },
   // No.1 and No.3 were cut standing backwards (No.1 reads so); No.3 (the

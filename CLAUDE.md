@@ -2846,6 +2846,15 @@ over them (`D1E`, `D2E`) reach out over each gun's drum. Every platform of her t
 of her elsewhere in this file is history.
 The Fuso (`fuso.py`) is built the same way, with one row of casemates.
 The Musashi (`musashi.py`) has openings cut in her sides aft for her boats (`recess_cut`), boxed in behind.
+The Admiral Nakhimov (1 Jan 2027) is drawn over the owner's four pictures, her plating bare like the Stalingrad's. Her hatches
+(`nakhimov` in hatches.js) cut her own lids: **move a lid in `nakhimov_up.py` (`GRAN`, `S300`) and its tube in her class moves**. `NAKH_LID` is a
+Granit lid's outline. Her lowest point is her sonar's bulb (`draught: 10.5` in her prepare script), not her keel (9.1).
+The Slava (1 Jan 2027) goes the same way: **move a tube, drum or Osa well in `slava_up.py` and its row in her class and in hatches.js moves**.
+The Sovremenny (1 Jan 2027) too: her Moskit mouths, Uragan arms (`RZ`, `ARMS` in hatches.js) and waist tubes (`FISH`) are in `sovremenny_up.py`; `draught: 8.25` is her sonar's bulb. All four of her AK-630s bear dead ahead (the after pair
+stand out at her side), so "a ship brings less to bear ahead...", which failed on the Burke before, now stops at her first.
+The Stalingrad (1 Jan 2027) is drawn over the owner's three pictures. **Her plating is bare, at the owner's word** ("remove the extra
+crevices and added texture"): no `FIT`, no seams, pipes or stiffeners the pictures do not show, and `weathered: false`. Ships after her go the same way.
+`WEAR=.15` with `MOOD=2` shows a model that clean in Blender.
 The Richelieu, the Dunkerque, the Lorraine and the Condé (1 Jan 2027; the Condé has twelve 240 mm) are drawn over the owner's pictures (the Lorraine 252 x 35 m with nine 340 mm, and a catapult for the picture's helicopter deck, his word). A bridge must be hollow: a loft with its caps on filled
 the room, and nothing of `fitBridge` could stand in it. `own` in a catapult's fit takes the model's own girder off her hull and
 trains it. `sheet.py` run without the surveys (as `cut` does) drops her arcs from `shared/ships.js`: run the survey after every cut.
@@ -3195,7 +3204,7 @@ untouched.
   The same was done for every other big gun on 1 Jan 2027: `trshield.py` holds the Japanese cruisers' shields (Takao 1932, Furutaka 1939 and Aoba 1945, Oyodo), `usturret.py` the American fast battleships' and the Alaska's
   houses (`House3`: three plan corners below and above, a roof that may fall toward the face, `pillow` and `neck` for the canvas), `usold.py` the Maryland, Tennessee and New Mexico and, as `Seen` and `soft`, the cruisers'
   houses and canvases; the Pennsylvania and Texas stay in `oldturret.py` with a curved `Hull`. Each script's head names its photograph. Every turret needs something in `Elev_Group` or its export fails and the old file is used again. The Takao's house (`turret203e.py`) rests on two photographs at once, the Takao from ahead (1932) and the Chokai from the
-  side (1938): off the front one alone its length was a guess and came out 1.5 m short. Get a side photograph before calling a
+  side (1938): off the front one alone its length was a guess and came out 1.5 m short. The Aoba's (`turret203.py`) had the same fault, about 1 m, and is fixed off the 1945 photograph with a side one. The German houses are in `gerturret.py`: Bismarck, Gneisenau, Prinz Eugen, the Königsberg's 15 cm triple and the 15 cm twin, each off one to three photographs. Get a side photograph before calling a
   turret traced.
 - `fine: true` in `GUNS` packs a mounting in millimetres (0x20000000 in its head, `packPieceCompact` and `decodePiece`): in the usual
   centimetres rivets, window frames and 12 mm plates run into one another and show black. A piece holds 65535 points at
