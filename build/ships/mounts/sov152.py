@@ -42,11 +42,11 @@ def hung(c, g, x, hi, w=.46, z0=.69, z1=2.33, s1=1.72, r1=.30, seed=0):
             uu, dz = p.x-x, p.z-(zc+.42); d_ = math.hypot(uu*1.55, min(0, dz)); rg = (abs(math.sin(pi*d_/.150+ph[1]+.35*math.sin(3*uu+ph[2])))-.64)
             f = .085*rg*dn**.5+.012*math.sin(7*a+ph[4]+3*t)*(1-dn*.6)+(.022*math.sin(40*u+ph[5]) if abs(ca) > .75 else 0); p += A.nf*f*b**.6*(1 if hi else .5); vs.append(p)
     c.add(vs, [(j*k+i, j*k+(i+1) % k, j*k+k+(i+1) % k, j*k+k+i) for j in range(n) for i in range(k)], 'cover')
-    c.add(vs[-k:]+[T0+V((.10*math.cos(2*pi*i/k), s1-.03, .10*math.sin(2*pi*i/k))) for i in range(k)], [(i, (i+1) % k, k+(i+1) % k, k+i) for i in range(k)], 'cover'); h_ = A.top(x, A.topp[0]); P = [h_+V((u, .03, .015)) for u in (-w, w)]; c.bar([P[0], P[1]], Z, .10, .012, 'cover')
+    c.add(vs[-k:]+[T0+V((.004*math.cos(2*pi*i/k), s1+.02, .004*math.sin(2*pi*i/k))) for i in range(k)], [(i, (i+1) % k, k+(i+1) % k, k+i) for i in range(k)], 'cover'); h_ = A.top(x, A.topp[0]); P = [h_+V((u, .03, .015)) for u in (-w, w)]; c.bar([P[0], P[1]], Z, .10, .012, 'cover')
     from trshield import sleeve; sleeve(g, T0, 1.50, .29, 2.00, .222, hi, seed=seed, mat='cover')
     vs = []; m_, q_ = (16, 8) if hi else (5, 3)                                # its after part, lying over the slot on the roof
     for j in range(q_+1):
-        for i in range(m_+1): u = -1+2*i/m_; v = j/q_; y = lerp(1.80, 1.02, v); b = (1-abs(u)**5)*(1 if j < q_ else 0); vs.append(A.top(x+u*(w+.02), y)+Z*(.014+.045*b+(.012*math.sin(u*9+y*7+seed)*b if hi else 0)))
+        for i in range(m_+1): u = -1+2*i/m_; v = j/q_; y = lerp(2.20, 1.02, v); b = (1-abs(u)**5)*(1 if j < q_ else 0); vs.append(A.top(x+u*(w+.02), y)+Z*(.014+.045*b+(.012*math.sin(u*9+y*7+seed)*b if hi else 0)))
     M_ = m_+1; c.add(vs, [(j*M_+i, j*M_+i+1, j*M_+M_+i+1, j*M_+M_+i) for j in range(q_) for i in range(m_)], 'cover'); c.add([p-Z*.010 for p in vs], [(j*M_+M_+i, j*M_+M_+i+1, j*M_+i+1, j*M_+i) for j in range(q_) for i in range(m_)], 'cover')
 def build():
     r = [(.196, .30), (.208, .38), (.208, 1.90), (.198, 1.93), (.190, 2.95), (.174, 2.98), (.160, 4.20), (.148, 4.23), (.126, 5.5), (.118, L-.24), (.116, L-.16), (.128, L-.13), (.128, L-.03), (.122, L)]
