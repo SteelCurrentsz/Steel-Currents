@@ -30,7 +30,7 @@ MADE = {}; BACKS = [0]
 
 def drawn(name):
     """What `name` builds, once, every face of it turned to the side it can be seen from."""
-    if name not in MADE: MADE[name] = W = __import__(name).build(); seen_side(W['parts'])
+    if name not in MADE: MADE[name] = W = __import__(name).build(); mountkit.settle(W['parts']); seen_side(W['parts'])
     return MADE[name]
 
 
