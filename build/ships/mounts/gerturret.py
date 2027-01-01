@@ -7,6 +7,7 @@ def pl(P, y):
     i = next((i for i in range(len(P)-1) if P[i+1].y >= y), len(P)-2); a, b = P[i], P[i+1]; return a.lerp(b, (y-a.y)/(b.y-a.y) if abs(b.y-a.y) > 1e-6 else 0), (b-a)
 class Shell:
     """secs: (y, foot z, half width, knee z, roof's half width, roof z) from the rear forward; then the face: toe (y, z, half width), cheek (half width, z), top (y, z, half width)."""
+    mid = 0                                                                        # how many sections lie along the front roof plane, between its rear edge and the face
     def __init__(s, secs, toe, cheek, top, GX, w, low, high, nose=None):
         # nose: (half width, top y, top z, foot y) of a middle plate standing out before two that fall back to the corners; cheek then carries its own y, last
         s.nose = nose; c0, c1 = ((nose[3], toe[1]), (nose[1], nose[2])) if nose else ((toe[0], toe[1]), (top[0], top[1]))
@@ -33,14 +34,14 @@ class Shell:
         ix = lambda i, j: i*6+j; FS = []
         for i in range(n-1):
             for j in (0, 1, 3, 4, 5): FS.append((ix(i, j), ix(i+1, j), ix(i+1, (j+1) % 6), ix(i, (j+1) % 6)))
-            if i < n-2: FS.append((ix(i, 2), ix(i+1, 2), ix(i+1, 3), ix(i, 3)))
+            if i < n-2-s.mid: FS.append((ix(i, 2), ix(i+1, 2), ix(i+1, 3), ix(i, 3)))
         FS.append(tuple(range(6))); e = n-1; lo, up = [], []; rims = []
         for g in sorted(s.GX, reverse=True):
             O = s.slot(g); a = len(VS); VS += O; I = V((0, -1, -.25)).normalized()*dep; b = len(VS); VS += [p+I for p in O]; c = len(O); lo += [a+i for i in range(k+3)]; up += [a]+[a+i for i in range(c-1, k+1, -1)]; rims += [(a+i, a+(i+1) % c, b+(i+1) % c, b+i) for i in range(c)]
         if s.nose:
             xc, yt, zt, yf = s.nose[:4]; xu = s.nose[4] if len(s.nose) > 4 else xc; q = len(VS); z0 = s.toe[1]; VS += [V((xc, yf, z0)), V((xu, yt, zt)), V((-xu, yt, zt)), V((-xc, yf, z0))]; CF, CT, DT, DF = range(q, q+4)
             FS += [(DF, CF, CT, *lo, DT), (CF, ix(e, 0), ix(e, 1), ix(e, 2), CT), (DF, DT, ix(e, 3), ix(e, 4), ix(e, 5)), (ix(e-1, 3), ix(e-1, 2), ix(e, 2), CT, *up, DT, ix(e, 3)), (ix(e, 0), CF, DF, ix(e, 5))]+rims
-        else: FS += [(ix(e, 5), ix(e, 0), ix(e, 1), ix(e, 2), *lo, ix(e, 3), ix(e, 4)), (ix(e-1, 3), ix(e-1, 2), ix(e, 2), *up, ix(e, 3))]+rims
+        else: FS += [(ix(e, 5), ix(e, 0), ix(e, 1), ix(e, 2), *lo, ix(e, 3), ix(e, 4)), (ix(e-1-s.mid, 3), *[ix(i, 2) for i in range(e-1-s.mid, e+1)], *up, *[ix(i, 3) for i in range(e, e-1-s.mid, -1)])]+rims
         a = len(h.f); house(h, VS, FS, chamfer, ang=12); new, mats = [], []
         for f, mt in zip(h.f[a:], h.m[a:]):
             if len(f) < 5: new.append(f); mats.append(mt); continue

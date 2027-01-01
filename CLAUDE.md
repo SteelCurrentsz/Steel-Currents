@@ -3213,6 +3213,10 @@ untouched.
   Each script's head names its photographs. On no ship until Samantha names one.
 - Traced Italian turrets (1 Jan 2027): 381 mm (`it381`), 320 mm triple and twin (`it320`, `it320t`: `Vaulted` is the round house under a flat
   roof), 203 mm (`it203`: `bow()` bends the face, `slice_z()` cuts it first) and 152 mm (`it152`: `tent()` is the canvas over a slot's rear).
+- Traced Soviet turrets (1 Jan 2027): 152 mm (`sov152`, `hung()` is the white canvas pinned over each gun's slot), 180 mm (`sov180`, `House(Broad, Raked)`: round house, one broad
+  opening with a curtain), 305 mm (`sov305`, `finer()` bends its sweep of sections, `bag()` is the slack canvas by the face and `drawn()` the part that lifts with the gun). Each was fitted
+  to three photographs at once, one of them from the side or above. `Shell.mid` in `gerturret` is how many sections lie along the front roof plane, for slots that cross a bent roof edge.
+  These kinds are on no ship until Samantha names one.
 - `fine: true` in `GUNS` packs a mounting in millimetres (0x20000000 in its head, `packPieceCompact` and `decodePiece`): in the usual
   centimetres rivets, window frames and 12 mm plates run into one another and show black. A piece holds 65535 points at
   most once its hard edges are parted; the hooded tubes come to 61400. `mouths` gives muzzles that all but touch.
