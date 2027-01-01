@@ -535,8 +535,7 @@ export function createMultiplayer({ createRoom, crewBattle, doctrine }) {
 
       case 'chat': {
         if (player.room || !lb) return false;
-        const text = String(msg.msg || '').slice(0, 140).trim();
-        if (text) broadcast(lb, { t: 'chat', from: player.name, team: modeOf(lb)?.coop ? 0 : me.team, msg: text });
+        // There is no chat in the event (server/event.js).
         return true;
       }
 

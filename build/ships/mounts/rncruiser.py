@@ -50,14 +50,14 @@ class Bonnet(Hood):
         for S_, j in ((right, m-1), (left, 0)):
             P = [(g(n-1, j), low[j][-1])]+S_; FS += [(a[0], a[1], b[1], b[0]) for a, b in zip(P, P[1:])]
         FS.append(tuple(g(n-1, j) for j in range(m))+tuple(a for a, b in right)+tuple(a for a, b in left[:-1][::-1])); FS.append(tuple(g(0, j) for j in range(m))+tuple(low[m-1])+tuple(b for a, b in right)+tuple(b for a, b in left[:-1][::-1])+tuple(low[0][::-1])); house(h, VS, FS, chamfer, ang=34)
-    def pockets(s, h, R, floor=None):
+    def pockets(s, h, R, floor=None, foot=0):
         """The open slots' raised lips, their cheeks, floor and dark back."""
-        hi = not U.LOD; T = s.T; yb = T[1]-R-.07; z0 = (s.Q[s.i0].z if floor is None else floor); P = [(p.y-n.y*.05, p.z-n.z*.05) for p, n in zip(s.Q[s.i0:s.i1+1], s.N[s.i0:s.i1+1])]; lip = list(range(s.i0, s.i1+1))
+        hi = not U.LOD; T = s.T; yb = T[1]-R-.07; z0 = (s.Q[s.i0].z if floor is None else floor); P = [(p.y-n.y*.05, p.z-n.z*.05) for p, n in zip(s.Q[s.i0:s.i1+1], s.N[s.i0:s.i1+1])]; lip = [i for i in range(s.i0, s.i1+1) if not foot or s.D[i] >= s.D[s.i0]+foot*.9]
         for g in s.GX:
             for e in (-1, 1):
                 x = g+e*(s.w+.016); h.plate([V((x, y, z)) for y, z in P]+[V((x, yb, P[-1][1])), V((x, yb, z0-.03)), V((x, P[0][0], z0-.03))], X*e, .014) if False else h.plate([V((g+e*(s.w+.003), y, z)) for y, z in P]+[V((g+e*(s.w+.003), yb, P[-1][1])), V((g+e*(s.w+.003), yb, z0-.03)), V((g+e*(s.w+.003), P[0][0], z0-.03))], -X*e, .002)
                 h.bar([V((g+e*(s.w+.012), s.Q[i].y, s.Q[i].z))+s.N[i]*.012 for i in lip], lambda k: X*e, .13, .022); hi and h.rivets([V((g+e*(s.w+.10), s.Q[i].y, s.Q[i].z)) for i in lip], lambda p: min(zip(s.Q, s.N), key=lambda a: abs(a[0].y-p.y)+abs(a[0].z-p.z))[1], .17, .013)
-            for i, sg_ in ((s.i0, -1), (s.i1, 1)): t = (s.Q[i]-s.Q[i-1]).normalized(); p = s.Q[i]+t*sg_*.012; h.bar([V((g-s.w-.03, p.y, p.z))+s.N[i]*.012, V((g+s.w+.03, p.y, p.z))+s.N[i]*.012], t*sg_, .13, .022)
+            for i, sg_ in ((s.i0, -1), (s.i1, 1))[1 if foot else 0:]: t = (s.Q[i]-s.Q[i-1]).normalized(); p = s.Q[i]+t*sg_*.012; h.bar([V((g-s.w-.03, p.y, p.z))+s.N[i]*.012, V((g+s.w+.03, p.y, p.z))+s.N[i]*.012], t*sg_, .13, .022)
             h.plate([V((g+a*s.w, y, z0-.01)) for a, y in ((-1, P[0][0]), (1, P[0][0]), (1, yb), (-1, yb))], Z, .012); h.plate([V((g+a*s.w, yb, z)) for a, z in ((-1, z0-.02), (1, z0-.02), (1, s.H-.06), (-1, s.H-.06))], Y, .02, 'bore')
 def peephood(h, F, w=.40, t=.36, d=.46):
     """A periscope's box standing out of the side, its window ahead, the lid on its end."""
