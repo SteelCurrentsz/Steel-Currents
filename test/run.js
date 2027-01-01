@@ -5535,8 +5535,8 @@ check('every ship marked remade in the Dec 2026 pass wears the Satsuma\'s look, 
   const dir = new URL('../client/js/render/', import.meta.url);
   const ships = readFileSync(new URL('../shared/ships.js', import.meta.url), 'utf8');
   const remade = readdirSync(dir).filter((f) => f.endsWith('.js') && /DONOTREDO: the .* is remade \(Dec 2026 remake pass\)/.test(readFileSync(new URL(f, dir), 'utf8')));
-  // Those since drawn anew (build/ships) wear the look by their own hand and leave this list.
-  assert.ok(remade.length >= 10, `only ${remade.length} ships are marked remade`);
+  // Those since drawn anew (build/ships) wear the look by their own hand and leave this list, so it only ever gets shorter.
+  assert.ok(remade.length >= 1, `only ${remade.length} ships are marked remade`);
   for (const f of remade) {
     const id = f.replace(/\.js$/, '');
     const r = readFileSync(new URL(f, dir), 'utf8');
