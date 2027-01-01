@@ -109,7 +109,7 @@ def sleeve(g, o, s0, r0, s1, r1, hi, seed=0, mat='white'):
     for j in range(m+1):
         t = j/m; s_ = lerp(s0, s1, t); r = lerp(r0, r1, t**.8)
         for i in range(k): a = 2*pi*i/k; b = math.sin(pi*min(1, t*1.04))**.7; f = .020*math.sin(4*a+ph[0]+5*t)+.014*math.sin(9*a+ph[1]-9*t)+.018*(abs(math.sin(5.5*a+ph[2]+6*t))-.6)+.012*math.sin(13*t*3+2*math.sin(a+ph[3])); R = r+f*b+.05*max(0, -math.sin(a))*b; vs.append(o+V((R*math.cos(a), s_, R*math.sin(a))))
-    c_ = len(vs); vs += [o+V((r1*.6*math.cos(2*pi*i/k), s1+.03, r1*.6*math.sin(2*pi*i/k))) for i in range(k)]; g.add(vs, [(j*k+i, j*k+(i+1) % k, j*k+k+(i+1) % k, j*k+k+i) for j in range(m+1) for i in range(k)], mat); hi and [g.lathe([(r1-.02, s-.02), (r1+.022, s-.014), (r1+.022, s+.014), (r1-.02, s+.02)], o, Y, 24, 'cover') for s in (s1-.07, s1-.03)]
+    c_ = len(vs); vs += [o+V((r1*.6*math.cos(2*pi*i/k), s1+.03, r1*.6*math.sin(2*pi*i/k))) for i in range(k)]; g.add(vs, [(j*k+i, j*k+(i+1) % k, j*k+k+(i+1) % k, j*k+k+i) for j in range(m+1) for i in range(k)], mat); hi and [g.lathe([(r1-.02, s-.02), (r1+.022, s-.014), (r1+.022, s+.014), (r1-.02, s+.02)], o, Y, 24, 'cover' if mat == 'white' else mat) for s in (s1-.07, s1-.03)]
 def crossfinder(h, S, hi, y, z, half, a=.20, b=.155, head=(.58, .92, .64), legs=(.55, 1.55), lens=False):
     """The rangefinder carried athwart the roof: a round-shouldered trunk on low feet, a square head hung outboard at either end with one window in a rounded frame looking ahead."""
     k = 5 if hi else 2; hx, hy, hz = head; top = z+b; loft(h, [rsec(x, y, z, a, b, b*.75, k) for x in (-half+hx*.5, half-hx*.5)]); zt = S.top(0, 0).z
