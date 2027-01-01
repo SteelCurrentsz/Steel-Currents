@@ -29,7 +29,7 @@ await MeshoptSimplifier.ready;
 MeshoptSimplifier.useExperimentalFeatures = true;
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const IDS = ['merville', 'longues', 'katyusha', 'oscarsborg', 'drum', 'todt', 'townsley', 'karl'];
+const IDS = ['merville', 'longues', 'katyusha', 'oscarsborg', 'drum', 'todt', 'townsley', 'karl', 'flak88', 'gustav'];
 // How far each coarser cut may stand off the true faces, in metres.
 const CUTS = [0.012, 0.06];
 const COLOUR = 2048, SURFACE = 1024;

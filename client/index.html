@@ -20,13 +20,17 @@
      was built out of nothing — which on a phone is several seconds of a screen
      that gives a player no reason to believe anything is happening at all. -->
 <div id="boot" class="boot">
+  <!-- Painted for this screen over the game's own ships (build/loading-art/). -->
+  <img class="boot-art" src="img/loading.jpg" alt="" aria-hidden="true" />
   <div class="boot-inner">
-    <svg class="boot-mark" viewBox="0 0 525 181" aria-hidden="true" focusable="false">
-      <use href="#wordmark" x="10" y="10" fill="#04050a" />
-      <use href="#wordmark" fill="#be133b" />
-    </svg>
-    <div class="boot-bar"><i id="boot-fill"></i></div>
-    <p class="boot-say" id="boot-say">Casting off</p>
+    <div class="boot-foot">
+      <!-- The bytes in and the bytes there are, as they land (js/loadgate.js). -->
+      <p class="boot-mem" id="boot-mem"></p>
+      <!-- A shell in flight, her tracer behind her: she rides the end of the
+           fill, so she is as far along as the ships are in. -->
+      <div class="boot-bar"><i id="boot-fill"><b class="boot-shell"></b></i></div>
+      <p class="boot-say" id="boot-say">Casting off</p>
+    </div>
   </div>
 </div>
 
@@ -80,7 +84,7 @@
     <nav class="menu menu-right">
       <button class="menu-item" data-action="premium">Premium Equipment</button>
       <button class="menu-item" data-action="modding">Modding</button>
-      <button class="menu-item" data-action="options">Options / Help</button>
+      <button class="menu-item" data-action="options">Options</button>
       <button class="menu-item" data-action="credits">Credits</button>
       <button class="menu-item" data-action="account">Account Settings</button>
     </nav>
@@ -96,98 +100,24 @@
   </button>
 </section>
 
-<!-- ============================ GATE ============================= -->
-<!-- The first screen of all, over the burning harbour. Three ways in, and
-     each one is the ship it is: press a hull, not a word. The silhouettes
-     below stand in until each ship's own model has come down, and are then
-     replaced by her, drawn in three dimensions (see js/gatehulls.js). -->
-<section id="screen-gate" class="screen gate-screen">
-  <div class="gate-head">
-    <h2>Take command</h2>
-    <p>Sign in once. The fleet is remembered on this device from then on.</p>
-  </div>
-
-  <div class="gate-ships">
-    <button class="gate-ship" id="gate-apple" type="button" data-provider="apple">
-      <!-- USS Enterprise CV-6, facing right: flush flight deck, small island
-           and tripod mast well forward of amidships on the starboard side. -->
-      <svg class="hull" viewBox="0 0 300 96" aria-hidden="true" focusable="false">
-        <path class="deck" d="M4 47 L272 47 L294 53 L272 59 L4 59 Z" />
-        <path class="hull-body" d="M34 59 L258 59 L278 64 L248 77 L58 77 L38 69 Z" />
-        <g class="isle">
-          <rect x="178" y="32" width="30" height="15" />
-          <rect x="184" y="23" width="12" height="10" />
-          <rect x="200" y="17" width="8" height="16" />
-          <path d="M187 23 L189 2 L192 2 L190 23 Z" />
-          <path d="M179 23 L181 12 L183 12 L182 23 Z" />
-          <path d="M195 23 L197 12 L199 12 L198 23 Z" />
-        </g>
-        <g class="wash"><path d="M40 78 L250 78 L244 82 L48 82 Z" /></g>
-      </svg>
-      <span class="gate-name">USS Enterprise</span>
-      <span class="gate-what">Sign in with Apple</span>
-    </button>
-
-    <button class="gate-ship" id="gate-guest" type="button" data-provider="guest">
-      <!-- KMS Graf Zeppelin, facing right: the long Atlantic clipper bow, a
-           big island well forward with a broad capped funnel. -->
-      <svg class="hull" viewBox="0 0 300 96" aria-hidden="true" focusable="false">
-        <path class="deck" d="M10 46 L252 46 L252 58 L10 58 Z" />
-        <path class="hull-body" d="M20 58 L250 58 L250 46 L296 36 L292 62 L246 78 L48 78 L24 68 Z" />
-        <g class="isle">
-          <rect x="168" y="28" width="40" height="18" />
-          <rect x="174" y="16" width="16" height="14" />
-          <path d="M193 12 L211 12 L213 16 L211 30 L193 30 Z" />
-          <path d="M178 16 L180 2 L183 2 L181 16 Z" />
-        </g>
-        <g class="wash"><path d="M42 79 L248 79 L242 83 L50 83 Z" /></g>
-      </svg>
-      <span class="gate-name">Graf Zeppelin</span>
-      <span class="gate-what">Play as guest</span>
-    </button>
-
-    <button class="gate-ship" id="gate-google" type="button" data-provider="google">
-      <!-- IJN Shinano, facing right: a flight deck that curves down at both
-           ends, a small island with the funnel canted outboard. -->
-      <svg class="hull" viewBox="0 0 300 96" aria-hidden="true" focusable="false">
-        <path class="deck" d="M4 54 Q14 44 34 44 L258 44 Q282 44 292 54 L288 58 Q278 50 258 50 L34 50 Q16 50 8 58 Z" />
-        <path class="hull-body" d="M14 50 L276 50 L294 56 L258 78 L54 78 L22 66 Z" />
-        <g class="isle">
-          <rect x="182" y="30" width="26" height="14" />
-          <rect x="188" y="22" width="11" height="10" />
-          <path d="M208 30 L222 18 L228 24 L214 36 Z" />
-          <path d="M191 22 L193 6 L196 6 L194 22 Z" />
-        </g>
-        <g class="wash"><path d="M48 80 L256 80 L250 84 L56 84 Z" /></g>
-      </svg>
-      <span class="gate-name">IJN Shinano</span>
-      <span class="gate-what">Sign in with Google Play</span>
-    </button>
-  </div>
-
-  <p class="gate-note" id="gate-note"></p>
-</section>
-
 <!-- ======================= ACCOUNT SETTINGS ====================== -->
 <section id="screen-account" class="screen panel-screen">
   <div class="panel">
     <header class="panel-head">
       <h2>Account</h2>
-      <p>Who this device is signed in as, and what that is worth.</p>
     </header>
     <div class="panel-body">
       <div class="grid-2">
-        <label class="field"><span>Signed in with</span><b id="acc-provider">&mdash;</b></label>
-        <label class="field"><span>Since</span><b id="acc-since">&mdash;</b></label>
+        <label class="field"><span>Signed in with</span><b id="acc-provider">-</b></label>
+        <label class="field"><span>Since</span><b id="acc-since">-</b></label>
       </div>
       <label class="field"><span>Captain</span>
         <input type="text" id="acc-name" maxlength="24" /></label>
-      <label class="field"><span>Account</span><b id="acc-id" class="acc-id">&mdash;</b></label>
+      <label class="field" hidden><span>Account</span><b id="acc-id" class="acc-id">-</b></label>
       <p class="help" id="acc-note"></p>
     </div>
     <footer class="panel-foot">
       <button class="btn ghost" data-action="back">Back</button>
-      <button class="btn" id="acc-signout">Sign out</button>
     </footer>
   </div>
 </section>
@@ -199,7 +129,6 @@
   <div class="panel">
     <header class="panel-head">
       <h2>Premium Equipment</h2>
-      <p>Choose a department.</p>
     </header>
     <div class="panel-body">
       <div class="premium-cats">
@@ -250,7 +179,6 @@
   <div class="panel wide mod-panel">
     <header class="panel-head">
       <h2>Modding</h2>
-      <p>Design your own ship. Every tonne counts: armour, guns and machinery all come out of the hull's budget.</p>
     </header>
     <nav class="mod-tabs" role="tablist">
       <button type="button" class="mod-tab" data-mod-tab="design" role="tab">Design</button>
@@ -263,7 +191,6 @@
     <div class="mod-dock" id="mod-dock" hidden>
       <canvas id="md-dock" aria-label="Your design in 3D"></canvas>
       <p class="mod-dock-status" id="md-dock-status"></p>
-      <p class="mod-dock-hint">Drag to turn · pinch or scroll to zoom</p>
     </div>
     <div class="panel-body mod-body" id="modding-body"></div>
     <footer class="panel-foot">
@@ -289,7 +216,6 @@
   <div class="panel">
     <header class="panel-head">
       <h2>Special</h2>
-      <p>Not a ship.</p>
     </header>
     <div class="panel-body">
       <div class="premium-ships" id="premium-special-list"></div>
@@ -307,7 +233,6 @@
   <div class="panel">
     <header class="panel-head">
       <h2>Premium Aircraft</h2>
-      <p>Jets and a gunship. They go in with their guns.</p>
     </header>
     <div class="panel-body">
       <div class="premium-ships" id="premium-aircraft-list"></div>
@@ -325,7 +250,6 @@
   <div class="panel">
     <header class="panel-head">
       <h2>Premium Ships</h2>
-      <p>Hulls you will not find in the yard.</p>
     </header>
     <div class="panel-body">
       <div class="premium-ships" id="premium-ships-list"></div>
@@ -341,7 +265,6 @@
   <div class="panel">
     <header class="panel-head">
       <h2 id="pvp-title">Staged Battle</h2>
-      <p id="pvp-blurb">Pick a hull, take a side, and fight an AI fleet for the map.</p>
     </header>
     <div class="panel-body">
       <label class="field">
@@ -354,7 +277,7 @@
       </div>
       <div class="field">
         <span>Opposition</span>
-        <div class="room-list" id="room-list"><p class="muted">Four enemy captains, three of your own, all crewed on this device. No connection needed.</p></div>
+        <div class="room-list" id="room-list"><p class="muted">Four enemy ships, three allies.</p></div>
       </div>
     </div>
     <footer class="panel-foot">
@@ -372,7 +295,6 @@
   <div class="panel wide">
     <header class="panel-head">
       <h2>Multiplayer Battle</h2>
-      <p>Against other captains, or beside them, over the battle service. Every other battle in the game is fought alone, on this device.</p>
     </header>
     <div class="panel-body">
       <label class="field">
@@ -383,7 +305,7 @@
         <span>Host a battle</span>
         <div class="mp-host">
           <button class="btn" id="mp-host" type="button">Host a Battle</button>
-          <span class="muted">You get a four-character code straight away. Send it to your friends, and choose the battle while they come aboard.</span>
+          <span class="muted">You get a code to send to your friends.</span>
         </div>
       </div>
       <div class="field">
@@ -419,10 +341,10 @@
         <span>Battle</span>
         <p class="muted" id="mpl-mode-wait">The host is choosing the battle…</p>
         <div class="mp-modes" id="mpl-modes">
-          <button class="mp-mode" type="button" data-mp="arcadeFleet"><b>Arcade Fleet Multiplayer</b><span>Each captain commissions his own side &mdash; ships, guns, tanks, bombers, towns &mdash; and both sides see everything.</span></button>
-          <button class="mp-mode" type="button" data-mp="customFleet"><b>Custom Fleet Multiplayer</b><span>The same, under custom battle rules: each side sees only what its own lookouts find.</span></button>
-          <button class="mp-mode" type="button" data-mp="fvf"><b>Fleet VS Fleet</b><span>One ship each, whatever she launches and up to three bomber squadrons. One against one, up to a dozen against a dozen.</span></button>
-          <button class="mp-mode" type="button" data-mp="stations"><b>Battle Stations Co-Op</b><span>All of you aboard one Yamato against the American carriers. Sink them all, or stay afloat ten minutes.</span></button>
+          <button class="mp-mode" type="button" data-mp="arcadeFleet"><b>Arcade Fleet Multiplayer</b><span>Build your own fleet. Both sides see everything.</span></button>
+          <button class="mp-mode" type="button" data-mp="customFleet"><b>Custom Fleet Multiplayer</b><span>Build your own fleet. You only see what you spot.</span></button>
+          <button class="mp-mode" type="button" data-mp="fvf"><b>Fleet VS Fleet</b><span>One ship each, plus up to three bomber squadrons.</span></button>
+          <button class="mp-mode" type="button" data-mp="stations"><b>Battle Stations Co-Op</b><span>Everyone on one Yamato against the American carriers.</span></button>
         </div>
       </div>
       <div class="field" id="mpl-side-field">
@@ -478,7 +400,7 @@
 <!-- The chat over a multiplayer battle: Enter to talk. -->
 <div id="mp-chat" class="mp-chat" hidden>
   <div class="mp-chat-log" id="mp-chat-log"></div>
-  <form id="mp-chat-form" autocomplete="off"><input id="mp-chat-input" maxlength="140" placeholder="Talk to everyone in the battle (Enter)" /></form>
+  <form id="mp-chat-form" autocomplete="off"><input id="mp-chat-input" maxlength="140" placeholder="Talk to everyone in the battle" /></form>
   <button class="mp-chat-open" id="mp-chat-open" type="button" aria-label="Chat">Chat</button>
 </div>
 
@@ -578,62 +500,48 @@
 <section id="screen-options" class="screen panel-screen">
   <div class="panel wide">
     <header class="panel-head">
-      <h2>Options / Help</h2>
+      <h2>Options</h2>
       <p>Steel Currents v1.25</p>
     </header>
-    <div class="panel-body two-col">
-      <div>
-        <h3>Bridge controls</h3>
-        <table class="keys">
-          <tr><td>W / S</td><td>Engine telegraph up / down</td></tr>
-          <tr><td>A / D</td><td>Rudder port / starboard</td></tr>
-          <tr><td>Q</td><td>Rudder amidships</td></tr>
-          <tr><td>Mouse</td><td>Train the guns / aim</td></tr>
-          <tr><td>Left click</td><td>Fire the ready salvo</td></tr>
-          <tr><td>Right hold</td><td>Gunnery scope</td></tr>
-          <tr><td>1 / 2</td><td>Armour-piercing / high explosive</td></tr>
-          <tr><td>3</td><td>Launch torpedoes</td></tr>
-          <tr><td>4</td><td>Air strike (carriers)</td></tr>
-          <tr><td>R</td><td>Damage control party</td></tr>
-          <tr><td>T</td><td>Make smoke (destroyers)</td></tr>
-          <tr><td>G</td><td>Let go a depth charge pattern (destroyers)</td></tr>
-          <tr><td>C</td><td>Cycle camera</td></tr>
-          <tr><td>M</td><td>Enlarge the plot, and give the mouse back to it</td></tr>
-          <tr><td>Click the plot</td><td>Watch that hull or that shore battery</td></tr>
-          <tr><td>Tab</td><td>Scoreboard</td></tr>
-          <tr><td>Esc</td><td>Leave the battle</td></tr>
-        </table>
-      </div>
+    <div class="panel-body">
       <div>
         <h3>Settings</h3>
         <label class="field"><span>Captain name</span><input id="opt-name" maxlength="18" /></label>
         <label class="field"><span>Master volume <b id="vol-val">70</b></span>
           <input type="range" id="opt-volume" min="0" max="100" value="70" /></label>
-        <label class="field"><span>Mouse sensitivity <b id="sens-val">1.0</b></span>
+        <label class="field"><span>Aim sensitivity <b id="sens-val">1.0</b></span>
           <input type="range" id="opt-sens" min="20" max="300" value="100" /></label>
         <label class="field"><span>Enemy skill</span>
           <select id="opt-skill">
-            <option value="rookie">Green — slow to find the range</option>
+            <option value="rookie">Rookie</option>
             <option value="regular" selected>Regular</option>
-            <option value="veteran">Veteran — shoots straight and manoeuvres</option>
+            <option value="veteran">Veteran</option>
           </select>
         </label>
         <label class="field"><span>Main screen</span>
           <select id="opt-title">
-            <option value="tengo" selected>Operation Ten-Go — Yamato against the carrier planes, 1945</option>
-            <option value="denmark">Battle of the Denmark Strait — Hood and Prince of Wales against Bismarck, 1941</option>
-            <option value="midway">Battle of Midway — the Japanese carriers against the American carriers, 1942</option>
+            <option value="tengo" selected>Operation Ten-Go, 1945</option>
+            <option value="denmark">Battle of the Denmark Strait, 1941</option>
+            <option value="midway">Battle of Midway, 1942</option>
           </select>
         </label>
         <label class="field"><span>Render quality</span>
           <select id="opt-quality">
-            <option value="low">Low — long draw distance, calm sea</option>
+            <option value="low">Low</option>
             <option value="medium" selected>Medium</option>
-            <option value="high">High — dense swell and spray</option>
+            <option value="high">High</option>
+          </select>
+        </label>
+        <label class="field"><span>Frame rate</span>
+          <select id="opt-fps">
+            <option value="0" selected>Highest</option>
+            <option value="60">60</option>
+            <option value="30">30, saves battery</option>
           </select>
         </label>
         <label class="check"><input type="checkbox" id="opt-shadows" checked /> <span>Shadows</span></label>
         <label class="check"><input type="checkbox" id="opt-potato" /> <span>Potato mode</span></label>
+        <label class="check"><input type="checkbox" id="opt-figures" /> <span>Performance figures</span></label>
         <label class="check"><input type="checkbox" id="opt-recoil" checked /> <span>Gunfire camera recoil</span></label>
         <label class="check"><input type="checkbox" id="opt-pencam" checked /> <span>Penetration camera</span></label>
         <label class="check"><input type="checkbox" id="opt-ff" /> <span>Friendly fire</span></label>
@@ -658,7 +566,9 @@
 
 <!-- =========================== CREDITS =========================== -->
 <!-- The models other people made and let the game use, each credited as its
-     licence asks: title, link, author, and the licence it is under. -->
+     licence asks: title, link, author, and the licence it is under.
+     Only what the game still draws is here: a model that is replaced takes its
+     credit with it. -->
 <section id="screen-credits" class="screen panel-screen">
   <div class="panel">
     <header class="panel-head">
@@ -666,185 +576,32 @@
       <p>Steel Currents v1.25</p>
     </header>
     <div class="panel-body credits">
+      <p class="credit">The loading screen is lettered in "<a href="https://fonts.google.com/specimen/Stardos+Stencil" target="_blank" rel="noopener">Stardos Stencil</a>"
+        by Vernon Adams, licensed under the
+        <a href="https://openfontlicense.org" target="_blank" rel="noopener">SIL Open Font License</a>.</p>
       <p class="credit">The ground's turf, forest floor, rock and earth are from photographs by
         <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a>, given to the public domain
         (<a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>).</p>
-      <p class="credit">"<a href="https://skfb.ly/osGUs" target="_blank" rel="noopener">Russian pilot</a>"
-        by <a href="https://sketchfab.com/Chernov-Egor" target="_blank" rel="noopener">Chernov-Egor</a> is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/pvX9u" target="_blank" rel="noopener">B-17</a>"
-        by <a href="https://sketchfab.com/Bomber3749" target="_blank" rel="noopener">Bomber3749</a> is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://sketchfab.com/3d-models/avro-lancaster-bi-r5868-s-for-sugar-9fc474d5aee94b55854c9d3059775aea" target="_blank" rel="noopener">Avro Lancaster B.I — R5868 S for Sugar</a>"
-        by <a href="https://sketchfab.com/mgg8" target="_blank" rel="noopener">mgg8</a>, dedicated to the public domain under
-        <a href="http://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/o8Rtz" target="_blank" rel="noopener">P-51 Mustang</a>"
-        by Tommy is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/oRvTA" target="_blank" rel="noopener">Helijah's Me 262</a>"
-        by <a href="https://sketchfab.com/sabrezor" target="_blank" rel="noopener">Secret Weapons - Arma 3 Mod</a> is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://sketchfab.com/3d-models/me-262-a-1u4-pulkzerstorer-war-thunder-ec3ca92bc14841d3ba90ba1c99deaf96" target="_blank" rel="noopener">Me 262 A-1/U4 Pulkzerstörer (War Thunder)</a>"
-        by <a href="https://sketchfab.com/KojfDiscord" target="_blank" rel="noopener">KojfDiscord</a> is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/pGut9" target="_blank" rel="noopener">[PBR] A-10 Thunderbolt</a>"
-        by Immersive3D is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/oU77E" target="_blank" rel="noopener">Douglas SBD-5</a>"
-        by <a href="https://sketchfab.com/KOG_THORNS" target="_blank" rel="noopener">KOG_THORNS</a> is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/oNUIw" target="_blank" rel="noopener">messershmit Bf-109</a>"
-        by <a href="https://sketchfab.com/adamero33susuwu33" target="_blank" rel="noopener">adamero33susuwu33</a> is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/pzLFD" target="_blank" rel="noopener">A6M Zero Low Poly</a>"
-        by <a href="https://sketchfab.com/Waroxed" target="_blank" rel="noopener">Waroxed</a> is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">The Ju 87s are drawn from "<a href="https://sketchfab.com/3d-models/ju-87-d-5-custom-payload-1-war-thunder-a9e8dfca1eb9454dae7c0346773606c4" target="_blank" rel="noopener">Ju 87 D-5 (Custom Payload 1#) (War Thunder)</a>"
-        by <a href="https://sketchfab.com/KojfDiscord" target="_blank" rel="noopener">KojfDiscord</a>, licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">The Hellcat is drawn from "<a href="https://sketchfab.com/3d-models/f6f-5n-hellcat-war-thunder-a8f54dc584c64400b03594a1034c992d" target="_blank" rel="noopener">F6F-5N Hellcat (War Thunder)</a>"
-        by <a href="https://sketchfab.com/KojfDiscord" target="_blank" rel="noopener">KojfDiscord</a>, licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">The Corsair is drawn from "F4U-1C Corsair (War Thunder)"
-        by <a href="https://sketchfab.com/KojfDiscord" target="_blank" rel="noopener">KojfDiscord</a>, licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">The Devastator is drawn from "Douglas TBD-1 Devastator — 1512"
-        by <a href="https://sketchfab.com/mgg8" target="_blank" rel="noopener">mgg8</a>, dedicated to the public domain under
-        <a href="http://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>.</p>
-      <p class="credit">The Val is drawn from "Aichi D3A1 Type 99 Carrier Bomber — AI-208"
-        by <a href="https://sketchfab.com/mgg8" target="_blank" rel="noopener">mgg8</a>, dedicated to the public domain under
-        <a href="http://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/S8Ls" target="_blank" rel="noopener">88mmFlak37</a>"
-        by Arkikon is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://sketchfab.com/3d-models/gustav-830ec297e9364c138a0934983403eba2" target="_blank" rel="noopener">Gustav</a>"
-        by <a href="https://sketchfab.com/Leaf_dev" target="_blank" rel="noopener">Leafia dev.</a> is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/oLo8p" target="_blank" rel="noopener">Boeing B-52 Stratofortress</a>"
-        by <a href="https://sketchfab.com/bohmerang" target="_blank" rel="noopener">bohmerang</a> is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/oHuvB" target="_blank" rel="noopener">The Third Reich Navy large cruiser HAGEN</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/osPxN" target="_blank" rel="noopener">Italian Battleship Francesco Morosini</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/prA87" target="_blank" rel="noopener">Italian Light Cruiser Cesare Borgia(Plan B) –T10</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/owptP" target="_blank" rel="noopener">Japanese Light Cruiser 7-铃鹿（Suzuka）</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/owptS" target="_blank" rel="noopener">Japanese Light Cruiser X-九头龙（Kuzuryu）</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/owptR" target="_blank" rel="noopener">Japanese Light Cruiser 9-大井（Ooi）</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/oHGQz" target="_blank" rel="noopener">US Super Battleship Rhodeisland</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/oHGQC" target="_blank" rel="noopener">US Super Battleship Oregon</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptTKX" target="_blank" rel="noopener">Japanese Aircraft Carrier Hōshō</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/o6w8T" target="_blank" rel="noopener">IJN CV SHOUKAKU 1960</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/pwnZy" target="_blank" rel="noopener">IJN Soryu</a>"
-        by 42manako is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/owptN" target="_blank" rel="noopener">Japanese Light Cruiser 5-阿贺野（Agano）</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/oTGEQ" target="_blank" rel="noopener">HMS Revenge 1915</a>"
-        by martyn169 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptTKo" target="_blank" rel="noopener">Japanese Cruiser Kitakami</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptRpM" target="_blank" rel="noopener">Japanese Cruiser Tatsuta</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/pwovz" target="_blank" rel="noopener">IJN Yubari</a>"
-        by 42manako is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">The people are built on the body from
+        <a href="http://www.makehumancommunity.org" target="_blank" rel="noopener">MakeHuman</a>, given to the public domain
+        (<a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>).</p>
       <p class="credit">"<a href="https://skfb.ly/pBNos" target="_blank" rel="noopener">Kirov-class cruiser</a>"
         by SB-129 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/pzRIK" target="_blank" rel="noopener">Maine</a>"
-        by vvmilleriii is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/ptMsq" target="_blank" rel="noopener">Soviet Cruiser Voroshilov</a>"
         by kriss50 is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/o8RZD" target="_blank" rel="noopener">IJN Super heavy Cruiser KUMOTORI（くもとり/雲取）</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/o6xMN" target="_blank" rel="noopener">French battleship Lorraine</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/oHuvE" target="_blank" rel="noopener">The Third Reich Navy large cruiser HILDEBRAND</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/oHuvu" target="_blank" rel="noopener">The Third Reich Navy large cruiser BEOWULF</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/psZAH" target="_blank" rel="noopener">Japan Hybrid Warship Dewa(近江)</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/oKuwP" target="_blank" rel="noopener">British Navy CLAA Tier 6 SIRIUS</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/pBFBZ" target="_blank" rel="noopener">IJN Tosa Free Model (1920 Japanese Battleship)</a>"
-        by Mixmamo.studio: An effortless 3D collections. is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/pBIKp" target="_blank" rel="noopener">German Graf Zeppelin Aircraft Carrier</a>"
-        by Mixmamo.studio is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/oHuvz" target="_blank" rel="noopener">The Third Reich Navy large cruiser FRITHJOF</a>"
         by 全斗焕 is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/pKArr" target="_blank" rel="noopener">Project 82 "Stalingrad" battlecruiser model</a>"
         by Lanko Mykhailo is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/6WYUF" target="_blank" rel="noopener">Gato Sub</a>"
-        by AcesWild1965 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/6sIsW" target="_blank" rel="noopener">Samidare destroyer</a>"
-        by everlasting17th is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/oouFu" target="_blank" rel="noopener">USS Cleveland (CL-55)</a>"
-        by bsterling is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/osU9D" target="_blank" rel="noopener">French Submarine Cruiser Surcouf</a>"
         by martyn169 is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/oP7AS" target="_blank" rel="noopener">USS California</a>"
-        by HappySunpore is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/o6M9r" target="_blank" rel="noopener">U.S. Navy Aircraft Carrier USS Hornet(CV-8)</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/pwCxw" target="_blank" rel="noopener">British Super Heavy Cruiser Leviathan</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/oHuvq" target="_blank" rel="noopener">The Third Reich Navy large cruiser ADM. SCHEER</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/oHyvM" target="_blank" rel="noopener">USS Missouri (BB-63) 1991</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/oHFAG" target="_blank" rel="noopener">US CLAA Ticonderoga</a>"
-        by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/oFMxF" target="_blank" rel="noopener">Chinese PLANavy Guangzhou Ship（中国人民解放军海军广州舰）</a>"
         by 全斗焕 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/o7TNV" target="_blank" rel="noopener">1:1 Low poly US NAVY DDG-51 USS Arleigh Burke.</a>"
-        by Yi Tsung Lee is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/pBN6X" target="_blank" rel="noopener">Sovremenny-class destroyer</a>"
         by SB-129 is licensed under
@@ -852,116 +609,16 @@
       <p class="credit">"<a href="https://sketchfab.com/3d-models/project-1164-b13773d65e7440bca803ec6485e5f1b6" target="_blank" rel="noopener">Project 1164</a>"
         by KlyushnikovAI is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/oIxAL" target="_blank" rel="noopener">Liberty ship</a>"
-        by AlanTinka is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/oKNtE" target="_blank" rel="noopener">LCVP Higgins boat (1945)</a>"
-        by RedC130 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptQuP" target="_blank" rel="noopener">Japanese Cruiser Atago</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptQvY" target="_blank" rel="noopener">Japanese Battleship Mutsu</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptKuX" target="_blank" rel="noopener">HMS Ajax</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">HNLMS De Ruyter (1935) and her Fokker C.XI-W were modelled for Steel Currents,
         off her plan of 1941 and photographs of her.</p>
       <p class="credit">USS Casablanca (CVE-55) and USS Bogue (CVE-9) were modelled for Steel Currents,
         off the U.S. Navy's published figures and photographs of them and their sisters.</p>
-      <p class="credit">"<a href="https://skfb.ly/pt97Q" target="_blank" rel="noopener">Type VIIC41 U-boat 3D Model</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/pt9xJ" target="_blank" rel="noopener">British U-class III</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/pt9wq" target="_blank" rel="noopener">Type VIIC U-boat</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/p9GpJ" target="_blank" rel="noopener">USS NIMITZ CVN-68 AIRCRAFT CARRIER</a>"
-        by Muhamad Mirza Arrafi is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/oEAwB" target="_blank" rel="noopener">Gerald R Ford aircraft Carrier</a>"
-        by waelXcm is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/pLzwC" target="_blank" rel="noopener">Charles De Gaulle Aircraft Carrier</a>"
         by Muhamad Mirza Arrafi is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptOqN" target="_blank" rel="noopener">USS Alaska</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptKUo" target="_blank" rel="noopener">USS Salem (CA-139)</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptOpW" target="_blank" rel="noopener">USS Indianapolis</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptOVJ" target="_blank" rel="noopener">USS Brooklyn</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptKSI" target="_blank" rel="noopener">HMS Sussex</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptuBZ" target="_blank" rel="noopener">HMS Agincourt (1913)</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptWOV" target="_blank" rel="noopener">Japanese Destroyer Fubuki</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptByP" target="_blank" rel="noopener">Evarts Destroyer Escort</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptKqU" target="_blank" rel="noopener">HMS Harvester 1939</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptwqF" target="_blank" rel="noopener">Tribal-class Destroyer (1936)</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptvyI" target="_blank" rel="noopener">Type 34 Destroyer</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/o6KVM" target="_blank" rel="noopener">German Destroyer Z-57</a>"
-        by 全斗焕 is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/ptBxW" target="_blank" rel="noopener">Soldati Destroyer</a>"
         by kriss50 is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptTAs" target="_blank" rel="noopener">Japanese destroyer Shimakaze</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptTA7" target="_blank" rel="noopener">Japanese Destroyer Yūgumo</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/pt9CU" target="_blank" rel="noopener">Victory Cargo</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptOpy" target="_blank" rel="noopener">USS Texas</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptOVP" target="_blank" rel="noopener">USS New Mexico</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptOoS" target="_blank" rel="noopener">USS Maryland</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptOoD" target="_blank" rel="noopener">USS Pennsylvania</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptuAM" target="_blank" rel="noopener">Japanese Battleship Hyūga</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptM6K" target="_blank" rel="noopener">Ise-class battleship</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/o88Sz" target="_blank" rel="noopener">IJN Kongo</a>"
-        by oiopu is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">The Ise, the Hyuga and the Kongo wear the Satsuma's plating and teak, cut from the "Yamato" model's own pictures.</p>
-      <p class="credit">The Owari is drawn from the "Japanese Battleship Hyūga" model, made over: her funnel is cut from the owner's model of the Kii-class battleship Owari, and her radar is the "Yamato" model's own.</p>
-      <p class="credit">Every ship's working catapult (girder, turntable and car) is the "IJN Kongo" model's own catapult.</p>
-      <p class="credit">The Yumihari is drawn from the "IJN Kongo" model, lengthened and widened, her bridge cut from the "Japanese Battlecruiser Amagi" model and her funnel from the owner's model of the Kii-class battleship Owari.</p>
       <p class="credit">"<a href="https://skfb.ly/pzJ8Q" target="_blank" rel="noopener">Yamato</a>"
         by vvmilleriii is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
@@ -970,60 +627,14 @@
         the owner's sculpt of the Yukikaze, and her upper ones drawn from the Mogami's model.</p>
       <p class="credit">The Satsuma is the same "Yamato" model again, lengthened aft for a fourth 51 cm twin turret,
         her guns, her secondary triples (the Shikishima's 15.5 cm gunhouses, carrying 20.3 cm in her) and her light battery drawn as the Shikishima's are.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptKt7" target="_blank" rel="noopener">HMS Implacable</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">"<a href="https://skfb.ly/ptKrU" target="_blank" rel="noopener">French Battleship Dunkerque</a>"
         by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/ptOWO" target="_blank" rel="noopener">USS Lexington</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/p9vxQ" target="_blank" rel="noopener">USS Essex (CV-9)</a>"
-        by kriss50 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/owIX6" target="_blank" rel="noopener">US Marine Landing Craft Utility</a>"
-        by LM3D is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/pI7S8" target="_blank" rel="noopener">American Soldier WW2</a>"
-        by Diplomattheftgun1945 is licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">"<a href="https://skfb.ly/oPwXw" target="_blank" rel="noopener">M1 Garand Asset</a>"
-        by lennur is licensed under
         <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
       <p class="credit">Monster One is drawn from "<a href="https://sketchfab.com/3d-models/godzilla-minus-one-ccaf341a3e734263a88cecb5c49eac0e" target="_blank" rel="noopener">Godzilla Minus One</a>"
         by <a href="https://sketchfab.com/vang807" target="_blank" rel="noopener">ArachnoBoy</a>, under the
         <a href="https://sketchfab.com/licenses" target="_blank" rel="noopener">Sketchfab Standard</a> licence.</p>
-      <p class="credit">The Bismarck and the Tirpitz are drawn from "<a href="https://sketchfab.com/3d-models/bismarck-war-thunder-leviathans-8b83a0b3b8104718be3b6c1d6f952b54" target="_blank" rel="noopener">Bismarck (War Thunder) Leviathans</a>"
-        by <a href="https://sketchfab.com/KojfDiscord" target="_blank" rel="noopener">KojfDiscord</a>, licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">The Scharnhorst is drawn from "<a href="https://sketchfab.com/3d-models/scharnhorst-war-thunder-ff6feb8939d3479a990b8e3b8d99977a" target="_blank" rel="noopener">Scharnhorst (War Thunder)</a>"
-        by <a href="https://sketchfab.com/KojfDiscord" target="_blank" rel="noopener">KojfDiscord</a>, licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">The Großer Kurfürst is drawn from "<a href="https://sketchfab.com/3d-models/grosser-kurfurst-battleship-world-of-warships-a909ed024ffe4a6680d3fbe172ec7faf" target="_blank" rel="noopener">Grosser Kurfürst Battleship (World of Warships)</a>"
-        by <a href="https://sketchfab.com/KojfDiscord" target="_blank" rel="noopener">KojfDiscord</a>, licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">The Hood is drawn from "<a href="https://sketchfab.com/3d-models/hms-hood-war-thunder-db5a0ed6287f49d2b72ec72d6fe39d64" target="_blank" rel="noopener">HMS Hood (War Thunder)</a>"
-        by <a href="https://sketchfab.com/KojfDiscord" target="_blank" rel="noopener">KojfDiscord</a>, licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">The Rodney is drawn from "<a href="https://sketchfab.com/3d-models/hms-nelson-war-thunder-tusk-force-62a3019c50484f63b27c7abd8d554e17" target="_blank" rel="noopener">HMS Nelson (War Thunder) Tusk Force</a>"
-        by <a href="https://sketchfab.com/KojfDiscord" target="_blank" rel="noopener">KojfDiscord</a>, licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">The Fuso is drawn from "<a href="https://sketchfab.com/3d-models/ijn-fuso-war-thunder-893f92bd1ff747f19c055281aefe6f38" target="_blank" rel="noopener">IJN Fuso (War Thunder)</a>"
-        by <a href="https://sketchfab.com/KojfDiscord" target="_blank" rel="noopener">KojfDiscord</a>, licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">The Matsu is drawn from "<a href="https://sketchfab.com/3d-models/ijn-matsu-war-thunder-ffb872e94fb34e4ca304137bf0f0a0a4" target="_blank" rel="noopener">IJN Matsu (War Thunder)</a>"
-        by <a href="https://sketchfab.com/KojfDiscord" target="_blank" rel="noopener">KojfDiscord</a>, licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">The Yukikaze is drawn from "<a href="https://sketchfab.com/3d-models/ijn-yukikaze-war-thunder-leviathans-d3d3e57a50b74765b01ab5bbaef07b78" target="_blank" rel="noopener">IJN Yukikaze (War Thunder) Leviathans</a>"
-        by <a href="https://sketchfab.com/KojfDiscord" target="_blank" rel="noopener">KojfDiscord</a>, licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">The Massachusetts is drawn from "<a href="https://skfb.ly/ptO7T" target="_blank" rel="noopener">USS Alabama</a>"
-        by kriss50, licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
-      <p class="credit">The Lion and the King George V are drawn from "<a href="https://skfb.ly/pOtYP" target="_blank" rel="noopener">HMS Lion (War Thunder) Sky Odyssey</a>"
-        by <a href="https://sketchfab.com/KojfDiscord" target="_blank" rel="noopener">KojfDiscord</a>, licensed under
-        <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution</a>.</p>
+      <p class="credit">More model credits, with their makers and licences, are in
+        <a href="https://github.com/SteelCurrentsz/Steel-Currents/blob/HEAD/docs/CREDITS.html" target="_blank" rel="noopener">the game's GitHub repository</a>.</p>
     </div>
     <footer class="panel-foot">
       <button class="btn ghost" data-action="back">Back</button>
@@ -1058,7 +669,8 @@
       <div class="human-stick-knob" id="human-stick-knob"></div>
     </div>
     <div class="ship-plate">
-      <div class="name" id="own-name">—</div>
+      <div class="name" id="own-name">-</div>
+      <div class="ship-way" id="ship-way"></div>
       <!-- Her integrity in three: her hull and upperworks, the sea in her,
            and what is inside her and working. -->
       <div class="integrity" id="integrity" title="Any one bar destroyed she survives; two destroyed and she sinks">
@@ -1078,7 +690,6 @@
           <div class="integrity-track"><div class="integrity-fill"></div></div>
         </div>
       </div>
-      <div class="cond-row" id="cond-row"></div>
       <div class="status-row" id="status-row"></div>
     </div>
   </div>
@@ -1097,7 +708,7 @@
     <div class="msl-head"><span>MISSILE RADAR</span><b id="msl-mode">OWN SHIP</b></div>
     <canvas id="msl-scope" width="300" height="300"></canvas>
     <div class="msl-target"><span>TGT</span><b id="msl-target">AUTO &middot; NEAREST</b>
-      <button type="button" id="msl-next" aria-label="Next target">&#9654;</button></div>
+      <button type="button" id="msl-next" aria-label="Next target"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M4 2.5 L13.5 8 L4 13.5 Z" /></svg></button></div>
     <div class="msl-fire" id="msl-fire">
     </div>
     <div class="msl-air" id="msl-air"></div>
@@ -1139,7 +750,6 @@
         </svg>
       </button>
     </div>
-    <p class="minimap-hint">Tap a ship, then the sea &middot; M for the big chart</p>
     <!-- Fleets and squadrons. The key puts the plot into picking your own
          ships or flights; the bar forms what was picked into one, or splits it
          out of the one it is in. A course given to one ship of a fleet is
@@ -1208,6 +818,7 @@
        triggers, one under each thumb, the throttle up the right edge, and the
        chart stays where it always is, in the top right corner. -->
   <div class="cockpit" id="cockpit" hidden>
+    <div class="fly-grey" id="fly-grey"></div>
     <!-- The flying surface, under everything else in the cockpit: it takes any
          drag that no button wanted. -->
     <div class="fly-swipe" id="fly-swipe"></div>
@@ -1312,7 +923,7 @@
       <button class="fly-salvo" id="fly-salvo" type="button" aria-label="Single or ripple release"><i></i><span>RIPPLE</span></button>
     </div>
     <button class="fly-leave" id="fly-leave" type="button">LEAVE THE COCKPIT</button>
-    <p class="fly-hint" id="fly-hint"><span class="for-keys">Drag to look — she flies where you look, loops and all · two fingers or right-drag to look around · Q/E roll · X dive brakes · T/1-9 weapon · G release · Y single/ripple · R lock · F missile · V chaff</span><span class="for-touch">Drag to steer · hold a gun button to fire · two fingers to look around</span></p>
+    <p class="fly-hint" id="fly-hint"><span class="for-keys">Drag to steer, right-drag to look around · Q/E roll · X dive brakes · T/1-9 weapon · G release · Y single/ripple · R lock · F missile · V chaff</span></p>
     <!-- Her name, and her condition along the bottom: which aeroplane this is
          and how much of her is left. -->
     <div class="fly-ident" id="fly-ident">
@@ -1328,57 +939,30 @@
   <div class="conn-keys" id="conn-keys">
     <button class="conn-key" id="key-helm" type="button" data-panel="helm"
             aria-label="Engine room telegraph">
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <circle cx="16" cy="16" r="6.4" fill="none" stroke="currentColor" stroke-width="2"/>
-        <circle cx="16" cy="16" r="12.4" fill="none" stroke="currentColor" stroke-width="2"/>
-        <g stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <path d="M16 3.6v6M16 22.4v6M3.6 16h6M22.4 16h6"/>
-          <path d="M7.2 7.2l4.2 4.2M20.6 20.6l4.2 4.2M24.8 7.2l-4.2 4.2M11.4 20.6l-4.2 4.2"/>
-        </g>
-      </svg>
-      <span>HELM</span>
+      <i class="ki ki-helm" aria-hidden="true"></i>
+      <span class="key-name">Helm</span>
     </button>
     <button class="conn-key" id="key-dmg" type="button" data-panel="dmg"
             aria-label="Damage board">
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M22.6 4.4a7.4 7.4 0 0 0-8.9 9.4L4.6 22.9a2.9 2.9 0 0 0 4.1 4.1l9.1-9.1a7.4 7.4 0 0 0 9.4-8.9l-4.3 4.3-3.8-1-1-3.8z"
-              fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
-      </svg>
-      <span>DAMAGE</span>
+      <i class="ki ki-dmg" aria-hidden="true"></i>
+      <span class="key-name">Damage</span>
     </button>
     <button class="conn-key" id="key-arms" type="button" data-panel="arms"
             aria-label="Arsenal">
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M16 2.6c2.6 2.4 4 5.6 4 9v10.6h-8V11.6c0-3.4 1.4-6.6 4-9z"
-              fill="currentColor"/>
-        <path d="M12 22.2h8v3.1a1.4 1.4 0 0 1-1.4 1.4h-5.2a1.4 1.4 0 0 1-1.4-1.4z"
-              fill="none" stroke="currentColor" stroke-width="1.9"/>
-        <path d="M12.2 15.4h7.6" stroke="currentColor" stroke-width="1.7"/>
-        <path d="M14 29.4h4" stroke="currentColor" stroke-width="1.9"
-              stroke-linecap="round"/>
-      </svg>
-      <span>ARSENAL</span>
+      <i class="ki ki-arms" aria-hidden="true"></i>
+      <span class="key-name">Arsenal</span>
     </button>
     <button class="conn-key" id="key-air" type="button" data-panel="air"
             aria-label="Air group">
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M16 3.5c1.3 0 2 1.4 2 3.2v4.1l10.5 5.6v2.7L18 16.4v5.4l3.4 2.3v2.3L16 25l-5.4 1.4v-2.3l3.4-2.3v-5.4L3.5 19.1v-2.7L14 10.8V6.7c0-1.8.7-3.2 2-3.2z"
-              fill="currentColor"/>
-      </svg>
-      <span>AIR</span>
+      <i class="ki ki-air" aria-hidden="true"></i>
+      <span class="key-name">Air</span>
     </button>
     <!-- The one key nothing but a submarine has. It takes her down and brings
          her up, and the ring round it is the air she has left. -->
     <button class="conn-key dive-key" id="key-dive" type="button" data-panel="dive"
             aria-label="Dive and surface" hidden>
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M3 11.5c2.6 0 2.6 2 5.2 2s2.6-2 5.2-2 2.6 2 5.2 2 2.6-2 5.2-2 2.6 2 5.2 2"
-              fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-        <path d="M6.5 21.5h14a4 4 0 0 0 0-7h-14a3.5 3.5 0 0 0 0 7z" fill="currentColor"/>
-        <rect x="12" y="9.5" width="4.5" height="5.5" rx="1" fill="currentColor"/>
-        <path d="M22 18l5 2.5-5 2.5z" fill="currentColor"/>
-      </svg>
-      <span id="dive-label">DIVE</span>
+      <i class="ki ki-dive" aria-hidden="true"></i>
+      <span class="key-name" id="dive-label">DIVE</span>
       <i class="air-bar" aria-hidden="true"><b id="air-fill"></b></i>
       <!-- Her air, over the key: a gauge with the figure on it, where a
            captain can read it at a glance without the key under his thumb. -->
@@ -1390,48 +974,28 @@
     </button>
     <button class="conn-key" id="key-ship" type="button" data-panel="ship"
             aria-label="Damage control">
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M16 3l11 4v8.2c0 6.7-4.4 11.9-11 13.8-6.6-1.9-11-7.1-11-13.8V7z"
-              fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
-        <path d="M16 10.5v9M11.5 15h9" stroke="currentColor" stroke-width="2.4"
-              stroke-linecap="round"/>
-      </svg>
-      <span>SHIP</span>
+      <i class="ki ki-ship" aria-hidden="true"></i>
+      <span class="key-name">Ship</span>
     </button>
     <!-- Targeting. Only the key for now; nothing behind it yet. -->
     <button class="conn-key" id="key-targeting" type="button" data-panel="targeting"
             aria-label="Targeting">
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <circle cx="16" cy="16" r="9.6" fill="none" stroke="currentColor" stroke-width="2.2"/>
-        <path d="M16 2.6v8M16 21.4v8M2.6 16h8M21.4 16h8" stroke="currentColor"
-              stroke-width="2.2" stroke-linecap="round"/>
-        <circle cx="16" cy="16" r="1.8" fill="currentColor"/>
-      </svg>
-      <span>TARGETING</span>
+      <i class="ki ki-targeting" aria-hidden="true"></i>
+      <span class="key-name">Targeting</span>
     </button>
     <!-- Her searchlights: a plan of her from overhead with the lamps on it,
          and a tap on one puts you behind it. -->
     <button class="conn-key" id="key-lamps" type="button" data-panel="lamps"
             aria-label="Search lights">
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <path d="M12.2 12.5h7.6l1.9 15.5H10.3z" fill="currentColor"/>
-        <path d="M11.5 9h9v3.5h-9z" fill="none" stroke="currentColor" stroke-width="1.8"/>
-        <path d="M13 9V6.6L16 4.6l3 2V9" fill="currentColor"/>
-        <path d="M8.6 28.8h14.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        <path d="M23.2 8.4l5.4-2.2M23.2 12.2l5.4 2.2M8.8 8.4L3.4 6.2M8.8 12.2l-5.4 2.2"
-              stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
-      </svg>
-      <span>SEARCH<br>LIGHTS</span>
+      <i class="ki ki-lamps" aria-hidden="true"></i>
+      <span class="key-name">Search lights</span>
     </button>
     <!-- Go and stand on her: a plan of her from overhead to put a pin in, and
          Deploy puts you there, on your own two feet. -->
     <button class="conn-key" id="key-human" type="button" data-panel="human"
             aria-label="Human view">
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <circle cx="13.5" cy="13.5" r="8.2" fill="none" stroke="currentColor" stroke-width="2.6"/>
-        <path d="M19.6 19.6L28 28" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
-      </svg>
-      <span>HUMAN<br>VIEW</span>
+      <i class="ki ki-human" aria-hidden="true"></i>
+      <span class="key-name">Human view</span>
     </button>
     <!-- What the bridge you are standing on is shooting at. Beside the keys
          rather than in a panel behind one of them, because it is the thing
@@ -1444,31 +1008,23 @@
     <!-- Ride the salvo. Beside the target plate because it is the same
          question: that is what she is shooting at, and this is the shot. -->
     <button class="conn-key" id="shell-cam" type="button" hidden>
-      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <!-- A shell in flight, nose up along its own arc, with the arc under
-             it: a camera icon here would say "camera", and what this does is
-             follow the round. -->
-        <path d="M3 25c6-13 15-19 25-20" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-dasharray="3 3"/>
-        <path d="M20.5 15.5c1.8-2 3-4.2 3.4-6.6-2.4.4-4.6 1.6-6.6 3.4l-2.6 2.4
-                 2.4 2.4z" fill="currentColor"/>
-        <path d="M14.2 17.5l-2.6 2.6 2.4 2.4 2.6-2.6" stroke="currentColor"
-              stroke-width="2" stroke-linejoin="round"/>
-      </svg>
-      <span>SHELL</span>
+      <i class="ki ki-shell" aria-hidden="true"></i>
+      <span class="key-name">Shell</span>
     </button>
     <!-- How fast the battle runs: pressed round from one to five times. The
          whole action goes faster -- ships, shells, aircraft, the deck and the
          smoke -- not only the picture of it. -->
     <button class="conn-key" id="time-warp" type="button" aria-label="Speed up time">
+      <i class="ki ki-speed" aria-hidden="true"></i>
       <b class="warp-n" id="time-warp-n">1&times;</b>
-      <span>SPEED</span>
+      <span class="key-name">Speed</span>
     </button>
     <!-- And slower: pressed round from three quarters to half to a quarter of
          life, and back to life. The whole action, as with the speed key. -->
     <button class="conn-key" id="time-slow" type="button" aria-label="Slow motion">
+      <i class="ki ki-slow" aria-hidden="true"></i>
       <b class="warp-n" id="time-slow-n">1&times;</b>
-      <span>SLOW</span>
+      <span class="key-name">Slow</span>
     </button>
     <!-- AI Control: on, off for the ships (no captain on either side
          undoes what is ordered off the plot; their guns are still worked),
@@ -1476,16 +1032,15 @@
          Not in a multiplayer or campaign battle. -->
     <button class="conn-key" id="ai-ctl" type="button" aria-pressed="true"
             aria-label="AI Control: on" title="AI Control is on: press to take both sides yourself" hidden>
-      <b class="warp-n">AI</b>
-      <span id="ai-ctl-s">ON</span>
+      <i class="ki ki-bots" aria-hidden="true"></i>
+      <span class="key-name">AI <em id="ai-ctl-s">on</em></span>
     </button>
     <!-- On a phone: what is not wanted from moment to moment is put in the
          tray this raises. See js/phonehud.js. -->
     <button class="more-key" id="key-more" type="button" aria-label="More orders"
             aria-expanded="false" aria-controls="more-tray">
-      <svg viewBox="0 0 32 32" aria-hidden="true"><g fill="currentColor">
-        <circle cx="7" cy="16" r="3"/><circle cx="16" cy="16" r="3"/><circle cx="25" cy="16" r="3"/></g></svg>
-      <span>MORE</span>
+      <i class="ki ki-more" aria-hidden="true"></i>
+      <span class="key-name">More</span>
     </button>
     <div class="more-tray" id="more-tray" hidden></div>
   </div>
@@ -1500,10 +1055,9 @@
         <div class="deploy-zoom plot-zoom">
           <button id="plot-in" type="button" aria-label="Zoom in">+</button>
           <button id="plot-out" type="button" aria-label="Zoom out">&minus;</button>
-          <button id="plot-fit" type="button" aria-label="Whole battlefield">&#9723;</button>
+          <button id="plot-fit" type="button" aria-label="Whole battlefield"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.500 2.500 H13.5 V13.5 H2.500 Z M4.300 4.300 V11.700 H11.700 V4.300 Z" /></svg></button>
         </div>
       </div>
-      <p class="plot-table-hint">Drag to pan &middot; scroll or pinch to zoom &middot; tap a contact to watch it</p>
     </div>
   </div>
 
@@ -1676,7 +1230,7 @@
   <div class="sink-overlay" id="sink-overlay">
     <button class="leave-key" id="btn-leave" type="button">Return to port</button>
     <h2>Your ship has gone down</h2>
-    <p>The flag shifts to your next ship. Con your division from the chart.</p>
+    <p>The flag shifts to your next ship. </p>
   </div>
 
   <!-- The director's chair: a staged battle or a replay. The bar takes the
@@ -1732,7 +1286,7 @@
   <div class="deploy-zoom lay-zoom">
     <button id="lay-in" type="button" aria-label="Zoom in">+</button>
     <button id="lay-out" type="button" aria-label="Zoom out">&minus;</button>
-    <button id="lay-fit" type="button" aria-label="Fit the whole battlefield">&#9723;</button>
+    <button id="lay-fit" type="button" aria-label="Fit the whole battlefield"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path d="M2.500 2.500 H13.5 V13.5 H2.500 Z M4.300 4.300 V11.700 H11.700 V4.300 Z" /></svg></button>
   </div>
   <!-- The works ashore: towns and sea walls, each raised off a seed. A press
        and then a tap on the chart puts one down there, as many as are
@@ -1817,21 +1371,21 @@
   <!-- What she embarks. Opens off either air-group row on the armament sheet. -->
   <div class="airgroup" id="airgroup" hidden>
     <h3>Air Group</h3>
-    <p class="ag-sub" id="ag-sub">Balance the hangar as you like.</p>
+    <p class="ag-sub" id="ag-sub"></p>
     <div class="ag-row" data-kind="fighters">
-      <span class="ag-name">Fighters<em>Wildcat &mdash; escort</em></span>
+      <span class="ag-name">Fighters<em>Wildcat</em></span>
       <button class="ag-step" type="button" data-kind="fighters" data-step="-1" aria-label="Fewer fighters">&minus;</button>
       <span class="ag-n" id="ag-n-fighters">4</span>
       <button class="ag-step" type="button" data-kind="fighters" data-step="1" aria-label="More fighters">+</button>
     </div>
     <div class="ag-row" data-kind="dive">
-      <span class="ag-name">Dive bombers<em>Dauntless &mdash; bombs</em></span>
+      <span class="ag-name">Dive bombers<em>Dauntless</em></span>
       <button class="ag-step" type="button" data-kind="dive" data-step="-1" aria-label="Fewer dive bombers">&minus;</button>
       <span class="ag-n" id="ag-n-dive">4</span>
       <button class="ag-step" type="button" data-kind="dive" data-step="1" aria-label="More dive bombers">+</button>
     </div>
     <div class="ag-row" data-kind="torpedo">
-      <span class="ag-name">Torpedo bombers<em>Avenger &mdash; torpedoes</em></span>
+      <span class="ag-name">Torpedo bombers<em>Avenger</em></span>
       <button class="ag-step" type="button" data-kind="torpedo" data-step="-1" aria-label="Fewer torpedo bombers">&minus;</button>
       <span class="ag-n" id="ag-n-torpedo">4</span>
       <button class="ag-step" type="button" data-kind="torpedo" data-step="1" aria-label="More torpedo bombers">+</button>
@@ -1839,7 +1393,7 @@
     <!-- A deckload ranged over her flight deck, outside her hangar: the
          Hornet's B-25s. Shown only for a carrier that has one. -->
     <div class="ag-row" data-kind="deckload" id="ag-row-deckload" hidden>
-      <span class="ag-name">Deck bombers<em>B-25 Mitchell &mdash; bombs</em></span>
+      <span class="ag-name">Deck bombers<em>B-25 Mitchell</em></span>
       <button class="ag-step" type="button" data-kind="deckload" data-step="-1" aria-label="Fewer deck bombers">&minus;</button>
       <span class="ag-n" id="ag-n-deckload">16</span>
       <button class="ag-step" type="button" data-kind="deckload" data-step="1" aria-label="More deck bombers">+</button>
@@ -1860,7 +1414,7 @@
        with a VLS; the rows are built for her kinds when it opens. -->
   <div class="airgroup" id="vlspanel" hidden>
     <h3>VLS Loadout</h3>
-    <p class="ag-sub" id="vls-sub">Load her cells as you like.</p>
+    <p class="ag-sub" id="vls-sub"></p>
     <div id="vls-rows"></div>
     <div class="ag-total" id="vls-total"><span>Cells loaded</span><span id="vls-total-n">90 / 90</span></div>
     <p class="ag-note" id="vls-note"></p>
@@ -1875,9 +1429,9 @@
        or off her row in a fleet. -->
   <div class="airgroup" id="troopspanel" hidden>
     <h3>Soldiers</h3>
-    <p class="ag-sub" id="troops-sub">As many men as you like, up to what her well holds.</p>
+    <p class="ag-sub" id="troops-sub"></p>
     <div class="ag-row" data-kind="troops">
-      <span class="ag-name">Soldiers<em>Infantry &mdash; ashore over the ramp</em></span>
+      <span class="ag-name">Soldiers<em>Infantry</em></span>
       <button class="ag-step troops-step" type="button" data-step="-1" aria-label="Fewer soldiers">&minus;</button>
       <span class="ag-n" id="troops-n">36</span>
       <button class="ag-step troops-step" type="button" data-step="1" aria-label="More soldiers">+</button>
@@ -1957,15 +1511,14 @@
   <!-- Aboard her: the camera at a man's eye on her floor. -->
   <button class="btn ghost yard-extra yard-walk" id="bomber-walk" type="button"
           aria-pressed="false">Walk aboard</button>
-  <p class="yard-walk-hint" id="bomber-walk-hint">WASD or arrows to walk, Shift to hurry, drag to look.
-    On a touch screen, the left half walks and the right half looks.</p>
+  <p class="yard-walk-hint" id="bomber-walk-hint"><span class="for-keys">WASD to walk, Shift to hurry, drag to look.</span></p>
 </section>
 
 <section id="screen-fleet" class="screen panel-screen">
   <div class="panel">
     <header class="panel-head">
       <h2 id="fleet-title">Add a ship</h2>
-      <p id="fleet-sub">Pick a hull to join the fleet.</p>
+      <p id="fleet-sub"></p>
     </header>
     <div class="panel-body">
       <div class="ship-picker" id="fleet-list"></div>

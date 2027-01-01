@@ -1,7 +1,7 @@
 import json,sys,numpy as np
 from measure import *
 R=json.load(open(f'{WD}/m/rooms.json'))
-OPEN=[l.split()[0] for l in open(f'{S}/spots.txt') if l.split()[3:4]==['o']]+['pt','higgins','lcm','sboat']
+OPEN=[l.split()[0] for l in open(f'{S}/spots.txt') if l.split()[3:4]==['o']]+['pt','higgins','sboat']
 for l in open(f'{S}/fix.txt'):
     w=l.split(); 
     if not w: continue

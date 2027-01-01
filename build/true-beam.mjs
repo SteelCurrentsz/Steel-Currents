@@ -1,6 +1,6 @@
 // A carrier's hull brought to her real beam at the waterline, on her data as it
 // was cut and checked: three of the models are drawn far too broad there (the
-// Lexington 43 m for 32, the Akagi 36 for 31, the Hornet 29 for 25; bulges the
+// Lexington 43 m for 32, the Hornet 29 for 25; bulges the
 // first two never had, and the Hornet with her sister's of 1943). Her side is
 // drawn in from there up, less and less, to where it meets her gallery deck, so
 // nothing over that, no gun and nothing near her centreline moves.
@@ -9,7 +9,7 @@
 // (`out`), her boats, tubs and lockers moved whole (no broader than `whole`), as
 // broaden.mjs does it to her model when she is cut afresh.
 //
-//   node build/true-beam.mjs <lexington|akagi|hornet|lorraine>
+//   node build/true-beam.mjs <lexington|hornet|lorraine>
 //
 // Run once on a hull fresh from her prepare script (it marks the file). Then her
 // row in sternGearFits.js (the screws' new places are printed) and hitboxes.
@@ -22,7 +22,6 @@ import { readFileSync, writeFileSync } from 'node:fs';
  */
 export const BEAM = {
   lexington: { half: 21.5, from: 4.5, by: [[0.6, 5.3], [9.6, 0]], screws: [9.68, 4.28] },
-  akagi: { half: 18.15, from: 4.5, by: [[0.6, 2.45], [9.2, 0]], screws: [7.95, 4.31] },
   hornet: { half: 14.5, from: 4, by: [[0.6, 1.8], [7.2, 0]], screws: [7.25, 3.3] },
   lorraine: { half: 11.3, from: 4.6, out: 2.15, whole: 2.6, screws: [] },
 };

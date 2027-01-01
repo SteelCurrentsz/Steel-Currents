@@ -418,13 +418,13 @@ export class Briefing {
       list.appendChild(p);
     }
 
-    const card = (type, name, blurb, take) => {
+    const card = (type, name, note, take) => {
       const el = document.createElement('button');
       el.className = 'ship-card';
       el.type = 'button';
       el.innerHTML = `<div class="type">${type}</div>
         <div class="nm">${name}</div>
-        <div class="bl">${blurb}</div>`;
+        ${note ? `<div class="bl">${note}</div>` : ''}`;
       el.onclick = () => {
         take();
         this.render();
@@ -436,7 +436,7 @@ export class Briefing {
     fleet.forEach((id, index) => {
       const c = SHIP_CLASSES[id];
       const flagship = index === 0 && yours;
-      card(`${c.type} · ${c.typeName}`, c.name, flagship ? 'Your bridge' : c.blurb, () => {
+      card(`${c.type} · ${c.typeName}`, c.name, flagship ? 'Your bridge' : '', () => {
         fleet.splice(index, 1);
         // Her air group goes with her, and every hull after her keeps its own.
         this.wings(side).splice(index, 1);

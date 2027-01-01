@@ -19,10 +19,7 @@
 import * as THREE from '../../../vendor/three.module.js';
 import { Battle, Track, Hull, Flight, MODELS, sr } from './strike.js';
 import { AERO, launchProfile } from './aero.js';
-import { zeroModel } from './zeroModel.js';
 import { kitModel } from './kitPlane.js';
-import { devastatorModel } from './devastatorModel.js';
-import { valModel } from './valModel.js';
 import * as AKAGI from './akagi.js';
 import * as SORYU from './soryu.js';
 import * as HORNET from './hornet.js';
@@ -32,12 +29,12 @@ import * as ENTERPRISE from './enterprise.js';
 export const LOOP = 300;
 
 // The aeroplanes of both sides, built the way strike.js builds its own.
-MODELS.zero ||= () => zeroModel();
+MODELS.zero ||= () => kitModel('zero');
 MODELS.kate ||= () => kitModel('b5n');
-MODELS.devastator ||= () => devastatorModel();
+MODELS.devastator ||= () => kitModel('devastator');
 MODELS.wildcat ||= () => kitModel('wildcat');
 // The Val's legs are fixed in their spats: they never come up.
-MODELS.val ||= () => valModel();
+MODELS.val ||= () => kitModel('val');
 
 /** The Enterprise's flight deck: its height, and how far forward it runs, off her model. */
 const ENT_FD = ENTERPRISE.FD, ENT_FWD = ENTERPRISE.FD_FWD;

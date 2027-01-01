@@ -914,6 +914,10 @@ export async function prepare(cfg) {
       // `half`: no plate further out than this off her centreline is her
       // flight deck -- the Ryujo's wireless masts, hinged down level with it
       // and reaching far out over her side, are not.
+      // `only`: the nodes her flight deck's plates are drawn in, where the model says
+      // which those are (one made for the game): nothing else at its height is
+      // taken for it, and nothing is carved off it.
+      if (C.only && !C.only.has(model.L[t])) continue;
       if (C.half && [0, 1, 2].some((k) => Math.abs(P[T[t * 3 + k] * 3]) > C.half)) continue;
       onDeck.add(t);
     }
@@ -1013,7 +1017,7 @@ export async function prepare(cfg) {
       // deck is inside its outline, and is hers to keep.
       if (GUN_NODES.has(model.L[t])) { T2.push(T[t * 3], T[t * 3 + 1], T[t * 3 + 2]); G2.push(model.G[t]); O2.push(model.O[t]); L2.push(model.L[t]); M2.push(model.M[t]); continue; }
       let carve = onDeck.has(t);
-      if (!carve && !inIsland(cx, cz) && cz > FD_AFT - 0.5 && cz < FD_FWD + 0.5 && cy > deckAt(cz) - 0.35) {
+      if (!carve && !C.only && !inIsland(cx, cz) && cz > FD_AFT - 0.5 && cz < FD_FWD + 0.5 && cy > deckAt(cz) - 0.35) {
         const out = cx > 0 ? planAt('port', cz) : planAt('stbd', cz);
         carve = out > BAND && Math.abs(cx) < out - BAND;
       }
@@ -2823,6 +2827,20 @@ export async function prepare(cfg) {
   let hull = creaseNormals(reduce(hullRaw, cfg.hullTris || 60000, cfg.hullError || 0.002, ['Prune'],
     (x, y, z) => PAINT_LINES.some((l) => Math.abs(y - l) < 1e-3) || (cfg.pinUnder && y < (cfg.pinBelow ?? 0) - 1e-3)
       || (cfg.pinBoxes || []).some((b) => inBox(b, x, y, z))));
+  // `seaLit: { ny, y: [from, to], out }`: the light the sea throws up under a
+  // great overhang -- plating between those heights, further out than `out`, that
+  // faces down is lit as if it leaned little further than `ny`. Without it a
+  // carrier's flared side, which in truth is seen by the light off the water,
+  // is drawn black from end to end.
+  if (cfg.seaLit) {
+    const { ny, y: [y0, y1], out } = cfg.seaLit, { P, N } = hull;
+    for (let v = 0; v < N.length; v += 3) {
+      if (N[v + 1] >= ny || N[v + 1] < -0.97 || P[v + 1] < y0 || P[v + 1] > y1 || Math.abs(P[v]) < out) continue;
+      // Still darker the more it leans, so its shape is seen.
+      const q = ny + (N[v + 1] - ny) * 0.17, l = Math.hypot(N[v], N[v + 2]) || 1, k = Math.sqrt(1 - q * q) / l;
+      N[v] *= k; N[v + 1] = q; N[v + 2] *= k;
+    }
+  }
   console.log('hull:', hull.T.length / 3, 'triangles,', hull.P.length / 3, 'points');
 
   // Her underwater body cut across every two metres, so the damage board finds her.
@@ -2963,7 +2981,7 @@ export async function prepare(cfg) {
             if (L < 0.03 || !inY(a) || !inY(b)) continue;
             let best = null, bs = 2;
             for (const q of near(G, p.map((x, c) => Math.min(x, x + d[c]) - TOL), p.map((x, c) => Math.max(x, x + d[c]) + TOL))) {
-              const j = q.join(); if (K.includes(j)) continue;
+              const j = q.join(); if (K.includes(j) || v.used?.includes(j)) continue;
               const s = q.reduce((u, x, c) => u + (x - p[c]) * d[c], 0) / (L * L);
               if (s * L < 0.01 || (1 - s) * L < 0.01) continue;
               if (Math.hypot(...q.map((x, c) => x - p[c] - d[c] * s)) > TOL) continue;
@@ -2978,6 +2996,9 @@ export async function prepare(cfg) {
           // [a, w, o] is done along a-w (the nearest corner was taken); [w, b, o] goes on along w-b.
           const one = [hit.a, w, hit.o], two = [w, hit.b, hit.o];
           one.fresh = [false, false, isOpen((hit.k + 2) % 3)]; two.fresh = [true, isOpen((hit.k + 1) % 3), false];
+          // Never the same corner twice: on an edge a few centimetres long two corners
+          // either side of it could go on taking turns for ever.
+          one.used = two.used = [...(v.used || []), hit.q.join()];
           todo.push(one, two);
         }
       }
@@ -3606,12 +3627,14 @@ export async function prepare(cfg) {
             .sort((a, b) => a[0] - b[0]);
         } else console.log(`${kind}: ${picked.length} of ${tubes} tubes found as runs of their own; mouths from the fore end`);
       }
+      // `mouths`: said outright, for a bank under a house of its own (the Panzerschiffe's), whose walls read as tubes.
+      if (spec.mouths) muzzles = spec.mouths;
       let roof = 0;
       for (let i = 1; i < hd.P.length; i += 3) roof = Math.max(roof, hd.P[i]);
       console.log(`${kind}: bank of ${tubes}, ${hd.T.length / 3} triangles, mouths ${muzzles.map((m) => m.join(',')).join(' ')}, breech ${zMin.toFixed(2)}`);
       DEBUG[kind] = { hd, bd: { P: [], N: [], T: [], C: [] }, trunnion: [0, 0, 0], pitch: 0 };
       return {
-        house: packPieceCompact(hd, paintOf(hd)).toString('base64'), guns: null,
+        house: packPieceCompact(hd, paintOf(hd), spec.fine).toString('base64'), guns: null,
         trunnion: [0, 0, 0], muzzles, pitch: 0, roof: +roof.toFixed(3), breech: +zMin.toFixed(3),
       };
     }
@@ -3712,7 +3735,8 @@ export async function prepare(cfg) {
     // elevates as pieces of its own: exactly those nodes' faces go up, about
     // the trunnion given (mounting frame, metres over its foot), drawn at
     // `pitch`; trunnion and pitch may be lists, one entry a mounting. Nothing
-    // is guessed off the shape of a barrel (the De Ruyter's).
+    // is guessed off the shape of a barrel (the De Ruyter's). `stagger`: how far
+    // some of its muzzles stand behind the foremost (an eight-barrelled pom-pom's).
     if (spec.lifts) {
       const E = spec.lifts, up = new Set(E.nodes);
       const at = (v) => (Array.isArray(v) && Array.isArray(v[0]) ? v[template] : v);
@@ -3741,16 +3765,19 @@ export async function prepare(cfg) {
       const bar = part(true);
       if (!bar.T.length) throw new Error(`${kind}: none of the nodes that elevate is in it`);
       // Each gun's muzzle: the fore end of its lane, at the middle of what is there.
+      // `stagger`: how far abaft the longest reach one gun's muzzle may lie (a triple whose middle gun is set back).
       let zMax = -Infinity;
       for (let i = 2; i < bar.P.length; i += 3) zMax = Math.max(zMax, bar.P[i]);
       const tips = [];
-      for (let i = 0; i < bar.P.length; i += 3) if (bar.P[i + 2] > zMax - 0.05) tips.push([bar.P[i], bar.P[i + 1]]);
+      for (let i = 0; i < bar.P.length; i += 3) if (bar.P[i + 2] > zMax - 0.05 - (spec.stagger || 0)) tips.push([bar.P[i], bar.P[i + 1], bar.P[i + 2]]);
       // Three guns or more: the tips fall into as many bunches, port to starboard, wherever they stand.
-      const lanes = guns < 3 ? null : bunches(tips, guns);
-      const muzzles = [...Array(guns)].map((_, i) => {
+      // `mouths`: where they are, told outright (a rack whose tubes all but touch).
+      const lanes = guns < 3 || spec.mouths ? null : bunches(tips, guns);
+      const muzzles = spec.mouths ? spec.mouths.map(([x, y]) => [x, y, +zMax.toFixed(3)]) : [...Array(guns)].map((_, i) => {
         const lane = lanes ? lanes[i] : tips.filter(([x]) => guns === 1 || (x > 0) === (i > 0));
         const mid = (k) => (Math.min(...lane.map((q) => q[k])) + Math.max(...lane.map((q) => q[k]))) / 2;
-        return [+mid(0).toFixed(3), +mid(1).toFixed(3), +zMax.toFixed(3)];
+        const end = spec.stagger ? Math.max(...lane.map((q) => q[2])) : zMax;
+        return [+mid(0).toFixed(3), +mid(1).toFixed(3), +end.toFixed(3)];
       });
       const hd = creaseNormals(reduce(part(false), tris, error)), bd = creaseNormals(reduce(bar, barrelTris, 0.002));
       let roof = 0;
@@ -3759,7 +3786,7 @@ export async function prepare(cfg) {
       console.log(`${kind} ${template}: by its parts, house ${hd.T.length / 3} triangles, guns ${bd.T.length / 3}; trunnion ${ty}/${tz}, drawn at ${(pitch * 180 / Math.PI).toFixed(1)} deg, muzzles ${muzzles.join(' ')}`);
       DEBUG[kind] = { hd, bd, trunnion, pitch };
       return {
-        house: packPieceCompact(hd, paintOf(hd)).toString('base64'), guns: packPieceCompact(bd, paintOf(bd)).toString('base64'),
+        house: packPieceCompact(hd, paintOf(hd), spec.fine).toString('base64'), guns: packPieceCompact(bd, paintOf(bd), spec.fine).toString('base64'),
         trunnion, muzzles, pitch: +pitch.toFixed(4), roof: +roof.toFixed(3),
       };
     }
@@ -3776,7 +3803,7 @@ export async function prepare(cfg) {
       const muzzles = [[0, +(tip[1] - trunnion[1]).toFixed(3), +tip[2].toFixed(3)]];
       console.log(`${kind}: whole, ${hd.T.length / 3} triangles, muzzle ${muzzles[0].join(',')}, roof ${roof.toFixed(2)}`);
       DEBUG[kind] = { hd, bd: { P: [], N: [], T: [], C: [] }, trunnion, pitch: 0 };
-      return { house: packPieceCompact(hd, paintOf(hd)).toString('base64'), guns: null, trunnion, muzzles, pitch: 0, roof: +roof.toFixed(3) };
+      return { house: packPieceCompact(hd, paintOf(hd), spec.fine).toString('base64'), guns: null, trunnion, muzzles, pitch: 0, roof: +roof.toFixed(3) };
     }
     // `faceFirst`: the face given (`face`/`faces`) is the one barrels are
     // told by too, not only the bores and bags (a face read far forward,

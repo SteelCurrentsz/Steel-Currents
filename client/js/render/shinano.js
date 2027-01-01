@@ -1,44 +1,41 @@
-// DONOTREDO: the Shinano is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// IJN Shinano, drawn from the owner's model of her.
+// IJN Shinano. The third hull of the Yamato's class, taken off the slip half-built after
+// Midway and finished as an armoured carrier: two hundred and sixty-six metres, seventy-two
+// thousand tonnes at full load, and the largest warship built to fly aircraft until the
+// nuclear carriers. Seventy-five millimetres of armour over her flight deck, one hangar open
+// down half its sides, and her island out on a great sponson over her starboard side with her
+// funnel leaning away from it. Sunk by the submarine Archerfish on 29 November 1944, ten days
+// after she was commissioned, on her first voyage.
 //
-// The third Yamato hull, taken off the slip half-built and finished as an
-// armoured aircraft carrier: two hundred and sixty-six metres, seventy-three
-// thousand tonnes at deep load, and the largest warship ever built to fly
-// aircraft until the nuclear carriers. Her flight deck is seventy-five
-// millimetres of armour over one hangar, with a lift at each end of it, and
-// her island stands out over her starboard side with its funnel raked
-// outboard.
-//
-// Her hull, her island, her galleries and her guns are the model -- "IJN
-// Shinano (World of Warships)" by KojfDiscord (https://skfb.ly/pv9CJ), under
-// Creative Commons Attribution 4.0 -- cut by build/prepare-shinano-hull.mjs
-// (see build/kriss-hull.mjs), and put together by carrier.js with her
-// runway, her two lifts, her hangar and her air group, and her deck
-// evolution.
+// Her hull, her island, her galleries, her boats and every gun of hers were modelled in
+// Blender off the one photograph of her under way, the side view of her by Shizuo Fukui and
+// the figures published of her (build/ships/shinano.py), cut for the game by
+// build/prepare-shinano-hull.mjs, and are put together by carrier.js with her planking, her
+// two lifts cut through it, her hangar and her air group, and her deck evolution.
 import * as D from './shinanoHull.data.js';
 import { carrier } from './carrier.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = carrier({
   id: 'shinano', data: D,
-  // In the Satsuma's colours and her look at full strength (satsumaLook.js);
-  // her flight deck planked, as a Japanese carrier's was, in the Satsuma's teak.
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js); her flight
+  // deck planked, as a Japanese carrier's was, in the Satsuma's teak.
   paints: { ...SATSUMA_GEAR, flightDeck: 0x736c66 }, look: 'satsuma', weathered: true, lift: false,
+  // Her two lifts on her centreline: No.1 at the fore end of her armoured deck, and No.2 at
+  // the after end of it, which works her launches and her recoveries.
   lifts: [
-    // No.1, forward, at the fore end of her armoured deck.
-    { z: 54.0, hw: 7.5, hd: 7.0, ch: 0.5 },
-    // And No.2, aft, at the after end of it: the one that works her
-    // launches and her recoveries.
-    { z: -65.0, hw: 7.5, hd: 7.0, ch: 0.5 },
+    { z: 64.00, hw: 7.50, hd: 7.00, ch: 0.5 },
+    { z: -66.00, hw: 6.50, hd: 6.50, ch: 0.5 },
   ],
-  // Her one hangar, under her armoured flight deck.
-  hangar: { y: 7.0, top: 12.5, z: [-104, 104], hw: 12.0 },
+  // Her one hangar, under her armoured flight deck; ahead of it she is open over her
+  // forecastle, and abaft it over her quarterdeck.
+  hangar: { y: 8.6, top: 13.6, z: [-97, 90], hw: 10.5, under: (z) => (z > -98.5 && z < 91.5 ? 8.6 : z > 0 ? 7.6 : 4.9) },
   // The Yamato's belt and armour deck under her.
-  citadel: { z: [-80, 82], deck: 6.0, top: 6.6, foot: -4.2 },
+  citadel: { z: [-78, 80], deck: 5.6, top: 6.2, foot: -4.2 },
+  // Her deck is rounded over at both ends by her own plating, and carried on under it to meet it.
+  ends: { aft: 0, fwd: 0, lap: [0.1, 0.1] },
 });
 
 export const { LOA, BEAM, FD, HANGAR, FD_FWD, FD_AFT, SPOT, LIFTS, zAt, keelY, shellAt, fdY, LINES, MOUNT_SEATS, ISLAND, hangarSpots, stepDeck } = SHIP;

@@ -1,18 +1,16 @@
-// DONOTREDO: the Akizuki is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// IJN Akizuki, drawn from the owner's model of her.
+// IJN Akizuki, the first of the carriers' anti-aircraft destroyers and the largest class of
+// destroyer the Imperial Navy built: eight 10 cm in four twin gunhouses, one bank of four
+// 61 cm tubes with its spares beside it. She is drawn as she was fitted out by the autumn
+// of 1944, five triples and fourteen singles of 25 mm, her horns for the surface and her
+// ladders for the air on her two masts.
 //
-// The anti-aircraft destroyer: eight 10 cm/65 Type 98 in four twin turrets,
-// the best high-angle gun Japan built, a single quadruple bank of Long
-// Lances, and a hundred and thirty-four metres -- the largest destroyers of
-// the Imperial Navy, built to screen its carriers.
-//
-// Her hull, her upperworks and her mountings are the model -- "IJN Akizuki" by KojfDiscord, under Creative Commons Attribution 4.0 -- cut
-// by build/prepare-akizuki-hull.mjs (see build/kriss-hull.mjs), and put
-// together by krissShip.js with her armour and her insides.
+// Her hull, her upperworks and every gun of hers were modelled in Blender off the US Navy's
+// 1943 plate of her class, the photographs the US Navy and the Allies took of her sisters
+// in 1945 and 1947 and her published sizes (build/ships/akizuki.py), cut for the game by
+// build/prepare-akizuki-hull.mjs, and are put together by krissShip.js with her insides.
 import * as D from './akizukiHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -21,13 +19,14 @@ const SHIP = krissShip({
   id: 'akizuki', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
-  // Her depth charges are her model's own: nothing drawn over them.
-  gear: { model: true },
   // A destroyer's: no belt, a splinter deck over her machinery.
-  armour: { citadel: [-26, 24], deck: 3.0, foot: -1.0, inset: 0.3 },
+  armour: { citadel: [-27, 26], deck: 1.2, foot: -2.6, inset: 0.3 },
+  // Her racks and her Y-gun are the model's own, where her datasheet stands them.
+  gear: { model: true },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;
 export const akizukiSurfaceY = SHIP.surfaceY;
 export const buildAkizuki = () => SHIP.build();
 export const akizukiParts = SHIP.parts;
+export const akizukiCharges = SHIP.charges;

@@ -1,8 +1,9 @@
 // Who is at the wheel, and how the game remembers him.
 //
-// The game asks once, on the first run, and never again: an account is written
-// to this device's storage the moment one is made, and every later start reads
-// it back and goes straight to the menu.
+// It never asks: a device with no account on it is given a guest's on its first
+// start (main.js), and every later start reads it back. The other two ways in
+// are kept here for when there is a server to verify them; no screen offers
+// them now.
 //
 // ------------------------------------------------------------ the caveat --
 //
@@ -197,7 +198,7 @@ export async function signIn(which) {
   return remember(acc);
 }
 
-/** Forget the account on this device. The login screen comes back next start. */
+/** Forget the account on this device. The next start makes a new guest. */
 export function signOut() {
   const s = store();
   if (s) { try { s.removeItem(KEY); } catch { /* nothing to do */ } }

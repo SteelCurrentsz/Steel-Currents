@@ -6,6 +6,8 @@
 // The B5N's, the Suisei's and the Zero's modules each carry their own copy of
 // the decoding; these two are written against one.
 import * as THREE from '../../../vendor/three.module.js';
+import { pictureShare } from '../settings.js';
+import { GPU } from './gpusafe.js';
 
 function viewOf(b64) {
   const bin = atob(b64);
@@ -120,7 +122,7 @@ const hex = (h) => {
 };
 
 /**
- * What she is made of inside, for the structure build/plane-remodel.mjs lays
+ * What she is made of inside, for the structure its build script lays
  * in her -- ribs, spars and formers in zinc-chromate primer, bare alloy, and
  * her engine -- by tag: 20 primer, 21 alloy, 22 engine black, 23 cylinder
  * grey, 24 a fuel tank's rubber. Seen only where a piece of her has come off
@@ -254,7 +256,7 @@ specularStrength = ${shine};`);
 }
 
 /**
- * A model drawn in her own pictures (build/plane-remodel.mjs): every point
+ * A model drawn in her own pictures (its build script): every point
  * says which picture it reads (the tile, in the green of its byte colour) and
  * where on it, and the pictures are packed into one atlas, `tiles` being each
  * one's place on it as [u, v, width, height]. A picture that repeats over her
@@ -331,7 +333,7 @@ specularStrength = ${shine};`);
 }
 
 /**
- * An aeroplane's own pictures, packed into one atlas by build/plane-remodel.mjs
+ * An aeroplane's own pictures, packed into one atlas by its build script
  * (a JPEG data URI): her texture, mipmapped, read as sRGB, laid as glTF lays
  * it (no flip). Drawn plain grey until the picture has come in.
  */
@@ -344,7 +346,21 @@ export function atlasTexture(uri) {
   tex.anisotropy = 4;
   tex.generateMipmaps = true;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
-  if (img) { img.onload = () => { img.onload = null; tex.needsUpdate = true; }; img.src = uri; }
+  if (img) {
+    img.onload = () => {
+      img.onload = null;
+      const by = GPU.level > 0 ? 2 : pictureShare();
+      if (by > 1) {
+        const c = document.createElement('canvas');
+        c.width = img.width / by; c.height = img.height / by;
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        tex.dispose();
+        tex.source = new THREE.Source(c);
+      }
+      tex.needsUpdate = true;
+    };
+    img.src = uri;
+  }
   return tex;
 }
 

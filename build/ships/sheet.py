@@ -2,16 +2,17 @@
 (shared/ships.js) off the seats she is modelled with, so the two never differ.
 
   python3 build/ships/sheet.py neworleans                 seats, every arc open: what survey-arcs.mjs starts from
+  python3 build/ships/sheet.py bismarck:bismarck41          a ship drawn by a script of another name
   python3 build/ships/sheet.py neworleans a.json b.json   the same, with the arcs it measured (its --json, one line each)
 
 The ship's module says what is what in SHEET: main and sec are lists of kinds;
-aa a list of (kind, name, calibre, reload, range, piece, elevation or None, comment)."""
+aa a list of (kind, name, calibre, reload, range, piece, elevation or None, comment), its kind a pair where one gun stands on two sorts of mounting."""
 import sys, os, re, json, math, importlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import run  # noqa: F401  (Blender's modules first)
 from kitship import P
 
-name = sys.argv[1]; ship = importlib.import_module(name); arcs = {}
+name, _, mod = sys.argv[1].partition(':'); ship = importlib.import_module(mod or name); arcs = {}
 for f in sys.argv[2:]:
     for m in json.loads(open(f).read().strip().split('\n')[-1]): arcs[m['kind'] if m['kind'] != 'secondary' else 'sec', round(m['x'], 2), round(m['z'], 2)] = m
 TY = {k: fn(P('b'), P('g'))[0] for k, (fn, _) in ship.KINDS.items()}; pi = math.pi
@@ -26,8 +27,13 @@ def mount(kind, tag, s, pad, head=''):
     if arcs and not m: print('no arc measured for', nm)
     a, arc = (m['angle'], m['arc']) if m else (rest, 3.1)
     if tag == 'turret' and arc > ship.SHEET.get('train', 2.62): a, arc = rest, ship.SHEET.get('train', 2.62)     # her stops: 150 degrees a side
+    if m and tag == 'sec' and 'sectrain' in ship.SHEET:                                   # the stops of a casemate gun: from, to, off her bow on its own side
+        q = 1 if x > 0 else -1; lo, hi = max(q*a-arc, ship.SHEET['sectrain'][0]), min(q*a+arc, ship.SHEET['sectrain'][1]); a, arc = q*(lo+hi)/2, (hi-lo)/2
     if abs(a) < .05: a, arc = 0, round(arc-abs(a), 3)                                    # squared up, and nothing past what was measured
     if m and tag == 'aa': m = {**m, 'lift': [], 'mask': [q for q in m['mask'] if len(q) < 3 or q[2] > .1]}
+    if tag == 'turret' and kind in ship.SHEET.get('pieces', {}): ex += f", piece: '{ship.SHEET['pieces'][kind]}', reach: {ship.SHEET['reach'][kind]:g}"  # a mounting that is not her others' sort
+    elif tag == 'turret' and ship.SHEET.get('piece'): ex += f", piece: '{ship.SHEET['piece']}'"         # a carrier's main battery that is not her dual-purpose guns
+    if tag == 'sec' and kind in ship.SHEET.get('secpieces', {}): ex += f", piece: '{ship.SHEET['secpieces'][kind]}'"          # a second sort of mounting for the same gun
     if nm in ship.SHEET.get('on', {}): ex += f", turret: '{ship.SHEET['on'][nm]}'"        # one that rides on a turret's roof
     if m:
         for k in ('lift', 'mask'): ex += f",\n{pad}  {k}: {rows(m[k])}" if m.get(k) else ''
@@ -52,6 +58,6 @@ if S.get('sec'): a = e.index('    secondary: {'); e = e[:a]+swap(e[a:], '      m
 if S.get('aa'):
     t = ''
     for kind, nm, cal, rl, rg, piece, elev, why, *role in S['aa']:
-        t += ''.join(f'        // {w}\n' for w in why)+f"        {{ name: '{nm}', caliber: {cal}, role: '{role[0] if role else 'aa'}', reload: {rl}, range: {rg}, piece: '{piece}',\n"+(f"          elev: {{ min: {elev[0]}, max: {elev[1]} }},\n" if elev else '')+'          mounts: [\n'+''.join(mount(k, 'aa', s, '            ') for k, s in of([kind]))+'          ] },\n'
+        t += ''.join(f'        // {w}\n' for w in why)+f"        {{ name: '{nm}', caliber: {cal}, role: '{role[0] if role else 'aa'}', reload: {rl}, range: {rg}, piece: '{piece}',\n"+(f"          elev: {{ min: {elev[0]}, max: {elev[1]} }},\n" if elev else '')+(f"          {S['more'][kind]},\n" if kind in S.get('more', {}) else '')+'          mounts: [\n'+''.join(mount(k, 'aa', s, '            ') for k, s in of([kind] if isinstance(kind, str) else kind))+'          ] },\n'
     a = e.index('    aa: {'); e = e[:a]+swap(e[a:], '      guns: [', t)
 open(p, 'w').write(src[:i]+e+src[j:]); print(name, 'seats written', 'with arcs' if arcs else '')

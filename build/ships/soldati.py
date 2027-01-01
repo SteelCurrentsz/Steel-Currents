@@ -5,7 +5,7 @@ Breda 20 mm and 13.2 mm, one broad raked funnel.
 Her arrangement is read off the owner's reference pictures of her, each station and height
 worked out from two views at once (README); her hull, her fittings and every face are drawn
 here. Her searchlight, on her control tower, is the game's own (shared/lampSeats.js)."""
-from regia import *
+from regia_dd import *
 from soldati_lines import L, STATIONS, STERN
 from parts import anchor, bilge_keel, rudder
 from usn_cruiser import pole
@@ -21,14 +21,14 @@ G1, G2, G3 = 35.0, -14.3, -34.85
 T1, T2 = -3.55, -21.05
 
 SEATS = [('t120i', 'Gun_1', 0, FD(0, G1)+.03, G1, 0), ('t120i', 'Gun_2', 0, P2+.03, G2, 0), ('t120i', 'Gun_3', 0, P3+.03, G3, pi),
-         ('tt3', 'Tubes_1', 0, MD(0, T1)+.06, T1, 0), ('tt3', 'Tubes_2', 0, MD(0, T2)+.06, T2, 0)]
+         ('tt3i', 'Tubes_1', 0, MD(0, T1)+.06, T1, 0), ('tt3i', 'Tubes_2', 0, MD(0, T2)+.06, T2, 0)]
 TUB = (2.95, 19.17, 1.33, 8.06)                                  # the machine guns' tubs in her wings: x, z, radius, floor
 SP = (3.02, 3.5, 1.5, 4.14)                                   # the twenties' at her midship house
 for sg, s in ((1, 'P'), (-1, 'S')):
-    SEATS += [('aa20i', f'Breda_{s}1', sg*3.9, FD(3.9, 15.9)+.02, 15.9, sg*.5), ('aa20i', f'Breda_{s}2', sg*SP[0], SP[3]+.02, SP[1], sg*pi/2), ('mg13i', f'MG_{s}', sg*TUB[0], TUB[3]+.02, TUB[1], sg*.6)]
+    SEATS += [('aa20d', f'Breda_{s}1', sg*3.9, FD(3.9, 15.9)+.02, 15.9, sg*.5), ('aa20d', f'Breda_{s}2', sg*SP[0], SP[3]+.02, SP[1], sg*pi/2), ('mg13i', f'MG_{s}', sg*TUB[0], TUB[3]+.02, TUB[1], sg*.6)]
 
 SHEET = dict(main=['t120i'], aa=[
-    ('aa20i', '20 mm/65 Breda', 20, .18, 1800, 'aa20', (-.175, 1.48), ['Four twin 20 mm/65 Breda: at her deck edges abreast her bridge, and in tubs beside', 'her midship house.']),
+    ('aa20d', '20 mm/65 Breda', 20, .18, 1800, 'aa20', (-.175, 1.48), ['Four twin 20 mm/65 Breda: at her deck edges abreast her bridge, and in tubs beside', 'her midship house.']),
     ('mg13i', '13.2 mm Breda', 13.2, .12, 1400, 'mg', (-.175, 1.4), ['And two twin 13.2 mm Breda in the tubs of her bridge wings.'])])
 FIT = dict(seed=1937, dense=1.9, bridges=('Bridge', 'Tower'))
 VIEWS = {'bow': ((34, 15, 88), (0, 5, 14), 34), 'quarter': ((-36, 17, -88), (0, 4, -14), 34), 'port': ((140, 8, 0), (0, 7, 0), 45), 'top': ((0, 150, 0), (0, 0, .01), 40),

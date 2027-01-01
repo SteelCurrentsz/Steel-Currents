@@ -2122,15 +2122,16 @@ function packCompact(buckets, surfaced, tris) {
  * One piece -- a gunhouse, a set of barrels -- in the compact form: u32 vertCount
  * | 0x40000000 (| 0x80000000 if it is painted), u32 triCount, Int16 pos in
  * cm, Int8 nrm, Uint8 rgb if painted, a byte of padding to an even offset,
- * Uint16 idx. `rgb(i)` gives point i's colour, for a painted piece.
+ * Uint16 idx. `rgb(i)` gives point i's colour, for a painted piece. `fine`: positions
+ * in millimetres (| 0x20000000), for a piece whose rivets and plates are finer than a centimetre.
  */
-export function packPieceCompact(mesh, rgb = null) {
+export function packPieceCompact(mesh, rgb = null, fine = false) {
   const nv = mesh.P.length / 3, nt = mesh.T.length / 3;
   if (nv >= 65536) throw new Error('piece too big for Uint16 indices');
   const h = Buffer.alloc(8);
-  h.writeUInt32LE((nv | 0x40000000 | (rgb ? 0x80000000 : 0)) >>> 0, 0);
+  h.writeUInt32LE((nv | 0x40000000 | (fine ? 0x20000000 : 0) | (rgb ? 0x80000000 : 0)) >>> 0, 0);
   h.writeUInt32LE(nt, 4);
-  const parts = [h, Buffer.from(Int16Array.from(mesh.P, cm).buffer), Buffer.from(Int8Array.from(mesh.N, nByte).buffer)];
+  const parts = [h, Buffer.from(Int16Array.from(mesh.P, fine ? (v) => cm(v * 10) : cm).buffer), Buffer.from(Int8Array.from(mesh.N, nByte).buffer)];
   if (rgb) {
     const c = new Uint8Array(nv * 3);
     for (let i = 0; i < nv; i++) c.set(rgb(i), i * 3);

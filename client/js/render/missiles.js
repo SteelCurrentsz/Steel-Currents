@@ -19,16 +19,8 @@ import * as THREE from '../../../vendor/three.module.js';
 import { CODE_MISSILE } from '../../../shared/sim.js';
 import { burning, launchOfKind, dropOfKind } from '../../../shared/launch.js';
 import { SmokeTrails } from './trails.js';
+import { RocketFire } from './rocketfire.js';
 import { roundPart, roundOf, roundJoined, groupOf } from './ordnanceKit.js';
-
-const MAT = {
-  flame: new THREE.MeshBasicMaterial({
-    color: 0xffb35a, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending,
-  }),
-  core: new THREE.MeshBasicMaterial({
-    color: 0xfff1c8, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending,
-  }),
-};
 
 /** Each missile: its name, and its length and radius in metres. Its shape is build/ordnance/missiles.py's. */
 export const MISSILE_SHAPES = {
@@ -130,11 +122,8 @@ export function hungMissile(k) {
   return roundJoined(k, { parts: Object.keys(R.parts).filter((p) => p !== 'booster'), turn, key: 'hung' });
 }
 
-const flameGeo = (r, n) => new THREE.ConeGeometry(r, 1, n, 1, true).rotateX(-Math.PI / 2).translate(0, 0, -0.5);
-let FLAME = null;
-
-/** A missile: its body, wings, fins and booster (ordnanceKit.js), and the flame out of its tail unless told not. */
-export function buildMissile(k, { flame: lit = true } = {}) {
+/** A missile: its body, wings, fins and booster (ordnanceKit.js). Its flame is rocketfire.js's (see update). */
+export function buildMissile(k) {
   k = shapeOf(k);
   const S = MISSILE_SHAPES[k], swing = SWING.has(k);
   const has = roundOf(k)?.parts;
@@ -157,17 +146,6 @@ export function buildMissile(k, { flame: lit = true } = {}) {
     g.add(booster);
   }
   g.userData = { k, wings, fins, booster, swing };
-  if (lit) {
-    // A bright core inside a longer glow, both pointing aft; scaled each
-    // frame with how hard the motor is burning.
-    FLAME ||= [flameGeo(1, 10), flameGeo(0.62, 8)];
-    const flame = new THREE.Mesh(FLAME[0], MAT.flame);
-    const core = new THREE.Mesh(FLAME[1], MAT.core);
-    flame.renderOrder = core.renderOrder = 3;
-    g.add(flame, core);
-    g.userData.flame = flame;
-    g.userData.core = core;
-  }
   return g;
 }
 
@@ -196,14 +174,20 @@ const ease = (t, a, d) => { const u = Math.max(0, Math.min(1, (t - a) / d)); ret
 const NO_FIRE = -1;
 /** Nor has this, and it is brown: the gas that throws a round out of its tube (see trails.js). */
 const BROWN = -2;
+/** The letter each kind goes by on the wire. */
+const KIND_CODE = Object.fromEntries(Object.entries(CODE_MISSILE).map(([c, k]) => [k, c]));
 const rnd = (a) => (Math.random() - 0.5) * a;
 
 export class Missiles {
   constructor(scene) {
     this.scene = scene;
-    this.trails = new SmokeTrails(scene, 9000, { maxPx: 900 });
+    this.trails = new SmokeTrails(scene, 9000, { maxPx: 900, lean: 1 });
+    // Their flames: a rocket's jet, the same as every other rocket's.
+    this.fire = new RocketFire(scene, { max: 4, jets: 96 });
     this.live = new Map();
     this.falling = [];
+    /** Launchers with a motor burning in them (see launch). */
+    this.vents = [];
     this.spare = {};
     for (const k of Object.keys(MISSILE_SHAPES)) this.spare[k] = [];
     /** Set by the scene: the light of a motor near the deck, `(x, y, z, size)`. */
@@ -230,6 +214,8 @@ export class Missiles {
    */
   update(list, dt) {
     const seen = new Set();
+    this.fire.begin(dt);
+    this.vent(dt);
     for (const m of list) {
       seen.add(m.i);
       let e = this.live.get(m.i);
@@ -266,18 +252,13 @@ export class Missiles {
         bo.visible = !spent && !air;
       }
       const tailZ = bo && bo.visible ? -S.len / 2 : aftOf(e.k);
-      const { flame, core } = g.userData;
-      flame.visible = core.visible = fire === 1 || fire === 2;
-      if (flame.visible) {
-        const flick = 0.85 + Math.random() * 0.3;
+      if (fire === 1 || fire === 2) {
         // How long a flame it stands on: as wide as its motor, longer the
-        // harder it pushes.
+        // harder it pushes. A sustainer's is a short clean one.
         const push = fire === 1 ? P.push : P.sustain || 30;
-        const w = S.r * (fire === 1 ? 1.35 : 0.8);
-        const len = S.r * (fire === 1 ? 14 + Math.min(18, push * 0.09) : 9) * flick;
-        flame.position.z = core.position.z = tailZ;
-        flame.scale.set(w, w, len);
-        core.scale.set(w, w, len * 0.55);
+        const w = S.r * (fire === 1 ? 1.15 : 0.7);
+        const len = S.r * (fire === 1 ? 17 + Math.min(20, push * 0.1) : 10) * (0.92 + Math.random() * 0.16);
+        this.fire.burn(m.x + dx * tailZ, m.y + dy * tailZ, m.z + dz * tailZ, -dx, -dy, -dz, len, w, fire === 1 ? 1.35 : 0.8, m.i * 1.37 || 0);
       }
       if (fire && fire < 3 && e.fire === 0) {
         // Lit in the air: a crack, a ball of fire under it and a ring of smoke.
@@ -294,6 +275,9 @@ export class Missiles {
       // sustainer's or a ramjet's thin; a turbine leaves none, and nor does
       // a missile coasting or one that has not lit.
       const tail = { x: m.x + dx * (tailZ - 1), y: m.y + dy * (tailZ - 1), z: m.z + dz * (tailZ - 1) };
+      // In its tube the launcher vents it (see vent), and where its middle is
+      // as it comes out is how high the deck under it stands.
+      if (m.u) { e.y0 = m.y; e.last = null; e.lay = 0; continue; }
       if (fire !== 1 && fire !== 2) { e.last = null; e.lay = 0; continue; }
       if (e.last) {
         const ax = tail.x - e.last.x, ay = tail.y - e.last.y, az = tail.z - e.last.z;
@@ -305,7 +289,9 @@ export class Missiles {
         // Going fast, further apart and so bigger, or the column comes in beads.
         const far = n ? Math.max(1, (run + e.lay) / n / gap) : 1;
         // What comes out of it goes back the way it came before it stops.
-        const back = boost ? (m.u || ag < 1 ? 16 : 7) : 2;
+        // (Nor through her deck, close over it.)
+        const low = !air && e.y0 !== undefined && tail.y - e.y0 < 14;
+        const back = boost ? (low ? 1.5 : ag < 1.5 ? 16 : 7) : 2;
         for (let i = 1; i <= n; i++) {
           const u = i / n;
           this.trails.puff(e.last.x + ax * u, e.last.y + ay * u, e.last.z + az * u,
@@ -317,8 +303,11 @@ export class Missiles {
         }
         e.lay = n ? 0 : e.lay + run;
         // Low over her deck or the sea, it blows flat and rolls out.
-        if (boost && !air && ag < 1.1 && n) this.wash(m, S, e.y0);
-      } else e.y0 = tail.y;
+        if (boost && !air && ag < 1.6 && tail.y - (e.y0 ?? -99) < 22) {
+          e.roll = (e.roll || 0) + dt * 40;
+          for (; e.roll >= 1; e.roll -= 1) this.wash(m, S, e.y0);
+        }
+      }
       e.last = tail;
     }
     for (const [i, e] of this.live) {
@@ -327,6 +316,7 @@ export class Missiles {
       this.spare[e.k].push(e.g);
       this.live.delete(i);
     }
+    this.fire.flush();
     this.drop(dt);
     this.trails.update(dt);
   }
@@ -390,10 +380,11 @@ export class Missiles {
    * running along `d` (unit, out of her). Lit in its cell, its exhaust turns
    * round under it and comes up the uptake in a sheet of flame and smoke
    * (`uptake`, where that is), or straight out of the back of a canister
-   * (`len` behind its mouth). Thrown out, there is no fire: only the gas that
+   * (`len` behind its mouth), while the missile climbs its tube; `again` says
+   * where all that is now, as she steams on. Thrown out, there is no fire: only the gas that
    * threw it, a thick dark column that follows it up and hangs over the hatch.
    */
-  launch(kind, o, d, { uptake = null, len = 0 } = {}) {
+  launch(kind, o, d, { uptake = null, len = 0 } = {}, again = null) {
     const P = launchOfKind(kind);
     if (P.eject) {
       // The cover going: a wisp of white, ahead of everything.
@@ -404,42 +395,77 @@ export class Missiles {
       }
       // Then the charge: thick dark gas dragged up the way the round went,
       // the fastest of it close behind, and the last of it welling out of the
-      // tube and hanging over the hatch.
+      // tube. It leaves no broader than the tube is, so the lid stood open
+      // beside it is seen.
       for (let i = 0; i < 64; i++) {
         const u = Math.random(), late = i % 3 === 0;
-        const s = late ? 2 + Math.random() * 5 : (0.12 + 0.75 * u) * P.eject;
+        const s = late ? 7 + Math.random() * 9 : (0.22 + 0.68 * u) * P.eject;
         // Rolling out as it slows, most at the head of the column.
-        const w = late ? 5 : 1.5 + u * u * 6;
-        this.trails.puff(o.x + rnd(0.4), o.y + rnd(0.2), o.z + rnd(0.4), d.x * s + rnd(w), d.y * s + rnd(w * 0.6), d.z * s + rnd(w), {
+        const w = late ? 1.6 : 1 + u * u * 7;
+        this.trails.puff(o.x + d.x * 0.5 + rnd(0.3), o.y + d.y * 0.5, o.z + d.z * 0.5 + rnd(0.3), d.x * s + rnd(w), d.y * s + rnd(w * 0.6), d.z * s + rnd(w), {
           delay: late ? 0.15 + Math.random() * 0.6 : Math.random() * 0.22, life: 3.5 + Math.random() * 4,
-          size: 0.5 + Math.random() * 1.3, grow: 1.6 + Math.random() * 2.6, burn: BROWN, tone: 0.08 + Math.random() * 0.34,
+          size: 0.3 + Math.random() * 0.4 + u * 0.7, grow: late ? 1.2 + Math.random() : 1.2 + (0.6 + Math.random()) * 2.2 * u, burn: BROWN, tone: 0.08 + Math.random() * 0.34,
         });
       }
       return;
     }
-    if (uptake) {
-      for (let i = 0; i < 46; i++) {
-        const t = Math.random() ** 1.5 * 0.9;
-        const s = (16 + Math.random() * 16) * (1 - t * 0.6);
-        const l = rnd(uptake.len || 2.4);
-        this.trails.puff(uptake.x + uptake.ax * l, uptake.y, uptake.z + uptake.az * l, rnd(3), s, rnd(3), {
-          delay: t, life: 5 + Math.random() * 6, size: 0.8 + Math.random() * 0.7, grow: 3.2, burn: t < 0.12 ? 0.015 : NO_FIRE, tone: 1.25,
-        });
-      }
-    }
-    if (len) {
-      const bx = o.x - d.x * len, by = o.y - d.y * len, bz = o.z - d.z * len;
-      for (let i = 0; i < 34; i++) {
-        const s = 8 + Math.random() * 26;
-        this.trails.puff(bx, Math.max(1, by), bz, -d.x * s + rnd(6), -d.y * s * 0.25 + Math.random() * 4, -d.z * s + rnd(6), {
-          delay: Math.random() * 0.4, life: 5 + Math.random() * 6, size: 1.2 + Math.random(), grow: 3.6, burn: i < 6 ? 0.015 : NO_FIRE, tone: 1.25,
-        });
-      }
-    }
-    for (let i = 0; i < 14; i++) {
-      this.trails.puff(o.x + rnd(0.5), o.y, o.z + rnd(0.5), d.x * 10 + rnd(8), d.y * 8 + rnd(3), d.z * 10 + rnd(8), {
-        delay: Math.random() * 0.25, life: 5 + Math.random() * 5, size: 1.2 + Math.random(), grow: 3.4, burn: i < 3 ? 0.015 : NO_FIRE, tone: 1.25,
+    // The cover blown off it, in the first of the smoke.
+    for (let i = 0; i < 10; i++) {
+      this.trails.puff(o.x + rnd(0.5), o.y, o.z + rnd(0.5), d.x * 14 + rnd(6), d.y * 14 + rnd(3), d.z * 14 + rnd(6), {
+        life: 4 + Math.random() * 4, size: 0.9 + Math.random() * 0.8, grow: 3, burn: i < 4 ? 0.02 : NO_FIRE, tone: P.wet ? 1.5 : 1.25,
       });
+    }
+    // And its motor's exhaust, for as long as it is climbing its tube.
+    const run = MISSILE_SHAPES[shapeOf(KIND_CODE[kind])]?.len || 5;
+    const up = Math.sqrt((2 * run) / Math.max(4, P.push - 9.81 * d.y));
+    this.vents.push({ t: 0, life: Math.min(1.8, Math.max(0.35, up + 0.15)), from: { o, d, uptake, len }, again, wet: !!P.wet, owe: 0, seed: Math.random() * 9 });
+  }
+
+  /** The exhaust of every missile still in its tube, coming out where that launcher lets it out. */
+  vent(dt) {
+    for (let i = this.vents.length - 1; i >= 0; i--) {
+      const V = this.vents[i];
+      V.t += dt;
+      if (V.t > V.life) { this.vents.splice(i, 1); continue; }
+      // She steams on under it.
+      const at = V.again?.() || V.from;
+      const { o, d, uptake, len } = at;
+      const strong = Math.min(1, (V.life - V.t) / (V.life * 0.35));
+      V.owe += dt * 46 * (0.4 + 0.6 * strong);
+      const n = Math.min(8, Math.floor(V.owe));
+      V.owe -= n;
+      if (uptake) {
+        // Up between the two rows of cells, a sheet the length of the hatch.
+        const half = (uptake.len || 2.4) / 2;
+        for (let j = -2; j <= 2; j++) {
+          this.fire.burn(uptake.x + uptake.ax * half * j * 0.4, uptake.y - 0.6, uptake.z + uptake.az * half * j * 0.4, uptake.ax * j * 0.05, 1, uptake.az * j * 0.05,
+            (7.2 - Math.abs(j) * 1.1) * (0.35 + 0.65 * strong) * (0.75 + Math.random() * 0.4), 0.72, 0.62 * strong, V.seed + j * 2.3);
+        }
+        for (let j = 0; j < n; j++) {
+          const l = rnd(half * 2);
+          this.trails.puff(uptake.x + uptake.ax * l, uptake.y + 1 + Math.random() * 3, uptake.z + uptake.az * l, rnd(4), 12 + Math.random() * 16 * strong, rnd(4), {
+            life: 5 + Math.random() * 6, size: 0.9 + Math.random() * 0.8, grow: 3.3, burn: V.t < 0.2 ? 0.02 : NO_FIRE, tone: 1.25,
+          });
+        }
+      } else if (V.wet) {
+        // Her tube was full of the sea: it comes out round it as steam.
+        for (let j = 0; j < n * 2; j++) {
+          const s = 8 + Math.random() * 22 * strong;
+          this.trails.puff(o.x + rnd(1.4), o.y, o.z + rnd(1.4), d.x * s + rnd(9), d.y * s + rnd(4), d.z * s + rnd(9), {
+            life: 4 + Math.random() * 4, size: 1.2 + Math.random(), grow: 3.8, burn: NO_FIRE, tone: 1.5,
+          });
+        }
+      } else if (len) {
+        // Straight out of the back of it, and along whatever is behind.
+        const bx = o.x - d.x * len, by = Math.max(1, o.y - d.y * len), bz = o.z - d.z * len;
+        this.fire.burn(bx, by, bz, -d.x, -d.y, -d.z, (3 + len * 0.55) * (0.4 + 0.6 * strong) * (0.85 + Math.random() * 0.3), 0.3 + len * 0.035, 1.1 * strong, V.seed);
+        for (let j = 0; j < n; j++) {
+          const s = 8 + Math.random() * 26 * strong;
+          this.trails.puff(bx - d.x * 1.5, by + 0.8, bz - d.z * 1.5, -d.x * s + rnd(6), Math.abs(d.y) * s * 0.3 + 1 + Math.random() * 4, -d.z * s + rnd(6), {
+            life: 5 + Math.random() * 6, size: 1.2 + Math.random(), grow: 3.6, burn: V.t < 0.12 ? 0.02 : NO_FIRE, tone: 1.25,
+          });
+        }
+      }
     }
   }
 
@@ -447,5 +473,6 @@ export class Missiles {
     this.scene.remove(this.trails.points);
     this.trails.geo.dispose();
     this.trails.mat.dispose();
+    this.fire.dispose();
   }
 }

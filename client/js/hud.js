@@ -4,6 +4,7 @@
 // and he lays her course off on the plot.
 
 import { portOut, showMore } from './phonehud.js';
+import { onTap, onHold } from './tap.js';
 import { chartGrain } from './worldmap.js';
 import { SHIP_CLASSES, radarSet, sonarSet } from '../../shared/ships.js';
 import { MAP_HALF, islandRing, CHART_X, sightOf, radarWeatherOf } from '../../shared/world.js';
@@ -53,7 +54,6 @@ const NOTCHES = ['ASTERN', 'STOP', 'SLOW', 'HALF', 'FULL', 'FLANK'];
  * going. A captain has to be able to see which of the two he is about to
  * order, so the button says so.
  */
-const DC_NEXT = ['SHORE', 'PUMPS', 'READY'];
 const DC_ORDER = ['Shore up', 'Start pumps', 'Damage control'];
 
 /** The jobs a damage control party is cycled through, and what its key says. */
@@ -396,7 +396,7 @@ class HudBase {
     this.team = team;
     this.world = world;
     this.el = {
-      ownName: $('own-name'), condRow: $('cond-row'),
+      ownName: $('own-name'), 
       integrity: $('integrity'), integrityLost: $('integrity-lost'),
       igRows: ['ig-structural', 'ig-flooding', 'ig-internal'].map((id) => {
         const row = $(id);
@@ -406,7 +406,7 @@ class HudBase {
       targetPlate: $('target-plate'), targetName: $('target-name'),
       shellCam: $('shell-cam'),
       timeWarp: $('time-warp'),
-      timeWarpN: $('time-warp-n'),
+      timeWarpN: $('time-warp-n'), shipWay: $('ship-way'),
       timeSlow: $('time-slow'), timeSlowN: $('time-slow-n'),
       aiCtl: $('ai-ctl'), aiCtlS: $('ai-ctl-s'),
       targetLine: $('target-line'),
@@ -415,7 +415,7 @@ class HudBase {
       flyTake: $('fly-take'), cockpit: $('cockpit'), hudLeft: $('hud-left'),
       gunSeat: $('gun-seat'), gunnerFire: $('gunner-fire'),
       flySpeed: $('fly-speed'), flyAlt: $('fly-alt'), flyG: $('fly-g'),
-      flyThr: $('fly-thr'), flyStall: $('fly-stall'),
+      flyThr: $('fly-thr'), flyStall: $('fly-stall'), flyGrey: $('fly-grey'),
       flyThrottle: $('fly-throttle'), flyThrottleFill: $('fly-throttle-fill'),
       flyThrottleKnob: $('fly-throttle-knob'),
       flySwipe: $('fly-swipe'), flyHint: $('fly-hint'),
@@ -1066,7 +1066,13 @@ class HudBase {
       this.keys[el.dataset.panel] = el;
       // The dive key is not a panel. It is an order, and it is given by
       // pressing it: surfaced, periscope depth, deep, and round again.
-      if (el.dataset.panel === 'dive') { el.onclick = () => this.onDive?.(); continue; }
+      if (el.dataset.panel === 'dive') {
+        // The key outlives the battle: the last one's hold on it goes first.
+        el.untap?.abort();
+        el.untap = new AbortController();
+        onTap(el, () => this.onDive?.(), el.untap);
+        continue;
+      }
       el.onclick = () => this.togglePanel(el.dataset.panel);
     }
     this.panel = null;
@@ -1117,14 +1123,12 @@ class HudBase {
   }
 
   /**
-   * The keys themselves: her speed on the helm key, and a mark on the others
+   * Her speed on her plate, and a mark on the keys
    * when there is something waiting to be done.
    */
   paintKeys(own) {
     const kn = Math.abs(own.v * MPS_TO_KNOTS);
-    if (this.keys.helm) {
-      setText(this.keys.helm.querySelector('span'), `${kn.toFixed(0)} KN`);
-    }
+    setText(this.el.shipWay, `${kn.toFixed(0)} kn`);
     if (this.keys.air) {
       const ready = (own.sq || []).filter((q) => q === 0).length;
       this.keys.air.classList.toggle('due', ready > 0);
@@ -1162,44 +1166,11 @@ class HudBase {
       if (label) {
         label.textContent = depth < 0.6 ? 'DIVE'
           : Math.abs(depth - D.periscope) < 1.5 ? 'SCOPE'
-            : `${depth.toFixed(0)} M`;
+            : `${depth.toFixed(0)} m`;
       }
       this.keys.dive.classList.toggle('under', depth >= 0.6);
       this.keys.dive.classList.toggle('gasping', depth >= 0.6 && frac < 0.25);
     }
-  }
-
-  /**
-   * Her condition on the ship plate, in a line of plain English.
-   *
-   * There used to be a row of six little meters here, one per compartment,
-   * each with the name of a magazine or a boiler room on it. That is an
-   * inventory rather than a damage report, and it is the second one on the
-   * screen: the damage board above draws the same six compartments on a
-   * drawing of the ship, where a hole is in a place instead of being a number
-   * beside a label. So the plate says what a bridge messenger would say --
-   * how many holes are in her and what the worst of it is -- and anybody who
-   * wants to know which compartment opens the board.
-   */
-  paintCondition(sec) {
-    if (!this.condCount) {
-      this.el.condRow.innerHTML = '';
-      this.condCount = document.createElement('span');
-      this.el.condRow.appendChild(this.condCount);
-    }
-    let holes = 0;
-    let gone = 0;
-    SECTIONS.forEach((s, i) => {
-      const c = (sec && sec[i]) || [100, 0];
-      holes += c[1];
-      if (c[0] <= 0) gone++;
-    });
-    const worst = Math.min(...SECTIONS.map((s, i) => ((sec && sec[i]) ? sec[i][0] : 100)));
-    const bits = [];
-    if (holes) bits.push(`${holes} hole${holes === 1 ? '' : 's'}`);
-    if (gone) bits.push(`${gone} compartment${gone === 1 ? '' : 's'} open`);
-    if (!bits.length) bits.push(worst >= 99 ? 'sound' : `${worst}%`);
-    setText(this.condCount, bits.join(' · '));
   }
 
   /**
@@ -1213,7 +1184,7 @@ class HudBase {
     // Flooding is read finer at the bottom end: the first tonnes of sea in a
     // cruiser are a few hundredths of her, and a bar reading 0.0% beside a
     // FLOODING chip says she is dry when she is not.
-    const pcFlood = (v) => (v > 0 && v < 0.01 ? '<0.01%' : v < 1 ? `${v.toFixed(2)}%` : pc(v));
+    const pcFlood = (v) => (!(v > 0) ? '0%' : v < 0.01 ? '<0.01%' : v < 1 ? `${v.toFixed(2)}%` : pc(v));
     // Off an older server, the one figure stands in for her structure.
     const ic = own.ic || [own.ig ?? 1000, 0, 1000];
     const [st, , inn] = ic.map((v) => Math.max(0, Math.min(1000, v)) / 10);
@@ -1230,7 +1201,7 @@ class HudBase {
     };
     // A bar past the point the simulation counts it destroyed says so: two
     // of the three destroyed and she goes down (see barsDestroyed).
-    const gone = ' \u2014 DESTROYED';
+    const gone = ' DESTROYED';
     paint(rs, st, pc(st) + (st <= 2 ? gone : ''), st < 55, st < 25);
     // The part of her structure she can never be mended back to.
     if (el.integrityLost) el.integrityLost.style.width = `${100 - cap}%`;
@@ -1239,14 +1210,17 @@ class HudBase {
     paint(rf, fl, pcFlood(fl) + trend + (fl >= 90 ? gone : ''), fl > 35, fl > 70);
     if (rf) rf.row.classList.toggle('rising', own.icr > 0);
     paint(ri, inn, pc(inn) + (inn <= 6 ? gone : ''), inn < 55, inn < 25);
-    el.integrity.classList.toggle('sinking', own.sn != null);
+    // (A number is how far through going down she is; her sonar's list comes
+    // under the same name.)
+    el.integrity.classList.toggle('sinking', Number.isFinite(own.sn));
   }
 
   /** Whatever panel is up, showing the state it is a control for. */
   paintPanel(own) {
     if (this.panel === 'helm') {
       const kn = Math.abs(own.v * MPS_TO_KNOTS);
-      const deg = ((wrapAngle(own.h) * 180) / Math.PI + 360) % 360;
+      // (+x is to the left of the chart, so the card runs the other way.)
+      const deg = ((wrapAngle(-own.h) * 180) / Math.PI + 360) % 360;
       this.el.connSub.textContent =
         `${kn.toFixed(1)} kn · ${String(Math.round(deg)).padStart(3, '0')}°`;
       (this.teleRows || []).forEach((r, i) => {
@@ -1267,11 +1241,11 @@ class HudBase {
       });
       // Holes if she has any; failing that, the worst compartment aboard. She
       // can be badly knocked about by splinters and near misses without one
-      // shell having got inside her, and saying "sound" to that is a lie.
+      // shell having got inside her.
       const worst = Math.min(...SECTIONS.map((s, i) => (own.sec && own.sec[i] ? own.sec[i][0] : 100)));
       this.el.connSub.textContent = holes
         ? `${holes} penetration${holes === 1 ? '' : 's'}`
-        : worst >= 99 ? 'sound' : `${worst}% worst`;
+        : worst >= 99 ? '' : `${worst}% worst`;
       return;
     }
     const set = (k, text, cls) => {
@@ -1285,14 +1259,14 @@ class HudBase {
     if (this.panel === 'air') {
       const ready = (own.sq || []).filter((q) => q === 0).length;
       const soon = (own.sq || []).filter((q) => q > 0);
-      set('air', ready > 0 ? `×${ready}` : soon.length ? `${Math.ceil(Math.min(...soon))}s` : '—',
+      set('air', ready > 0 ? `×${ready}` : soon.length ? `${Math.ceil(Math.min(...soon))}s` : '-',
         ready > 0 ? 'ready' : 'spent');
       // Said on the key the moment it is pressed; the battle confirms it a
       // moment later, and until then the key is not argued with.
       const auto = this.autoHold > performance.now() ? !!this.autoWant : !!own.al;
       this.autoOn = auto;
       set('auto', auto ? 'ON' : 'OFF', auto ? 'active' : 'ready');
-      set('plane', 'PL', 'ready');
+      set('plane', '', 'ready');
       setText(this.el.connSub, `${ready} ready`);
       return;
     }
@@ -1302,7 +1276,7 @@ class HudBase {
     // pumps going. A captain has to be able to see which one he is about to
     // order.
     const stage = Math.min(2, own.dc || 0);
-    set('repair', own.rc > 0 ? `${Math.ceil(own.rc)}s` : DC_NEXT[stage],
+    set('repair', own.rc > 0 ? `${Math.ceil(own.rc)}s` : '',
       own.rc <= 0 ? 'ready' : 'spent');
     const rep = this.acts.repair && this.acts.repair.querySelector('span');
     if (rep) rep.textContent = DC_ORDER[stage];
@@ -1315,7 +1289,7 @@ class HudBase {
     const hurt = (own.f || 0) + (own.fl || 0);
     this.el.connSub.textContent = stage >= 2 && (own.fl || 0)
       ? `pumping, ${own.fl} flooded`
-      : hurt ? `${hurt} to fight` : 'sound';
+      : hurt ? `${hurt} to fight` : '';
   }
 
   /**
@@ -1386,10 +1360,6 @@ class HudBase {
       return b;
     });
     this.el.connBody.appendChild(rows);
-    const note = document.createElement('p');
-    note.className = 'conn-note';
-    setText(note, 'Course is laid off on the plot');
-    this.el.connBody.appendChild(note);
   }
 
   /**
@@ -1420,10 +1390,6 @@ class HudBase {
     // is what a drawing cannot say: what did the damage, and every hit there
     // has been, by name. See boardReport.
     this.boardRows = null;
-    const note = document.createElement('p');
-    note.className = 'conn-note';
-    setText(note, 'Drag to turn her · tap a hit to read it');
-    left.appendChild(note);
     this.boardRep = document.createElement('div');
     this.boardRep.className = 'board-report';
     this.el.connBody.appendChild(this.boardRep);
@@ -1449,7 +1415,7 @@ class HudBase {
       if (text != null) e.textContent = text;
       return e;
     };
-    const pc = (v) => (v >= 10 ? `${Math.round(v)}%` : v >= 0.1 ? `${v.toFixed(1)}%` : v > 0 ? '<0.1%' : '\u2014');
+    const pc = (v) => (v >= 10 ? `${Math.round(v)}%` : v >= 0.1 ? `${v.toFixed(1)}%` : v > 0 ? '<0.1%' : '-');
     const out = document.createDocumentFragment();
     if (r.wet.length || r.heads.length) {
       out.append(make('br-head', 'Watertight compartments'));
@@ -1479,7 +1445,7 @@ class HudBase {
     // What is picked is opened out, and stays where the list was scrolled to.
     const was = el.querySelector('.br-hits');
     const top = was ? was.scrollTop : 0, repTop = el.scrollTop;
-    out.append(make('br-head', r.hits.length ? `Hits (${r.hits.length})` : 'No hits taken'));
+    if (r.hits.length) out.append(make('br-head', `Hits (${r.hits.length})`));
     const list = make('br-hits');
     let on = null;
     for (const h of r.hits) {
@@ -1520,7 +1486,6 @@ class HudBase {
       else if (s?.fh?.[i]) chips.push(['bs-hot', `Smouldering: ${sec.name}`]);
     });
     if (s?.fm > 0) chips.push(['bs-main', `Fire main ${s.fm}s`]);
-    if (!chips.length) chips.push(['bs-clear', 'No fires']);
     const key = chips.map((c) => c.join(':')).join('|');
     if (key === this.boardStatKey) return;
     this.boardStatKey = key;
@@ -1665,21 +1630,9 @@ class HudBase {
       el.flyGuns.classList.toggle('on', down.has(el.flyGuns));
       if (el.flyGuns2) el.flyGuns2.classList.toggle('on', down.has(el.flyGuns2));
     };
-    const trigger = (btn) => {
-      if (!btn) return;
-      btn.addEventListener('pointerdown', (ev) => {
-        btn.setPointerCapture(ev.pointerId);
-        down.add(btn);
-        paint();
-        ev.preventDefault();
-      });
-      for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-        btn.addEventListener(k, () => { down.delete(btn); paint(); });
-      }
-    };
-    trigger(el.flyGuns);
-    trigger(el.flyGuns2);
-    this.releaseTriggers = () => { down.clear(); paint(); };
+    const trigger = (btn) => onHold(btn, () => { down.add(btn); paint(); }, () => { down.delete(btn); paint(); });
+    const letGo = [trigger(el.flyGuns), trigger(el.flyGuns2)];
+    this.releaseTriggers = () => { for (const f of letGo) f(); };
     if (el.flyZoom) {
       el.flyZoom.onclick = () => {
         this.fly.zoom = !this.fly.zoom;
@@ -1722,15 +1675,8 @@ class HudBase {
     if (el.gunSeat) el.gunSeat.onclick = () => this.flyFns.gunner?.();
     if (el.gunnerFire) {
       const btn = el.gunnerFire;
-      btn.addEventListener('pointerdown', (ev) => {
-        btn.setPointerCapture(ev.pointerId);
-        this.gunHeld = true;
-        btn.classList.add('held');
-        ev.preventDefault();
-      });
-      for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-        btn.addEventListener(k, () => { this.gunHeld = false; btn.classList.remove('held'); });
-      }
+      onHold(btn, () => { this.gunHeld = true; btn.classList.add('held'); },
+        () => { this.gunHeld = false; btn.classList.remove('held'); });
     }
   }
 
@@ -2077,6 +2023,11 @@ class HudBase {
     setText(el.flyAlt, Math.round(p.y));
     setText(el.flyG, p.g.toFixed(1));
     el.flyStall.hidden = p.stall < 0.25;
+    // His sight closing in from the edges with the g he has been pulling.
+    if (el.flyGrey) {
+      const k = Math.round(Math.max(0, Math.min(1, ((p.grey || 0) - 0.3) / 0.7)) * 50) / 50;
+      if (k !== this.greyed) { this.greyed = k; el.flyGrey.style.opacity = k; }
+    }
     el.flyDrop.classList.toggle('spent', !p.armed);
   }
 
@@ -2261,8 +2212,8 @@ class HudBase {
       const out = dead(k.t);
       k.el.classList.toggle('off', out);
       k.el.title = `${k.t.group} ${k.t.label}`
-        + (lost.includes(`${k.t.kind}:${k.t.i}`) ? ' -- out of action'
-          : out ? ' -- switched off (double-tap to switch on)' : ' -- double-tap to switch off');
+        + (lost.includes(`${k.t.kind}:${k.t.i}`) ? ', out of action'
+          : out ? ', switched off (double-tap to switch on)' : ', double-tap to switch off');
     }
   }
 
@@ -2455,13 +2406,13 @@ class HudBase {
 
   /** What a radar set or spotting top is in, off its two numbers on the wire. */
   gearState(hurt10, off) {
-    if (hurt10 < 0) return { cond: 1, text: 'Sound', cls: '' };
+    if (hurt10 < 0) return { cond: 1, text: '', cls: '' };
     const h = hurt10 / 10;
     if (off > 0) return { cond: 0, text: `Knocked out · ${off} s`, cls: 'masked' };
     if (h >= 3) return { cond: 0, text: 'Wrecked · needs a damage control party on GUNS', cls: 'masked' };
     if (h >= 2) return { cond: 1 - 0.2 * h, text: 'Badly damaged', cls: 'part' };
     if (h > 0) return { cond: 1 - 0.2 * h, text: 'Damaged', cls: 'part' };
-    return { cond: 1, text: 'Sound', cls: '' };
+    return { cond: 1, text: '', cls: '' };
   }
 
   /** A fire control row, every frame: its state, its reach now, and its detail if open. */
@@ -2478,7 +2429,7 @@ class HudBase {
         if (entry.open) entry.box.innerHTML = '<p>No set, no solution: her fall of shot is as her guns and her rangefinders make it.</p>';
         return;
       }
-      const st = fc[0] < 0 ? { cond: 1, text: 'Sound', cls: '' } : this.gearState(fc[0], fc[1]);
+      const st = fc[0] < 0 ? { cond: 1, text: '', cls: '' } : this.gearState(fc[0], fc[1]);
       const live = !(world?.arcade && !world.arcadeRadar);
       const reach = set.range * st.cond * radarWeatherOf(world, set.resist);
       if (entry.dd.range) entry.dd.range.textContent = live ? (reach > 0 ? yd(reach) : 'Out') : 'Off in Arcade';
@@ -2486,7 +2437,7 @@ class HudBase {
       const on = fc[5] ? this.nameOf(fc[5]) : '';
       entry.el.textContent = !live ? 'Not used in Arcade battles'
         : st.cond <= 0 ? st.text
-          : `${st.text} · Solution ${Math.round(sol)}%${on ? ` on ${on}` : ''}`;
+          : `${st.text ? `${st.text} · ` : ''}Solution ${Math.round(sol)}%${on ? ` on ${on}` : ''}`;
       entry.el.className = `arms-bear ${!live ? 'masked' : st.cls}`;
       if (entry.open) {
         const acc = live && st.cond > 0 ? set.accuracy * (sol / 100) * st.cond : 0;
@@ -2504,7 +2455,7 @@ class HudBase {
       return;
     }
     if (entry.gear === 'sonar') { this.paintSonar(entry, own); return; }
-    const st = fc[2] < 0 ? { cond: 1, text: 'Sound', cls: '' } : this.gearState(fc[2], fc[3]);
+    const st = fc[2] < 0 ? { cond: 1, text: '', cls: '' } : this.gearState(fc[2], fc[3]);
     const all = !!world?.arcade && !world.arcadeSpot;
     const f = st.cond <= 0 ? 0.55 : 1 - (1 - st.cond) * 0.6;
     const sight = sightOf(world) * f;
@@ -2775,7 +2726,7 @@ class HudBase {
     for (let k = own.kg || 0; k; k >>= 1) gone += k & 1;
     const left = Math.max(0, K.carried - gone);
     if (entry.el) {
-      entry.el.textContent = left <= 0 ? 'All launched' : `${left} of ${K.carried} on deck · X to launch`;
+      entry.el.textContent = left <= 0 ? 'All launched' : `${left} of ${K.carried} on deck`;
       entry.el.classList.toggle('masked', left <= 0);
     }
     if (entry.fireEl) {
@@ -2987,10 +2938,6 @@ class HudBase {
     });
     wrap.appendChild(ship);
     this.el.connBody.appendChild(wrap);
-    const note = document.createElement('p');
-    note.className = 'conn-note';
-    setText(note, 'Tap a light to stand behind it');
-    this.el.connBody.appendChild(note);
   }
 
   /**
@@ -3045,7 +2992,7 @@ class HudBase {
     }
     const said = document.createElement('span');
     said.className = 'human-said';
-    setText(said, 'No place picked');
+    setText(said, '');
     bar.appendChild(said);
     body.appendChild(bar);
 
@@ -3090,10 +3037,6 @@ class HudBase {
     go.onclick = () => { if (at) this.onHumanDeploy?.(at.x, at.z); };
     wrap.appendChild(ship);
     body.appendChild(wrap);
-    const note = document.createElement('p');
-    note.className = 'conn-note';
-    setText(note, 'Tap her deck to put a pin in it, then Deploy');
-    body.appendChild(note);
   }
 
   /** On your own two feet, or not: `man` is { where } or null. */
@@ -3311,7 +3254,7 @@ class HudBase {
       if (w.band === 'Main battery') { onMain = on; ofMain = w.barrels; }
       el.textContent = on === w.barrels
         ? 'All bearing'
-        : on === 0 ? 'Masked — cannot bear' : `${on} of ${w.barrels} bearing`;
+        : on === 0 ? 'Masked, cannot bear' : `${on} of ${w.barrels} bearing`;
       el.classList.toggle('masked', on === 0);
       el.classList.toggle('part', on > 0 && on < w.barrels);
     }
@@ -3355,17 +3298,13 @@ class HudBase {
    */
   buildParties() {
     const n = partyCount(this.shown);
-    const band = document.createElement('div');
-    band.className = 'arms-band';
-    setText(band, 'DAMAGE CONTROL PARTIES');
-    this.el.connBody.appendChild(band);
     this.partyRows = [];
     for (let i = 0; i < n; i++) {
       const row = document.createElement('div');
       row.className = 'party-row';
       row.innerHTML = `<div class="party-head"><span class="party-name">No. ${i + 1} party</span>`
         + '<button type="button" class="party-job">STAND BY</button></div>'
-        + '<div class="party-on">Unoccupied</div>';
+        + '<div class="party-on"></div>';
       const key = row.querySelector('.party-job');
       key.onclick = () => {
         const now = this.partyJobs?.[i] ?? null;
@@ -3385,13 +3324,13 @@ class HudBase {
 
   /** What a party is doing, in words, off what the wire says it is on. */
   partyDoing(on) {
-    if (!on) return 'Unoccupied';
+    if (!on) return '';
     const [what, a, b] = on.split(':');
     const name = (k) => (SECTIONS.find((q) => q.k === k)?.name || k).toLowerCase();
     if (what === 'pump') return `Pumping out the ${name(a)}`;
-    if (what === 'trim') return `Counter-flooding -- ${name(a)}`;
-    if (what === 'fire') return `Fighting a fire -- ${name(a)}`;
-    if (what === 'hole') return `Patching holes -- ${name(a)}`;
+    if (what === 'trim') return `Counter-flooding, ${name(a)}`;
+    if (what === 'fire') return `Fighting a fire, ${name(a)}`;
+    if (what === 'hole') return `Patching holes, ${name(a)}`;
     if (what === 'hull') return `Repairing the ${name(a)}`;
     if (what === 'engine') return 'Repairing the engines';
     if (what === 'steering') return 'Repairing the steering gear';
@@ -3404,7 +3343,7 @@ class HudBase {
       }
       return `Repairing secondary mount ${i + 1}`;
     }
-    return 'Unoccupied';
+    return '';
   }
 
   /** The party rows, off the snapshot. */
@@ -3532,7 +3471,7 @@ class HudBase {
     el.title = m === 'on' ? 'AI Control is on. Press to turn it off for the ships'
       : m === 'ships' ? 'AI Control is off for the ships: they go only where you send them. Press to turn it off completely'
         : 'AI Control is off completely: nothing acts unless you order it. Press to turn it back on';
-    if (this.el.aiCtlS) this.el.aiCtlS.innerHTML = m === 'on' ? 'ON' : m === 'ships' ? 'SHIPS<br>OFF' : 'ALL<br>OFF';
+    if (this.el.aiCtlS) this.el.aiCtlS.innerHTML = m === 'on' ? 'on' : m === 'ships' ? 'off for ships' : 'all off';
   }
 
   /** What the AI Control key does when it is pressed. */
@@ -3559,7 +3498,6 @@ class HudBase {
     setText(this.el.ownName, `${own.n || ''} · ${cls.name} (${cls.type})`);
     // Her condition, in a line: how many holes are in her and how much of her
     // is open. Where they are is on the board, drawn on the ship.
-    this.paintCondition(own.sec);
     this.paintIntegrity(own);
 
     const chips = [];

@@ -1357,7 +1357,10 @@ function fitBridge(inside, tris, b) {
   // A deck under it all, where her model draws none.
   if (bare) {
     const mx = cx, mz = (front + back) / 2;
-    const shape = new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(mx + (x - mx) * 0.96, -(mz + (z - mz) * 0.96))));
+    // A foot short of her walls all round: measured to the outside of them, a
+    // hand's breadth showed along the front of the Bogue's island.
+    const kx = 1 - Math.max(0.04, 0.5 / (x1 - x0)), kz = 1 - Math.max(0.04, 0.5 / D);
+    const shape = new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(mx + (x - mx) * kx, -(mz + (z - mz) * kz))));
     const deck = new THREE.Mesh(new THREE.ShapeGeometry(shape), M.deck);
     deck.rotation.x = -Math.PI / 2;
     deck.position.y = floor - 0.01;
@@ -2029,7 +2032,10 @@ export function buildInterior(g, hull) {
     // Not where she has no depth to stand one in: over her counter.
     if (hull.sheer(t) - hull.keelY(t) < 1.5) continue;
     stood.push(z);
-    bulkhead(inside, M.bulkhead, hull, t, hull.sheer(t), side);
+    // As high as the lower deck where her deck breaks beside it: to the higher
+    // one its head came up through the other (the New Orleans's well deck).
+    const head = Math.min(...[-0.6, 0, 0.6].map((dz) => hull.sheer(stationAt(hull, z + dz, 0))));
+    bulkhead(inside, M.bulkhead, hull, t, head, side);
   }
 
   // What is between her decks everywhere else: the minor bulkheads that make

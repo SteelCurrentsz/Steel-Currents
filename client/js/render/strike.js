@@ -28,8 +28,6 @@ import * as THREE from '../../../vendor/three.module.js';
 import { buildShip } from './ships.js';
 import { muzzleWorld } from './mounts.js';
 import { Wake } from './wakefield.js';
-import { hellcatModel } from './hellcatModel.js';
-import { dauntlessModel } from './dauntlessModel.js';
 import { kitModel } from './kitPlane.js';
 import { AERO, launchProfile } from './aero.js';
 import { standIn } from './proxy.js';
@@ -285,7 +283,7 @@ export class Hull {
 
 // --------------------------------------------------------------- aircraft --
 
-export const MODELS = { hellcat: hellcatModel, dauntless: dauntlessModel, avenger: () => kitModel('avenger') };
+export const MODELS = { hellcat: () => kitModel('hellcat'), dauntless: () => kitModel('dauntless'), avenger: () => kitModel('avenger') };
 
 /** Turn an aeroplane's airscrew: about her hub's own axis where it has one. */
 export function spinProp(m, a) {
@@ -553,6 +551,9 @@ export class TorpTracks {
 // ------------------------------------------------------------------ script --
 
 /** A formation's slots, metres right, up and astern of its leader, in his frame. */
+/** How the title's ships shoot at aeroplanes: the light guns, and the heavy ones by director. */
+const TITLE_LIGHT = { m: 2, aim: 6, v: 860 };
+const TITLE_HEAVY = { m: 4, aim: 12, v: 700 };
 const VIC = [[0, 0, 0], [-28, -4, -26], [28, -4, -26], [-56, -8, -52], [56, -8, -52], [0, -10, -60]];
 /** And vics of them: a strike is several, stepped down and back from the lead. */
 const slotOf = (i) => {
@@ -924,11 +925,11 @@ export class Battle {
       if (cal < 75 && range > 2600) continue;
       g.target = best;
       // Lead her by the time of flight, and miss -- nearly every burst does.
-      const tof = range / (cal < 75 ? 900 : 700);
-      const spread = cal < 75 ? 30 + range * 0.03 : 60 + range * 0.05;
-      flak.fire(mp.x, mp.y, mp.z,
-        best.pos.x + best.vel.x * tof, best.pos.y + best.vel.y * tof, best.pos.z + best.vel.z * tof,
-        cal, cal < 75 ? 9 : 6, effects, spread, 4);
+      const barrels = Math.max(1, m.userData.muzzles ? m.userData.muzzles.length : 1);
+      flak.salvo((k, out) => muzzleWorld(m, k, out), best.pos, cal < 75 ? TITLE_LIGHT : TITLE_HEAVY, {
+        cal, barrels, each: cal < 75 ? Math.max(1, Math.round(4 / barrels)) : 1, gap: 0.09, way: best.vel,
+        drop: true, burst: cal >= 75, effects, reach: cal < 75 ? 3000 : 0,
+      }, m.userData.wander ||= {});
       if (cal >= 127 && shown && srand() < 0.5) effects.muzzle(mp.x, mp.y, mp.z, s.pose.h + m.rotation.y, cal, _v.subVectors(best.pos, mp).normalize());
     }
   }

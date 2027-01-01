@@ -1,22 +1,12 @@
-// DONOTREDO: the Shimakaze is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// IJN Shimakaze, drawn from the owner's model of her.
+// IJN Shimakaze, one ship of her class: forty knots, three 12.7 cm twins and fifteen 61 cm tubes in
+// three banks of five, no reloads. She was sunk by aircraft in Ormoc Bay on 11 November 1944.
 //
-// The one ship of her class: a hundred and twenty-nine metres, forty knots on
-// trials off high-pressure boilers, three 12.7 cm twins, and fifteen 61 cm
-// tubes in three quintuple banks on her centreline -- the heaviest torpedo
-// broadside any destroyer ever carried. She led the Second Destroyer Squadron
-// at Leyte Gulf and was sunk off Ormoc Bay in November 1944.
-//
-// Her hull, her bridge, her funnels and masts, her twins, her banks of tubes
-// and her 25 mm are the model -- "Japanese destroyer Shimakaze" by kriss50
-// (https://skfb.ly/ptTAs), under Creative Commons Attribution 4.0 -- cut by
-// build/prepare-shimakaze-hull.mjs (see build/kriss-hull.mjs), and put
-// together by krissShip.js with her armour and her insides; her depth
-// charge stowage aft is the model's own.
+// Her hull, her upperworks and every gun of hers were modelled in Blender (build/ships/shimakaze.py,
+// dd_fine.py), cut for the game by build/prepare-shimakaze-hull.mjs, and are put together by krissShip.js
+// with her insides.
 import * as D from './shimakazeHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -25,9 +15,10 @@ const SHIP = krissShip({
   id: 'shimakaze', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
-  // Splinter plating round her machinery, and nothing over her magazines.
-  armour: { citadel: [-24, 24], deck: 2.6, foot: -1.0, inset: 0.3 },
-  // Her depth charge stowage aft is the model's own, where her datasheet stands it.
+  armour: { citadel: [-26, 24], deck: 1.4, foot: -2.6, inset: 0.3 },
+  // Her deadwood thins under her where her bottom rises aft: her insides are held inside her plating.
+  holdBottom: true,
+  // Her racks and her Y-gun are the model's own, where her datasheet stands them.
   gear: { model: true },
 });
 

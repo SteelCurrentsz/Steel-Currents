@@ -1,35 +1,33 @@
-// DONOTREDO: the Matsu is remade (Dec 2026 remake pass): her own model in
-// the Satsuma's colours and look, the model's game traces and strays taken
-// off, and checked (no holes, no misshapes, nothing extra; every mounting
-// trains about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// IJN Matsu as she was in 1944, off KojfDiscord's model of her (CC BY 4.0,
-// credited on the Credits screen), cut by build/prepare-matsu-hull.mjs: her
-// single 12.7 cm in its shield forward (`main1`, the piece on her No.1 in
-// ships.js) and her open twin aft, her bank of four 61 cm tubes, her four 25 mm
-// triples and her thirteen singles are the model's own; so are her depth
-// charge rails and throwers.
+// IJN Matsu, the first of the escort destroyers Japan built in a hurry in 1943 and 1944: a
+// single 12.7 cm in a tall shield forward and an open twin aft, one shielded bank of four 61 cm
+// tubes, four triples and thirteen singles of 25 mm, her horns for the surface and her ladder
+// for the air.
+//
+// Her hull, her upperworks and every gun of hers were modelled in Blender off photographs of
+// her sisters Take, Maki and Momo under way in the autumn of 1944 and of Sugi in dock, and her
+// published sizes (build/ships/matsu.py), cut for the game by build/prepare-matsu-hull.mjs,
+// and are put together by krissShip.js with her insides.
 import * as D from './matsuHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
 
-const MATSU = krissShip({
+const SHIP = krissShip({
   id: 'matsu', data: D,
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
-  // Her depth charge gear is her model's own: nothing drawn over it.
+  // Her bottom rises to a counter clear of the water: her insides are held inside her plating.
+  holdBottom: true,
+  // An escort destroyer's: no belt, a splinter deck over her machinery.
+  armour: { citadel: [-19, 14], deck: 1.0, foot: -2.0, inset: 0.3 },
+  // Her racks and her Y-gun are the model's own, where her datasheet stands them.
   gear: { model: true },
-  // A destroyer's: no belt, a splinter deck over her machinery.
-  armour: { citadel: [-20, 18], deck: 2.0, foot: -0.8, inset: 0.3 },
-  // The deckhouse under her wheelhouse, on her forecastle deck, as her model draws it.
-  house: {
-    cabins: { z: [16.7, 25.3], y: [4.5, 6.76], half: 1.45, bulkheads: [19.4, 22.4] },
-    pipes: { z: 21.9, top: 7.2 },
-  },
 });
 
-export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = MATSU;
-export const matsuSurfaceY = MATSU.surfaceY;
-export const buildMatsu = () => MATSU.build();
-export const matsuCharges = () => MATSU.charges();
-/** Every piece of her and where it sits, for the tests. */
-export const matsuParts = () => MATSU.parts();
+export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;
+export const matsuSurfaceY = SHIP.surfaceY;
+export const buildMatsu = () => SHIP.build();
+export const matsuParts = SHIP.parts;
+export const matsuCharges = SHIP.charges;

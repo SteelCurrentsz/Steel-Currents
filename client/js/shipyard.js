@@ -15,6 +15,10 @@ import { Seakeeping } from './render/seakeeping.js';
 import { buildShip, shipReady } from './render/ships.js';
 import { RUDDER_MAX } from './render/sternGear.js';
 import { skyDome } from './render/scene.js';
+import { dressSky, skyGrade } from './render/cloudsky.js';
+import { SkyLight } from './render/skylight.js';
+import { SunShadow, shadowGrade } from './render/sunshadow.js';
+import { currentQuality } from './settings.js';
 import { SHIP_CLASSES } from '../../shared/ships.js';
 import { MONSTER } from '../../shared/monster.js';
 
@@ -50,6 +54,7 @@ export class ShipyardScene {
 
     this.sky = skyDome('day');
     this.scene.add(this.sky);
+    this.clouds = null;
 
     this.ocean = new Ocean('day', 12000, 180);
     this.ocean.reach = 19700;
@@ -74,13 +79,24 @@ export class ShipyardScene {
     this.breakers = new Breakers(this.scene, this.ocean, { intensity: 0.6 });
     this.hullView = null;
     this.scene.add(this.ocean.mesh);
+    // Real cloud overhead, and in the water (see cloudsky.js).
+    {
+      const { mat, clouds } = dressSky(this.sky, {
+        preset: 'day', weather: 'cloudy', lightDir: ou.uLightDir.value, overcast: 0.45, grade: skyGrade(currentQuality()),
+      });
+      this.clouds = clouds;
+      // What that sky throws on her.
+      this.skyLight = new SkyLight(renderer, this.scene).set({ sky: mat, clouds, haze: ou.uFogColor.value, sea: ou.uShallow.value, strength: 1.5 });
+      Object.assign(ou, this.clouds.uniforms);
+      this.ocean.material.needsUpdate = true;
+    }
 
-    this.hemi = new THREE.HemisphereLight(0xa6b2bb, 0x252e35, 1.0);
+    this.hemi = new THREE.HemisphereLight(0xa6b2bb, 0x252e35, 0.55);
     this.scene.add(this.hemi);
-    this.sun = new THREE.DirectionalLight(0xebe4d6, 1.35);
+    this.sun = new THREE.DirectionalLight(0xf6ecda, 3.3);
     this.sun.position.set(-420, 520, 320);
     this.scene.add(this.sun);
-    const fill = new THREE.DirectionalLight(0x8496a6, 0.4);
+    const fill = new THREE.DirectionalLight(0x8496a6, 0.3);
     fill.position.set(380, 180, -420);
     this.scene.add(fill);
 
@@ -162,6 +178,7 @@ export class ShipyardScene {
     const old = this.ship ? this.ship.group : null;
     const was = old ? old.visible : false;
     try {
+      this.shadow?.tag(group);
       if (old) old.visible = false;
       this.camera.updateMatrixWorld();
       return r.compileAsync(group, this.camera, this.scene).then(() => {}, () => {});
@@ -411,8 +428,9 @@ export class ShipyardScene {
       // In the water light comes from all round, off the water itself.
       this.hemi.color.set(under ? 0xa9dbe2 : 0xa6b2bb);
       this.hemi.groundColor.set(under ? 0x6fa0ab : 0x252e35);
-      this.hemi.intensity = under ? 1.9 : 1.05;
-      this.sun.intensity = under ? 1.25 : 1.5;
+      this.hemi.intensity = under ? 1.9 : 0.55;
+      this.sun.intensity = under ? 1.25 : 3.3;
+      this.skyLight.dim(under ? 0 : 1);
     }
     if (under) {
       this.water.update(this.camera, 0, this.ocean.material.uniforms.uTime.value, o.range,
@@ -429,6 +447,16 @@ export class ShipyardScene {
     this.wakes.render(this.renderer, this.camera);
     this.wakes.bind(this.ocean.material.uniforms);
     this.ocean.prepare(this.renderer);
+    this.clouds.prepare(this.renderer, 3);
+    this.skyLight.update();
+    // As the settings have them now: they may have been changed since the last time he was here.
+    const grade = shadowGrade(currentQuality());
+    if (grade !== this.shadowGrade) {
+      this.shadowGrade = grade;
+      this.shadow?.dispose();
+      this.shadow = grade && new SunShadow(this.renderer, this.scene, this.camera, this.sun, grade);
+    }
+    this.shadow?.update(1 / 60, this.ship ? [this.ship.group] : [], []);
     this.water.begin();
     this.renderer.render(this.scene, this.camera);
     this.water.end();

@@ -1,13 +1,16 @@
 // Boot, screen flow and the single render loop shared by the title scene and
 // the battle.
 
+import { watchCard, cardLost } from './render/cardwatch.js';   // (before anything is built: it knows normals by their being hung)
+import { reopenSheets, sheetsFor } from './render/sheets.js';
+import { telemetry, showFigures, countFrame } from './telemetry.js';
 import { letGoBoards } from './render/boardgl.js';
 import { GPU, setGpuLevel } from './render/gpusafe.js';
 import * as THREE from '../../vendor/three.module.js';
 import { TitleScene, titleSceneId } from './menu.js';
 import { ShipyardScene, hullSheet, armsSheet } from './shipyard.js';
+import { loadEverything, mbText } from './loadgate.js';
 import { loadShips, shipReady, fleetReady, preloadShips, quietDuringBattle } from './render/ships.js';
-import { paintGateHulls } from './gatehulls.js';
 import { batteryReady, loadBatteries } from './render/batteryModel.js';
 import { loadLand } from './render/land.js';
 import { loadTown } from './render/townskin.js';
@@ -30,8 +33,9 @@ import { ScriptEditor } from './scripteditor.js';
 import { DeployMap } from './deploy.js';
 import { paintTitleChart } from './worldmap.js';
 import { audio } from './audio.js';
+import { ICON } from './icons.js';
 import * as account from './account.js';
-import { getSettings, setSettings, currentQuality } from './settings.js';
+import { getSettings, setSettings, currentQuality, fxWanted } from './settings.js';
 import { setCullPixels } from './render/pixelcull.js';
 import { setLodPx, forgetLods } from './render/lod.js';
 import { SHIP_CLASSES, SHIP_ORDER, PREMIUM_ORDER, SPECIAL_ORDER, WWI_ORDER, WWII_ORDER, MODERN_ORDER, CIVIL_ORDER } from '../../shared/ships.js';
@@ -39,6 +43,7 @@ import { MONSTER } from '../../shared/monster.js';
 import { ADS_REQUIRED, gateOpen, gateState, watchAdForGate, afterBattle, SCRAPS, onScraps, scrapsBalance, scrapsState, watchAdForScraps } from './premium.js';
 import { registerAll as registerDesigns, designIds } from './designs.js';
 import { openModding, initModding, pauseModding } from './modding.js';
+import { tapsWhileHeld } from './tap.js';
 import { TUTORIAL, TUTORIAL_REWARD, TutorialCoach, tutorialState } from './tutorial.js';
 import { KNOTS } from '../../shared/math.js';
 import { MAP_PRESETS } from '../../shared/world.js';
@@ -68,12 +73,20 @@ const boot = {
   el: document.getElementById('boot'),
   fill: document.getElementById('boot-fill'),
   line: document.getElementById('boot-say'),
+  mem: document.getElementById('boot-mem'),
   say(text, at) {
     if (this.line) this.line.textContent = text;
     if (this.fill && at != null) this.fill.style.width = `${Math.round(at * 100)}%`;
   },
+  /** The bytes in and the bytes there are, over the bar and as the bar. */
+  bytes(have, total) {
+    if (!(total > 0)) return;
+    if (this.mem) this.mem.textContent = mbText(have, total);
+    if (this.fill) this.fill.style.width = `${(100 * Math.min(1, have / total)).toFixed(2)}%`;
+  },
   show(text) {
     if (!this.el) return;
+    if (this.mem) this.mem.textContent = '';
     this.el.classList.remove('gone', 'done', 'stuck');
     this.say(text, 0.06);
   },
@@ -169,6 +182,7 @@ setGpuLevel(safeState().level);
 const CHECK_SHADERS = /[?&]shaders\b/.test(location.search);
 function quiet(r) {
   if (r && r.debug) r.debug.checkShaderErrors = CHECK_SHADERS;
+  try { if (r) { watchCard(r.getContext()); sheetsFor(r.getContext()); } } catch (e) { console.warn('Steel Currents: card watch', e); }
   return r;
 }
 function makeRenderer(at = document.getElementById('stage')) {
@@ -437,7 +451,7 @@ const PLANE_PATIENCE = 45000;
       boot.done();
       toast(navigator.onLine === false
         ? 'The aircraft are not on this device yet. Open the game once with a connection and they will be kept for offline play.'
-        : 'The connection is too weak to bring the aircraft in yet. They are still coming down -- try again in a moment.');
+        : 'The connection is too weak to bring the aircraft in yet. They are still coming down, try again in a moment.');
     };
     const patience = setTimeout(() => fail(new Error('timed out')), PLANE_PATIENCE);
     // Her own hull first: it is the one the captain is looking at, and on a
@@ -480,6 +494,8 @@ function applyQuality() {
   const potato = getSettings().potato === true;
   governor.base = Math.min(window.devicePixelRatio || 1, q.pixelRatio, GPU.level >= 3 ? 1 : Infinity);
   governor.scale = 1;
+  governor.rest = 0;
+  governor.patience = 30;
   // How far the governor may take the resolution down when frames run long.
   governor.floor = q.floor || 0.75;
   // Small pieces left out, and coarser copies of big ones at range.
@@ -501,9 +517,15 @@ function applyQuality() {
 // fewer of them on a small, dense screen is the one saving nobody can see.
 // It comes back up as soon as there is time for it.
 const governor = {
-  base: 1, scale: 1, ema: 1 / 60, wait: 0, calm: 0,
+  base: 1, scale: 1, wait: 0, calm: 0,
+  // How long the last two seconds' frames were. It goes by the slowest tenth
+  // of them: an average says all is well through a stutter every few frames.
+  times: new Float32Array(512), sorted: new Float32Array(512), n: 0, span: 0,
   // Never fewer than three drawn pixels for every four on the screen.
   floor: 0.75,
+  // How long frames were when it began to give pixels up, and how long to leave
+  // it alone after finding that doing so bought nothing.
+  from: 0, rest: 0, patience: 30,
 };
 // Screens that draw nothing of their own over a 3D scene: the title's battle
 // is drawn behind every one not listed here, and is governed like a battle.
@@ -512,25 +534,45 @@ function govern(interval) {
   const g = governor;
   if (current !== 'battle' && FLAT.has(current)) {
     if (g.scale !== 1) setRenderScale(1);
-    g.ema = 1 / 60;
+    g.n = g.span = 0;
     return;
   }
   // A frame that took a quarter of a second was a stall -- a tab switch, a
   // garbage collection -- not the steady cost of drawing.
-  g.ema += (Math.min(interval, 0.1) - g.ema) * 0.06;
-  if (g.wait > 0) { g.wait -= interval; return; }
+  if (g.wait > 0) { g.wait -= interval; g.n = g.span = 0; return; }
+  if (g.rest > 0) { g.rest -= interval; g.n = g.span = 0; return; }
+  g.span += interval;
+  if (interval < 0.25 && g.n < g.times.length) g.times[g.n++] = Math.min(interval, 0.1);
+  if (g.span < 2 || g.n < 8) return;
+  const { n, span } = g, sorted = g.sorted.subarray(0, n);
+  sorted.set(g.times.subarray(0, n));
+  sorted.sort();
+  const slow = sorted[Math.floor(n * 0.9)], usual = sorted[n >> 1];
+  g.n = g.span = 0;
+  // What a frame has: a sixtieth, or longer if he has asked for fewer of them.
+  const goal = 1 / Math.min(60, getSettings().fpsCap || 60);
   const least = Math.min(1, g.floor / Math.max(0.01, g.base));
-  if (g.ema > 1 / 48 && g.scale > least + 1e-3) {
-    setRenderScale(Math.max(least, g.scale * 0.9));
-    g.wait = 1.0;
+  if (slow > goal * 1.25 && g.scale > least + 1e-3) {
+    if (g.scale > 0.999) g.from = usual;
+    // Two steps down and no quicker for it: it is not the pixels. The screen gives
+    // no more than thirty a second (a phone saving its battery), or the time goes
+    // on something else. He may as well have the sharp picture.
+    else if (g.scale < 0.82 && usual > g.from * 0.95) {
+      setRenderScale(1);
+      g.rest = g.patience;
+      g.patience = Math.min(240, g.patience * 2);
+      return;
+    }
+    setRenderScale(Math.max(least, g.scale * 0.92));
+    g.wait = 0.4;   // (the frame that made the new buffers is not one to judge by)
     g.calm = 0;
-  } else if (g.ema < 1 / 57 && g.scale < 1) {
-    g.calm += interval;
+  } else if (slow < goal * 1.08 && g.scale < 1) {
+    g.calm += span;
     // Every change of size is a new drawing buffer and a dropped frame, so it
     // comes back up only after a good long stretch of headroom: stepped up on
     // three seconds of it, a phone on the edge see-sawed up and down all
     // battle, a hitch at every step.
-    if (g.calm > 6) {
+    if (g.calm >= 6) {
       setRenderScale(Math.min(1, g.scale * 1.06));
       g.wait = 1.5;
       g.calm = 0;
@@ -568,12 +610,17 @@ function watchContext(c) {
   c.addEventListener('webglcontextlost', (e) => {
     // Without this the context is never restored.
     e.preventDefault();
+    // Nobody can see to fight: the battle on this device waits, and is silent,
+    // till there is a picture of it again.
+    net.hold = true;
+    audio.hush(true);
+    cardLost(real.getContext());
     forgetLods();
     letGoBoards();
     goSafe();
     // Dropped with Ultra on and being checked: it was too much for it.
     if (ultraCheck) ultraFailed();
-    toast('The graphics card dropped the picture — putting it back.');
+    toast('The graphics card dropped the picture, putting it back.');
     // Given back by the browser, three.js picks it up again by itself (see
     // below). Not given back in a moment, it is built again from nothing.
     clearTimeout(rebuildTimer);
@@ -581,11 +628,25 @@ function watchContext(c) {
   }, false);
   c.addEventListener('webglcontextrestored', () => {
     clearTimeout(rebuildTimer);
+    pictureBack();
     applyQuality();
     toast('Picture restored.');
   }, false);
 }
 watchContext(canvas);
+
+/** The graphics are there again: what was let go of once it was on the card is sent up afresh. */
+function pictureBack() {
+  reopenSheets();
+  net.hold = false;
+  if (!document.hidden) audio.hush(false);
+}
+// Put away (another app, another tab): no frames are drawn and the battle's
+// thread stops with them, but sound goes on by itself.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) audio.hush(true);
+  else if (!net.hold) audio.hush(false);
+});
 
 /** A new renderer on a new canvas, set up as the old one was, behind the stand-in. */
 function rebuild() {
@@ -616,16 +677,17 @@ function rebuild() {
   canvas = fresh.domElement;
   input.canvas = canvas;
   watchContext(canvas);
+  pictureBack();
   // Lighter from here on: see safeGraphics.
   applyQuality();
   resize();
   if (battle && battle.scene && battle.scene.cutWarm) battle.scene.cutWarm = null;
-  toast(`Picture rebuilt — graphics lightened to keep it (level ${GPU.level} of 3).`);
+  toast(`Picture rebuilt, graphics lightened to keep it (level ${GPU.level} of 3).`);
 }
 
 // --------------------------------------------------------------- screens --
 
-const screens = ['gate', 'account', 'title', 'tutorial', 'premium', 'premium-ships', 'premium-special', 'premium-aircraft', 'modding', 'pvp', 'mp', 'mplobby', 'custom', 'options', 'credits', 'fleet',
+const screens = ['account', 'title', 'tutorial', 'premium', 'premium-ships', 'premium-special', 'premium-aircraft', 'modding', 'pvp', 'mp', 'mplobby', 'custom', 'options', 'credits', 'fleet',
   'yard', 'guns', 'bombers', 'map', 'lay', 'battle', 'result'];
 
 /**
@@ -671,12 +733,10 @@ function show(name) {
   // Panel screens put their own buttons in the corners; the fullscreen toggle
   // stands down rather than sitting on top of them.
   document.body.classList.toggle('on-panel',
-    name !== 'title' && name !== 'battle' && name !== 'gate');
+    name !== 'title' && name !== 'battle');
   if (name === 'battle') touchControls?.show();
   else touchControls?.hide();
   if (name !== 'battle') input.enabled = false;
-  // The gate's three ships, drawn as their own models once they are in.
-  if (name === 'gate') paintGateHulls();
   // Each department says whether it is open, and for how long.
   if (name === 'premium') renderGateStates();
   // The design dock draws only while it can be seen.
@@ -752,59 +812,17 @@ function pvpScreen() {}
 
 // ---------------------------------------------------------- the account --
 //
-// The game asks once, on the first run, and never again: whoever is at the
-// wheel is written to this device and read back at every later start.
-
-/** The three hulls on the gate, and the way in each of them is. */
-for (const btn of document.querySelectorAll('.gate-ship')) {
-  btn.addEventListener('click', async () => {
-    audio.resume();
-    audio.click();
-    const which = btn.dataset.provider;
-    // Every hull is held while one of them is being pressed: a second tap on
-    // another of them mid-sign-in would make two accounts and keep the last.
-    for (const b of document.querySelectorAll('.gate-ship')) b.disabled = true;
-    const note = document.getElementById('gate-note');
-    if (note) note.textContent = 'Signing in…';
-    try {
-      await account.signIn(which);
-    } finally {
-      for (const b of document.querySelectorAll('.gate-ship')) b.disabled = false;
-    }
-    gateNote();
-    show('title');
-  });
-}
-
-/**
- * What the gate says under the ships.
- *
- * It says what is actually true of this device rather than what a sign-in
- * screen usually claims. A browser that will not keep anything -- a private
- * window, site data refused -- cannot remember an account at all, and a player
- * is better told that before he signs in than after he loses his fleet.
- */
-function gateNote() {
-  const note = document.getElementById('gate-note');
-  if (!note) return;
-  note.textContent = account.persists()
-    ? 'Apple and Google Play sign-in need a developer account and a server to '
-      + 'verify the token they hand back; until those are wired in, all three '
-      + 'buttons make an account on this device. It is kept, and you will not '
-      + 'be asked again.'
-    : 'This browser is refusing to keep site data, so an account cannot be '
-      + 'remembered here — you will be asked again next time. A normal window, '
-      + 'or allowing site data for this page, fixes it.';
-}
+// Nobody is asked: a new captain is a guest from his first start, written to
+// this device and read back at every later one.
 
 /** The account screen, off the title menu. */
 function openAccount() {
   const acc = account.current();
-  const provider = acc ? (account.PROVIDERS[acc.provider]?.label || acc.provider) : '—';
+  const provider = acc ? (account.PROVIDERS[acc.provider]?.label || acc.provider) : '-';
   document.getElementById('acc-provider').textContent = provider;
   document.getElementById('acc-since').textContent = acc?.since
-    ? new Date(acc.since).toLocaleDateString() : '—';
-  document.getElementById('acc-id').textContent = acc?.id || '—';
+    ? new Date(acc.since).toLocaleDateString() : '-';
+  document.getElementById('acc-id').textContent = acc?.id || '-';
   const nameEl = document.getElementById('acc-name');
   nameEl.value = acc?.name || getSettings().name || 'Captain';
   nameEl.oninput = () => {
@@ -814,26 +832,8 @@ function openAccount() {
     if (cur) account.remember({ ...cur, name: nm });
   };
   const note = document.getElementById('acc-note');
-  if (!acc) {
-    note.textContent = 'Nobody is signed in on this device.';
-  } else if (acc.local) {
-    note.textContent = acc.provider === 'guest'
-      ? 'A guest account lives on this device and nowhere else. Clear this '
-        + 'page\u2019s site data and it is gone; there is nothing to restore it from.'
-      : `${provider} sign-in is not wired up in this build \u2014 it needs a `
-        + 'developer account and a server to verify the token. This account was '
-        + 'made locally instead, so it is kept on this device but cannot be '
-        + 'carried to another one.';
-  } else {
-    note.textContent = `Signed in with ${provider}. Signing in again on another `
-      + 'device, or after a reinstall, finds this same account.';
-  }
-  document.getElementById('acc-signout').onclick = () => {
-    audio.click();
-    account.signOut();
-    gateNote();
-    show('gate');
-  };
+  note.textContent = !acc ? 'Nobody is signed in on this device.'
+    : acc.local ? 'Your progress is saved on this device.' : `Signed in with ${provider}.`;
   show('account');
 }
 
@@ -846,7 +846,7 @@ function buildShipPicker(container, selectedId, onPick) {
     const el = document.createElement('button');
     el.className = 'ship-card' + (id === selectedId ? ' selected' : '');
     el.innerHTML = `<div class="type">${c.type} · ${c.typeName}</div>
-      <div class="nm">${c.name}</div><div class="bl">${c.blurb}</div>`;
+      <div class="nm">${c.name}</div>`;
     el.onclick = () => {
       [...container.children].forEach((x) => x.classList.remove('selected'));
       el.classList.add('selected');
@@ -875,7 +875,7 @@ function bomberPass(id) {
   const era = BOMBERS[id]?.era;
   return era === 'modern' ? 'modern' : era === 'premium' ? 'aircraft' : null;
 }
-const lockTag = (pass) => (pass && ADS_REQUIRED && !gateOpen(pass) ? ' <span class="mp-lock" title="Needs its pass">&#128274;</span>' : '');
+const lockTag = (pass) => (pass && ADS_REQUIRED && !gateOpen(pass) ? ` <span class="mp-lock" title="Needs its pass">${ICON.lock}</span>` : '');
 
 /** Fleet VS Fleet's ship picker: every hull, the locked ones asking first. */
 function buildMpShipPicker(container, selectedId, onPick) {
@@ -887,7 +887,7 @@ function buildMpShipPicker(container, selectedId, onPick) {
     const el = document.createElement('button');
     el.className = 'ship-card' + (id === selectedId ? ' selected' : '') + (pass ? ' mp-pass' : '');
     el.innerHTML = `<div class="type">${c.type} · ${c.typeName}${lockTag(pass)}</div>
-      <div class="nm">${c.name}</div><div class="bl">${c.blurb}</div>`;
+      <div class="nm">${c.name}</div>`;
     el.onclick = async () => {
       audio.click();
       if (pass && !(await askGate(pass, PASS_TITLE[pass]))) return;
@@ -1168,10 +1168,8 @@ function renderAirGroup() {
   const SL = SHIP_CLASSES[yardShip()]?.planes?.slots || null;
   const fixed = AG_KINDS.every((k) => spec.min[k] === spec.max[k]);
   document.getElementById('ag-sub').textContent = fixed && spec.total === 1
-    ? 'One helicopter, on her pad. Choose what she is armed with.'
-    : fixed
-    ? `${spec.total} aircraft in the hangar, her air wing as it sails. Choose what each type is armed with.`
-    : `${spec.total} aircraft in the hangar. Any mix you like, all of one kind or none of another.`;
+    ? 'One helicopter.'
+    : `${spec.total} aircraft in the hangar.`;
   // Each row named for the machine it is, on a carrier that says so.
   for (const k of AG_KINDS) {
     const nm = document.querySelector(`.ag-row[data-kind="${k}"] .ag-name`);
@@ -1199,7 +1197,7 @@ function renderAirGroup() {
   const ROLES = { fighters: ['fighter', 'Hellcat', 'escort'], dive: ['dive', 'Dauntless', 'bombs'],
     torpedo: ['torpedo', 'Avenger', 'torpedoes'] };
   for (const k of AG_KINDS) {
-    const [role, fallback, job] = ROLES[k];
+    const [role, fallback] = ROLES[k];
     const em = document.querySelector(`.ag-row[data-kind="${k}"] em`);
     const sl = SL && SL[k];
     const loaded = sl && sl.loadouts ? sl.loadouts[(g.load && g.load[k]) || sl.default] : null;
@@ -1209,7 +1207,7 @@ function renderAirGroup() {
     if (em && subs.length) {
       const own = g[k] - subs.reduce((a, q) => a + q.n, 0);
       em.textContent = [`${own} ${sl.label}`, ...subs.map((q) => `${q.n} ${q.label}`)].join(' \u00b7 ');
-    } else if (em) em.textContent = sl ? (loaded ? loaded.name : sl.note || '') : `${NAMES[types[role]] || fallback} \u2014 ${job}`;
+    } else if (em) em.textContent = sl ? (loaded ? loaded.name : sl.note || '') : `${NAMES[types[role]] || fallback}`;
   }
   for (const k of AG_KINDS) document.getElementById(`ag-n-${k}`).textContent = g[k];
   // Her deckload, if she has one: on her flight deck, not in her hangar, so
@@ -1336,7 +1334,7 @@ function renderTroops() {
   if (!cls?.cargo?.adjustable || n == null) return;
   const most = cls.cargo.troops;
   document.getElementById('troops-sub').textContent =
-    `Her well holds ${most} men. Embark as many as you like.`
+    `Room for ${most} men.`
     + (cls.cargo.ready ? '' : ' They go ashore in a future update.');
   document.getElementById('troops-n').textContent = n;
   document.getElementById('troops-total-n').textContent = `${n} / ${most}`;
@@ -1345,7 +1343,7 @@ function renderTroops() {
     const to = n + Number(btn.dataset.step);
     btn.disabled = to < 0 || to > most;
   }
-  document.getElementById('troops-note').textContent = n === 0 ? 'Her well is empty: she goes in with nobody to put ashore.' : '';
+  document.getElementById('troops-note').textContent = n === 0 ? 'No soldiers aboard.' : '';
 }
 
 function stepTroops(d) {
@@ -1383,7 +1381,7 @@ function openVls() {
   const role = { sam: 'aircraft and missiles', abm: 'missiles', surface: 'ships', asroc: 'submarines and ships' };
   const rows = document.getElementById('vls-rows');
   rows.innerHTML = vlsKinds(cls).map((k) => `<div class="ag-row" data-kind="${k}">`
-    + `<span class="ag-name">${K[k].short}<em>${K[k].name} &mdash; ${role[K[k].role] || 'ships'}</em></span>`
+    + `<span class="ag-name">${K[k].short}<em>${K[k].name}, for ${role[K[k].role] || 'ships'}</em></span>`
     + `<button class="ag-step vls-step" type="button" data-kind="${k}" data-step="-1" aria-label="Fewer ${K[k].short}">&minus;</button>`
     + `<span class="ag-n" id="vls-n-${k}">0</span>`
     + `<button class="ag-step vls-step" type="button" data-kind="${k}" data-step="1" aria-label="More ${K[k].short}">+</button>`
@@ -1408,7 +1406,7 @@ function renderVls() {
   const cells = vlsCells(cls);
   const total = vlsKinds(cls).reduce((n, k) => n + (g[k] || 0), 0);
   document.getElementById('vls-sub').textContent =
-    `${cells} Mk 41 cells, one missile to a cell. Any mix you like.`;
+    `${cells} missile cells.`;
   for (const k of vlsKinds(cls)) document.getElementById(`vls-n-${k}`).textContent = g[k] || 0;
   document.getElementById('vls-total-n').textContent = `${total} / ${cells}`;
   document.getElementById('vls-total').classList.toggle('full', total === cells);
@@ -1419,7 +1417,7 @@ function renderVls() {
   const sam = (g.sm2 || 0) + (g.sm2er || 0);
   const note = document.getElementById('vls-note');
   if (total < cells) note.textContent = `${cells - total} cells empty.`;
-  else if (!sam) note.textContent = 'No Standards: her Aegis has nothing to stop aircraft with.';
+  else if (!sam) note.textContent = 'Nothing aboard to stop aircraft.';
   else note.textContent = '';
 }
 
@@ -1977,7 +1975,6 @@ function renderPremiumAircraft() {
     card.className = 'ship-card premium-ship';
     card.innerHTML = `<div class="type">${b.role} · Bomber section</div>
       <div class="nm">${b.fullName}</div>
-      <div class="bl">${b.blurb}</div>
       <div class="ps-stats">${premiumStats(b)}</div>
       <div class="ps-foot"><span class="ps-badge">${ADS_REQUIRED ? (open ? 'Unlocked' : 'Locked') : 'Free to fly'}</span>
       <span class="ps-btns"><button class="btn" type="button">${open ? 'Your side' : 'Unlock'}</button>`
@@ -2012,7 +2009,6 @@ function renderPremiumSpecial() {
     card.className = 'ship-card premium-ship special';
     card.innerHTML = `<div class="type">${c.type} · ${c.typeName}</div>
       <div class="nm">${c.fullName || c.name}</div>
-      <div class="bl">${c.blurb}</div>
       <div class="ps-stats">100 m tall · ${MONSTER.speed.deep} kn deep · ${B.kt} kt breath, ${B.range / 1000} km · `
       + `${Math.floor(B.cooldown / 60)}:${String(B.cooldown % 60).padStart(2, '0')} cooldown</div>
       <div class="ps-foot"><span class="ps-badge">${ADS_REQUIRED ? (open ? 'Unlocked' : 'Locked') : 'Free to sail'}</span>
@@ -2044,7 +2040,6 @@ function renderPremiumShips() {
     card.className = 'ship-card premium-ship';
     card.innerHTML = `<div class="type">${c.type} · ${c.typeName}</div>
       <div class="nm">${c.fullName || c.name}</div>
-      <div class="bl">${c.blurb}</div>
       <div class="ps-stats">${guns} × ${inches}" · ${Math.round(c.maxSpeed / KNOTS)} kn · `
       + `${Math.round(c.armor.belt / 25.4)}" belt · ${c.datasheet.displacement.toLocaleString('en-US')} t</div>
       <div class="ps-foot"><span class="ps-badge">${ADS_REQUIRED ? (open ? 'Unlocked' : 'Locked') : 'Free to sail'}</span>
@@ -2272,6 +2267,8 @@ function renderBombers() {
 
 /** Aboard the bomber in the yard, or off her. */
 function setWalking(on) {
+  // Her inside comes when somebody asks to see it.
+  if (on && bombers && !bombers.openUp(() => { if (document.getElementById('screen-bombers').classList.contains('active')) setWalking(true); })) on = false;
   const ok = bombers ? bombers.walkAboard(on) : false;
   document.getElementById('bomber-walk').setAttribute('aria-pressed', ok ? 'true' : 'false');
   document.getElementById('screen-bombers').classList.toggle('walking', ok);
@@ -2291,7 +2288,9 @@ document.getElementById('bomber-cutaway').onclick = (e) => {
   audio.click();
   const on = e.currentTarget.getAttribute('aria-pressed') !== 'true';
   if (on) setWalking(false);
-  e.currentTarget.setAttribute('aria-pressed', on ? 'true' : 'false');
+  const key = e.currentTarget;
+  key.setAttribute('aria-pressed', on ? 'true' : 'false');
+  if (on && bombers && !bombers.openUp(() => { if (key.getAttribute('aria-pressed') === 'true') bombers.setCutaway(true); })) return;
   bombers?.setCutaway(on);
 };
 document.getElementById('bomber-walk').onclick = (e) => {
@@ -2473,6 +2472,8 @@ const optQuality = document.getElementById('opt-quality');
 const optTitle = document.getElementById('opt-title');
 const optShadows = document.getElementById('opt-shadows');
 const optPotato = document.getElementById('opt-potato');
+const optFps = document.getElementById('opt-fps');
+const optFigures = document.getElementById('opt-figures');
 const optRecoil = document.getElementById('opt-recoil');
 const optPenCam = document.getElementById('opt-pencam');
 const optFF = document.getElementById('opt-ff');
@@ -2492,6 +2493,8 @@ optQuality.value = settings.quality;
 if (optTitle) optTitle.value = titleSceneId(settings);
 optShadows.checked = settings.shadows;
 if (optPotato) optPotato.checked = settings.potato === true;
+if (optFps) optFps.value = String(settings.fpsCap || 0);
+if (optFigures) optFigures.checked = settings.figures === true;
 optRecoil.checked = settings.recoil;
 if (optPenCam) optPenCam.checked = settings.penCam !== false;
 if (optFF) optFF.checked = settings.friendlyFire === true;
@@ -2524,18 +2527,20 @@ if (optTitle) {
     title?.setScenario(titleSceneId());
   };
 }
-optQuality.onchange = () => { setSettings({ quality: optQuality.value }); applyQuality(); toast('Quality applies to the next battle.'); };
-optShadows.onchange = () => setSettings({ shadows: optShadows.checked });
+optQuality.onchange = () => { setSettings({ quality: optQuality.value, plainHigh: false }); applyQuality(); toast('Quality applies to the next battle.'); };
+optShadows.onchange = () => { setSettings({ shadows: optShadows.checked }); title?.setShadows(); };
 if (optPotato) {
   optPotato.onchange = () => {
     setSettings({ potato: optPotato.checked });
     applyQuality();
     try { title?.setUltra(ultraWanted()); } catch { ultraFailed(); }
     toast(optPotato.checked
-      ? 'Potato mode on — a lighter sea and fewer effects from the next battle, for a smoother game.'
-      : 'Potato mode off — full detail from the next battle.');
+      ? 'Potato mode on from the next battle.'
+      : 'Potato mode off from the next battle.');
   };
 }
+if (optFps) optFps.onchange = () => setSettings({ fpsCap: Number(optFps.value) || 0 });
+if (optFigures) optFigures.onchange = () => { setSettings({ figures: optFigures.checked }); showFigures(optFigures.checked); };
 optRecoil.onchange = () => setSettings({ recoil: optRecoil.checked });
 if (optPenCam) optPenCam.onchange = () => setSettings({ penCam: optPenCam.checked });
 if (optUR) optUR.onchange = () => { setSettings({ ultraRealism: optUR.checked }); toast(optUR.checked ? 'Ultra-Realism Mechanics on from the next battle.' : 'Ultra-Realism Mechanics off from the next battle.'); };
@@ -2621,7 +2626,7 @@ function onJoined(m, link) {
       try {
         b.scene.warmCuts([...b.scene.shipViews.values(), ...(b.scene.parked?.values() || [])]);
       } catch { /* compiled when each is first seen instead */ }
-      const compiled = warmScene(b.scene.scene, b.scene.camera);
+      const compiled = warmScene(b.scene.scene, b.scene.camera, b.scene);
       // The screen stays up until the graphics card has finished them (the
       // compile above only starts them, where the browser can compile in the
       // background) -- otherwise the first frames of the battle wait on each
@@ -2648,15 +2653,20 @@ function onJoined(m, link) {
  * first fire, each a stall of its own just when the battle was busiest. So
  * for the length of the call everything hidden is shown, and put back.
  */
-function warmScene(scene, camera) {
-  const hidden = [];
+function warmScene(scene, camera, from = null) {
+  const hidden = [], into = renderer.getRenderTarget?.() || null;
   scene.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
   let done = null;
   try {
+    // For the target it will be drawn into: a shader is another one for the
+    // finishing chain's than for the screen, and has shadows in it or not.
+    const target = from?.readyToWarm?.();
+    if (target) renderer.setRenderTarget(target);
     done = renderer.compileAsync ? renderer.compileAsync(scene, camera) : renderer.compile(scene, camera);
   } catch { /* compiled as each is first drawn instead */ } finally {
     // The programs are made in the call itself; only their finishing is waited
     // for, so the scene can be put back as it was at once.
+    renderer.setRenderTarget(into);
     for (const o of hidden) o.visible = false;
   }
   return done && typeof done.then === 'function' ? done.then(() => {}, () => {}) : Promise.resolve();
@@ -2698,7 +2708,7 @@ function joinBattle(m, replay = null, link = net) {
   const warm = battle;
   setTimeout(() => {
     if (battle !== warm || !warm.scene) return;
-    warmScene(warm.scene.scene, warm.scene.camera);
+    warmScene(warm.scene.scene, warm.scene.camera, warm.scene);
   }, 600);
   audio.resume();
   if (replay) replay.play();
@@ -2821,13 +2831,8 @@ let ultraCheck = null;
 // would hide a device drawing five frames a second.
 let frameInterval = 1 / 60;
 
-/** 'full', 'lite' or null: what the settings ask for. Potato mode wins. */
-function ultraWanted(s = getSettings()) {
-  if (s.potato) return null;
-  if (s.ultraGraphics) return 'full';
-  if (s.ultraLite) return 'lite';
-  return null;
-}
+/** What the settings ask for (settings.js): Ultra's 'full' or 'lite', High's own chain 'high', or null. */
+const ultraWanted = fxWanted;
 /** Whether a device whose graphics have dropped the page may still try it. */
 function ultraAllowed(mode) { return GPU.level <= (mode === 'lite' ? 1 : 0); }
 
@@ -2839,6 +2844,9 @@ function startUltraCheck(where) {
 function feedUltraCheck(where, interval) {
   const c = ultraCheck;
   if (!c || c.where !== where) return;
+  // Not while the ships are still coming in behind the loading screen: the
+  // frames are slow then for reasons that have nothing to do with the card.
+  if (boot.el && !boot.el.classList.contains('gone')) return;
   // The clock is real time, so the verdict is in within ULTRA_SETTLE +
   // ULTRA_SPAN seconds however slow the frames; a stall of over a second (a
   // tab switch) counts as a second against it.
@@ -2871,6 +2879,13 @@ function ultraNote(on) {
 /** The device could not carry it: off everywhere, and said so. */
 function ultraFailed() {
   ultraCheck = null;
+  // High's: the same quality without the chain, and nothing said about it.
+  if (ultraWanted() === 'high') {
+    setSettings({ plainHigh: true });
+    try { title?.setUltra(null); } catch { /* off is off */ }
+    try { battle?.scene?.dropUltra?.(); } catch { /* off is off */ }
+    return;
+  }
   setSettings({ ultraGraphics: false, ultraLite: false });
   if (optUltraGfx) optUltraGfx.checked = false;
   if (optUltraLite) optUltraLite.checked = false;
@@ -2889,11 +2904,21 @@ let last = performance.now();
 // and the picture froze with no word about why. It is asked for in a `finally`
 // now, so a frame that goes wrong costs a frame.
 let frameErrors = 0;
+let due = 0;
 function frame(now) {
+  // Fewer frames than the screen would take, if he has asked for that: a cooler
+  // device and a battery that lasts.
+  const cap = getSettings().fpsCap;
+  if (cap) {
+    const step = 1000 / cap;
+    if (now < due - 2) { requestAnimationFrame(frame); return; }
+    due = Math.max(due + step, now);
+  }
   const interval = (now - last) / 1000;
   const dt = Math.min(0.05, interval);
   frameInterval = interval;
   last = now;
+  countFrame(interval);
   govern(interval);
   try {
     drawFrame(dt);
@@ -2903,7 +2928,7 @@ function frame(now) {
     // the screen, so nobody is left wondering whether the game has hung.
     if (frameErrors === 1) {
       console.error('Steel Currents: a frame failed', e);
-      toast('Something went wrong drawing that frame — carrying on.');
+      toast('Something went wrong drawing that frame, carrying on.');
     }
   } finally {
     requestAnimationFrame(frame);
@@ -3002,13 +3027,15 @@ window.addEventListener('keydown', (e) => {
 window.addEventListener('pointerdown', () => audio.resume(), { once: true });
 
 applyQuality();
+telemetry(() => ({ renderer, scale: governor.scale }));
+if (getSettings().figures || /[?&]perf=1\b/.test(location.search)) showFigures(true);
 
-// Who is at the wheel. An account already on this device goes straight to the
-// menu; nobody signed in gets the gate, once, over the strike on the Yamatos.
+// Who is at the wheel. Everybody goes straight to the menu: a device with no
+// account on it is given a guest's, without being asked.
 const signedIn = account.current();
 if (signedIn?.name) setSettings({ name: signedIn.name });
-gateNote();
-show(signedIn ? 'title' : 'gate');
+else if (!signedIn) account.signIn('guest').catch(() => {});
+show('title');
 
 net.connect();
 
@@ -3065,6 +3092,10 @@ async function offlineState() {
 }
 if (window.Capacitor || location.protocol === 'file:') sayOffline('Offline ready', true);
 
+// Resolves to the worker's registration, or null where there is none; and what
+// it keeps for later is asked for once the loading screen is done with it.
+let kept = null;
+let keepRest = () => {};
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !window.Capacitor) {
   // Once it has taken over, it is asked to keep the rest -- every hull --
   // behind the game, and asked again whenever the line comes back.
@@ -3078,19 +3109,28 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !wind
   // clears it (Safari after a week unused) and the ships are gone.
   try { navigator.storage?.persist?.().catch(() => {}); } catch { /* not offered */ }
   const keep = () => navigator.serviceWorker.register('./sw.js')
-    .then(() => { fill(); offlineState(); },
-      () => sayOffline('Offline saving is not available here', false));
+    .then((reg) => { keepRest = () => { fill(); offlineState(); }; return reg; },
+      () => { sayOffline('Offline saving is not available here', false); return null; });
   window.addEventListener('online', fill);
-  if (document.readyState === 'complete') keep();
-  else window.addEventListener('load', keep, { once: true });
+  kept = document.readyState === 'complete' ? keep()
+    : new Promise((go) => { window.addEventListener('load', () => go(keep()), { once: true }); });
 }
 requestAnimationFrame(frame);
 
-// The title's battle, built behind the loading screen. Two frames of waiting first,
+// Every ship is brought in first (loadgate.js), the bar and the figures over it
+// counting the bytes as they land. Then the title's battle, built behind the
+// loading screen. Two frames of waiting before it,
 // so the screen the player is looking at is one the browser has actually
 // painted rather than one it has merely been told about.
-boot.say('Putting to sea', 0.35);
-requestAnimationFrame(() => requestAnimationFrame(() => {
+boot.say('Loading ships');
+loadEverything({ kept, onBytes: (have, total) => boot.bytes(have, total) }).then((how) => {
+  window.__loaded = how;   // how the wait ended, for the console
+  keepRest();
+  // Let in without all of them, the bar stays at what is truly in.
+  boot.say('Putting to sea', how === 'done' || !boot.mem?.textContent ? 1 : null);
+  putToSea();
+});
+const putToSea = () => requestAnimationFrame(() => requestAnimationFrame(() => {
   try {
     title = new TitleScene(renderer);
     titleBuilt = true;
@@ -3100,7 +3140,7 @@ requestAnimationFrame(() => requestAnimationFrame(() => {
     // console is what found the sky.
     window.__title = title;
     resize();
-    boot.say('Flying off the strike', 0.8);
+    boot.say('Flying off the strike');
     // One more frame so the sea is drawn under the screen before it lifts,
     // rather than the player watching it appear.
     requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -3113,7 +3153,7 @@ requestAnimationFrame(() => requestAnimationFrame(() => {
   } catch (e) {
     console.error('Steel Currents: the title battle would not build', e);
     boot.el?.classList.add('stuck');
-    boot.say('Could not put to sea — reload to try again', 1);
+    boot.say('Could not put to sea, reload to try again', 1);
   }
 }));
 
@@ -3125,6 +3165,7 @@ requestAnimationFrame(() => requestAnimationFrame(() => {
 // and the coach lays its card and its arrows over it. See tutorial.js.
 
 phoneHud();
+tapsWhileHeld(document.getElementById('screen-battle'));
 const coach = new TutorialCoach({
   getBattle: () => battle,
   net,

@@ -1,33 +1,34 @@
-// DONOTREDO: the Yukikaze is remade (Dec 2026 remake pass): her own model in
-// the Satsuma's colours and look, the model's game traces and strays taken
-// off, and checked (no holes, no misshapes, nothing extra; every mounting
-// trains about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// IJN Yukikaze as she was in 1945, off KojfDiscord's model of her (CC BY 4.0,
-// credited on the Credits screen), cut by build/prepare-yukikaze2-hull.mjs:
-// her two 12.7 cm Type 3 twins (No.1 on her forecastle, No.3 on her
-// quarterdeck), her two quadruple banks of 61 cm tubes, her five 25 mm
-// triples and her fourteen singles are the model's own; so are her depth
-// charge rails and throwers.
+// IJN Yukikaze, the lucky ship: the only one of nineteen Kagerō and Yūgumo class destroyers
+// that were in it from the first day to see the war out. She is drawn as she came through
+// 1945: two 12.7 cm twins, two shielded banks of four 61 cm tubes with their spares beside
+// them, five triples and fourteen singles of 25 mm, and her sets for the surface and the air.
 //
-// (yukikazeHull.js and its data, the owner's old sculpts of her, stay only for
-// the Satsuma, which borrows their 12.7 cm twin.)
+// Her hull, her upperworks and every gun of hers were modelled in Blender off the US Army's
+// photographs of her at her berth in 1947, the navy's own of her sister in dry dock in 1942
+// and her published sizes (build/ships/yukikaze.py), cut for the game by
+// build/prepare-yukikaze2-hull.mjs, and are put together by krissShip.js with her insides.
+// (yukikazeHull.js, the owner's older sculpt, stays for the twin the Satsuma borrows.)
 import * as D from './yukikaze2Hull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
 
-const YUKIKAZE = krissShip({
+const SHIP = krissShip({
   id: 'yukikaze', data: D,
+  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
-  // Her depth charge gear is her model's own: nothing drawn over it.
-  gear: { model: true },
+  // Her deadwood thins under her where her bottom rises aft: her insides are held inside her plating.
+  holdBottom: true,
   // A destroyer's: no belt, a splinter deck over her machinery.
-  armour: { citadel: [-24, 22], deck: 2.4, foot: -0.9, inset: 0.3 },
+  armour: { citadel: [-24, 22], deck: 1.2, foot: -2.4, inset: 0.3 },
+  // Her racks and her Y-gun are the model's own, where her datasheet stands them.
+  gear: { model: true },
 });
 
-export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = YUKIKAZE;
-export const yukikazeSurfaceY = YUKIKAZE.surfaceY;
-export const buildYukikaze = () => YUKIKAZE.build();
-export const yukikazeCharges = () => YUKIKAZE.charges();
-/** Every piece of her and where it sits, for the tests. */
-export const yukikazeParts = () => YUKIKAZE.parts();
+export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;
+export const yukikazeSurfaceY = SHIP.surfaceY;
+export const buildYukikaze = () => SHIP.build();
+export const yukikazeParts = SHIP.parts;
+export const yukikazeCharges = SHIP.charges;

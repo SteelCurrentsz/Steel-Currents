@@ -7,6 +7,7 @@
 // Then window.__nuke({ t, land, k, dist, h, off, at, fov, frames }) draws it
 // `t` seconds after it went off, `dist` metres from the eye, the eye `h` up
 // and `at` metres up it looked at; `off` turns the eye round it, degrees.
+// window.__blow({ t, land, k, dist, h, at }) sets one off and plays it to `t`.
 // window.__cost(n) times n frames of it, and n with it hidden.
 import * as THREE from '/vendor/three.module.js';
 window.__err = null;
@@ -103,6 +104,34 @@ try {
     sc.ocean.setTime(clock); for (const l of list) pose(l);
     for (let i = 0; i < (o.frames ?? 10); i++) { sc.nukes.live[0].t0 = t0 + 0.0; sc.update(i ? 0 : 1 / 30); sc.render(); }
     return true;
+  };
+  // Set off and played through to `t` seconds, everything its front does with it (nukeblast.js); called again with a later `t`
+  // it goes on from there. Answers what a frame of its own work took, ms: the mean and the worst.
+  let played = null;
+  window.__blow = (o) => {
+    const cam = sc.camera, fps = 24;
+    if (!played || o.fresh) {
+      const s = list[0] || { x: 0, z: 0 }, d = o.dist ?? 3000, a = (o.off || 0) * Math.PI / 180;
+      let x = s.x + (o.dx || 0), z = s.z + d;
+      if (q.get('map') && o.land) { const is = world.islands[o.isle || 0]; x = is.x; z = is.z; }
+      const ex = x - Math.sin(a) * d, ez = z - Math.cos(a) * d, y = o.land ? groundHeight(world, x, z) : 0;
+      cam.fov = o.fov || 58; cam.updateProjectionMatrix();
+      cam.position.set(ex, Math.max(0, groundHeight(world, ex, ez)) + (o.h ?? 40), ez);
+      cam.lookAt(x, o.at ?? 500, z); cam.updateMatrixWorld(true);
+      // The woods stand, and the ground is drawn, before it goes off.
+      for (let i = 0; i < 30; i++) { step(1 / fps, true); if (i % 6 === 0) sc.render(); }
+      sc.nukes.add(x, y, z, !!o.land, clock, o.k || 1); sc.nukeBlast.add(x, z, !!o.land, o.k || 1);
+      if (!o.land) sc.ocean.addBurst(x, z, clock, o.k || 1);
+      played = { t: 0 };
+    }
+    let sum = 0, n = 0, worst = 0;
+    const own = sc.nukeBlast.update.bind(sc.nukeBlast);
+    sc.nukeBlast.update = (dt, eye) => { const a = performance.now(); own(dt, eye); const ms = performance.now() - a; sum += ms; n++; worst = Math.max(worst, ms); };
+    while (played.t < o.t) { played.t += 1 / fps; step(1 / fps, true); if (n % 8 === 0 || o.t - played.t < 0.9) sc.render(); }
+    delete sc.nukeBlast.update;
+    // The cloud is marched half its pixels a frame: enough of them to settle.
+    for (let i = 0; i < 6; i++) sc.render();
+    return { mean: +(sum / n).toFixed(2), worst: +worst.toFixed(1), cards: sc.bursts.cards.length, gust: [sc.nukeBlast.gust.x | 0, sc.nukeBlast.gust.z | 0] };
   };
   window.__cost = (n = 4) => {
     const gl = renderer.getContext(), px = new Uint8Array(4), run = () => {

@@ -1,17 +1,14 @@
-// DONOTREDO: the Hannover is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// KMS Hannover, drawn from the owner's model of her.
+// KMS Hannover, the H-class battleship the Kriegsmarine never finished: eight 50.8 cm in
+// four twins and sixteen twin 12.8 cm dual-purpose turrets, on the navy's third draft for
+// the class, with its one funnel.
 //
-// The H-class battleship the Kriegsmarine never finished: eight 40.6 cm in
-// four twins and sixteen twin 12.8 cm dual-purpose turrets.
-//
-// Her hull, her upperworks and her mountings are the model -- "Hannover (World of Warships)" by KojfDiscord,
-// under Creative Commons Attribution 4.0 -- cut by build/prepare-hannover-hull.mjs
-// (see build/kriss-hull.mjs), and put together by krissShip.js with her
-// armour and her insides.
+// Her hull, her upperworks and every gun of hers were modelled in Blender for the game
+// (build/ships/hannover.py), cut for it by build/prepare-hannover-hull.mjs, and are put
+// together by krissShip.js with her armour and her insides. Her Arados are thrown off the
+// catapult across her waist (seaplaneFits.js).
 import * as D from './hannoverHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -20,9 +17,12 @@ const SHIP = krissShip({
   id: 'hannover', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
+  // Her rudders and shafts stand down where her bottom rises aft: her insides are held
+  // inside her plating.
+  holdBottom: true,
   // Her belt over her machinery and her magazines, her armour deck over it,
   // and her barbettes.
-  armour: { citadel: [-90, 92], deck: 5.8, foot: -4.2, inset: 0.5, barbette: 6.0 },
+  armour: { citadel: [-88, 78], deck: 5.5, foot: -4.2, inset: 0.5, barbette: 6.2 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;

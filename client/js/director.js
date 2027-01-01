@@ -10,6 +10,7 @@
 // of looking (see SHOTS in shared/stage.js): it is cut to -- or glided to --
 // when the battle reaches that moment, and held until the next one.
 
+import { ICON } from './icons.js';
 import * as THREE from '../../vendor/three.module.js';
 import { VIEWS, clockOf } from '../../shared/stage.js';
 import { lerp, wrapAngle, clamp } from '../../shared/math.js';
@@ -64,7 +65,7 @@ export class Director {
     bar.innerHTML = `
       <div class="dir-row">
         <span class="dir-title">${this.title}</span>
-        <button type="button" class="dir-key" id="dir-play" aria-label="Pause">❚❚</button>
+        <button type="button" class="dir-key" id="dir-play" aria-label="Pause">${ICON.pause}</button>
         <div class="dir-speeds">${speeds}</div>
         <span class="dir-clock" id="dir-clock">0:00</span>
         ${this.replay ? `
@@ -74,8 +75,8 @@ export class Director {
       </div>
       ${this.replay ? '<input type="range" class="dir-seek" id="dir-seek" min="0" step="0.1" value="0" aria-label="Where in the battle">' : ''}
       <div class="dir-row">
-        <button type="button" class="dir-key" id="dir-prev" aria-label="Previous ship">◀</button>
-        <button type="button" class="dir-key" id="dir-next" aria-label="Next ship">Follow ▶</button>
+        <button type="button" class="dir-key" id="dir-prev" aria-label="Previous ship">${ICON.prev}</button>
+        <button type="button" class="dir-key" id="dir-next" aria-label="Next ship">Follow ${ICON.play}</button>
         <button type="button" class="dir-key" id="dir-view">View</button>
         <button type="button" class="dir-key" id="dir-free">Free cam</button>
         <button type="button" class="dir-key" id="dir-script" ${this.shots.length ? '' : 'disabled'}>Script cam</button>
@@ -116,7 +117,7 @@ export class Director {
   paint() {
     const play = document.getElementById('dir-play');
     if (play) {
-      play.textContent = this.rate === 0 ? '▶' : '❚❚';
+      play.innerHTML = this.rate === 0 ? ICON.play : ICON.pause;
       play.setAttribute('aria-label', this.rate === 0 ? 'Play' : 'Pause');
     }
     document.querySelectorAll('#director-bar .dir-speed').forEach((el) => {

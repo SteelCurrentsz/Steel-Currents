@@ -472,7 +472,8 @@ def quarterdeck(out):
         bitt(F, sg*8.4*FT, MD(2.5, Z(139.0)), Z(138.6), -sg*.5, .17, .6, .85); F.box(1.3, .95, .7, sg*13.0*FT, MD(4, Z(132.6))+.49, Z(132.6), .04, 'grey')
     # the turntable of her catapult
     x, z = 0, Z(131.6); v = MD(0, z); F.lathe([(1.75, -.1), (1.75, .1), (1.6, .14), (1.6, .2), (0, .2)], x, v, z, 'y', 44, 'grey'); F.bolts(28, 1.68, x, v+.1, z, r=.03); hatch(F, 0, MD(0, Z(119.2)), Z(119.4), .9, 1.0)
-    stern_crane(F, 0, MD(0, Z(142.6))+.05, Z(142.6), 0.0, 5.4, 8.6)
+    # its jib swung out over her quarter: laid forward it went through the tail of the scout on her catapult
+    stern_crane(F, 0, MD(0, Z(142.6))+.05, Z(142.6), 2.2, 5.4, 8.6)
     o = [(ME(Z(f))-.12, Z(f)) for f in (143.0, 143.7, 144.1)]; lines_on(F, o+[(-x, z) for x, z in o[::-1]], lambda x, z: MD(x, z)-.01, every=1.4)
     a = Z(143.9); F.tube([(0, MD(0, a), a), (0, MD(0, a)+4.8, a-.9)], .055, 8, 'grey'); F.lathe([(.09, 0), (.09, .09), (0, .13)], 0, MD(0, a)+4.8, a-.9, 'y', 10, 'grey')
 

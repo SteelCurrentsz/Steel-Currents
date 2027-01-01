@@ -1,21 +1,15 @@
-// DONOTREDO: the North Carolina is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// USS North Carolina, drawn from the owner's model of her -- "USS North
-// Carolina (War Thunder) Heavy Cavalry" by KojfDiscord, under Creative
-// Commons Attribution 4.0 (see build/prepare-northcarolina-hull.mjs).
+// USS North Carolina (BB-55) as she left Puget Sound in September 1944: nine 16-inch/45 in
+// three triples, twenty 5-inch in ten twins, fifteen quadruple Bofors, one of them on No.3's
+// roof, and thirty-six Oerlikons, her tower and two funnels, two catapults on her quarterdeck
+// and the crane at her stern.
 //
-// The first of the American fast battleships: two hundred and twenty-two
-// metres, nine 16-inch/45 in three triple turrets -- No.1 and No.2 forward,
-// No.2 superfiring; No.3 aft -- twenty 5-inch/38 in ten twin mounts, five a
-// side, a tower forward of two funnels, and twenty-eight knots. She is armed
-// as she was in 1945: fifteen quadruple Bofors and twenty single Oerlikons,
-// each the Alaska's, and eight twin Oerlikons, built.
-//
-// Local frame, as everywhere else: +Z is the bow, +Y is up, y = 0 is the
-// waterline.
+// Her hull, her upperworks and every gun of hers were modelled in Blender off the Navy's
+// outboard profile of her class, a plan of her and her own photographs of 1942 to 1946
+// (build/ships/), cut for the game by build/prepare-northcarolina-hull.mjs, and are put
+// together by krissShip.js with her armour and her insides.
 import * as D from './northcarolinaHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';

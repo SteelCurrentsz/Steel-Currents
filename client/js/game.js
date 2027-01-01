@@ -4,7 +4,7 @@
 import { GUN_PARTS, GUN_PART_NAMES, gunReport } from '../../shared/gunparts.js';
 import * as THREE from '../../vendor/three.module.js';
 import { findSeats, holeSeats } from './render/fireseats.js';
-import { BattleScene } from './render/scene.js';
+import { BattleScene, markOf } from './render/scene.js';
 import { glide } from './render/mounts.js';
 import { loadShips, shipReady } from './render/ships.js';
 import { recoilAt } from './render/gunfire.js';
@@ -12,10 +12,11 @@ import { BATTERIES, batteryGun } from '../../shared/batteries.js';
 import { nukeScale, NUKE } from '../../shared/nuke.js';
 import { Hud, readTarget, THROTTLE_MAX, MISSILE_KEYS } from './hud.js';
 import { DamageBoard, MARK_KIND } from './render/damageboard.js';
+import { hologram, forgetHolograms } from './render/boardhull.js';
 import { HitBook, damageBySource, whereOf, whatOf } from './hitbook.js';
 import { ROW } from '../../shared/hitlog.js';
 import { compartmentsOf } from '../../shared/bulkheads.js';
-import { TargetingView } from './render/targetview.js';
+import { TargetingView, wantModel, forgetModels } from './render/targetview.js';
 import { PlaneBoard, PART_NAME } from './render/planeboard.js';
 import { kitLoadFor } from './render/kitPlane.js';
 import { holeRadius } from './render/plating.js';
@@ -23,15 +24,16 @@ import { blastPower } from './render/rupture.js';
 import { Airborne, AERO, HEAVY_AERO, stallSpeed, Pilot, flightAttitude, weathercock, instruct, alphaFor, hovers }
   from './render/aero.js';
 import { waterTrim, unstickSpeed } from '../../shared/alight.js';
-import { startManeuver, pathOf, upOf, AGILITY } from '../../shared/pilot.js';
+import { startManeuver, pathOf, upOf } from '../../shared/pilot.js';
 import { VIC, vicAt } from '../../shared/formation.js';
 import {
-  ROLE_TYPE, typeOf, slotAt, gunsOf, unpackHoles, CUT, storeOf, rearGunOf, rearSeatOf,
+  ROLE_TYPE, typeOf, slotAt, gunsOf, unpackHoles, CUT, segGone, storeOf, rearGunOf, rearSeatOf,
 } from './render/planes.js';
 import { breakCut, piecesOf, Pieces } from './render/breakup.js';
 import { stepFall, fallFromWire } from '../../shared/crash.js';
 import { HEAVY, HEAVY_KINDS, heavyBomber } from './render/planekit.js';
 import { walkStep } from './render/bomberInterior.js';
+import { insideReady, loadInside } from './render/kitHeavy.js';
 import { Gore } from './render/airman.js';
 
 // Scratch for the camera aboard a heavy.
@@ -64,8 +66,9 @@ import { lampPlan, planImage } from './render/searchlights.js';
 import { PenCam } from './render/pencam.js';
 import { Lens } from './render/lens.js';
 import { buildBridge } from './render/bridgeroom.js';
-import { bridgeKitReady, kitMaterial, KIT_UNIFORMS, loadBridgeKit, paintNear, superAtOf } from './render/bridgeKit.js';
+import { bridgeKitReady, kitMaterial, KIT_UNIFORMS, loadBridgeKit, loadLampKit, paintNear, superAtOf } from './render/bridgeKit.js';
 import { PeriscopeView } from './periscope.js';
+import { onTap, onHold } from './tap.js';
 import {
   MAN, manFov, freshMan, stepDeck, stepWater, deckAt, onPlan, roughPlan, placeOn,
 } from './walker.js';
@@ -83,6 +86,9 @@ import { launchOfKind } from '../../shared/launch.js';
 import { rocketKind } from './render/rockets.js';
 import { rippleAt } from '../../shared/rockets.js';
 import { EventLog } from './eventlog.js';
+import { ShellFlight } from './shellflight.js';
+import { muzzleWorld } from './render/mounts.js';
+import { airGun, dispersionOf, handGun } from '../../shared/dispersion.js';
 
 /** What each missile code is called on the banner. */
 const MISSILE_NAMES = Object.fromEntries(Object.entries(MISSILE_SHAPES).map(([k, S]) => [k, S.name]));
@@ -108,15 +114,30 @@ const LATE_EVENTS = new Set([
   'hit',
   // A missile's lid, its going and its end, for the same reason: it does a
   // hundred metres and more in that moment.
+  // A gun going off, and a rocket off its rail: with the round, which is drawn
+  // from the moment it leaves the barrel (see shellflight.js).
+  'muzzle', 'gsFire', 'rocket', 'arFire',
   'mslOrder', 'mslLaunch', 'mslHit', 'mslDown', 'samBurst', 'asrocDrop',
 ]);
+const SHELL_END = {};
+const AA_AT = new THREE.Vector3();
+const AA_LIST = [];
+/** Tracer from a ship that is not drawn with guns of her own. */
+const AA_PLAIN = { m: 2.2, aim: 6, v: 850 };
+/** Which side of a helicopter, as she is drawn, a burst out of her door came from: -1 or 1. */
+function doorSide(m, ev) {
+  const e = m.elements;
+  return (ev.tx - e[12]) * e[0] + (ev.ty - e[13]) * e[1] + (ev.tz - e[14]) * e[2] >= 0 ? 1 : -1;
+}
+/** Of those, the ones that go with a round drawn at the picture's own moment, whoever is flying her. */
+const GUNS_LATE = new Set(['muzzle', 'gsFire', 'rocket', 'arFire']);
 /** What a loss is called on the alert line, by how she went. */
 function downSay(ev, what) {
   switch (ev.hw) {
-    case 'pilot': return `${what} down -- pilot killed`;
-    case 'wing': return `${what} down -- wing shot off`;
-    case 'tail': return `${what} down -- tail shot off`;
-    case 'broke': return `${what} down -- broke in two`;
+    case 'pilot': return `${what} down, pilot killed`;
+    case 'wing': return `${what} down, wing shot off`;
+    case 'tail': return `${what} down, tail shot off`;
+    case 'broke': return `${what} down, broke in two`;
     case 'blown': return `${what} blown up`;
     default: return ev.why === 'fire' ? `${what} down in flames` : `${what} down`;
   }
@@ -124,19 +145,19 @@ function downSay(ev, what) {
 
 // What a pilot did wrong putting a seaplane down (see shared/alight.js).
 const SEA_FAULT = {
-  'dropped in': 'Crashed — came down too hard: settle her on gently',
-  'too fast': 'Crashed — too fast onto the water: under 200 knots, nose level',
-  'wing in': 'Crashed — a wing down: put her on wings level',
-  'nose in': 'Crashed — nose in: hold her nose level or up as she touches',
+  'dropped in': 'Crashed, came down too hard: settle her on gently',
+  'too fast': 'Crashed, too fast onto the water: under 200 knots, nose level',
+  'wing in': 'Crashed, a wing down: put her on wings level',
+  'nose in': 'Crashed, nose in: hold her nose level or up as she touches',
 };
 // What the batsman saw, for a captain watching one of his own go round.
 const WAVE_OFF = {
-  launch: 'Aircraft waved off — launch on deck',
-  deck: 'Aircraft waved off — deck fouled',
-  fire: 'Aircraft waved off — fire on the flight deck',
-  holed: 'Aircraft waved off — flight deck holed',
-  lineup: 'Aircraft waved off — not lined up',
-  long: 'Aircraft waved off — too high, going round',
+  launch: 'Aircraft waved off, launch on deck',
+  deck: 'Aircraft waved off, deck fouled',
+  fire: 'Aircraft waved off, fire on the flight deck',
+  holed: 'Aircraft waved off, flight deck holed',
+  lineup: 'Aircraft waved off, not lined up',
+  long: 'Aircraft waved off, too high, going round',
 };
 // And when one is later than that, how far a ship is carried on past the last
 // snapshot on her own course and speed before she is held where she is. She
@@ -224,6 +245,11 @@ export function recoilKick(t, cal) {
 const PAN_TO_LET_GO = 26;
 
 // Scratch for reading a mounting's place in the world off the scene graph.
+/** How high over a heavy's own origin a lookout's eye clears her back by a good three metres. */
+const OVER_HER = {
+  lancaster: 7, fortress: 7.8, silverplate: 5, heinkel: 7, junkers: 7, stratofortress: 8.5,
+  ac130: 8.5, a10: 6.6, me262: 5.2, me262u4: 5.2, p51: 5.2,
+};
 const GUN_EYE = new THREE.Vector3();
 // Scratch for the rear gunner: see `rearGun`.
 const RG_M = new THREE.Matrix4();
@@ -276,6 +302,74 @@ const EYE_RAY = new THREE.Raycaster();
 /** How wide the battery's sight is to begin with, in degrees. */
 const BAT_FOV = 30;
 const EYE_HITS = [];
+/**
+ * What a ray strikes of one mesh, as mesh.raycast finds it, without asking every
+ * triangle of a big one: its triangles are boxed once in runs of RUN, in the order they
+ * are drawn, and only the runs whose box the ray goes through are asked. A battleship's
+ * hull is three hundred thousand of them, and a layer's eye takes a dozen rays a degree.
+ */
+const RUN = 192;
+const RUN_BOX = new THREE.Box3();
+const RUN_AT = new THREE.Vector3();
+const RUN_RAY = new THREE.Ray();
+const RUN_INV = new THREE.Matrix4();
+const runBoxes = new WeakMap();
+function rayNear(mesh, rc, hits) {
+  const geo = mesh.geometry;
+  const pos = geo.attributes.position;
+  const count = geo.index ? geo.index.count : pos ? pos.count : 0;
+  if (count < 9000 || mesh.isInstancedMesh || mesh.isSkinnedMesh || geo.morphAttributes.position
+    || geo.drawRange.start !== 0 || geo.drawRange.count !== Infinity) { mesh.raycast(rc, hits); return; }
+  const stamp = `${pos.version || 0}:${geo.index ? geo.index.version : -1}:${count}`;
+  let kept = runBoxes.get(geo);
+  if (!kept || kept.stamp !== stamp || kept.pos !== pos) {
+    const runs = Math.ceil(count / 3 / RUN);
+    const box = new Float32Array(runs * 6);
+    for (let r = 0; r < runs; r++) {
+      RUN_BOX.makeEmpty();
+      for (let i = r * RUN * 3, end = Math.min(count, i + RUN * 3); i < end; i++) {
+        RUN_BOX.expandByPoint(RUN_AT.fromBufferAttribute(pos, geo.index ? geo.index.getX(i) : i));
+      }
+      box.set([RUN_BOX.min.x, RUN_BOX.min.y, RUN_BOX.min.z, RUN_BOX.max.x, RUN_BOX.max.y, RUN_BOX.max.z], r * 6);
+    }
+    kept = { stamp, pos, box, runs };
+    runBoxes.set(geo, kept);
+  }
+  // In the mesh's own frame, as far along as the ray is asked to look.
+  RUN_RAY.copy(rc.ray).applyMatrix4(RUN_INV.copy(mesh.matrixWorld).invert());
+  const { origin: o } = RUN_RAY;
+  const scale = mesh.matrixWorld.getMaxScaleOnAxis() || 1;
+  const { box, runs } = kept;
+  const d = [RUN_RAY.direction.x, RUN_RAY.direction.y, RUN_RAY.direction.z];
+  const at = [o.x, o.y, o.z];
+  const PAD = 0.02 / scale;
+  const far = rc.far / scale;
+  let from = -1;
+  for (let r = 0; r <= runs; r++) {
+    let through = r < runs;
+    if (through) {
+      let t0 = 0;
+      let t1 = far * 1.001 + PAD;
+      for (let k = 0; k < 3; k++) {
+        const lo = box[r * 6 + k] - PAD - at[k];
+        const hi = box[r * 6 + 3 + k] + PAD - at[k];
+        if (Math.abs(d[k]) < 1e-9) { if (lo > 0 || hi < 0) { through = false; break; } continue; }
+        const a = lo / d[k];
+        const b = hi / d[k];
+        t0 = Math.max(t0, Math.min(a, b));
+        t1 = Math.min(t1, Math.max(a, b));
+        if (t0 > t1) { through = false; break; }
+      }
+    }
+    if (through && from < 0) from = r;
+    if (!through && from >= 0) {
+      geo.setDrawRange(from * RUN * 3, (r - from) * RUN * 3);
+      mesh.raycast(rc, hits);
+      from = -1;
+    }
+  }
+  geo.setDrawRange(0, Infinity);
+}
 const INPUT_HZ = 20;
 
 const CAMERAS = ['chase', 'bridge', 'tactical'];
@@ -575,8 +669,8 @@ const GUN_V = 810;
 
 /** Why a missile off an aeroplane's rail did not go, as the pilot is told it. */
 const NOMSL = {
-  range: 'Out of reach — fly closer',
-  cone: 'Lost it off the nose — hold her on it',
+  range: 'Out of reach, fly closer',
+  cone: 'Lost it off the nose, hold her on it',
   lost: 'Target gone',
   kind: 'Wrong missile for that target',
   none: 'No missiles of that kind left',
@@ -951,6 +1045,7 @@ export class Battle {
     this.names = new Map(this.roster.map((r) => [r.id, r.name]));
 
     this.scene = new BattleScene(renderer, world, qualityName());
+    if (this.scene.worksView) this.scene.worksView.shatter.heard = (at, k) => audio.glass(at, k);
     // A bomb arrives where the scene flew it to, so the scene is what says
     // when. See bombThrough.
     this.scene.bombs.onHit = (x, y, z) => this.bombThrough(x, y, z);
@@ -970,14 +1065,15 @@ export class Battle {
     // The event log in the corner: what is done to ships, aircraft and guns ashore.
     this.eventLog = new EventLog({ team, who: (id) => this.whoIs(id), planes: PLANE_NAME, missiles: MISSILE_NAMES });
     this.hud.setSelected(shipId);
-    // The damage board builds its own little renderer the first time the
-    // wrench is pressed, and is fed her compartments every frame after.
+    // The damage board is made ready behind the loading screen (prebuild), and
+    // is fed her compartments while the panel is up.
     this.hud.onDamageBoard?.((canvas) => {
-      // A fresh canvas every time the panel opens: the last board's context
-      // goes first, or a captain who opens it twenty times runs the page out
-      // of contexts and the battle's own is the one the browser takes back.
-      this.board?.dispose();
-      this.board = new DamageBoard(canvas, classId);
+      // A fresh canvas every time the panel opens, and the same board put up
+      // on it: made again each time she was half a second of work and a
+      // hundred megabytes, and that is when an iPad closed the page.
+      if (this.board) this.board.moveTo(canvas);
+      else this.board = new DamageBoard(canvas, classId, { lazy: true });
+      this.board.select(0);
       this.hitPicked = 0;
       this.reportKey = null;
       this.board.onHit((id) => this.pickHit(id, false));
@@ -1017,8 +1113,7 @@ export class Battle {
     // And the arsenal's own hologram: the same hull with no damage on it, and
     // the battery that was pressed lit up where it stands on her.
     this.hud.onArsenalBoard?.((canvas, specs, row) => {
-      if (!this.armsBoard) this.armsBoard = new DamageBoard(canvas, classId, { plain: true });
-      this.armsBoard.build(this.shownShip()?.c || classId);
+      if (!this.armsBoard) this.armsBoard = new DamageBoard(canvas, classId, { plain: true, lazy: true });
       this.armsRow = row;
       this.armsBoard.markMounts(specs, this.mountCondition(row));
       // Pressing one of the circles on her is asking to stand at that gun.
@@ -1202,6 +1297,8 @@ export class Battle {
     // Aeroplanes just off a deck, and how far the deck model was from where
     // the simulation put them. See flyLaunched.
     this.handover = new Map();
+    // Those a deck has just put up, and since when: see newlyUp.
+    this.fresh = new Map();
     // Where the camera is standing when it has been walked off its ship: a
     // point on the sea it orbits instead. Null means it is on whatever it is
     // following -- your own hull, or a mark picked off the chart.
@@ -1237,6 +1334,7 @@ export class Battle {
     // The same for the heavies: a tail, a wing, half a tailplane coming off
     // a bomber is a piece thirty metres of aeroplane has to show.
     this.heavyPieces = new Pieces(36);
+    this.heavyPieces.big = true;
     // What each machine had lost the last time she was drawn, by
     // `${id}/${station}`: what is new since is thrown off her.
     this.cutSeen = new Map();
@@ -1294,6 +1392,9 @@ export class Battle {
     this.shellIsBomb = false;
     this.shellWas = null;
     this.shellsNow = [];
+    this.shellFlight = new ShellFlight();
+    // Where the machines of a formation were last drawn, by formation: a jet's guns are on them.
+    this.heavyDrawn = new Map();
 
     // Tapping a hull or a gun on the plot puts the camera on it; tapping it
     // again, or tapping open water, brings the view back to your own bridge.
@@ -1384,9 +1485,7 @@ export class Battle {
     // key on the flying screen goes into it.
     {
       const fire = document.getElementById('gs-fire');
-      const up = () => { this.gsFireHeld = false; };
-      fire?.addEventListener('pointerdown', (e) => { e.preventDefault(); this.gsFireHeld = true; }, mine);
-      for (const k of ['pointerup', 'pointercancel', 'pointerleave']) fire?.addEventListener(k, up, mine);
+      onHold(fire, () => { this.gsFireHeld = true; }, () => { this.gsFireHeld = false; }, mine);
       document.getElementById('gs-leave')?.addEventListener('click', () => this.closeGunSight(), mine);
       document.getElementById('gs-zoom')?.addEventListener('click', () => this.gunSightZoom(0), mine);
       document.getElementById('gs-take')?.addEventListener('click', () => this.openGunSight(), mine);
@@ -1415,7 +1514,7 @@ export class Battle {
     this.hud.onHumanBridge = () => this.deployBridge();
     this.hud.onHumanAshore = (where) => this.deployAshore(where);
     this.hud.bindHumanStick(() => { this.jumpAsked = true; });
-    document.getElementById('human-leave')?.addEventListener('click', () => (this.cabin ? this.leaveCabin() : this.leaveMan()), mine);
+    onTap(document.getElementById('human-leave'), () => (this.cabin ? this.leaveCabin() : this.leaveMan()), mine);
     const fireKey = document.getElementById('gun-fire');
     if (fireKey) {
       fireKey.addEventListener('pointerdown', (e) => { e.preventDefault(); this.pullTrigger(); }, mine);
@@ -1468,8 +1567,8 @@ export class Battle {
         const f = this.flight;
         if (!f || f.id !== m.i) return;
         f.asked = 0;
-        this.hud.alert(f.load?.alcm ? 'Lock lost — no missile away'
-          : f.hog ? 'Nothing away — no target for it, or nothing left' : 'She could not drop — press home');
+        this.hud.alert(f.load?.alcm ? 'Lock lost, no missile away'
+          : f.hog ? 'Nothing away, no target for it, or nothing left' : 'She could not drop, press home');
       }),
       // A missile off her rail that did not go: the simulation says why, and
       // the count goes back to what the wire says.
@@ -1488,7 +1587,7 @@ export class Battle {
       // A launch ordered while the last one is still going off her deck: it
       // goes when that one is up, and the key does nothing till then.
       this.net.on('nostrike', (m) => {
-        this.hud.alert(m && m.why === 'launching' ? 'Deck busy — a launch is still going off'
+        this.hud.alert(m && m.why === 'launching' ? 'Deck busy, a launch is still going off'
           : 'Deck not ready to launch');
       }),
       // And the racks refusing. Either there is nothing left in the stowage or
@@ -1497,7 +1596,7 @@ export class Battle {
       // Monster One, saying why not.
       this.net.on('nomo', (m) => {
         const why = { cooling: 'not ready yet', busy: 'busy', none: m?.a === 'crush' ? 'nothing in her hands' : 'nothing in reach', close: 'too close',
-          far: 'out of reach — close in first', ashore: 'not on land',
+          far: 'out of reach, close in first', ashore: 'not on land',
           bad: 'cannot', dead: 'cannot' }[m?.why] || 'cannot';
         const what = { breath: 'Atomic breath', tail: 'Tail', grab: 'Grab', throw: 'Throw', pose: 'Posture', roar: 'Roar', bite: 'Bite', crush: 'Crush', mark: 'Mark', gnaw: 'Gnaw', spit: 'Throw' }[m?.a] || 'Order';
         this.hud.alert(`${what}: ${why}`);
@@ -1642,7 +1741,9 @@ export class Battle {
       this.renderST = null;
       this.ownST = null;
       this.ownTrack = [];
+      this.shellFlight.clear();
     }
+    this.shellFlight.read(snap.shells, st, this.renderST ?? st);
     this.snapshots.push({ ...snap, at: now, st });
     while (this.snapshots.length > 12) this.snapshots.shift();
     this.paintEscort();
@@ -2524,9 +2625,10 @@ export class Battle {
     const off = !kind || (this.gun && this.gun.kind === kind && this.gun.index === index);
     if (off) {
       if (!this.gun) return;
+      const ship = this.conned();
       this.gun = null;
       this.gunFire = false;
-      this.net.send({ t: 'man', ship: this.conned(), k: null });
+      this.net.send({ t: 'man', ship, k: null });
       this.hud.setGunSight(null);
       this.input.orbiting = false;
       this.hud.alert('Gun handed back to the director');
@@ -2549,6 +2651,8 @@ export class Battle {
           : null;
     this.gun = {
       kind, index, spec,
+      // Whose it is: the camera comes off watching her, and he is still aboard.
+      ship: this.conned(),
       // What the ship calls this mounting. Her main and secondary batteries
       // and her tubes are numbered the way the arsenal lists them; her
       // close-range mountings are numbered across the whole light battery, so
@@ -2577,7 +2681,7 @@ export class Battle {
     // came for.
     if (this.hud.panel) this.hud.togglePanel(this.hud.panel);
     this.hud.setGunSight(this.gun);
-    this.hud.alert(`${this.gun.name} — drag to lay, ${this.gun.auto ? 'she fires herself' : 'press FIRE'}`);
+    this.hud.alert(`${this.gun.name}: drag to lay, ${this.gun.auto ? 'she fires herself' : 'press FIRE'}`);
     this.net.send({ t: 'man', ship: this.conned(), k: kind, i: this.gun.id });
     audio.click();
   }
@@ -3224,7 +3328,7 @@ export class Battle {
       // Nor her railings, nets and wires, which are seen through (krissShip.js).
       if (o.isMesh && o.name !== 'cards') {
         EYE_HITS.length = 0;
-        o.raycast(EYE_RAY, EYE_HITS);
+        rayNear(o, EYE_RAY, EYE_HITS);
         for (const h of EYE_HITS) if (h.distance < best) best = h.distance;
       }
       for (const c of o.children) walk(c);
@@ -3493,7 +3597,7 @@ export class Battle {
     m.swimming = false;
     this.manSaid = null;
     this.hud.setHumanSight({ where: this.manWhere() });
-    this.hud.alert(where === 'town' ? 'Ashore in the town -- stick or WASD to walk' : 'Ashore -- stick or WASD to walk');
+    this.hud.alert(where === 'town' ? 'Ashore in the town' : 'Ashore');
   }
 
   /** Stand on her deck at (x, z) in her frame, facing her bow. */
@@ -3647,7 +3751,7 @@ export class Battle {
     this.roam = null;
     if (this.hud.panel) this.hud.togglePanel(this.hud.panel);
     this.hud.setHumanSight({ where: this.manWhere() });
-    this.hud.alert('Stick or WASD to walk, drag to look');
+    this.hud.alert(this.input?.touch ? 'Left side walks, right side looks' : 'WASD to walk, drag to look');
     audio.click();
   }
 
@@ -3789,7 +3893,7 @@ export class Battle {
         // up out of the sea, or off the beach, onto the town or the walkway.
         ladder: (x, z) => !!works && worksHard(this.world, x, z),
       });
-      if (r === 'splash') { audio.splash(60, null); this.hud.alert('In the water — swim'); }
+      if (r === 'splash') { audio.splash(60, null); this.hud.alert('In the water, swim'); }
       if (r === 'climbed') this.hud.alert('Up the steps');
       const h = her(m.x, m.z);
       if (h && h.rise <= MAN.climb && (move.fwd || move.side)) {
@@ -3854,7 +3958,7 @@ export class Battle {
     this.freeCamera(false);
     if (this.hud.panel) this.hud.togglePanel(this.hud.panel);
     this.hud.setLampSight({ name: this.lamp.name, on: true });
-    this.hud.alert(`${this.lamp.name} — drag to train`);
+    this.hud.alert(`${this.lamp.name}: drag to train`);
     audio.click();
   }
 
@@ -3993,13 +4097,13 @@ export class Battle {
       const me = (ev.out || []).find((o) => o.ship === this.shipId);
       const what = me ? me.what : 'scrape';
       const rose = ev.kind === 'rise';
-      this.hud.alert(what === 'scratch' ? `Collision with ${name} — plating scraped`
-        : what === 'smash' ? `Collision with ${name} — our bow is stove in`
-        : what === 'gash' ? `Rammed by ${name} — holed`
+      this.hud.alert(what === 'scratch' ? `Collision with ${name}, plating scraped`
+        : what === 'smash' ? `Collision with ${name}, our bow is stove in`
+        : what === 'gash' ? `Rammed by ${name}, holed`
           : what === 'dent' ? `We have rammed ${name}`
-            : what === 'split' ? (rose ? `Surfaced under ${name} — our hull has broken in two` : `Run down by ${name} — our hull has broken in two`)
-              : what === 'crush' ? (rose ? `Surfaced under ${name} — tower and casing crushed` : `Run down by ${name} — tower and casing crushed`)
-                : what === 'keel' ? (rose ? `${name} surfaced under us — bottom holed` : `We have run over ${name} — bottom holed`)
+            : what === 'split' ? (rose ? `Surfaced under ${name}, our hull has broken in two` : `Run down by ${name}, our hull has broken in two`)
+              : what === 'crush' ? (rose ? `Surfaced under ${name}, tower and casing crushed` : `Run down by ${name}, tower and casing crushed`)
+                : what === 'keel' ? (rose ? `${name} surfaced under us, bottom holed` : `We have run over ${name}, bottom holed`)
                   : `Collision with ${name}`);
       this.shake = Math.max(this.shake, 0.4 + big * 0.5);
       audio.alarm();
@@ -4102,6 +4206,8 @@ export class Battle {
           380 + (t.size || 1) * 200, { kind: 'shell' });
         audio.slam({ x: wx, y: 0, z: wz }, t.size || 1);
         this.shake = Math.max(this.shake, s.i === this.shipId ? 0.7 : 0.25 * near);
+      } else if (t.kind === 'flotsam') {
+        this.scene.debris.flotsam(s.x, s.z, view.cls.hull.length * 0.8, s.h || 0, t.n);
       } else if (t.kind === 'oil') {
         this.scene.oil.spill(wx, wz, t.volume || 30, !!t.burning);
       }
@@ -4202,10 +4308,8 @@ export class Battle {
       if (!late && this.holdBack(ev)) continue;
       this.eventLog?.note(ev);
       // Felt, close to the man or the tank in hand: see immersion.js.
-      if (!late) this.feelEvent(ev);
+      if (!late || GUNS_LATE.has(ev.e)) this.feelEvent(ev);
       const d = this.distanceFade(ev.x, ev.z);
-      // The people in the towns hear it, and run -- or are caught by it.
-      this.scene.worksView?.civilians?.event(ev);
       switch (ev.e) {
         // The word a second before a weapon goes: nothing is heard of it.
         case 'order': break;
@@ -4234,13 +4338,14 @@ export class Battle {
             const which = ev.t != null ? ev.t : ev.s != null ? ev.s : ev.dp;
             // And it is laid where it fired, not on whatever aeroplane is
             // nearest: a dual-purpose gun shooting at a ship points at her.
-            if (ev.dp != null) view.holdLight(ev.dp, ev.b, ev.up ?? null, 4);
+            if (ev.dp != null) view.holdLight(ev.dp, ev.b, ev.up ?? ev.el ?? null, 4);
             if (kind) {
               // And which way each barrel is laid, elevation and all: the
               // blast goes out along the bore, and a gun cocked up at twenty
               // degrees for a long shot throws its smoke up into the air.
               const aims = [];
               const pts = view.muzzles(kind, which, [], aims);
+              this.shellFlight.fired(ev.sh, pts, (ev.tk ?? 0) * DT);
               for (let i = 0; i < pts.length; i++) {
                 const p = pts[i];
                 fx.muzzle(p.x, p.y, p.z, ev.b, ev.cal, aims[i]);
@@ -4251,7 +4356,8 @@ export class Battle {
           }
           // A coast gun: out of the muzzles of its model, which run back.
           const shore = !lit && ev.battery ? this.scene.batteryViews.get(ev.battery) : null;
-          if (shore && shore.guns?.length && !(this.commandBat?.tank && ev.battery === this.commandBat.id)) {
+          if (shore && shore.guns?.length) {
+            const ends = [];
             for (let gi = 0; gi < shore.guns.length; gi++) {
               const gun = shore.guns[gi];
               // Shot off, or split: that one says nothing any more.
@@ -4263,7 +4369,9 @@ export class Battle {
               const up = ev.up ?? Math.asin(clamp(d.y, -1, 1)), c = Math.cos(up);
               fx.muzzle(p.x, p.y, p.z, ev.b, ev.cal, { x: Math.sin(ev.b) * c, y: Math.sin(up), z: Math.cos(ev.b) * c });
               heard ||= { x: p.x, y: p.y, z: p.z };
+              ends.push(p);
             }
+            this.shellFlight.fired(ev.sh, ends, (ev.tk ?? 0) * DT);
             shore.fired = 0;
             shore.laid = ev.up;
             lit = true;
@@ -4279,7 +4387,7 @@ export class Battle {
           } else if (!lit) fx.muzzle(ev.x, ev.y ?? 18, ev.z, ev.b, ev.cal);
           audio.gun(ev.cal, heard || { x: ev.x, y: ev.y ?? 18, z: ev.z }, ev.b || 1);
           if (ev.ship === this.shipId && getSettings().recoil) this.kick(ev.cal);
-          if (this.commandBat && this.commandBat.tank && ev.battery === this.commandBat.id && !late) {
+          if (this.commandBat && this.commandBat.tank && ev.battery === this.commandBat.id) {
             this.tankFired(ev);
             const own = this.scene.batteryViews.get(ev.battery);
             if (own) own.fired = 0;
@@ -4300,7 +4408,7 @@ export class Battle {
             const p = r.node.getWorldPosition(new THREE.Vector3());
             const back = new THREE.Vector3(0, 0, -1).transformDirection(r.node.matrixWorld);
             // It starts from where it lay on its rail, and is seen to run up it.
-            this.scene.rockets.origin(p.x, p.y, p.z);
+            this.shellFlight.fired(ev.sh, [p], (ev.tk ?? 0) * DT);
             p.addScaledVector(back, 0.7);
             fx.rocketBlast(p.x, p.y, p.z, back.x, back.y, back.z, 1.5, ev.y - 2);
             at.x = p.x; at.y = p.y; at.z = p.z;
@@ -4333,54 +4441,52 @@ export class Battle {
           //
           // The simulation counts the barrels that bear and works out what
           // they do to the squadron; the model knows which mountings those
-          // are, because they are the ones it has just laid on her. So the
-          // tracer leaves those muzzles -- a stream from each -- instead of
-          // one stream from a point in the middle of the ship fourteen metres
-          // up, which is where it used to come from and looked it.
-          let fired = 0;
-          let mounts = [];
+          // are. Her battery is put on what the word names, and each mounting
+          // that is round on it sends its tracer down its own barrels, as close
+          // and as fast as that gun shoots. One still coming round fires nothing
+          // yet, rather than out of the side of its shield.
           if (view) {
-            const bearing = Math.atan2(ev.tx - view.group.position.x,
-              ev.tz - view.group.position.z);
+            const missile = ev.ty != null ? (this.missilesNow || []).find((q) => Math.hypot(q.x - ev.tx, q.y - ty, q.z - ev.tz) < 320) : null;
+            const at = this.markFinder(missile ? 'm' : pl ? 'p' : hv ? 'b' : null, (missile || pl || hv || {}).i, { x: ev.tx, y: ty, z: ev.tz });
+            const E = view.engage(missile ? `m${missile.i}` : pl ? `p${pl.i}` : hv ? `b${hv.i}` : 'at', at, 1.4);
+            const mark = E.at();
             // The automatic guns only. A dual-purpose mounting fires its own
-            // rounds, a reload at a time, and they come on their own events.
-            const dpAt = new Set(dpMounts(view.cls).map((q) => q.i));
-            mounts = view.bearingOn('aa', bearing, 0.85)
-              .filter((m) => !dpAt.has(view.aaMounts.indexOf(m)));
-            // How much of the burst each barrel is responsible for, so a ship
-            // with eighty guns bearing does not send eighty times the tracer
-            // of one with four -- the simulation has already decided how much
-            // fire there is, and this only decides where it comes out.
+            // rounds, a reload at a time, and they come on their own events, and
+            // a close-in weapon's come on its own as well.
+            view.notAuto ||= new Set([...dpMounts(view.cls).map((q) => q.i),
+              ...view.aaGuns.flatMap((g, k) => (g.ciws || /Phalanx|Kashtan|AK-630/.test(g.name || '') ? [k] : []))]);
+            const on = mark ? view.lightOn(mark, 0.16, [], view.notAuto) : [];
             let bores = 0;
-            for (const m of mounts) bores += (m.userData.muzzles || []).length;
-            const share = Math.max(3, Math.round((ev.n * 3) / Math.max(1, bores)));
-            for (const m of mounts) {
-              for (const p of view.muzzles('aa', view.aaMounts.indexOf(m))) {
-                // A gun the sea has closed over fires nothing, whatever it
-                // was laid on.
-                if (p.y < 0.4) continue;
-                this.scene.flak.fire(p.x, p.y, p.z, ev.tx, ty, ev.tz,
-                  ev.cal, share, fx);
-                fired++;
-              }
+            for (const k of on) bores += view.aaMounts[k].userData.muzzles.length;
+            // So many rounds a burst and no more, however many guns are up.
+            const each = clamp(Math.round(36 / Math.max(1, bores)), 1, 4), part = Math.min(1, 44 / Math.max(1, bores));
+            const aim = { x: mark?.x, y: mark?.y, z: mark?.z }, way = { x: mark?.vx || 0, y: mark?.vy || 0, z: mark?.vz || 0 };
+            let fired = 0;
+            for (const k of on) {
+              if (part < 1 && Math.random() > part) continue;
+              const m = view.aaMounts[k], g = view.aaGuns[k];
+              // A gun the sea has closed over fires nothing, whatever it was laid on.
+              if (muzzleWorld(m, 0, AA_AT).y < 0.4) continue;
+              this.scene.flak.salvo((q, out) => muzzleWorld(m, q, out), aim, dispersionOf(g), {
+                cal: g?.caliber || ev.cal, barrels: m.userData.muzzles.length, each, gap: 0.28 / each, way, drop: true, effects: fx,
+              }, m.userData.wander ||= {});
+              fired++;
             }
-          }
-          const gy = view ? view.group.position.y + 14 : 16;
-          // And no tracer out of the middle of a ship that is under.
-          if (!fired && (!view || (!mounts.length && gy > 1))) {
-            this.scene.flak.fire(ev.x, gy, ev.z, ev.tx, ty, ev.tz, ev.cal, ev.n, fx);
-          }
-          if (!fired && view && mounts.length) break;
-          audio.aa(ev.cal, ev.n, { x: ev.x, y: gy, z: ev.z });
-
+            // A ship with no light guns of her model's own still puts it up.
+            if (!fired && !view.aaMounts.some((m) => m?.userData.muzzles?.length) && view.group.position.y + 14 > 1) {
+              this.scene.flak.fire(ev.x, view.group.position.y + 14, ev.z, ev.tx, ty, ev.tz, AA_PLAIN, ev.cal, clamp(Math.round(ev.n / 3), 2, 12), fx);
+            } else if (!fired) break;
+          } else this.scene.flak.fire(ev.x, 16, ev.z, ev.tx, ty, ev.tz, AA_PLAIN, ev.cal, clamp(Math.round(ev.n / 3), 2, 12), fx);
+          audio.aa(ev.cal, ev.n, { x: ev.x, y: view ? view.group.position.y + 14 : 16, z: ev.z });
           break;
         }
         // A missile's launcher getting ready: on her own bridge, the word.
         case 'mslOrder': {
           // A trainable launcher swings onto the bearing it is firing on.
           const v = this.scene.shipViews.get(ev.ship);
-          v?.group.userData.trainLauncher?.(ev.at, ev.b);
+          v?.group.userData.trainLauncher?.(ev.at, ev.b, ev.hold);
           v?.hatches?.bear.set(`${ev.k}${ev.at}`, ev.b);
+          v?.hatches?.cell.set(`${ev.k}${ev.at}`, ev.c || 0);
           // And the lid over it opens, if there is anybody near enough to see.
           if (v?.hatches && v.group.position.distanceTo(this.scene.camera.position) < LIDS_SEEN) {
             v.hatches.open(ev.k, ev.at, ev.hold || 0.3, ev.b);
@@ -4406,11 +4512,12 @@ export class Battle {
           // box stands now; anything out of a cell, a canister or off an arm
           // from where it is on the ship as she is drawn.
           const box = ev.k === 'tomahawk' && !ev.v && v && v.launcherMouth ? v.launcherMouth(ev.at) : null;
-          const from = box ? { o: box, d: v.launcherLine(ev.at), len: 6.2 }
-            : v?.hatches?.exit(ev.k, ev.at, v.hatches.bear.get(`${ev.k}${ev.at}`) || 0) || { o: { x: ev.x, y: ev.y, z: ev.z }, d: { x: 0, y: 1, z: 0 } };
+          const where = () => (box ? { o: v.launcherMouth(ev.at), d: v.launcherLine(ev.at), len: 6.2 }
+            : v?.hatches?.exit(ev.k, ev.at, v.hatches.bear.get(`${ev.k}${ev.at}`) || 0));
+          const from = where() || { o: { x: ev.x, y: ev.y, z: ev.z }, d: { x: 0, y: 1, z: 0 } };
           if (box) v.boxCell(ev.at);
           v?.hatches?.gone(ev.k, ev.at);
-          this.scene.missiles.launch(ev.k, from.o, from.d, from);
+          this.scene.missiles.launch(ev.k, from.o, from.d, from, where);
           const cold = !!launchOfKind(ev.k).eject;
           // Lit aboard, it is the motor; thrown out, a thump of gas, and the
           // motor is heard when it lights.
@@ -4457,7 +4564,7 @@ export class Battle {
         // A missile pulled off its mark by one of them: said to the pilot it
         // was coming for.
         case 'decoyed':
-          if (this.flight && this.flight.id === ev.pl) this.hud.alert('Missile decoyed — it went for the flares');
+          if (this.flight && this.flight.id === ev.pl) this.hud.alert('Missile decoyed, it went for the flares');
           break;
         case 'samBurst':
           fx.flakBurst(ev.x, ev.y, ev.z, 260);
@@ -4480,27 +4587,33 @@ export class Battle {
           // missile it is on, laid on it while it fires.
           const view = this.scene.shipViews.get(ev.ship);
           if (!view) break;
-          const ox = view.group.position.x, oz = view.group.position.z;
-          view.holdLight(ev.m, Math.atan2(ev.x - ox, ev.z - oz),
-            Math.atan2(ev.y - 20, Math.max(1, Math.hypot(ev.x - ox, ev.z - oz))), 0.4);
-          const ps = view.muzzles('aa', ev.m);
-          const p = ps[0] || { x: ox, y: view.group.position.y + 22, z: oz };
-          this.scene.flak.fire(p.x, p.y, p.z, ev.x, ev.y, ev.z, 20, 14, fx);
-          audio.aa(20, 30, { x: p.x, y: p.y, z: p.z });
+          const at = this.markFinder('m', ev.i, ev);
+          view.trackLight(ev.m, at, 0.5);
+          const m = view.aaMounts[ev.m], mark = at();
+          if (!m || !mark || !m.userData.muzzles?.length) break;
+          // Not till it is round on it: the rod of tracer leaves its barrels.
+          if (!view.lightOn(mark, 0.12, AA_LIST).includes(ev.m)) break;
+          const n = m.userData.muzzles.length;
+          let k = 0;
+          this.scene.flak.salvo((q, out) => muzzleWorld(m, k++ % n, out), mark, dispersionOf(view.aaGuns[ev.m]), {
+            cal: view.aaGuns[ev.m]?.caliber || 20, each: 8, gap: 0.015, first: true,
+            way: { x: mark.vx || 0, y: mark.vy || 0, z: mark.vz || 0 }, drop: true, effects: fx,
+          }, m.userData.wander ||= {});
+          audio.aa(20, 30, muzzleWorld(m, 0, AA_AT));
           break;
         }
         case 'alcmAway': {
           // One of a B-52's cruise missiles away, and what it is going for.
           const ours = ev.tm === this.team;
           const at = { s: 'ship', b: 'ground target', g: 'ground target', a: 'aircraft', m: 'missile' }[ev.tk] || 'target';
-          this.hud.alert(ours ? `Nuclear cruise missile away — ${at} (${ev.left} left)`
-            : 'Enemy B-52 — nuclear cruise missile launched');
+          this.hud.alert(ours ? `Nuclear cruise missile away, ${at} (${ev.left} left)`
+            : 'Enemy B-52, nuclear cruise missile launched');
           break;
         }
         case 'nukeAway': {
           // The one weapon of a Silverplate formation, gone from her bay.
           const ours = ev.tm === this.team;
-          this.hud.alert(ours ? 'Atomic bomb away' : 'Enemy B-29 — atomic bomb away');
+          this.hud.alert(ours ? 'Atomic bomb away' : 'Enemy B-29, atomic bomb away');
           break;
         }
         case 'nuke': {
@@ -4518,6 +4631,7 @@ export class Battle {
           // sea in sight.
           const kv = Math.min(k, 2.5);
           this.scene.nukes.add(ev.x, ev.y, ev.z, !!ev.land, t0, kv);
+          this.scene.nukeBlast.add(ev.x, ev.z, !!ev.land, k);
           // Its wave is the sea from here on (see burstSwell).
           if (!ev.land && t0 != null) this.scene.ocean.addBurst(ev.x, ev.z, t0, k);
           (this.nukeAt || (this.nukeAt = new Map())).set(ev.i, { x: ev.x, z: ev.z, k, land: !!ev.land });
@@ -4592,16 +4706,16 @@ export class Battle {
           // The shock has reached one of ours.
           if (ev.ship === this.shipId) {
             this.shake = Math.max(this.shake, 1.8);
-            this.hud.alert(ev.b >= 1 ? 'Caught in the blast' : 'Blast wave — heavy damage');
+            this.hud.alert(ev.b >= 1 ? 'Caught in the blast' : 'Blast wave, heavy damage');
           }
           break;
         case 'nukeWave':
           // The third thing it does: the sea it shoved aside, coming back.
           if (ev.ship === this.shipId) {
             this.shake = Math.max(this.shake, Math.min(1.6, 0.3 + ev.h / 16));
-            this.hud.alert(ev.cap === 2 ? `Capsized by the wave — ${Math.round(ev.h)} m sea`
-              : ev.cap === 1 ? `Laid on her beam ends — ${Math.round(ev.h)} m sea`
-                : `Wave from the burst — ${Math.round(ev.h)} m sea`);
+            this.hud.alert(ev.cap === 2 ? `Capsized by the wave, ${Math.round(ev.h)} m sea`
+              : ev.cap === 1 ? `Laid on her beam ends, ${Math.round(ev.h)} m sea`
+                : `Wave from the burst, ${Math.round(ev.h)} m sea`);
           } else if (ev.cap === 2) {
             const who = this.names.get(ev.ship);
             if (who) this.hud.alert(`${who} capsized by the wave`);
@@ -4621,14 +4735,14 @@ export class Battle {
         }
         case 'moCharge': {
           const ours = ev.tm === this.team;
-          if (ev.up) this.hud.alert(ours ? 'Monster One is under her keel, gathering her breath' : 'Blue light under the water — Monster One is beneath us');
-          else this.hud.alert(ours ? 'Monster One is gathering her atomic breath' : 'Monster One is charging her atomic breath — take cover');
+          if (ev.up) this.hud.alert(ours ? 'Monster One is under her keel, gathering her breath' : 'Blue light under the water, Monster One is beneath us');
+          else this.hud.alert(ours ? 'Monster One is gathering her atomic breath' : 'Monster One is charging her atomic breath, take cover');
           const v = this.scene.shipViews.get(ev.ship);
           if (v) audio.breathCharge({ x: v.group.position.x, y: ev.up ? -20 : 60, z: v.group.position.z }, ev.up ? MONSTER.under.charge : MONSTER.breath.climb + MONSTER.breath.throat);
           break;
         }
         case 'moFire': {
-          this.hud.alert(ev.up ? 'Atomic breath — up through her keel' : 'Atomic breath');
+          this.hud.alert(ev.up ? 'Atomic breath, up through her keel' : 'Atomic breath');
           // Up through a ship: the sea over her thrown up around the beam.
           if (ev.up) fx.splash(ev.x, ev.z, 1400, { kind: 'bomb' });
           const v = this.scene.shipViews.get(ev.ship);
@@ -4837,7 +4951,7 @@ export class Battle {
           fx.debris(ev.x, g + 3, ev.z, Math.max(6, ev.cal / 12));
           audio.explosion(Math.min(ev.bomb ? 1 : 0.6, 0.12 + ev.cal / (ev.bomb ? 400 : 700)), { x: ev.x, y: g + 3, z: ev.z });
           // In the town: lamp-posts and trees knocked flat, cars thrown over.
-          this.scene.worksView?.blast(ev.x, ev.z, ev.cal);
+          this.scene.worksView?.blast(ev.x, ev.z, ev.cal, g, !!ev.bomb);
           break;
         }
         case 'bldghit':
@@ -5129,14 +5243,14 @@ export class Battle {
           fx.splash(ev.x, ev.z, 90, { kind: 'bow' });
           audio.hit('ricochet', 203, { x: ev.x, y: 0, z: ev.z });
           if (ev.owner === this.shipId) this.hud.ribbon('TORPEDO NOT ARMED');
-          if (ev.victim === this.shipId) this.hud.alert('Torpedo struck us before it armed — it sank, no damage');
+          if (ev.victim === this.shipId) this.hud.alert('Torpedo struck us before it armed, no damage');
           break;
         case 'torpGlance':
           // Too slantwise for its pistol: it slides off along her and runs on.
           fx.splash(ev.x, ev.z, 60, { kind: 'bow' });
           audio.hit('ricochet', 203, { x: ev.x, y: 0, z: ev.z });
           if (ev.owner === this.shipId) this.hud.ribbon('TORPEDO GLANCED OFF');
-          if (ev.victim === this.shipId) this.hud.alert('Torpedo glanced off our side — no damage');
+          if (ev.victim === this.shipId) this.hud.alert('Torpedo glanced off our side, no damage');
           break;
         case 'bombhit':
           // On a ship: what it does to her is bombPen's to show. On a wreck, or
@@ -5185,8 +5299,8 @@ export class Battle {
             const slow = own && Math.abs(own.v || 0) < 5;
             const shallow = own && (own.dcs ?? 99) <= 20;
             this.hud.alert(slow && shallow
-              ? `Pattern away — ${ev.n} charges. GET WAY ON HER`
-              : `Pattern away — ${ev.n} charges`);
+              ? `Pattern away, ${ev.n} charges. GET WAY ON HER`
+              : `Pattern away, ${ev.n} charges`);
           }
           // The cans going over the stern and the throwers' charges into the sea.
           audio.splash(80, { x: ev.x, y: 1, z: ev.z });
@@ -5207,7 +5321,7 @@ export class Battle {
           // Her parties got enough of the sea out of her in time: she has
           // come back up and she steams on.
           const who = ev.ship === this.shipId ? 'We have' : `${this.names.get(ev.ship) || 'A ship'} has`;
-          this.hud.alert(`${who} been saved -- ship stabilised`);
+          this.hud.alert(`${who} been saved, ship stabilised`);
           break;
         }
         case 'sinking': {
@@ -5215,7 +5329,7 @@ export class Battle {
           // fighting, and she has as long as the sea gives her.
           const who = ev.ship === this.shipId ? 'We are' : `${this.names.get(ev.ship) || 'A ship'} is`;
           const mins = Math.max(1, Math.round((ev.T || 60) / 60));
-          this.hud.alert(`${who} sinking${ev.kind === 'capsize' ? ' and capsizing' : ''} -- ${mins} min`);
+          this.hud.alert(`${who} sinking${ev.kind === 'capsize' ? ' and capsizing' : ''}, ${mins} min`);
           break;
         }
         case 'break': {
@@ -5307,7 +5421,7 @@ export class Battle {
             view.shudder = { t: 0, a: 0.22 * big, p: 0.006 * big * Math.sign(lz || 1), r: 0.004 * big };
           }
           this.shake = Math.max(this.shake, ev.ship === this.shipId ? 0.45 : 0.15);
-          if (this.board && ev.ship === this.conned()) this.board.flash(ev.at, lz);
+          if (this.board && this.hud.panel === 'dmg' && ev.ship === this.conned()) this.board.flash(ev.at, lz);
           if (ev.ship === this.shipId) {
             let gun = '';
             if (ev.g && cls) {
@@ -5481,10 +5595,12 @@ export class Battle {
           break;
         }
         case 'fall': {
-          // A mounting with the deck under it shot away: down through the hole.
+          // A mounting with the deck under it shot away: down into the hole, and
+          // still there, wrecked.
           const view = this.scene.shipViews.get(ev.ship);
           if (view && view.dropMount(ev.k, ev.i)) {
-            this.scene.debris.burst(ev.x, ev.y, ev.z, ev.k === 'main' ? 3.5 : 1.6, 0.4);
+            this.scene.debris.burst(ev.x, ev.y, ev.z, ev.k === 'main' ? 2 : 1, 0.4, 0.2);
+            fx.bursts?.smoke(ev.x, ev.y, ev.z, ev.k === 'main' ? 7 : 3, { n: 2, life: 6, tone: 0.2, over: 0.6 });
             audio.hit('pen', ev.k === 'main' ? 406 : 127, { x: ev.x, y: ev.y, z: ev.z });
           }
           if (ev.ship === this.shipId) {
@@ -5504,17 +5620,11 @@ export class Battle {
           if (mrig && ev.how === 'bite') mrig.mouthFull = 2.6;
           if (view && (view.tossMount(ev.k, ev.i, ev.how, ev.dx || 0, ev.dz || 0, ev.sd || 0, ev.pw ?? 0.6, mrig)
             || view.tossWelded(ev.x, ev.y, ev.z, ev.how, ev.dx || 0, ev.dz || 0))) {
-            if (ev.how === 'mag' && (ev.pw ?? 0.6) < 0.35) {
-              // Charges burning in its hoist rather than a magazine going off:
-              // a gout of flame and smoke, and the mounting shifted off its ring.
-              const size = ev.k === 'main' ? 1.6 : ev.k === 'sec' ? 1.1 : 0.8;
-              fx.explosion(ev.x, ev.y + 1, ev.z, size);
-              this.scene.debris.burst(ev.x, ev.y + 2, ev.z, 1 + size, 0.4);
-              audio.explosion(Math.min(1.2, size * 0.5), { x: ev.x, y: ev.y + 2, z: ev.z });
-            } else if (ev.how === 'mag') {
-              const size = ev.k === 'main' ? 2.6 : ev.k === 'sec' ? 1.8 : 1.2;
-              fx.explosion(ev.x, ev.y + 2, ev.z, size);
-              this.scene.debris.burst(ev.x, ev.y + 3, ev.z, 3 + size * 2, 0.7 + size * 0.2);
+            if (ev.how === 'mag') {
+              // The magazine under it: a jet of burning cordite up the empty
+              // barbette with the gunhouse riding on top of it.
+              const size = (ev.k === 'main' ? 2.4 : ev.k === 'sec' ? 1.3 : 0.7) * (0.75 + 0.5 * (ev.pw ?? 0.6));
+              fx.gunMagazine(ev.x, ev.y, ev.z, size);
               audio.explosion(Math.min(1.6, size * 0.6), { x: ev.x, y: ev.y + 2, z: ev.z });
             } else {
               this.scene.debris.burst(ev.x, ev.y + 2, ev.z, ev.k === 'main' ? 4 : 2, 0.5);
@@ -5547,9 +5657,9 @@ export class Battle {
           // damaged, which the wire's gun states draw.
           const name = ev.k === 'main' ? 'Turret' : ev.k === 'sec' ? 'Secondary mount' : 'AA mount';
           if (ev.ship === this.shipId) {
-            this.hud.alert(!ev.pen ? `Bomb on ${name.toLowerCase()} -- armour held, gun damaged`
-              : ev.roof > 0 ? `Bomb through ${name.toLowerCase()} armour -- gun blown up`
-                : `Bomb on unprotected ${name.toLowerCase()} -- gun blown up`);
+            this.hud.alert(!ev.pen ? `Bomb on ${name.toLowerCase()}, armour held, gun damaged`
+              : ev.roof > 0 ? `Bomb through ${name.toLowerCase()} armour, gun blown up`
+                : `Bomb on unprotected ${name.toLowerCase()}, gun blown up`);
           }
           break;
         }
@@ -5557,8 +5667,11 @@ export class Battle {
           // Her ready-use ammunition going off round a mounting: a burst on
           // her deck, a hole where it was, and the fire it starts.
           const size = 1.2 + (ev.cal || 40) / 1000 * 3.5;
-          fx.explosion(ev.x, ev.y + 1.5, ev.z, size);
-          this.scene.debris.burst(ev.x, ev.y + 2, ev.z, 2 + size * 1.6, 0.6 + size * 0.15);
+          // (Its magazine, which has just taken the gun off her, is drawn already.)
+          if (!ev.mag) {
+            fx.explosion(ev.x, ev.y + 1.5, ev.z, size);
+            this.scene.debris.burst(ev.x, ev.y + 2, ev.z, 2 + size * 1.6, 0.6 + size * 0.15);
+          }
           audio.explosion(size, { x: ev.x, y: ev.y + 1.5, z: ev.z });
           const view = this.scene.shipViews.get(ev.ship);
           if (view && view.plating && !view.rupture) {
@@ -5571,7 +5684,7 @@ export class Battle {
             if (l) this.scene.logDamage(ev.ship, ['hole', [l.x, ev.y, l.z, ev.rad || 1.5, null, null, 'out', 1]]);
           }
           this.shake = Math.max(this.shake, ev.ship === this.shipId ? 0.8 : 0.3);
-          if (ev.ship === this.shipId) this.hud.alert('Ready-use ammunition exploded');
+          if (ev.ship === this.shipId && !ev.mag) this.hud.alert('Ready-use ammunition exploded');
           break;
         }
         case 'bombFlood': {
@@ -5580,8 +5693,8 @@ export class Battle {
           if (ev.ship !== this.shipId) break;
           const say = () => {
             if (this.disposed) return;
-            this.hud.alert(ev.how === 2 ? 'Bomb blew out her bottom -- flooding'
-              : 'Bomb sprung her bottom plating -- taking on water');
+            this.hud.alert(ev.how === 2 ? 'Bomb blew out her bottom, flooding'
+              : 'Bomb sprung her bottom plating, taking on water');
           };
           if (ev.t > 0) setTimeout(say, ev.t * 1000 + 600); else say();
           break;
@@ -5639,14 +5752,14 @@ export class Battle {
               if (ev.on === 'gun') return;
               if (ev.on === 'works' && ev.lv <= 1) {
                 this.hud.alert(ev.lv === 0 ? 'Bomb burst on the superstructure'
-                  : 'Bomb through the superstructure -- burst in her upperworks');
+                  : 'Bomb through the superstructure, burst in her upperworks');
                 return;
               }
               const plate = { w: 'weather deck', d: 'armoured deck', s: 'splinter deck', i: 'lower deck', u: 'superstructure' };
               const last = (ev.m || [])[(ev.m || []).length - 1];
-              this.hud.alert(ev.lv === 0 ? 'Bomb burst on the deck -- it did not get through'
-                : ev.lv >= ev.of ? 'Bomb burst inside her -- every deck pierced'
-                  : `Bomb through the ${plate[(ev.m || [])[0]?.k] || 'deck'} -- the ${plate[last?.k] || 'deck'} held`);
+              this.hud.alert(ev.lv === 0 ? 'Bomb burst on the deck, it did not get through'
+                : ev.lv >= ev.of ? 'Bomb burst inside her, every deck pierced'
+                  : `Bomb through the ${plate[(ev.m || [])[0]?.k] || 'deck'}, the ${plate[last?.k] || 'deck'} held`);
             }
           };
           if (ev.t > 0) setTimeout(show, ev.t * 1000);
@@ -5713,8 +5826,11 @@ export class Battle {
           // A catapult ship's word also says which girder her scout goes off
           // (`sd`, the side the plot will put her on) and the tick the order
           // was given on, which her shot is played from (see catapult.js).
+          // `tk` is the tick the order was given on, which every deck worked on the
+          // battle's clock plays it from; and `nx` the one that is to follow her,
+          // which a carrier fetches up while this one goes (see carrier.js).
           v.group.userData.launch?.(this.deckClock(v), ev.r, ev.d, ev.k, ev.n, ev.ld, ev.sd,
-            Number.isFinite(ev.tk) ? ev.tk * DT : undefined);
+            Number.isFinite(ev.tk) && v.group.userData.simClock ? ev.tk * DT : undefined, ev.nx);
           break;
         }
         case 'alighted':
@@ -5726,12 +5842,12 @@ export class Battle {
           fx.splash(ev.x, ev.z, 50, { kind: 'bow' });
           break;
         case 'hoisting':
-          if (ev.ship === this.shipId) { this.hud.alert('Seaplane alongside — crane hooked on'); this.hud.ribbon('SEAPLANE ALONGSIDE — CRANE HOOKED ON'); }
+          if (ev.ship === this.shipId) { this.hud.alert('Seaplane alongside, crane hooked on'); this.hud.ribbon('SEAPLANE ALONGSIDE, CRANE HOOKED ON'); }
           else if (this.flight && this.flight.id === ev.i) {
             // The crane has her: the pilot is back on his bridge, and she is
             // drawn going up the ship's side off the plot.
-            this.hud.alert('Hooked on — she is being hoisted in');
-            this.hud.ribbon('HOOKED ON — HOISTING IN');
+            this.hud.alert('Hooked on, she is being hoisted in');
+            this.hud.ribbon('HOOKED ON, HOISTING IN');
             this.leaveFlight();
           }
           break;
@@ -5744,8 +5860,8 @@ export class Battle {
           }
           if (this.flight && this.flight.id === ev.i) this.leaveFlight(true);
           if (ev.ship === this.shipId) {
-            this.hud.alert(ev.own ? 'Seaplane hoisted in — refuelling and rearming' : 'Seaplane hoisted in — she is ours now, refuelling and rearming');
-            this.hud.ribbon(ev.own ? 'SEAPLANE ABOARD — REARMING' : 'SEAPLANE TAKEN ABOARD AS OURS — REARMING');
+            this.hud.alert(ev.own ? 'Seaplane hoisted in, refuelling and rearming' : 'Seaplane hoisted in, she is ours now, refuelling and rearming');
+            this.hud.ribbon(ev.own ? 'SEAPLANE ABOARD, REARMING' : 'SEAPLANE TAKEN ABOARD AS OURS, REARMING');
           }
           break;
         }
@@ -5774,7 +5890,7 @@ export class Battle {
           // Waved off: the deck was not fit to land on, or she was not fit to
           // land on it, and she goes round.
           if (ev.ship === this.shipId) {
-            this.hud.alert(WAVE_OFF[ev.why] || 'Aircraft waved off — going round');
+            this.hud.alert(WAVE_OFF[ev.why] || 'Aircraft waved off, going round');
           }
           break;
         }
@@ -5841,7 +5957,8 @@ export class Battle {
           // A gunship's 30 mm, out of the port she has it in.
           if (ev.gs) {
             const mz = this.gunshipMuzzle(ev.i, 2, ev);
-            this.scene.flak.fire(mz.x, mz.y, mz.z, ev.tx, ty, ev.tz, ev.c || 30, 10, fx);
+            this.scene.flak.salvo((k, out) => out.copy(this.gunshipMuzzle(ev.i, 2, ev)), { x: ev.tx, y: ty, z: ev.tz },
+              airGun('ac130'), { cal: ev.c || 30, each: 2, gap: 0.05, effects: fx });
             const d = { x: ev.tx - mz.x, y: ty - mz.y, z: ev.tz - mz.z };
             // Not in the eye of whoever is looking down her sight.
             if (!(this.gsSight && this.gsSight.id === ev.i)) fx.muzzle(mz.x, mz.y, mz.z, Math.atan2(d.x, d.z), 40, d);
@@ -5849,11 +5966,11 @@ export class Battle {
             break;
           }
           if (ev.hv) {
-            this.scene.flak.fire(ev.x, y - 1, ev.z, ev.tx, ty, ev.tz, ev.c || 30, 10, fx);
+            this.jetGunsDrawn(ev, y, ty, fx);
             break;
           }
           if (!this.airGunsDrawn(ev.i, ev.tx, ty, ev.tz, fx)) {
-            this.scene.flak.fire(ev.x, y - 1, ev.z, ev.tx, ty, ev.tz, 12.7, 10, fx);
+            this.scene.flak.fire(ev.x, y - 1, ev.z, ev.tx, ty, ev.tz, airGun(from && typeOf(from.k, from.r)), 12.7, 3, fx, false);
           }
           // The flicker at her muzzles, off her own model: a strike coming in
           // has guns going on the wings of the machines flying it.
@@ -5866,6 +5983,7 @@ export class Battle {
           // One of a gunship's 105s: the blast out of her side along the
           // way it was laid, and the crack of it.
           const mz = this.gunshipMuzzle(ev.i, ev.k || 0, ev);
+          this.shellFlight.fired(ev.sh, [mz], (ev.tk ?? 0) * DT);
           const c = Math.cos(ev.up || 0);
           const aim = { x: Math.sin(ev.b || 0) * c, y: Math.sin(ev.up || 0), z: Math.cos(ev.b || 0) * c };
           if (!(this.gsSight && this.gsSight.id === ev.i)) fx.muzzle(mz.x, mz.y, mz.z, ev.b || 0, ev.c || 105, aim);
@@ -5877,7 +5995,11 @@ export class Battle {
         case 'doorGun': {
           // A Caiman's door guns, firing on their own out of her cabin door:
           // tracer from the door to whatever they are on.
-          this.scene.flak.fire(ev.x, ev.y, ev.z, ev.tx, ev.ty, ev.tz, 12.7, 10, fx);
+          const d = this.planeDrawn.get(ev.i);
+          const side = d && d.n && this.time - d.at < 1 && doorSide(d.mats[0], ev);
+          const from = side ? (k, out) => out.set(side * 1.75, 0.1, 1.2).applyMatrix4(d.mats[k % d.n]) : (k, out) => out.set(ev.x, ev.y, ev.z);
+          this.scene.flak.salvo(from, { x: ev.tx, y: ev.ty, z: ev.tz }, handGun(12.7, true),
+            { cal: 12.7, barrels: side ? d.n : 1, each: 2, gap: 0.055, vel: side ? d.v : null, effects: fx });
           break;
         }
         case 'rearGun': {
@@ -5897,7 +6019,8 @@ export class Battle {
           for (let i = 0; i < d.n; i++) {
             const mz = this.rearMuzzle(d, g, i, RG_V);
             if (!mz) continue;
-            this.scene.flak.stream(mz.x, mz.y, mz.z, tx, ty, tz, 7.7, 2, fx, d.v, 7);
+            this.scene.flak.salvo((k, out) => this.rearMuzzle(d, g, i, out), { x: tx, y: ty, z: tz }, handGun(7.7),
+              { cal: 7.7, each: 2, gap: 0.055, vel: d.v, effects: fx });
           }
           break;
         }
@@ -5917,7 +6040,8 @@ export class Battle {
           const tz = mine ? mine.z : tgt ? tgt.z : ev.z;
           const cal = /12\.7|0\.5|\.50/.test((BOMBERS[bm.b] || {}).calibre || '') ? 12.7 : 7.7;
           const hv = { x: Math.sin(bm.h) * (bm.s || 0), y: 0, z: Math.cos(bm.h) * (bm.s || 0) };
-          this.scene.flak.stream(mz.x, mz.y, mz.z, tx, ty, tz, cal, 2, fx, hv, 7);
+          this.scene.flak.salvo((k, out) => out.copy(mountWorld(this.heavyPose(ev.i) || at, spec)), { x: tx, y: ty, z: tz },
+            handGun(cal), { cal, barrels: 2, each: 1, gap: 0.05, vel: hv, effects: fx });
           break;
         }
         case 'turretOut': {
@@ -5954,8 +6078,8 @@ export class Battle {
             role, kind, why: 'nodeck', span: (AERO[kind] || AERO.avenger).span,
           });
           if (ev.ship === this.shipId) {
-            this.hud.alert(off ? 'Aircraft lost over the side — she is listing too far'
-              : 'Aircraft lost off the bow — not enough deck');
+            this.hud.alert(off ? 'Aircraft lost over the side, she is listing too far'
+              : 'Aircraft lost off the bow, not enough deck');
           }
           break;
         }
@@ -5964,7 +6088,7 @@ export class Battle {
           // She goes into it, and there is a fire on the deck where she went.
           fx.impact(ev.x, 20, ev.z, { heading: ev.h, speed: 45, scale: 0.9, dive: 0 });
           audio.explosion(1.2, { x: ev.x, y: 20, z: ev.z });
-          if (ev.ship === this.shipId) this.hud.alert('Crash on deck — flight deck out');
+          if (ev.ship === this.shipId) this.hud.alert('Crash on deck, flight deck out');
           break;
         }
         case 'ram': {
@@ -5975,7 +6099,7 @@ export class Battle {
           fx.impact(ev.x, ev.y, ev.z, { heading: ev.h, speed: ev.v, armed: !!ev.armed });
           audio.explosion(big, { x: ev.x, y: ev.y, z: ev.z });
           if (ev.ship === this.shipId) {
-            this.hud.alert(ev.armed ? 'Aircraft into the ship — she was carrying'
+            this.hud.alert(ev.armed ? 'Aircraft into the ship, she was carrying'
               : 'Aircraft into the ship');
           } else if (ev.team === this.team) {
             this.hud.ribbon(`RAM  ${ev.dmg}`, 'cit');
@@ -6003,8 +6127,8 @@ export class Battle {
           if (ev.i === this.shipId) this.shake = Math.max(this.shake, 0.5 + Math.min(1, (ev.v || 0) / 12));
           if (ev.i === this.shipId) {
             this.hud.alert(ev.at >= 0
-              ? 'AGROUND forward — go astern to come off'
-              : 'AGROUND aft — go ahead to come off');
+              ? 'AGROUND forward, go astern to come off'
+              : 'AGROUND aft, go ahead to come off');
           }
           break;
         }
@@ -6013,7 +6137,7 @@ export class Battle {
           break;
         case 'stranded':
           if (ev.i === this.shipId) {
-            this.hud.alert('STRANDED — screws out of the water, she will not come off');
+            this.hud.alert('STRANDED, screws out of the water, she will not come off');
           } else if (ev.team === this.team) {
             this.hud.ribbon('SHIP STRANDED', 'cit');
           }
@@ -6034,6 +6158,7 @@ export class Battle {
           audio.explosion(1.3, { x: ev.x, y: ev.y + 3, z: ev.z });
           break;
         case 'airHit':
+          if (!ev.ar && this.cabin && this.cabin.id === ev.i) this.cabinRound(ev);
           // Where a burst from an aeroplane's guns actually arrived. Small, and
           // there are a lot of them, so it is sparks and nothing else -- or,
           // into the sea, a little white spout where each one went in.
@@ -6041,11 +6166,12 @@ export class Battle {
           // Rung off her armour: a bright spray of sparks and nothing more.
           else if (ev.ar) fx.hit(ev.x, ev.y, ev.z, 'air', 4);
           else fx.hit(ev.x, ev.y, ev.z, ev.air ? 'air' : 'splash', ev.air ? 8 : 13);
+          if (ev.land) this.scene.worksView?.chip(ev.x, ev.y, ev.z);
           break;
         case 'flakOut':
           if (ev.ship === this.shipId) {
             this.hud.alert(ev.dead ? 'Close-range mounting wrecked'
-              : 'Close-range mounting out — crew down');
+              : 'Close-range mounting out, crew down');
           }
           break;
         case 'planeDown': {
@@ -6086,7 +6212,7 @@ export class Battle {
           if (ev.team === this.team) this.hud.alert('Aircraft on fire');
           break;
         case 'planeCrippled':
-          if (ev.team === this.team) this.hud.alert('Aircraft hit — turning back');
+          if (ev.team === this.team) this.hud.alert('Aircraft hit, turning back');
           break;
         case 'planesLost':
           // Nothing falls here. Every machine of her still in the air was
@@ -6995,7 +7121,8 @@ export class Battle {
       // there is to see is the inside of a mid-upper turret.
       const bm = (this.bombersNow || []).find((x) => x.i === this.watching.id);
       if (!bm) return null;
-      return { x: bm.x, y: bm.y, z: bm.z, span: 80, eye: 4 };
+      // Looked out from, it is from over her back, clear of her wing and her engines.
+      return { x: bm.x, y: bm.y, z: bm.z, span: 80, eye: OVER_HER[bm.b] ?? 7, out: 0 };
     }
     if (this.watching.kind === 'plane') {
       // Riding one of your own. She is the carrier's own model for the whole
@@ -7257,7 +7384,7 @@ export class Battle {
     if (air.heavy) {
       const n = this.heavyTurrets(air).length;
       this.hud.alert(`${TURRET_NAME[row.turret] || row.turret} turret`
-        + (n > 1 ? ` — B or 1–${n} to change, Esc to leave` : ' — Esc to leave'));
+        + (this.input?.touch ? '' : n > 1 ? `, B or 1–${n} to change, Esc to leave` : ', Esc to leave'));
     }
     audio.click();
   }
@@ -7351,7 +7478,7 @@ export class Battle {
       held: false, sentAt: 0, firedAt: 0, hold: 0,
     };
     this.gsUi(true);
-    this.hud.alert('Gun sight — drag to aim, Space or FIRE to shoot, 1–2 or T for the gun, Z or wheel to zoom, Esc to leave');
+    this.hud.alert(this.input?.touch ? 'Drag to aim, press FIRE to shoot' : 'Drag to aim, Space to shoot, T for the gun, wheel to zoom, Esc to leave');
     audio.click();
   }
 
@@ -8012,7 +8139,7 @@ export class Battle {
     // centre of the screen whatever the mouse did.
     this.input.releaseLock();
     this.hud.setFlyMissiles(hasRack(this.flight.rack), rackLabel(this.flight.rack));
-    if (hasRack(this.flight.rack)) this.hud.alert('Missiles armed — nose on a target, R to lock, F to fire');
+    if (hasRack(this.flight.rack)) this.hud.alert(this.input?.touch ? 'Missiles armed, nose on a target' : 'Missiles armed, nose on a target, R to lock, F to fire');
     this.hud.setChaff(this.flight.chaff);
     // Her dive brakes, on a type that has them -- and out already, if the
     // autopilot was half way down a dive with them when she was taken.
@@ -8044,7 +8171,7 @@ export class Battle {
     if (this.flight.stores.length > 1) this.hud.alert('Weapons: T or tap the selector to switch · G or DROP to release · Y single or ripple');
     this.hud.setFlightIdent(PLANE_NAME[kind] || 'Aircraft',
       (ship ? `off ${ship.n || 'the fleet'}` : 'off the fleet') + (oneWay ? ' · one way' : ''));
-    if (oneWay) this.hud.alert('Catapult launch: no way back aboard — go in when she is done');
+    if (oneWay) this.hud.alert('Catapult launch: no way back aboard, go in when she is done');
     if (!this.planeBoard) {
       const cv = document.getElementById('fly-damage-board');
       if (cv) this.planeBoard = new PlaneBoard(cv);
@@ -8461,6 +8588,8 @@ export class Battle {
     if (!bm) return;
     const kind = bm.b || 'lancaster';
     const aero = HEAVY_AERO[kind] || HEAVY_AERO.lancaster;
+    // What is inside her starts on its way now, so it is there when he goes to walk her.
+    loadInside(kind).catch(() => {});
     const spec = BOMBERS[kind] || BOMBERS.lancaster;
     // He takes the leading machine of those still flying: if her leader has
     // gone down he is put in the next of them, where she is, and not in the
@@ -8504,9 +8633,6 @@ export class Battle {
       },
       pilot: new Pilot(aero, {
         x: bm.x + off.x, y: bm.y + off.y, z: bm.z + off.z, heading: bm.h, speed: aero.vMax * 0.70,
-        // Thirty tonnes is thirty tonnes: livelier under a player, but not a
-        // fighter. A jet is one, and is thrown about like one.
-        agility: spec.cannon ? AGILITY : 1.35,
       }),
       from: 0,
       dm: bm.dm || null,
@@ -8554,7 +8680,7 @@ export class Battle {
       f.only = null;
       this.paintStores();
     }
-    if (spec.gunship) this.hud.alert('Her crew fight the guns — B, DROP or GUN SIGHT to lay them yourself');
+    if (spec.gunship) this.hud.alert('Her crew fight the guns, GUN SIGHT to lay them yourself');
     // Nothing that size is rolled or looped.
     this.hud.setMoves(false);
     this.hud.setFlightIdent(spec.name || 'Heavy bomber',
@@ -8607,9 +8733,9 @@ export class Battle {
       // the missile goes at that one thing (see alcmLocked in sim.js).
       if (f.asked > 0) return;
       const L = f.lock;
-      if (!L || !L.at) { this.hud.alert('No target — put her nose on one'); return; }
-      if (!L.locked) { this.hud.alert('Not locked yet — hold her on it'); return; }
-      if (!L.kind) { this.hud.alert('Out of reach — fly closer'); return; }
+      if (!L || !L.at) { this.hud.alert('No target, put her nose on one'); return; }
+      if (!L.locked) { this.hud.alert('Not locked yet, hold her on it'); return; }
+      if (!L.kind) { this.hud.alert('Out of reach, fly closer'); return; }
       f.asked = 1.5;
       this.net.send({ t: 'dropb', i: f.id, tk: L.tk, tg: L.id });
       audio.click();
@@ -8652,12 +8778,12 @@ export class Battle {
     if (!f || (f.heavy && !f.hog)) return;
     const s = stationOf(f.stores, f.sel);
     if (!s) {
-      this.hud.alert(f.stores.length ? 'No weapon selected — T to pick one' : 'Nothing on her rack — her guns are her weapon');
+      this.hud.alert(f.stores.length ? 'No weapon selected' : 'Nothing on her rack, her guns are her weapon');
       return;
     }
     if (s.kind === 'missile') { if (f.hog) this.hogMissile(); else this.fireLockedMissile(); return; }
     if (s.n <= 0) {
-      this.hud.alert(`No ${s.label.toLowerCase()} left — T for the next weapon`);
+      this.hud.alert(`No ${s.label.toLowerCase()} left`);
       return;
     }
     if (f.asked > 0) return;
@@ -8678,9 +8804,9 @@ export class Battle {
     if (!f || !f.hog) return;
     if (!hasRack(f.rack)) { this.hud.alert('No Mavericks left'); return; }
     const L = f.lock;
-    if (!L || !L.at) { this.hud.alert('No target — put her nose on one'); return; }
-    if (!L.locked) { this.hud.alert('Not locked yet — hold her on it'); return; }
-    if (!L.kind) { this.hud.alert('Out of reach — fly closer'); return; }
+    if (!L || !L.at) { this.hud.alert('No target, put her nose on one'); return; }
+    if (!L.locked) { this.hud.alert('Not locked yet, hold her on it'); return; }
+    if (!L.kind) { this.hud.alert('Out of reach, fly closer'); return; }
     if (f.asked > 0) return;
     f.asked = 0.8;
     this.net.send({ t: 'dropb', i: f.id, w: 'agm65', n: 1, tk: L.tk, tg: L.id });
@@ -8692,7 +8818,7 @@ export class Battle {
   pickStore(id = null) {
     const f = this.flight;
     if (!f || (f.heavy && !f.hog) || !f.stores.length) {
-      if (f && !f.heavy) this.hud.alert('Nothing on her rack — her guns are her weapon');
+      if (f && !f.heavy) this.hud.alert('Nothing on her rack, her guns are her weapon');
       return;
     }
     const to = id ? stationOf(f.stores, id) : stationOf(f.stores, nextStore(f.stores, f.sel));
@@ -8713,7 +8839,7 @@ export class Battle {
     const f = this.flight;
     if (!f || (f.heavy && !f.hog)) return;
     f.salvo = f.salvo === 'single' ? 'all' : 'single';
-    this.hud.alert(f.salvo === 'single' ? 'Release: SINGLE — one bomb, or a pair of rockets, a press' : 'Release: RIPPLE — the whole load at once');
+    this.hud.alert(f.salvo === 'single' ? 'Release: SINGLE, one bomb, or a pair of rockets, a press' : 'Release: RIPPLE, the whole load at once');
     this.paintStores();
     audio.click();
   }
@@ -8825,7 +8951,7 @@ export class Battle {
    * The heavy being flown -- or the one being watched -- is handed to her own
    * crew, as leaving the cockpit always does, and the man goes aft of the
    * flight deck: she flies on in her formation with him aboard, drawn whole
-   * round him (bomberInterior.js), her crew at their stations and her
+   * round him (kitHeavy.js), her crew at their stations and her
    * gunners in their turrets. Stick or WASD walks him, the drag looks, I or
    * Escape takes him off her again.
    */
@@ -8835,6 +8961,14 @@ export class Battle {
     const bm = (this.bombersNow || []).find((q) => q.i === id);
     if (!bm) return;
     const kind = bm.b || 'lancaster';
+    // What is inside her is fetched when it is wanted; he goes aboard once it is in, if he is still with her.
+    if (!insideReady(kind)) {
+      loadInside(kind).then(() => {
+        const still = this.flight?.heavy ? this.flight.id : this.watching?.kind === 'bomber' ? this.watching.id : null;
+        if (still === id && !this.cabin && insideReady(kind)) this.enterCabin();
+      }, () => {});
+      return;
+    }
     const g = heavyBomber(kind);
     const walk = g.userData.aboard?.(true);
     if (!walk) { this.hud.alert('There is no room to walk aboard her'); return; }
@@ -8848,16 +8982,16 @@ export class Battle {
     const sc = this.scene.heavies.scene;
     g.rotation.order = 'YXZ';
     sc.add(g);
-    const lamp = new THREE.PointLight(0xffdcae, 2.2, 9, 1.4);
+    const lamp = new THREE.PointLight(0xffdcae, 7, 9, 1.4);
     g.add(lamp);
     const crew = [];
     g.traverse((o) => { if (o.userData.airman) crew.push(o); });
     this.cabin = {
-      id, kind, g, walk, lamp, crew, gore: new Gore(sc), seen: true, missed: 0,
+      id, kind, g, walk, lamp, crew, gore: new Gore(g, walk), seen: true, missed: 0,
       w: { x: walk.start[0], z: walk.start[2], y: walk.start[1] + 1.6, yaw: 0, pitch: -0.05, bob: 0 },
     };
     this.hud.setHumanSight({ where: `Aboard the ${BOMBERS[kind]?.name || 'bomber'}` });
-    this.hud.alert('Aboard her -- stick or WASD to walk, drag to look, I to come away');
+    this.hud.alert(this.input?.touch ? 'Left side walks, right side looks' : 'WASD to walk, drag to look, I to leave');
     audio.click();
   }
 
@@ -8866,9 +9000,8 @@ export class Battle {
     const c = this.cabin;
     if (!c) return;
     this.cabin = null;
-    c.gore.clear();
+    c.gore.dispose();
     c.g.parent?.remove(c.g);
-    c.gore.drops.parent?.remove(c.gore.drops);
     this.hud.setHumanSight(null);
     this.input.orbiting = false;
     const cam = this.scene.camera;
@@ -8944,9 +9077,25 @@ export class Battle {
     if (!man || !man.userData.alive) return;
     man.updateMatrixWorld(true);
     const at = new THREE.Vector3().setFromMatrixPosition(man.matrixWorld);
-    at.y += 0.5;
-    const r = Math.random();
-    man.userData.hit(at.add(new THREE.Vector3(0.2, 0, 0.2)), r < 0.25 ? 0.7 : r < 0.8 ? 1.8 : 4, c.gore);
+    // Somewhere about him, and from any side.
+    const r = Math.random(), a = Math.random() * 6.283;
+    man.userData.hit(at.add(new THREE.Vector3(Math.sin(a) * 0.4, 0.05 + Math.random() * 0.75, Math.cos(a) * 0.4)), r < 0.25 ? 0.7 : r < 0.8 ? 1.8 : 4, c.gore);
+  }
+
+  /**
+   * A round into the machine he is aboard, by one of her crew below decks: it wounds him, on
+   * the side it came in. Her pilots' and her gunners' fates are the battle's to say.
+   */
+  cabinRound(ev) {
+    const c = this.cabin, at = new THREE.Vector3(ev.x, ev.y, ev.z), p = new THREE.Vector3();
+    let man = null, best = 1.3;
+    for (const m of c.crew) {
+      if (m.userData.pose === 'pilot' || (c.g.userData.turrets || []).some((t) => { let in_ = false; t.ring.traverse((o) => { in_ ||= o === m; }); return in_; })) continue;
+      const d = m.getWorldPosition(p).distanceTo(at);
+      if (d < best) { best = d; man = m; }
+    }
+    if (!man || Math.random() > 0.5) return;
+    man.userData.hit(at, 0.35 + Math.random() * 0.3, c.gore);
   }
 
   leaveFlight(lost = false, crashed = false) {
@@ -8997,7 +9146,7 @@ export class Battle {
     const on = f.pilot.setHover(!f.pilot.hover);
     f.hoverThr = this.hud.fly ? this.hud.fly.throttle : null;
     this.hud.setHover(true, on);
-    if (on) this.hud.alert('Hover hold — move the throttle to fly on');
+    if (on) this.hud.alert('Hover hold, move the throttle to fly on');
     audio.click();
   }
 
@@ -9111,7 +9260,7 @@ export class Battle {
         this.pieces.spawn(this.scene.flights, f.kind, groups, m,
           { x: n.x * fp.v, y: n.y * fp.v, z: n.z * fp.v }, { seed: f.id || 1 });
         const lost = f.cut & ~was;
-        this.hud.alert(lost & (CUT.tailL | CUT.tailR) ? 'Tailplane shot away -- she turns badly' : 'Wing shot away');
+        this.hud.alert(lost & (CUT.tailL | CUT.tailR) ? 'Tailplane shot away, she turns badly' : 'Wing shot away');
       }
     }
     // And how many of her are left in the air beside you.
@@ -9135,8 +9284,8 @@ export class Battle {
         // A load has gone. The pilot is told once, and the key comes back
         // alive only if there is another run in her.
         if (left < f.loads && f.load?.cannon) {
-          this.hud.alert(left > 0 ? `Guns firing — ${left} ${left === 1 ? 'burst' : 'bursts'} left` : 'Guns firing — last of her rounds');
-        } else if (left < f.loads) this.hud.alert(left > 0 ? 'Sticks away — one load left' : 'Sticks away');
+          this.hud.alert(left > 0 ? `Guns firing, ${left} ${left === 1 ? 'burst' : 'bursts'} left` : 'Guns firing, last of her rounds');
+        } else if (left < f.loads) this.hud.alert(left > 0 ? 'Sticks away, one load left' : 'Sticks away');
         // The aimer stays at the bay long enough to see where they went, and
         // then the view comes back up to the cockpit by itself.
         if (left < f.loads && this.bombSight && !f.load?.cannon) {
@@ -9198,7 +9347,7 @@ export class Battle {
     // the pilot's again.
     if (p.depart > 0 && !f.spun) {
       f.spun = true;
-      this.hud.alert('She has departed — spinning');
+      this.hud.alert('She has departed, spinning');
     } else if (!(p.depart > 0)) f.spun = false;
     // And the ailerons under the pilot's own hand: Q and E roll her for as
     // long as they are held, which is an aileron roll, a barrel roll with the
@@ -9367,8 +9516,8 @@ export class Battle {
     // Down on the water, or off it again: the pilot is told what he can do.
     if (!f.heavy && p.afloat !== !!f.wasAfloat) {
       if (p.afloat) {
-        this.hud.alert('Down on the water — taxi alongside a ship with a crane and stop there for 5 seconds to be hoisted in, or open up and pull back to take off');
-        this.hud.ribbon('ON THE WATER — STOP ALONGSIDE A CRANE SHIP');
+        this.hud.alert('Down on the water, taxi alongside a ship with a crane and stop there for 5 seconds to be hoisted in, or open up and pull back to take off');
+        this.hud.ribbon('ON THE WATER, STOP ALONGSIDE A CRANE SHIP');
         this.hud.ribbon('OPEN UP AND PULL BACK TO TAKE OFF', 'miss');
       } else if (f.wasAfloat !== undefined) {
         this.hud.alert('Off the water');
@@ -9379,7 +9528,7 @@ export class Battle {
     // Stopped alongside under a crane: how long until it is swung out to her.
     const cw = !f.heavy && p.afloat && pl && Number.isFinite(pl.cw) ? pl.cw : null;
     if (cw !== f.craneWait) {
-      if (cw !== null && cw > 0) this.hud.ribbon(`ALONGSIDE — HOLD HER THERE, CRANE IN ${cw}s`);
+      if (cw !== null && cw > 0) this.hud.ribbon(`ALONGSIDE, HOLD HER THERE, CRANE IN ${cw}s`);
       f.craneWait = cw;
     }
     f.sent -= dt;
@@ -9423,7 +9572,7 @@ export class Battle {
         fl: p.afloat ? 1 : undefined,
       });
     }
-    this.hud.paintCockpit({ v: p.v, y: p.y, g: p.g, stall: p.stall,
+    this.hud.paintCockpit({ v: p.v, y: p.y, g: p.g, stall: p.stall, grey: this.turret ? 0 : p.grey,
       armed: f.heavy ? f.armed : (stationOf(f.stores, f.sel)?.n || 0) > 0 });
     // Her condition, on the board along the bottom and on the line under it.
     if (this.planeBoard) this.planeBoard.update(f.dm, dt);
@@ -9480,8 +9629,7 @@ export class Battle {
     // turns the view that way; up raises it -- about the view's own axes, so
     // a drag up keeps going up through the vertical and over the top.
     const yaw = -stick.aimX * k - kx * 1.2 * dt;
-    // Held, the keys swing it round fast enough to loop her (she turns
-    // without limit: pilot.js, SHARP_G).
+    // Held, the keys swing it round fast enough to loop her.
     const pitch = -stick.aimY * k + ky * 1.8 * dt;
     stick.aimX = 0;
     stick.aimY = 0;
@@ -9691,7 +9839,7 @@ export class Battle {
       const at = project(hit.x, hit.y, hit.z);
       const bs = this.bombSight;
       this.hud.placeBombSight(at, bs.away, bs.away ? 'BOMBS AWAY'
-        : f.armed ? 'BOMB BAY — DROP AGAIN TO RELEASE · G' : 'BOMB BAY');
+        : f.armed ? 'BOMB BAY, DROP AGAIN TO RELEASE' : 'BOMB BAY');
       this.hud.placeSights(null, null, null, false);
       return;
     }
@@ -9784,7 +9932,7 @@ export class Battle {
     const f = this.flight;
     if (!f || (f.heavy && !f.load?.alcm && !f.hog)) return;
     if (!hasRack(f.rack)) { this.hud.alert('No missiles aboard'); return; }
-    if (!nextLock(this, f, f.pilot)) this.hud.alert('Nothing in the seeker — put her nose on a target');
+    if (!nextLock(this, f, f.pilot)) this.hud.alert('Nothing in the seeker, put her nose on a target');
     audio.click();
   }
 
@@ -9821,9 +9969,9 @@ export class Battle {
     if (!f || f.heavy) return;
     if (!hasRack(f.rack)) { this.hud.alert('No missiles left'); return; }
     const L = f.lock;
-    if (!L || !L.at) { this.hud.alert('No target — put her nose on one'); return; }
-    if (!L.locked) { this.hud.alert('Not locked yet — hold her on it'); return; }
-    if (!L.kind) { this.hud.alert('Out of reach — fly closer'); return; }
+    if (!L || !L.at) { this.hud.alert('No target, put her nose on one'); return; }
+    if (!L.locked) { this.hud.alert('Not locked yet, hold her on it'); return; }
+    if (!L.kind) { this.hud.alert('Out of reach, fly closer'); return; }
     this.net.send({ t: 'amsl', i: f.id, k: L.kind, tk: L.tk, tg: L.id });
     f.rack = { ...f.rack, [L.kind]: Math.max(0, (f.rack[L.kind] || 0) - 1) };
     f.rackHeld = 1.2;
@@ -10002,6 +10150,46 @@ export class Battle {
   bombOfPlane(id, snap = null) {
     const bm = snap && (snap.bombers || []).find((q) => q.i === id);
     return bombOf(bm ? bm.k : this.planeDrawn.get(id)?.kind);
+  }
+
+  /** The same of a formation with guns fixed in it or rockets under it, the moment it is drawn. */
+  noteHeavy(bm, vx, vy, vz) {
+    if (!BOMBERS[bm.b]?.cannon) return;
+    const hv = this.scene.heavies;
+    let d = this.heavyDrawn.get(bm.i);
+    if (!d) this.heavyDrawn.set(bm.i, d = { kind: bm.b, mats: [], v: new THREE.Vector3(), n: 0, at: 0 });
+    d.v.set(vx, vy, vz);
+    d.at = this.time;
+    d.n = 0;
+    for (let i = 0; i < 8; i++) {
+      if (!((hv.stSeen >> i) & 1)) continue;
+      (d.mats[d.n] ||= new THREE.Matrix4()).copy(hv.stM[i]);
+      d.n++;
+    }
+  }
+
+  /**
+   * An aeroplane's rocket, new in the air: off the rails or out of the pods under
+   * her wings as she is drawn, a side in turn, rather than off the point the
+   * battle has her at. All of one ripple go off one set of them.
+   */
+  offRails(sh, st) {
+    const F = this.shellFlight;
+    const k = F.tracks.get(sh.i);
+    if (!k || k.drawn || F.births.has(sh.i)) return;
+    const h = this.heavyDrawn.get(sh.bm);
+    const d = h || this.planeDrawn.get(sh.bm);
+    if (!d || !d.n || this.time - d.at > 1) return;
+    const lot = [];
+    for (const [i, q] of F.tracks) if (!q.drawn && q.bm === sh.bm && Math.abs(q.born - k.born) < 0.02) lot.push(i);
+    if (!lot.length) return;
+    const pts = [];
+    for (let i = 0; i < (h ? d.n : 1); i++) {
+      for (let j = 0; j < (h ? 1 : 4); j++) for (const side of [-1, 1]) {
+        pts.push(new THREE.Vector3(side * (h ? 6.2 : 1.6 + j * 0.42), h ? -1.3 : -0.3, h ? 0.9 : 0.6).applyMatrix4(d.mats[i]));
+      }
+    }
+    F.fired(lot, pts, st);
   }
 
   /** Keep where each machine of a flight was just drawn; see `releaseOf`. */
@@ -10223,6 +10411,7 @@ export class Battle {
       // The engine's is laid as long as she has her airscrew.
       const c = i === 0 ? cut : 0;
       if (d < 6000) {
+        this.scene.smokeAir?.through(`${id}/${i}`, m.elements[12], m.elements[13], m.elements[14], 0.32 * (AERO[kind]?.span || 12), 0.16 * v);
         this.scene.contrails.lay(`${id}/${i}`, m, tp.tips, tp.nose, g, v, y,
           [!(c & (CUT.wingOutL | CUT.wingInL)), !(c & (CUT.wingOutR | CUT.wingInR))], !(c & CUT.prop));
       }
@@ -10300,6 +10489,7 @@ export class Battle {
     // Through the harmonisation point and on: the line from the muzzle to
     // where the guns cross, run out to where the tracer dies.
     const k = R / CONVERGE;
+    const gun = airGun(f.kind);
     for (const m of gunsOf(f.kind)) {
       v.set(m[0], m[1], m[2]).applyQuaternion(q);
       const mx = p.x + v.x;
@@ -10308,10 +10498,56 @@ export class Battle {
       const ex = mx + (nose.x - mx) * k;
       const ey = my + (nose.y - my) * k;
       const ez = mz + (nose.z - mz) * k;
-      this.scene.flak.stream(mx, my, mz, ex, ey, ez, f.calibre, 2, this.scene.effects, vel, 6);
+      this.scene.flak.salvo(this.boreOf(p, m), { x: ex, y: ey, z: ez }, { m: gun.m, v: GUN_V },
+        { cal: f.calibre, each: 2, gap: 0.045, vel, reach: R, effects: this.scene.effects });
       // The flash at the muzzle and the smoke off it are drawn on her every
       // frame the trigger is held -- see airFx -- not left in the air here.
     }
+  }
+
+  /** Where one of the guns of the aeroplane in hand is, whenever it is asked. */
+  boreOf(p, m) {
+    const q = new THREE.Quaternion();
+    return (k, out) => {
+      if (typeof p.body === 'function') q.copy(attitudeOf(p));
+      else q.setFromEuler(this.gunEuler.set(-p.attitude, p.heading, -(p.bank || 0)));
+      out.set(m[0], m[1], m[2]).applyQuaternion(q);
+      out.x += p.x; out.y += p.y; out.z += p.z;
+      return out;
+    };
+  }
+
+  /**
+   * A jet's burst off the wire, out of the guns in the nose of every one of her
+   * formation as she is drawn, each down the line the leader's went.
+   */
+  jetGunsDrawn(ev, y, ty, fx) {
+    const d = this.heavyDrawn.get(ev.i);
+    const way = { x: ev.tx - ev.x, y: ty - y, z: ev.tz - ev.z };
+    const kind = d ? d.kind : (this.bombersNow || []).find((q) => q.i === ev.i)?.b;
+    const gun = { m: airGun(kind).m, v: GUN_V };
+    if (!d || !d.n || this.time - d.at > 1) {
+      this.scene.flak.fire(ev.x, y - 1, ev.z, ev.tx, ty, ev.tz, gun, ev.c || 30, 3, fx, false);
+      return;
+    }
+    const guns = gunsOf(kind);
+    for (let i = 0; i < d.n; i++) for (const g of guns) {
+      const m = d.mats[i], at = AA_AT.set(g[0], g[1], g[2]).applyMatrix4(m);
+      this.scene.flak.salvo((k, out) => out.set(g[0], g[1], g[2]).applyMatrix4(m), { x: at.x + way.x, y: at.y + way.y, z: at.z + way.z },
+        gun, { cal: ev.c || 30, each: guns.length > 1 ? 1 : 3, gap: 0.033, vel: d.v, reach: 1600, effects: fx });
+    }
+  }
+
+  /** Something the picture is drawing, found again each time it is asked for: `k` a plane, a bomber or a missile. */
+  markFinder(k, id, at) {
+    return () => {
+      const list = k === 'm' ? this.missilesNow : k === 'b' ? this.bombersNow : k === 'p' ? this.planesNow : null;
+      const q = list && list.find((x) => x.i === id);
+      if (!q) return k === null ? { x: at.x, y: at.y, z: at.z } : null;
+      if (k === 'm') return { x: q.x, y: q.y, z: q.z, vx: q.vx || 0, vy: q.vy || 0, vz: q.vz || 0 };
+      const m = markOf(q);
+      return { x: m.x, y: k === 'p' ? this.planeHeight(q) : m.y, z: m.z, vx: m.vx, vy: m.vy, vz: m.vz };
+    };
   }
 
   /**
@@ -10328,6 +10564,7 @@ export class Battle {
     if (!d || !d.n || this.time - d.at > 1) return false;
     const kind = d.kind;
     const guns = gunsOf(kind);
+    const gun = { m: airGun(kind).m, v: GUN_V };
     const cal = kind === 'zero' ? guns.map((m) => (Math.abs(m[0]) < 0.6 ? 7.7 : 20))
       : (GUN_CALIBRE[kind] ?? 12.7);
     const P = this.agP || (this.agP = new THREE.Vector3());
@@ -10350,8 +10587,8 @@ export class Battle {
         } else {
           ex = P.x + B.x * reach; ey = P.y + B.y * reach; ez = P.z + B.z * reach;
         }
-        this.scene.flak.stream(P.x, P.y, P.z, ex, ey, ez, Array.isArray(cal) ? cal[j] : cal, per, fx,
-          d.v, 5);
+        this.scene.flak.salvo((k, out) => out.set(g[0], g[1], g[2]).applyMatrix4(m), { x: ex, y: ey, z: ez }, gun,
+          { cal: Array.isArray(cal) ? cal[j] : cal, each: per, gap: 0.045, vel: d.v, reach: 1500, effects: fx });
       });
     }
     return true;
@@ -10394,7 +10631,8 @@ export class Battle {
       const n = pathOf(fp);
       return { x: n.x * fp.v, y: n.y * fp.v, z: n.z * fp.v };
     })() : null;
-    this.scene.flak.stream(eye.x, eye.y, eye.z, ex, ey, ez, cal, 3, this.scene.effects, fv, 6);
+    this.scene.flak.salvo((k, out) => out.copy(k ? this.turretEye() || eye : eye), { x: ex, y: ey, z: ez },
+      { m: handGun(cal).m, v: GUN_V }, { cal, each: 3, gap: 0.045, vel: fv, reach: R, effects: this.scene.effects });
     this.scene.effects.wingGun(eye.x, eye.y, eye.z, dx, dy, dz, cal);
   }
 
@@ -10555,7 +10793,7 @@ export class Battle {
       // What she is, not what she has been sent to do. A cruiser's Arado has
       // the role of a dive bomber because that is the nearest job on the
       // datasheet, and calling her one on the screen is wrong twice over.
-      name: `${FLIGHT_NAME[typeOf(pick.k, pick.r)] || 'her aircraft'} — drag to look round them`,
+      name: `${FLIGHT_NAME[typeOf(pick.k, pick.r)] || 'her aircraft'}: drag to look round them`,
     };
     this.watchPov = false;
     this.watchYaw = 2.5;              // over her port quarter, looking forward
@@ -10635,7 +10873,7 @@ export class Battle {
       this.roam = { x: here.x, z: here.z };
       if (this.watching) this.lookAt(null);
       this.hud.setWatchBanner({ name: 'the battlefield' }, false);
-      this.hud.alert('Free camera — pick anything on the plot to come back');
+      this.hud.alert('Free camera, pick anything on the plot to come back');
     } else {
       this.roam = null;
       if (!this.watching) this.hud.setWatchBanner(null);
@@ -10719,6 +10957,10 @@ export class Battle {
    * looking at her took the con off the division still fighting.
    */
   conned() {
+    // At a gun, or aboard on foot (her bridge, her periscope), it is the ship
+    // he is standing on: her keys along the foot, her dive key among them.
+    if (this.gun && this.gun.ship != null && !this.shipGone(this.gun.ship)) return this.gun.ship;
+    if (this.man && this.man.aboard && this.man.ship != null && !this.shipGone(this.man.ship)) return this.man.ship;
     if (this.watching && this.watching.kind === 'ship'
       && this.watching.id !== this.shipId) return this.watching.id;
     if (this.sunk && this.flag != null) return this.flag;
@@ -11059,7 +11301,7 @@ export class Battle {
             x: Math.round(at.x), z: Math.round(at.z), y: Math.round(at.y),
           });
         }
-        this.hud.setGunReading(this.gun, at, ownForHud);
+        this.hud.setGunReading(this.gun, at, shown);
       }
     }
     // The board only turns while it is being looked at.
@@ -11067,9 +11309,11 @@ export class Battle {
       // Live, because a gun's condition is a thing that changes while you are
       // looking at it: a turret goes out under a shell and the marker for that
       // turret and no other turns red where the captain is watching.
+      this.buildBoard(this.armsBoard, shown);
       this.armsBoard.setMountCondition(this.mountCondition(this.armsRow));
       this.armsBoard.update(null, dt);
     }
+    if (this.targetView && this.hud.panel !== 'targeting') this.targetView.rest();
     if (this.targetView && this.hud.panel === 'targeting') {
       // Whoever is being read out: your own ship, or the one you are watching.
       const id = this.conned();
@@ -11110,7 +11354,7 @@ export class Battle {
       }
     }
     if (this.board && this.hud.panel === 'dmg') {
-      if (shown) this.board.build(shown.c);
+      this.buildBoard(this.board, shown);
       // Every hit she has taken, where it struck, out of her damage book.
       const id = this.conned();
       this.board.setHits(id, this.hitBook.of(id));
@@ -11215,69 +11459,6 @@ export class Battle {
   /** Whether this is a sea that breaks over ships. */
   get storm() {
     return (getWeather(this.world?.weather).swell || 1) > 1;
-  }
-
-  /**
-   * A heavy sea against her: a crest coming up over her bow, and her
-   * forefoot slamming back into the water after a sea has lifted it clear.
-   *
-   * Both are read off the hull as it is drawn -- her heave, pitch and roll --
-   * against the water at her stem, so the spray goes up at the moment the
-   * picture shows the sea hitting her. Only for ships close enough to see it.
-   */
-  seaSpray(view, cls, x, z, h, dt) {
-    const cam = this.scene.camera.position;
-    if ((cam.x - x) ** 2 + (cam.z - z) ** 2 > 3200 * 3200) return;
-    const L = cls.hull.length;
-    const zb = L * 0.44;
-    const g = view.group;
-    const r = g.rotation.z, p = g.rotation.x;
-    const yAt = (ly, lz) => g.position.y + ly * Math.cos(r) * Math.cos(p) - lz * Math.sin(p);
-    const bx = x + Math.sin(h) * zb, bz = z + Math.cos(h) * zb;
-    const water = this.scene.ocean.heightAt(bx, bz);
-    // Her deck at the stem stands higher than amidships: she has sheer.
-    const deck = water - yAt(freeboardOf(cls) * 1.2 + 1, zb);
-    const foot = water - yAt(0, zb);
-    const k = view.spray || (view.spray = { deck, foot, wait: 0, clear: false, low: false });
-    // Armed by the sea having been well down her stem, and her forefoot
-    // having been out of it, since each last went off.
-    if (foot < -0.4) k.clear = true;
-    const dDeck = (deck - k.deck) / Math.max(dt, 1e-3);
-    const dFoot = (foot - k.foot) / Math.max(dt, 1e-3);
-    k.wait -= dt;
-    if (k.wait <= 0) {
-      const fx = this.scene.effects;
-      const side = (s) => {
-        // Out to either side of her stem and thrown aft along her.
-        const lx = s * cls.hull.beam * 0.35;
-        const w = localToWorld(lx, zb * 0.92, h);
-        return { x: x + w.x, z: z + w.z, heading: wrapAngle(h + Math.PI - s * 0.9) };
-      };
-      // How near a sea has to come to her deck edge to break over her bow.
-      const NEAR = 2.6;
-      if (deck < -NEAR - 1.5) k.low = true;
-      if (k.low && deck >= -NEAR && dDeck > 0.6) {
-        k.low = false;
-        // A sea come up her stem to the deck edge and over it.
-        const bore = clamp(110 + dDeck * 30 + Math.max(0, deck) * 20 + L * 0.3, 120, 320);
-        for (const s of [-1, 1]) {
-          const at = side(s);
-          fx.splash(at.x, at.z, bore * (0.8 + Math.random() * 0.3), { kind: 'bow', heading: at.heading });
-        }
-        k.wait = 1.2;
-      } else if (k.clear && foot >= 0 && dFoot > 0.8) {
-        k.clear = false;
-        // Her forefoot was out of the sea and has come down on it.
-        const bore = clamp(130 + dFoot * 35 + L * 0.35, 140, 360);
-        for (const s of [-1, 1]) {
-          const at = side(s);
-          fx.splash(at.x, at.z, bore * (0.85 + Math.random() * 0.3), { kind: 'slam', heading: at.heading });
-        }
-        k.wait = 1.6;
-      }
-    }
-    k.deck = deck;
-    k.foot = foot;
   }
 
   visibleShips() {
@@ -11448,10 +11629,6 @@ export class Battle {
         view.group.rotation.z += S.r * k * Math.sin(S.t * 27 + 2);
         if (S.t > 1.2) view.shudder = null;
       }
-      // And what a heavy sea does against her: breaking over her bow, and
-      // thrown out either side of her when she comes down on it.
-      if (this.storm) this.seaSpray(view, cls, x, z, h, dt);
-
       // Every ship's guns are laid by her own gunnery officer now, ours
       // included, so the bearings all come off the wire.
       const turrets = s.tu;
@@ -11604,6 +11781,7 @@ export class Battle {
       view.stepCut(dt, this.scene.shipViews);
       // What her magazine threw into the air, coming down into the sea.
       const fell = view.stepRupture(dt);
+      if (view.tossed || view.rupture) this.scene.trailThrown(view, dt);
       if (fell) {
         for (const w of fell) {
           const big = w.hull ? 1 : 0.45;
@@ -11639,18 +11817,10 @@ export class Battle {
       // Funnel smoke and burning damage. Out of her own funnels, wherever
       // they are on her (see hull.funnels), and carried with her as she
       // rolls and pitches.
-      view.smokeTimer -= dt;
-      if (s.a && s.sm && view.group.visible) {
-        this.makeSmoke(view, s, h, dt);
-      } else if (view.smokeTimer <= 0 && s.a && !['CV', 'SS'].includes(getClass(s.c).type)) {
-        // Not a carrier, whose uptakes are trunked out of the way of her deck,
-        // nor a boat, which runs on diesels and dives.
-        view.smokeTimer = 0.25 + Math.random() * 0.3;
-        view.group.updateMatrix();
-        for (const f of funnelsOf(getClass(s.c))) {
-          const p = FUNNEL_P.set(f[0], f[2], f[1]).applyMatrix4(view.group.matrix);
-          this.scene.effects.funnelSmoke(p.x, p.y, p.z, load);
-        }
+      // Not a boat's: she runs on diesels, and dives.
+      if (s.a && view.group.visible) {
+        if (s.sm) this.makeSmoke(view, s, h, dt);
+        if (!cls.dive) this.scene.funnelSmoke.steam(s.i, cls, view.group, speed, h, dt, this.scene.camera.position, !!s.sm);
       }
       // Fires burn where they are burning. A fire is a thing in a compartment
       // now, and the wire says which compartments are alight and how hard, so
@@ -11660,6 +11830,17 @@ export class Battle {
       // stand on: a wreck still on the surface burns, and the instant the last
       // of her goes down the flames go with her rather than being left alight
       // on the open sea.
+      if (view.barbettes && view.barbettes.length && view.group.visible) {
+        // The empty barbettes of the guns their magazines have blown off her.
+        view.group.updateMatrix();
+        view.barbettes = view.barbettes.filter((q, k) => {
+          q.t += dt;
+          if (view.onHer(FIRE_AT.set(q.x, q.y, q.z))) {
+            this.scene.flames.at(`${s.i}:mag${k}`, FIRE_AT.x, FIRE_AT.y, FIRE_AT.z, Math.min(1, 1.3 * (1 - q.t / q.life)) * (0.5 + 0.5 * q.s), 5 + 9 * q.s, { v: speed, h });
+          }
+          return q.t < q.life;
+        });
+      }
       if (s.fr && (s.a || view.group.visible)) {
         const cls = getClass(s.c);
         // Where on her each burning compartment's fire stands, found once on
@@ -11843,8 +12024,23 @@ export class Battle {
     const nations = new Map();
     for (const q of a.ships || []) nations.set(q.i, SHIP_CLASSES[q.c]?.nation);
     for (const q of a.batteries || []) nations.set(q.i, q.b === 'drum' || q.b === 'townsley' ? 'usa' : 'ger');
-    for (const sh of a.shells) try {
-      const prev = b ? b.shells.find((x) => x.i === sh.i) : null;
+    const flight = this.shellFlight;
+    const later = new Map();
+    if (b) for (const q of b.shells) later.set(q.i, q);
+    // And those the next word has and the last had not, which go off in between.
+    const air = a.shells.slice();
+    if (b && Number.isFinite(nowST)) {
+      const had = new Set();
+      for (const q of a.shells) had.add(q.i);
+      for (const q of b.shells) if (!had.has(q.i) && q.v && b.st - q.v[7] > a.st - DT * 1.5) air.push(q);
+    }
+    const aloft = new Set();
+    for (const sh of air) try {
+      aloft.add(sh.i);
+      const prev = later.get(sh.i) === sh ? null : later.get(sh.i);
+      if (sh.rk && sh.bm && sh.v) this.offRails(sh, a.st);
+      const on = Number.isFinite(nowST) ? flight.at(sh.i, nowST) : null;
+      if (on && on.hold) continue;
       let x = prev ? lerp(sh.x, prev.x, t) : sh.x;
       let y = prev ? lerp(sh.y, prev.y, t) : sh.y;
       let z = prev ? lerp(sh.z, prev.z, t) : sh.z;
@@ -11863,9 +12059,21 @@ export class Battle {
           const p = q.l && this.pointOn(q.on, q.l);
           if (p) { q.x = p.x; q.y = p.y; q.z = p.z; }
           const f = clamp((nowST - a.st) / Math.max(1e-3, q.st - a.st), 0, 1);
-          dx = q.x - sh.x; dy = q.y - sh.y; dz = q.z - sh.z;
-          x = sh.x + dx * f; y = sh.y + dy * f; z = sh.z + dz * f;
+          if (on) {
+            // Along her own line, and over to the very point as she gets there.
+            const end = flight.point(flight.tracks.get(sh.i), q.st, SHELL_END);
+            const k = f * f;
+            on.x += (q.x - end.x) * k; on.y += (q.y - end.y) * k; on.z += (q.z - end.z) * k;
+          } else {
+            dx = q.x - sh.x; dy = q.y - sh.y; dz = q.z - sh.z;
+            x = sh.x + dx * f; y = sh.y + dy * f; z = sh.z + dz * f;
+          }
         }
+      }
+      if (on) {
+        ({ x, y, z, dx, dy, dz } = on);
+        // Gone into the sea, and the word of it not in yet.
+        if (y < -1 && !prev) continue;
       }
       // A heavy's bomb is a bomb, drawn as one and at her own size beside
       // the formation that let her go -- not as a gun's round of the same
@@ -11881,10 +12089,13 @@ export class Battle {
         }
         bombsNow.push({ x, y, z, dx, dy, dz, round: this.bombOfPlane(sh.bm, a) });
       } else if (sh.rk || sh.hh) nr = rockets.set(nr, sh.i, x, y, z, dx, dy, dz, rocketKind(sh.rk, sh.hh),
-        sh.ra === undefined ? Infinity : sh.ra + Math.max(0, Number.isFinite(nowST) ? nowST - a.st : 0));
+        on ? on.age : sh.ra === undefined ? Infinity : sh.ra + Math.max(0, Number.isFinite(nowST) ? nowST - a.st : 0));
       else n = this.scene.shells.set(n, x, y, z, dx, dy, dz, sh.c, sh.k || 'ap', nations.get(sh.o));
+      // A tunnel through whatever smoke she goes through (see smokeair.js).
+      if (sh.c >= 120) this.scene.smokeAir?.through(sh.i, x, y, z, 0.6 + sh.c * 0.0055, 5);
       shells.push({ i: sh.i, x, y, z, c: sh.c, o: sh.o, tm: sh.tm, bm: sh.bm });
     } catch (e) { this.fault('a shell', e); }
+    if (Number.isFinite(nowST)) flight.sweep(aloft, nowST);
     this.scene.bombs.carry(bombsNow);
     this.shellsNow = shells;
     // And heard: the shriek of the rounds going over, nearest first.
@@ -11925,8 +12136,9 @@ export class Battle {
     this.missilesNow = (a.missiles || []).map((m) => {
       const prev = b ? (b.missiles || []).find((x) => x.i === m.i) : null;
       if (!prev || m.a) return m;
+      const T = Math.max(1e-3, b.st - a.st);
       return {
-        ...m,
+        ...m, vx: (prev.x - m.x) / T, vy: (prev.y - m.y) / T, vz: (prev.z - m.z) / T,
         x: lerp(m.x, prev.x, t), y: lerp(m.y, prev.y, t), z: lerp(m.z, prev.z, t),
         h: m.h + angleDelta(m.h, prev.h) * t, p: lerp(m.p, prev.p, t), ag: lerp(m.ag || 0, prev.ag || 0, t),
       };
@@ -12083,7 +12295,7 @@ export class Battle {
     this.scene.flights.begin(this.scene.camera, this.scene.renderer.domElement.height);
     this.scene.gunFlashes.begin();
     try { this.scene.moorings.update(this.lying, dt); } catch (e) { this.fault('the moorings', e); }
-    this.scene.planeFires.begin();
+    this.scene.planeFires.begin(this.scene.camera.position);
     // The moment the snapshot these were drawn from was taken (`a` is taken
     // for each flight's wing below).
     const drawnAt = a.st;
@@ -12164,7 +12376,7 @@ export class Battle {
         : flown
           // And past the stall, her nose thrown up off it as far again.
           ? (pl.pt || 0) + (alphaFor(a, Math.hypot(gs, pl.vy || 0), load) + (pl.ps || 0)) * Math.cos(bank)
-          : flightAttitude(a, gs, pl.vy || 0, 1 / Math.max(0.35, Math.cos(bank)));
+          : this.newlyUp(pl.i, flightAttitude(a, gs, pl.vy || 0, 1 / Math.max(0.35, Math.cos(bank))));
       // Eased like her bank, on the autopilot: her rate of climb comes off the
       // wire a tenth of a metre a second at a time, and her nose nodded with
       // every step of it.
@@ -12282,14 +12494,15 @@ export class Battle {
     }
     this.scene.flights.end();
     this.scene.gunFlashes.end(dt);
-    this.scene.smokeScreens.update(dt);
+    this.scene.smokeScreens.update(dt, this.scene.camera);
+    this.scene.funnelSmoke.update(dt, this.scene.camera);
 
     // The heavy squadrons, four thousand feet over the lot of them. They are
     // not anybody's carrier aircraft and they are not drawn as any: their own
     // models, their own batch, their own spacing. Interpolated between
     // snapshots the same way the flights are, because a formation stepping
     // five times a second reads as a slide show.
-    this.scene.heavies.begin(dt);
+    this.scene.heavies.begin(dt, this.scene.camera, this.scene.renderer.domElement.height);
     // Kept as well as drawn, for the same reason the shells are: a captain can
     // watch a squadron off the plot, and the camera has to ride the formation
     // the screen is showing rather than a snapshot position five times a
@@ -12342,6 +12555,7 @@ export class Battle {
           const n = pathOf(mine);
           this.throwOff(bm.i, bm.b || 'lancaster', bm.cu, (st) => ((hv.stSeen >> st) & 1 ? hv.stM[st] : null),
             { x: n.x * mine.v, y: n.y * mine.v, z: n.z * mine.v }, true, true);
+          this.noteHeavy(bm, n.x * mine.v, n.y * mine.v, n.z * mine.v);
         }
         heavies.push({
           ...bm, x: mine.x, y: mine.y, z: mine.z, h: mine.heading, bank: mine.bank,
@@ -12391,6 +12605,7 @@ export class Battle {
         const hv = this.scene.heavies;
         this.throwOff(bm.i, bm.b || 'lancaster', bm.cu, (st) => ((hv.stSeen >> st) & 1 ? hv.stM[st] : null),
           { x: Math.sin(h) * gs, y: 0, z: Math.cos(h) * gs }, true);
+        this.noteHeavy(bm, Math.sin(h) * Math.cos(pitch) * gs, Math.sin(pitch) * gs, Math.cos(h) * Math.cos(pitch) * gs);
       }
       // What the camera, the gunners' tracer and everything else that asks
       // where she is are given: her leading machine, the first of her still
@@ -12433,6 +12648,7 @@ export class Battle {
         this.planePitch.delete(id);
         this.planeLoad.delete(id);
         this.planeFlownAt.delete(id);
+        this.fresh.delete(id);
         this.seaLift.delete(id);
         this.planeCut.delete(id);
         this.planeSmoke.delete(id);
@@ -12468,7 +12684,7 @@ export class Battle {
     if (!LATE_EVENTS.has(ev.e) || !Number.isFinite(ev.tk)) return false;
     if (this.renderST === null || !Number.isFinite(this.renderST)) return false;
     const f = this.flight;
-    if (f && (ev.i === f.id || ev.a === f.id || ev.b === f.id || ev.air === f.id
+    if (f && !GUNS_LATE.has(ev.e) && (ev.i === f.id || ev.a === f.id || ev.b === f.id || ev.air === f.id
       || (ev.f && ev.f === f.fallerId))) return false;
     if (ev.tk * DT <= this.renderST) return false;
     this.lateEvents.push({ ev, at: this.time });
@@ -12554,6 +12770,20 @@ export class Battle {
       fx.wreckSmoke(w.x, w.y + 1, w.z, 1);
     }
     return w;
+  }
+
+  /**
+   * What the sea leaves of a machine that has gone into it: she breaks up as
+   * she strikes, and her wings, her tail and what is left of her fuselage lie
+   * on the water till they fill (see breakup.js).
+   */
+  strewn(w, sea) {
+    const had = w.cut || 0;
+    const groups = [['wingInL', 'wingOutL', 'gearL'], ['wingInR', 'wingOutR', 'gearR'], ['tail', 'tailL', 'tailR'], ['body', 'aft']]
+      .map((g) => g.filter((n) => !segGone(n, had))).filter((g) => g.length);
+    // The way she went in, less what the water took off her at once.
+    (w.heavy ? this.heavyPieces : this.pieces).spawn(w.heavy ? this.scene.heavies : this.scene.flights, w.kind, groups,
+      planeMatrix(w.x, sea + 1.5, w.z, w.heading, w.bank, w.pitch), { x: w.vx * 0.15, y: 3, z: w.vz * 0.15 }, { seed: w.f || 1, fire: 0.5 });
   }
 
   /** A machine blown apart in the air: every piece of her, outwards. */
@@ -12726,6 +12956,7 @@ export class Battle {
       if (Math.hypot(x + at.x - eye.x, y + at.y - eye.y, z + at.z - eye.z) > 6000) continue;
       m.makeRotationFromEuler(HEAVY_E.set(-(pitch || 0), heading, -(bank || 0), 'YXZ'))
         .setPosition(x + at.x, y + at.y, z + at.z);
+      this.scene.smokeAir?.through(`${bm.i}/h${i}`, x + at.x, y + at.y, z + at.z, half * 0.5, 0.16 * (v || 80));
       this.scene.contrails.lay(`${bm.i}/h${i}`, m, tips, engines, g, v || 80, y + at.y);
     }
     // And fuel, out of the hole in each holed tank, on the machine that has it.
@@ -12913,7 +13144,7 @@ export class Battle {
       if (mine) {
         const lost = now & ~had;
         this.hud.alert(lost & (CUT.tail | CUT.aft) ? 'Tail shot away'
-          : lost & (CUT.tailL | CUT.tailR) ? 'Tailplane shot away -- she turns badly'
+          : lost & (CUT.tailL | CUT.tailR) ? 'Tailplane shot away, she turns badly'
             : 'Wing shot away');
       }
     }
@@ -12954,7 +13185,7 @@ export class Battle {
           }
           p.applyMatrix4(wm);
           const size = (w.heavy ? 1.8 : 1.1) * (k ? 0.75 : 1);
-          const tip = this.scene.planeFires.burn(k ? `${w.f || w.x}/${k}` : w, p, FIRE_V.set(w.vx, w.vy, w.vz), size, 1,
+          const tip = this.scene.planeFires.burn(k ? (w.fireKeys || (w.fireKeys = []))[k] || (w.fireKeys[k] = {}) : w, p, FIRE_V.set(w.vx, w.vy, w.vz), size, 1,
             this.scene.camera.position, FIRE_T);
           if (tip && !k) {
             w.fireTip = w.fireTip || new THREE.Vector3();
@@ -13026,6 +13257,7 @@ export class Battle {
         // of water up, and then there is nothing there at all.
         fx.splash(w.x, w.z, w.heavy ? 420 : 260);
         fx.explosion(w.x, g + 3, w.z, w.heavy ? 1.1 : 0.6);
+        this.strewn(w, g);
         this.wrecks.splice(i, 1);
       } else if (w.age > 240) {
         // One the simulation has stopped telling us about.
@@ -13113,36 +13345,44 @@ export class Battle {
    * for the climb-out (see drawClimbOuts) and the hand-over to the flight the
    * simulation is flying.
    */
-  leftDeck(v, deck) {
+  leftDeck(v, deck, off = deck) {
     v.group.updateMatrixWorld(true);
     const at = new THREE.Vector3();
     const fwd = new THREE.Vector3(0, 0, 1);
     let pitch = 0;
-    if (deck.endPose) {
-      at.set(deck.endPose.x, deck.endPose.y, deck.endPose.z).applyMatrix4(v.group.matrixWorld);
+    const pose = off.endPose, m = off.endMatrix;
+    if (pose) {
+      at.set(pose.x, pose.y, pose.z).applyMatrix4(v.group.matrixWorld);
       fwd.transformDirection(v.group.matrixWorld);
-      pitch = deck.endPose.pitch || 0;
+      pitch = pose.pitch || 0;
     } else {
-      at.setFromMatrixPosition(deck.endMatrix);
-      fwd.transformDirection(deck.endMatrix);
+      at.setFromMatrixPosition(m);
+      fwd.transformDirection(m);
       pitch = Math.asin(clamp(fwd.y, -1, 1));
     }
     const P = v.cls && v.cls.planes ? v.cls.planes : {};
-    const role = (deck.plane && deck.plane.role) || (P.group ? 'torpedo' : 'dive');
-    const type = (deck.plane && deck.plane.kind) || (P.types && P.types[role]) || P.type || null;
+    const own = off === deck ? deck.plane || {} : off;
+    const role = own.role || (P.group ? 'torpedo' : 'dive');
+    const type = own.kind || (P.types && P.types[role]) || P.type || null;
     // A deck may give her speed off it once for all her aircraft or per role.
     // A helicopter goes up off the deck and away with the ship under her, so
     // she leaves at the ship's way and a little more.
     const ls = P.launchSpeed && typeof P.launchSpeed === 'object'
       ? (P.launchSpeed[role] ?? P.launchSpeed.torpedo) : P.launchSpeed;
     const rotor = !!(AERO[type] && AERO[type].rotor);
+    // On the battle's own clock (see deckClock) the moment she left is now, on
+    // this one, less however much of a frame ago it was: she is latched the
+    // frame she goes.
+    const t = v.group.userData.simClock
+      ? this.time - (Number.isFinite(off.at) ? clamp(this.deckClock(v) - off.at, 0, 0.1) : 0)
+      : off.at ?? deck.airborneAt ?? this.time;
     return {
-      // On the battle's own clock (see deckClock) the moment she left is now,
-      // on this one: she is latched the frame she goes.
-      at, t: v.group.userData.simClock ? this.time : deck.airborneAt ?? this.time,
-      h: Math.atan2(fwd.x, fwd.z), pitch: clamp(pitch, -0.2, 0.35),
+      at, t, h: Math.atan2(fwd.x, fwd.z), pitch: clamp(pitch, -0.3, 0.35),
+      // How far nose up her model is drawn sitting, how far her wheels had
+      // come up, and which wing was down: what she is handed over with.
+      sits: (pose && pose.sits) || 0, legs: (pose && pose.legs) ?? off.legs ?? 1, bank: off.bank || 0,
       v: rotor ? Math.max(ls ?? 4, (v.speedNow || 0) + 2) : ls ?? 44,
-      role, kind: typeOf(type, role), load: kitLoadFor(typeOf(type, role), role, (deck.plane && deck.plane.load) || null), handed: false,
+      role, kind: typeOf(type, role), load: kitLoadFor(typeOf(type, role), role, own.load || null), handed: false,
     };
   }
 
@@ -13162,6 +13402,27 @@ export class Battle {
   }
 
   /**
+   * The attitude to draw a flight just off a deck at, `want` being what she
+   * would be flown at anywhere else.
+   *
+   * A carrier's aeroplane is modelled as she stands on her tail wheel, ten
+   * degrees nose up or more, and she is flown off the deck with her tail up
+   * and that taken off again. Put straight onto her flight's own attitude, on
+   * top of the most a wing will give at the speed she comes off at, her nose
+   * went up like a rearing horse the moment she was handed over. So it is
+   * taken off for the climb away, and let come back over the next quarter of a
+   * minute, by when she is a long way off and working up to her speed.
+   */
+  newlyUp(id, want) {
+    const f = this.fresh.get(id);
+    if (!f) return want;
+    const k = clamp((this.time - f.t0 - 7) / 14, 0, 1);
+    if (k >= 1 || this.time < f.t0) { this.fresh.delete(id); return want; }
+    const climb = Math.min(want, 0.2) - f.sits;
+    return climb + (want - climb) * k * k * (3 - 2 * k);
+  }
+
+  /**
    * The aeroplanes that have left a deck and are not on the wire yet.
    *
    * The deck model is struck below the instant her run is over, and the
@@ -13175,16 +13436,17 @@ export class Battle {
   drawClimbOuts() {
     for (const [, v] of this.scene.shipViews) {
       const deck = v.group.userData.deck;
-      const left = deck && deck.left;
-      if (!left || left.handed || !v.group.parent) continue;
-      // Until her flight is drawn and she has been handed to it: she is not
-      // let go of after a fixed few seconds, which is the take-off where she
-      // went off the bow, flew a little way and vanished.
-      if (this.time - left.t > CLIMB_OUT_MAX) continue;
-      const e = this.climbOutAt(left);
-      left.prop = (left.prop || 0) + 1.6;
-      this.scene.flights.one(left.role, e.x, e.y, e.z, left.h, 0, left.pitch, 0,
-        left.kind, { prop: left.prop, gear: 1, load: left.load });
+      if (!deck || !deck.lefts || !v.group.parent) continue;
+      for (const left of deck.lefts) {
+        // Until her flight is drawn and she has been handed to it: she is not
+        // let go of after a fixed few seconds, which is the take-off where she
+        // went off the bow, flew a little way and vanished.
+        if (left.handed || this.time - left.t > CLIMB_OUT_MAX) continue;
+        const e = this.climbOutAt(left);
+        left.prop = (left.prop || 0) + 1.6;
+        this.scene.flights.one(left.role, e.x, e.y, e.z, left.h, left.bank, left.pitch, 0,
+          left.kind, { prop: left.prop, gear: clamp(left.legs + (this.time - left.t) / 3.4, 0, 1), load: left.load });
+      }
     }
   }
 
@@ -13212,59 +13474,61 @@ export class Battle {
     for (const [, v] of this.scene.shipViews) {
       const deck = v.group.userData.deck;
       if (!deck || !deck.pending) continue;
-      // Where the deck model was when she went, in the world, taken the frame
-      // she goes and kept: the word that her flight is up, and the order for
-      // the next one to come up the lift, arrive in the same breath, and the
-      // next evolution has started on the deck by the time anybody looks.
-      // Once a launch: `airborne` stays up until the next one is called, and
-      // latching her again after she had been handed over drew her climbing
-      // out a second time.
-      if (deck.airborne && (deck.endPose || deck.endMatrix) && (!deck.left || deck.left.handed)
-        && deck.leftOf !== deck.launchAt) {
-        deck.leftOf = deck.launchAt;
-        deck.left = this.leftDeck(v, deck);
+      const lefts = (deck.lefts ||= []);
+      // Where each aeroplane was when she went, in the world, taken the frame
+      // she goes. A deck keeps what has gone off it (`gone`), one entry a
+      // launch, until it is read here: the word that her flight is up and the
+      // order for the next one arrive in the same breath, a moment before the
+      // picture has her off, and with room for one only the next order wiped
+      // her out while she was still on her run -- she vanished, and came back
+      // as her flight -- and a scout's flight was handed the aeroplane sitting
+      // on the catapult across the ship.
+      const latch = () => {
+        if (Array.isArray(deck.gone)) for (const off of deck.gone.splice(0)) lefts.push(this.leftDeck(v, deck, off));
+        // The Surcouf's one floatplane, put over the side with a derrick.
+        else if (deck.airborne && (deck.endPose || deck.endMatrix) && deck.leftOf !== deck.launchAt) {
+          deck.leftOf = deck.launchAt;
+          lefts.push(this.leftDeck(v, deck));
+        }
+      };
+      latch();
+      for (let i = lefts.length - 1; i >= 0; i--) {
+        if (lefts[i].handed || this.time - lefts[i].t > CLIMB_OUT_MAX) lefts.splice(i, 1);
       }
-      if (deck.left && this.time - deck.left.t > (deck.left.handed ? 6 : CLIMB_OUT_MAX)) deck.left = null;
       if (!deck.pending.length) continue;
-      // Her flight is already on the screen and the picture still has the
-      // aeroplane she is on the deck: the battle's clock and the deck's have
-      // come apart (a stall, a jump, a busy phone). She is put off the bow now
-      // and handed over from there, rather than drawn twice and then lost.
-      if ((!deck.left || deck.left.handed)
-        && deck.pending.some((id) => planes.some((q) => q.i === id) && !this.handover.has(id))
-        && v.group.userData.forceOff?.()) {
-        deck.leftOf = deck.launchAt;
-        deck.left = this.leftDeck(v, deck);
-      }
-      // The difference between that and where the simulation has her is
-      // carried on her for a moment and eased out, so the aeroplane that went
-      // off the bow is the one that flies on. A flight not on the wire yet is
-      // waited for, for as long as the climb-out is drawn.
-      const left = deck.left;
-      if (left && !left.handed) {
-        for (const id of deck.pending) {
-          const pl = planes.find((q) => q.i === id);
-          if (!pl || this.handover.has(id)) continue;
-          // Where the climb-out has got her to -- the aeroplane on the screen
-          // this instant, flying on from the deck at the speed she left it --
-          // so she is handed over where she is drawn, not where she might be.
-          const e = this.climbOutAt(left);
-          this.handover.set(id, {
-            t0: this.time, dx: e.x - pl.x, dy: e.y - (pl.y ?? e.y), dz: e.z - pl.z,
-          });
-          // And at the attitude she is drawn at, eased from there onto her own.
-          this.planePitch.set(id, left.pitch);
-          left.handed = true;
-          deck.pending.splice(deck.pending.indexOf(id), 1);
-          break;
-        }
-      }
-      // One whose flight is on the screen with nothing of hers left to hand
-      // to it is drawn by her flight alone.
-      if (!deck.left || deck.left.handed) {
-        for (let i = deck.pending.length - 1; i >= 0; i--) {
-          if (planes.some((q) => q.i === deck.pending[i])) deck.pending.splice(i, 1);
-        }
+      // The first off the deck is the first flight the simulation put up, and
+      // so on down the two of them.
+      for (let i = 0; i < deck.pending.length;) {
+        const id = deck.pending[i];
+        const pl = planes.find((q) => q.i === id);
+        // Not on the wire yet: waited for, for as long as the climb-out is drawn.
+        if (!pl) { i++; continue; }
+        // Her flight is already on the screen and the picture still has the
+        // aeroplane she is on the deck: the battle's clock and the deck's have
+        // come apart (a stall, a jump, a busy phone). She is put off the bow now
+        // and handed over from there, rather than drawn twice and then lost.
+        if (i >= lefts.length && v.group.userData.forceOff?.()) latch();
+        const left = lefts[i];
+        deck.pending.splice(i, 1);
+        // One with nothing of hers left to hand to it is drawn by her flight alone.
+        if (!left) continue;
+        lefts.splice(i, 1);
+        left.handed = true;
+        // The difference between where the climb-out has got her to -- the
+        // aeroplane on the screen this instant, flying on from the deck at the
+        // speed she left it -- and where the simulation has her is carried on
+        // her for a moment and eased out, so the aeroplane that went off the
+        // bow is the one that flies on.
+        const e = this.climbOutAt(left);
+        this.handover.set(id, {
+          t0: this.time, dx: e.x - pl.x, dy: e.y - (pl.y ?? e.y), dz: e.z - pl.z,
+        });
+        // And at the attitude she is drawn at, eased from there onto her own,
+        // her wing down as it was and her wheels as far up as they had come.
+        this.planePitch.set(id, left.pitch);
+        this.planeTurn?.set(id, left.bank);
+        this.fresh?.set(id, { t0: this.time, sits: left.sits });
+        if (this.planeTrim) this.bayTrim(pl, 0).gear = clamp(left.legs + (this.time - left.t) / 3.4, 0, 1);
       }
       if (deck.pending.length) {
         deck.pendingAt = deck.pendingAt ?? this.time;
@@ -13273,6 +13537,7 @@ export class Battle {
       }
       deck.pendingAt = undefined;
       deck.flightId = 0;
+      if (Array.isArray(deck.gone)) continue;
       deck.endMatrix = null;
       if (deck.launchAt === null) v.group.userData.stow?.();
     }
@@ -13541,9 +13806,14 @@ export class Battle {
           rotate(cU, ax, -f.lookPitch);
         }
       }
-      const ex = r.x - cF.x * back + cU.x * up;
-      const ey = Math.max(r.y - cF.y * back + cU.y * up, 3);
-      const ez = r.z - cF.z * back + cU.z * up;
+      // Near the end of her wing she shakes, and the eye with her: the one
+      // warning of a stall there was.
+      const bt = f.shakeT = ((f.shakeT || 0) + dt) % 1000;
+      const jolt = (p.buffet || 0) ** 2 * 0.014 * back;
+      const lift = up + jolt * (Math.sin(bt * 71) + 0.6 * Math.sin(bt * 113 + 1));
+      const ex = r.x - cF.x * back + cU.x * lift;
+      const ey = Math.max(r.y - cF.y * back + cU.y * lift, 3);
+      const ez = r.z - cF.z * back + cU.z * lift;
       cam.position.set(ex, ey, ez);
       cam.up.set(cU.x, cU.y, cU.z);
       cam.lookAt(ex + cF.x * 1000, ey + cF.y * 1000, ez + cF.z * 1000);
@@ -13635,9 +13905,9 @@ export class Battle {
         // forward of her middle so her own upperworks are not in the way.
         const eye = watch.y + watch.eye;
         cam.position.set(
-          watch.x + Math.sin(this.watchYaw) * watch.span * 0.06,
+          watch.x + Math.sin(this.watchYaw) * (watch.out ?? watch.span * 0.06),
           eye,
-          watch.z + Math.cos(this.watchYaw) * watch.span * 0.06,
+          watch.z + Math.cos(this.watchYaw) * (watch.out ?? watch.span * 0.06),
         );
         const dir = new THREE.Vector3(
           Math.sin(this.watchYaw) * Math.cos(this.watchPitch),
@@ -13890,8 +14160,10 @@ export class Battle {
         if (this.disposed || !this.scene || i >= list.length) return finish();
         const r = list[i++];
         try {
+          if (r.id === this.shipId) wantModel(r.cls);
           const v = shipReady(r.cls) ? this.scene.prebuild(r.id, r.cls, r.team, r.id === this.shipId) : null;
           if (v?.lampsDue) due.push(v.lampsDue);
+          if (v && r.id === this.shipId) this.readyBoard(r.cls, v);
         } catch (e) {
           console.warn('Steel Currents: a ship could not be built ahead', e);
         }
@@ -13899,8 +14171,34 @@ export class Battle {
         // A frame between each, so the loading screen is seen to move.
         setTimeout(next, 0);
       };
-      setTimeout(next, 0);
+      // Her searchlights' models first, so she is given them here: in a battle
+      // looking all through her plating for the grey to paint them was a hitch.
+      Promise.race([loadLampKit(), new Promise((r) => { setTimeout(r, 3000); })]).then(next, next);
     });
+  }
+
+  /**
+   * Her own damage board, made now, behind the loading screen: her shape read
+   * off the ship just built, and the card given what it is drawn with. Then
+   * raising the panel in a fight is nothing but showing it.
+   */
+  readyBoard(classId, view) {
+    try {
+      hologram(classId, view);
+      if (this.board || typeof document === 'undefined') return;
+      this.board = new DamageBoard(document.createElement('canvas'), classId);
+      this.board.onHit((id) => this.pickHit(id, false));
+      this.board.warm();
+    } catch (e) {
+      console.warn('Steel Currents: the damage board could not be made ahead', e);
+    }
+  }
+
+  /** The ship being read out put on a board: three milliseconds a frame of the work, if she is not made yet. */
+  buildBoard(board, shown) {
+    const id = this.conned();
+    const c = shown?.c || (id === this.shipId ? this.cls.id : null);
+    if (c) board.build(c, this.scene.shipViews.get(id) || this.scene.parked?.get(id) || null, 3);
   }
 
   dispose() {
@@ -13940,6 +14238,8 @@ export class Battle {
     this.abort?.abort();
     for (const b of [this.board, this.armsBoard, this.planeBoard]) { try { b?.dispose(); } catch { /* gone */ } }
     this.board = this.armsBoard = this.planeBoard = null;
+    forgetHolograms(this.cls?.custom ? null : this.cls?.id);
+    forgetModels();
     // A button's onclick on the page can still reach this battle until the
     // next one takes the button over; let it reach nothing heavy.
     this.snapshots = [];

@@ -32,7 +32,7 @@
 //   draw    false where the model's own girder is left to carry the car (one
 //           fixed to the deck, which never moves); otherwise the model's
 //           girder is cut away with the scout on it and one drawn here that
-//           trains: the Kongo's own, off her model (catapultModel.js), laid
+//           trains: the game's own Type 2 No.5 (catapultModel.js), laid
 //           from `back` to `front`, its turntable on the pivot
 //   gauge   how far apart the rails of the model's own girder are, middle to
 //           middle: the car is drawn that broad, a shoe on each
@@ -40,7 +40,7 @@
 //           over her scout's fin, taller to clear the edges of a sunk girder
 //   legacy  the old girder of boxes and its car (the Shikishima's and the
 //           Satsuma's, finished and checked as they are)
-//   deep    how deep that girder is drawn (1 as the Kongo's); left out, it is
+//   deep    how deep that girder is drawn (1 as it is modelled); left out, it is
 //           read off the room under her rails, stowed and trained out
 //   cut     boxes [x0, x1, y0, y1, z0, z1] of the model to cut away: the scout
 //           the model sat on it, and its girder if one is drawn here instead
@@ -194,7 +194,7 @@ function deckUnder(g, x, z, from) {
 const STATIONS = 10;
 
 /**
- * How deep the girder may be drawn (1 as the Kongo's is) so that, stowed and
+ * How deep the girder may be drawn (1 as it is modelled) so that, stowed and
  * trained out, it stands clear of what is under it, and its turntable with
  * it: a girder over a deck close under its rails is drawn shallower, and one
  * over the model's own turntable (left on her deck when her girder was taken
@@ -249,7 +249,7 @@ export function girderDepth(g, fit, railTop, back, front) {
 }
 
 /**
- * The girder, its turntable and its pedestal, the Kongo's (catapultModel.js),
+ * The girder, its turntable and its pedestal, the game's own (catapultModel.js),
  * laid along +Z in the turntable's frame from `back` to `front`, the rails'
  * top `RAIL` over the frame.
  */
@@ -279,7 +279,7 @@ function girder(g, cat, fit, { back, front, deep, x, z, railTop, turntable }) {
 }
 
 /**
- * The car on the rails, the Kongo's, and her scout in its cradle. `high` is how
+ * The car on the rails and her scout in its cradle. `high` is how
  * high the car is drawn (1 as modelled);
  * `gauge` how far apart the rails it runs on are, middle to middle.
  */

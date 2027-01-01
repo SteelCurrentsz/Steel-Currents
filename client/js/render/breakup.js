@@ -11,6 +11,7 @@
 // nothing new crosses the wire.
 import * as THREE from '../../../vendor/three.module.js';
 import { CUT } from './planes.js';
+import { afloat, swim, swimming } from './afloat.js';
 
 /** A number from 0 to 1 out of a seed, the same on every screen. */
 function hash(n) {
@@ -125,6 +126,7 @@ const tmpT = new THREE.Matrix4();
 const tmpV = new THREE.Vector3();
 const tmpQ = new THREE.Quaternion();
 const ONE = new THREE.Vector3(1, 1, 1);
+const UPWARD = new THREE.Vector3(0, 1, 0);
 
 /**
  * The pieces in the air: each one thrown off the aeroplane it was part of at
@@ -134,6 +136,7 @@ const ONE = new THREE.Vector3(1, 1, 1);
  */
 export class Pieces {
   constructor(max = 48) {
+    // (What is lying on the sea makes room for what is in the air.)
     this.max = max;
     this.list = [];
   }
@@ -144,7 +147,7 @@ export class Pieces {
    * where each piece's middle is on her. `burst` throws them hard outwards,
    * which is a machine blown apart rather than one that broke.
    */
-  spawn(flights, kind, groups, matrix, vel, { burst = false, seed = Math.random() * 1000, fire = 0 } = {}) {
+  spawn(flights, kind, groups, matrix, vel, { burst = false, seed = Math.random() * 1000, fire = 0, big = this.big } = {}) {
     const pos = new THREE.Vector3();
     const q = new THREE.Quaternion();
     const scl = new THREE.Vector3();
@@ -154,7 +157,7 @@ export class Pieces {
       const name = names.find((q) => flights.centerOf(kind, q)) || names[0];
       const c = flights.centerOf(kind, name);
       if (!c) return;
-      if (this.list.length >= this.max) this.list.shift();
+      if (this.list.length >= this.max) this.list.splice(Math.max(0, this.list.findIndex((k) => k.fl)), 1);
       const at = c.clone().applyMatrix4(matrix);
       // Out from her middle, so a wing goes off its own side.
       const out = at.clone().sub(pos);
@@ -188,6 +191,8 @@ export class Pieces {
         fall: heavy || body ? 0.85 : name.startsWith('wing') ? 0.6 : 0.75,
         // A wing goes with the fuel in it alight; anything off a machine that
         // was burning burns on the way down for a while.
+        // A heavy's pieces are bigger, and float the longer for it.
+        big,
         burn: (name.startsWith('wing') && hash(seed + i * 2.2) < 0.75) || (fire && hash(seed + i * 4.1) < fire)
           ? 2.5 + hash(seed + i) * (fire ? 8 : 3) : 0,
         smoke: 0,
@@ -201,6 +206,20 @@ export class Pieces {
     for (let i = this.list.length - 1; i >= 0; i--) {
       const k = this.list[i];
       k.age += dt;
+      if (k.fl) {
+        // On the sea: it lies there till it fills, and goes down.
+        const b = k.at;
+        const on = swim(b, k.fl, dt, sea);
+        k.p.set(b.x, b.y, b.z);
+        // The petrol in it goes on burning on top of the water.
+        if (k.burn > 0 && fx && fx.planeFires && swimming(k.fl)) {
+          k.burn -= dt;
+          const tip = fx.planeFires.burn(k, k.p, k.v.set(0, -8, 0), 0.8 * Math.min(1, k.burn / 3), 0.8, fx.planeFires.eye, tmpV);
+          if (tip) fx.smokeRun(k.run = k.run || {}, tip.x + Math.sin(k.age * 0.7) * 1.5, tip.y + 0.6 * Math.sin(k.age * 1.1), tip.z + Math.cos(k.age * 0.6) * 1.5, { fire: 1, thick: 0.6 });
+        }
+        if (!on) this.list.splice(i, 1);
+        continue;
+      }
       const d = Math.pow(k.drag, dt);
       k.v.x *= d; k.v.z *= d;
       k.v.y = k.v.y * Math.pow(k.fall ?? Math.min(0.95, k.drag + 0.35), dt) - 9.81 * dt;
@@ -213,13 +232,40 @@ export class Pieces {
       // The trail off her, laid along the way she went: see smokeRun.
       if (fx) {
         k.run = k.run || {};
-        fx.smokeRun(k.run, k.p.x, k.p.y, k.p.z, { fire: k.burn > 0 ? 0.7 : 0, thick: k.burn > 0 ? 0.6 : 0.4 });
+        // Alight, with the flame off it as off the aeroplane it came from.
+        const tip = k.burn > 0 && fx.planeFires
+          ? fx.planeFires.burn(k, k.p, k.v, (k.fire || 0.7) * Math.min(1, k.burn), Math.min(1, 0.3 + k.burn * 0.5), fx.planeFires.eye, tmpV) : null;
+        const at = tip || k.p;
+        fx.smokeRun(k.run, at.x, at.y, at.z, { fire: k.burn > 0 ? 0.7 : 0, thick: k.burn > 0 ? 0.6 : 0.4 });
       }
       k.burn = Math.max(0, k.burn - dt);
-      const s = sea ? sea(k.p.x, k.p.z) : 0;
+      let s = sea ? sea(k.p.x, k.p.z) : 0;
+      const land = fx && fx.groundAt ? fx.groundAt(k.p.x, k.p.z) : -1e9;
+      if (land > s && k.p.y <= land + 0.4 && k.age <= 60) {
+        // Ashore: it lies where it came down, flat, and is cleared in the end.
+        if (!k.lies) {
+          k.lies = 25 + Math.random() * 15;
+          k.age = 0;
+          fx.dust?.(k.p.x, land, k.p.z, k.big ? 6 : 2.5);
+          tmpV.set(0, 1, 0).applyQuaternion(k.q);
+          if (tmpV.y < 0) tmpV.negate();
+          k.q.premultiply(tmpQ.setFromUnitVectors(tmpV, UPWARD));
+        }
+        k.p.y = land + 0.35;
+        k.v.multiplyScalar(Math.exp(-dt * 5)); k.v.y = 0;
+        k.w.multiplyScalar(Math.exp(-dt * 9));
+        if (k.age > k.lies) this.list.splice(i, 1);
+        continue;
+      }
       if (k.p.y <= s + 0.5 || k.age > 60) {
         if (fx && k.age <= 60) fx.splash(k.p.x, k.p.z, k.name.startsWith('wing') || k.name === 'tail' ? 90 : 40);
-        this.list.splice(i, 1);
+        if (k.age > 60 || !sea) { this.list.splice(i, 1); continue; }
+        // In. An airscrew or a leg goes straight down; a wing is an empty box,
+        // and what is left of a fuselage floats till it has filled.
+        const lump = k.name === 'prop' || k.name.startsWith('gear'), wing = k.name.startsWith('wing'), r = k.big ? 7 : 2.4;
+        k.at = { x: k.p.x, y: k.p.y, z: k.p.z, vx: k.v.x * 0.12, vy: Math.max(-7, k.v.y * 0.25), vz: k.v.z * 0.12, q: k.q, wx: k.w.x * 0.3, wy: k.w.y * 0.3, wz: k.w.z * 0.3 };
+        k.fl = afloat({ lift: lump ? 0.5 : wing ? 1.5 : k.name === 'body' ? 1.2 : 1.35, keeps: (wing ? 26 : 13) * (0.6 + Math.random() * 1.2),
+          h: (wing || k.name.startsWith('tail') ? 0.2 : 0.7) * (k.big ? 2 : 1), r, flat: 1, long: wing || k.name.startsWith('tail') ? 0 : 2 });
       }
     }
   }

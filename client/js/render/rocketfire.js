@@ -1,10 +1,13 @@
 // The fire a rocket's motor makes, and the smoke it leaves.
 //
 // The flame of a small rocket is a jet, not a bonfire: a hand's breadth across
-// where it leaves the nozzle, a metre or two long, white at the root and
-// orange where the air gets into its ragged end. It is lit by the same law the
-// game's fires are (fireLight in explosion.js) and torn by the same curls, so
-// a rocket and a burning ship are the same stuff.
+// where it leaves the nozzle and a few metres long. Down the middle of it goes
+// a needle of gas too hot to look at, squeezed and let go by the air as it
+// slows, so it is beaded with brighter knots (the shock diamonds); round that a
+// sheath of flame where the air gets at it, orange and torn, its end coming
+// away in licks. It is lit by the same law the game's fires are (fireLight in
+// explosion.js) and torn by the same curls, so a rocket and a burning ship are
+// the same stuff.
 //
 // The smoke is one thin unbroken cord drawn out behind it while the motor
 // burns, no wider at first than the rocket, and spreading as the root of its
@@ -127,7 +130,7 @@ attribute vec2 iC;   // how bright; 1 for the glow round it
 uniform float uPx;
 varying vec2 vQ;
 flat varying vec4 vA;  // bright, glow, how end on, seed
-flat varying float vL;
+flat varying vec2 vL;  // how long it is, and how many of its own breadths
 #include <common>
 #include <fog_pars_vertex>
 #include <logdepthbuf_pars_vertex>
@@ -138,7 +141,7 @@ void main() {
   if (r < least) { thin = r / least; r = least; }
   vec4 mvPosition = lay(a, b, r, iC.y > 0.5 ? 2.5 : 1.2, position.xy);
   vQ = position.xy;
-  vL = distance(iA.xyz, iB.xyz);
+  vL = vec2(distance(iA.xyz, iB.xyz), distance(iA.xyz, iB.xyz) / max(iA.w, 1e-3));
   float seen = length(cross(b - a, V)) / max(r * 2.0, 1e-3);
   vA = vec4(iC.x * sqrt(thin), iC.y, 1.0 - smoothstep(0.5, 1.6, seen), iB.w);
   gl_Position = projectionMatrix * mvPosition;
@@ -149,7 +152,7 @@ void main() {
 const JET_FRAG = /* glsl */`
 uniform sampler2D uCurl; uniform float uTime;
 varying vec2 vQ;
-flat varying vec4 vA; flat varying float vL;
+flat varying vec4 vA; flat varying vec2 vL;
 #include <common>
 #include <fog_pars_fragment>
 #include <logdepthbuf_pars_fragment>
@@ -160,21 +163,29 @@ void main() {
   vec3 col; float a = 0.0;
   if (vA.y > 0.5) {
     if (r > 1.0) discard;
-    col = vec3(1.0, 0.40, 0.10) * max(0.0, exp(-r * 4.5) - 0.0111) * vA.x;
+    // The light of it: hard and small at the heart, and a wide faint bloom.
+    col = (vec3(1.0, 0.40, 0.10) * max(0.0, exp(-r * 4.6) - 0.010) * 0.42 + vec3(1.0, 0.62, 0.30) * 0.10 * exp(-r * r * 30.0)) * vA.x;
   } else {
     // The gas goes down it far faster than the rocket goes up.
-    vec3 n1 = texture2D(uCurl, vec2(u * vL * 0.22 - uTime * 3.1 + vA.w, y * 0.2 + vA.w)).rgb;
-    vec3 n2 = texture2D(uCurl, vec2(u * vL * 0.6 - uTime * 7.3, y * 0.5 - vA.w)).rgb;
+    vec3 n1 = texture2D(uCurl, vec2(u * vL.x * 0.16 - uTime * 3.1 + vA.w, y * 0.17 + vA.w)).rgb;
+    vec3 n2 = texture2D(uCurl, vec2(u * vL.x * 0.47 - uTime * 7.3, y * 0.46 - vA.w)).rgb;
     float n = n1.r * 0.55 + n2.g * 0.45;
-    float wide = mix(0.42, 0.95, smoothstep(0.0, 0.45, u)) * (1.0 - 0.5 * smoothstep(0.55, 1.0, u));
-    float q = y / wide + (n1.g - 0.5) * 1.1 * u + (n2.r - 0.5) * 0.6 * u;
-    float e = exp(-3.2 * q * q) * (1.0 - smoothstep(0.30 + 0.55 * n, 0.62 + 0.38 * n, u)) * mix(5.5, 1.5, smoothstep(0.0, 0.7, u));
-    // The dark of the nozzle's mouth is not in it: it is hottest just clear of it.
-    e = mix(e, exp(-4.0 * r * r) * 4.5, vA.z) * (0.6 + 0.8 * n) * vA.x;
+    // The sheath: close at the nozzle, opening out, then torn away in licks.
+    float wide = mix(0.36, 0.86, smoothstep(0.0, 0.38, u)) * (1.0 - 0.42 * smoothstep(0.55, 1.0, u)) * (0.70 + 0.62 * n);
+    float q = y / wide + ((n1.g - 0.5) * 1.5 + (n2.r - 0.5) * 0.8) * u;
+    float torn = 1.0 - smoothstep(0.22 + 0.60 * n, 0.50 + 0.56 * n, u);
+    float e = exp(-2.9 * q * q) * torn * mix(2.3, 1.15, smoothstep(0.0, 0.6, u)) * (0.40 + 1.25 * n2.b);
+    // The needle, and the knots along it, a breadth and a half apart.
+    float along = u * vL.y / 3.1, knot = pow(0.5 + 0.5 * cos(6.2832 * (along - 0.32)), 3.0) * exp(-along * 0.42);
+    float thin = 0.34 * (1.0 - 0.75 * smoothstep(0.0, 0.62, u)) * (0.86 + 0.3 * knot) * (0.85 + 0.3 * n);
+    float w = y / thin + (n1.g - 0.5) * 1.4 * u;
+    e += exp(-2.2 * w * w) * (1.0 - smoothstep(0.30 + 0.25 * n, 0.55 + 0.25 * n, u)) * mix(5.2, 2.6, smoothstep(0.0, 0.5, u)) * (0.42 + 2.1 * knot);
+    // From astern, straight up it: a ball of light with a ragged rim.
+    e = mix(e, exp(-(4.4 - 2.2 * n) * r * r) * 7.0, vA.z) * vA.x;
     e *= 1.0 - smoothstep(0.95, 1.25, abs(y));
     if (e < 0.01) discard;
     col = fireLight(e) * 1.7;
-    a = min(0.6, e * 0.35);
+    a = min(0.7, e * 0.35);
   }
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
@@ -254,7 +265,7 @@ export class RocketFire {
     if (this.n + 2 > this.jets || !(len > 0) || !Number.isFinite(x + y + z)) return;
     const [A, B, C] = this.jet.map((a) => a.array);
     // The jet; and the light of it on the haze, close round it.
-    for (const [l, w, e, glow] of [[len, r, bright, 0], [len * 0.6, len * 0.5, bright * 0.5, 1]]) {
+    for (const [l, w, e, glow] of [[len, r, bright, 0], [len * 0.36, len * 0.42, bright * 0.5, 1]]) {
       const i = this.n++, j = i * 4;
       A[j] = x; A[j + 1] = y; A[j + 2] = z; A[j + 3] = w;
       B[j] = x + dx * l; B[j + 1] = y + dy * l; B[j + 2] = z + dz * l; B[j + 3] = seed % 7;

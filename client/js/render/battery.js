@@ -1,11 +1,10 @@
 // The coast guns, at their real size.
 //
 // There is no concrete here: what is on the screen is the gun and the mounting
-// it stands on. Every gun is a model: eight made for this game off photographs
-// and drawings (batteryModel.js), the eighty-eight and Schwerer Gustav off two
-// other makers' (flak88.js, gustav.js), and the tanks (tankModel.js). What is
-// built here out of boxes is only the position round one: the boards a crew
-// stands on, the bags, the ready rounds and the spent brass.
+// it stands on. Every gun is a model made for this game off photographs and
+// drawings (batteryModel.js, and tankModel.js for the tanks). What is built
+// here is only the position round one: the boards a crew stands on, the bags,
+// the ready rounds and the spent brass, and the track Gustav stands on.
 //
 // Nothing floats: every part is carried by the part under it, and anything that
 // reaches the ground reaches y = 0 exactly.
@@ -17,8 +16,6 @@ import { BATTERIES } from '../../../shared/batteries.js';
 import { mergeStatic, mergeMoving } from './merge.js';
 import { M13 } from './rockets.js';
 import { buildTank } from './tankModel.js';
-import { buildGustavModel, GUSTAV_RAILS } from './gustav.js';
-import { buildFlak37 } from './flak88.js';
 import { batteryModel, batteryReady } from './batteryModel.js';
 
 // ------------------------------------------------------------- materials --
@@ -28,6 +25,13 @@ const MAT = {
   brass: new THREE.MeshLambertMaterial({ color: 0x8f7638 }),
   rust: new THREE.MeshLambertMaterial({ color: 0x6a4326 }),
   olive: new THREE.MeshLambertMaterial({ color: 0x5b6150 }),
+  steel: new THREE.MeshLambertMaterial({ color: 0x8c8f90 }),
+  copper: new THREE.MeshLambertMaterial({ color: 0x8a5236 }),
+  shellYellow: new THREE.MeshLambertMaterial({ color: 0x9c8432 }),
+  shellBlack: new THREE.MeshLambertMaterial({ color: 0x23262a }),
+  crate: new THREE.MeshLambertMaterial({ color: 0x6d6a4a }),
+  crateDark: new THREE.MeshLambertMaterial({ color: 0x5c5a40 }),
+  rope: new THREE.MeshLambertMaterial({ color: 0x8b7a58 }),
   timber: new THREE.MeshLambertMaterial({ color: 0x6b5c49 }),
   timberPale: new THREE.MeshLambertMaterial({ color: 0x7f715c }),
   // Hessian, filled and stacked. Two tones so a wall of them is a wall of bags
@@ -56,12 +60,64 @@ function cyl(g, mat, rTop, rBot, h, x, y, z, seg = 20) {
 
 // ------------------------------------------------------------------- kit --
 
-/** A shell standing on its base, the way ready rounds were stood by the gun. */
-function round_(g, bore, x, y, z, matBody = MAT.gunDark) {
-  const L = bore * 4.2;
-  cyl(g, MAT.brass, bore * 0.5, bore * 0.5, L * 0.4, x, y + L * 0.2, z, 14);
-  cyl(g, matBody, bore * 0.48, bore * 0.5, L * 0.34, x, y + L * 0.57, z, 14);
-  cyl(g, matBody, bore * 0.1, bore * 0.48, L * 0.26, x, y + L * 0.87, z, 14);
+/** A round of 8.8 cm standing on its base, 0.93 m of it: brass case, driving bands, shell and time fuse. */
+function round_(g, bore, x, y, z, body = MAT.shellYellow) {
+  const k = bore / 0.088;
+  const turn = (mat, line) => {
+    const m = new THREE.Mesh(new THREE.LatheGeometry(line.map(([r, h]) => new THREE.Vector2(r * k, h * k)), 18), mat);
+    m.position.set(x, y, z); g.add(m);
+  };
+  turn(MAT.brass, [[0, 0], [0.055, 0], [0.056, 0.006], [0.051, 0.012], [0.052, 0.02], [0.0505, 0.42], [0.0475, 0.47], [0.0455, 0.569], [0.044, 0.57]]);
+  turn(MAT.copper, [[0.044, 0.566], [0.0452, 0.572], [0.0452, 0.588], [0.0435, 0.59], [0.0435, 0.6], [0.0452, 0.602], [0.0452, 0.618], [0.0435, 0.62]]);
+  turn(body, [[0.0437, 0.6], [0.0437, 0.72], [0.042, 0.77], [0.037, 0.82], [0.029, 0.865]]);
+  turn(MAT.steel, [[0.029, 0.863], [0.0295, 0.875], [0.026, 0.88], [0.017, 0.912], [0.011, 0.928], [0, 0.932]]);
+}
+
+/** A howitzer's ammunition, shell and charge apart: `n` shells stood on their bases and their short brass cases behind them. */
+function bagged(g, bore, n, x, y, z) {
+  const k = bore / 0.1;
+  const turn = (mat, line, px, pz) => {
+    const m = new THREE.Mesh(new THREE.LatheGeometry(line.map(([r, h]) => new THREE.Vector2(r * k, h * k)), 18), mat);
+    m.position.set(px, y, pz); g.add(m);
+  };
+  for (let i = 0; i < n; i++) {
+    const sx = x + (i % 2) * 0.17, sz = z - (i >> 1) * 0.18 - (i % 2) * 0.05;
+    turn(MAT.shellYellow, [[0, 0], [0.043, 0], [0.047, 0.03], [0.049, 0.05]], sx, sz);
+    turn(MAT.copper, [[0.049, 0.05], [0.0515, 0.053], [0.0515, 0.066], [0.049, 0.069]], sx, sz);
+    turn(MAT.shellYellow, [[0.049, 0.069], [0.0495, 0.2], [0.048, 0.25], [0.042, 0.315], [0.031, 0.37]], sx, sz);
+    turn(MAT.steel, [[0.031, 0.368], [0.0315, 0.38], [0.027, 0.386], [0.015, 0.42], [0.007, 0.432], [0, 0.434]], sx, sz);
+    turn(MAT.brass, [[0, 0], [0.058, 0], [0.059, 0.005], [0.054, 0.01], [0.0545, 0.02], [0.0525, 0.2], [0.05, 0.2], [0.05, 0.19], [0, 0.19]], sx + 0.42, sz - 0.03);
+  }
+}
+
+/** What three rounds came up in: boarded sides on battens, a lid on hinges, two catches and rope handles. */
+const CRATE = { w: 1.04, h: 0.3, d: 0.42 };
+function crate(g, x, y, z, ry) {
+  const c = new THREE.Group();
+  c.position.set(x, y, z); c.rotation.y = ry;
+  const { w, h, d } = CRATE, t = 0.02;
+  for (let i = 0; i < 2; i++) {
+    const m = i ? MAT.crate : MAT.crateDark, by = 0.03 + 0.115 * i + 0.055;
+    for (const s of [-1, 1]) {
+      box(c, m, w, 0.11, t, 0, by, s * (d / 2 - t / 2 - 0.02));
+      box(c, m, t, 0.11, d - 0.08, s * (w / 2 - t / 2 - 0.001), by, 0);
+    }
+  }
+  box(c, MAT.crateDark, w - 0.02, 0.02, d - 0.06, 0, 0.03, 0);
+  for (let i = 0; i < 3; i++) box(c, i % 2 ? MAT.crateDark : MAT.crate, w + 0.02, 0.022, 0.128, 0, 0.271, (i - 1) * 0.132);
+  for (const q of [-0.36, 0.36]) {
+    box(c, MAT.crateDark, 0.07, 0.03, d - 0.02, q, 0.015, 0);
+    box(c, MAT.crateDark, 0.07, 0.018, d - 0.02, q, h - 0.009, 0);
+    for (const s of [-1, 1]) box(c, MAT.crateDark, 0.07, 0.24, 0.02, q, 0.14, s * (d / 2 - 0.01));
+    box(c, MAT.gunDark, 0.035, 0.1, 0.008, q * 0.55, 0.235, d / 2 - 0.018);
+    box(c, MAT.gunDark, 0.05, 0.02, 0.014, q * 0.55, 0.215, d / 2 - 0.014);
+    box(c, MAT.gunDark, 0.035, 0.07, 0.008, q * 0.55, 0.245, -d / 2 + 0.018);
+  }
+  for (const s of [-1, 1]) {
+    const rope = new THREE.CatmullRomCurve3([[-0.09, 0.19], [-0.06, 0.13], [0, 0.11], [0.06, 0.13], [0.09, 0.19]].map(([a, b]) => new THREE.Vector3(s * (w / 2 + (Math.abs(a) > 0.08 ? -0.004 : 0.018)), b, a)));
+    c.add(new THREE.Mesh(new THREE.TubeGeometry(rope, 10, 0.009, 6), MAT.rope));
+  }
+  g.add(c);
 }
 
 // -------------------------------------------------------------- sandbags --
@@ -177,13 +233,19 @@ function duckboards(g, o = {}) {
  * at ten metres it is the difference between a model of a gun and a place where
  * men are working one.
  */
-function spentCases(g, bore, n, x, z, spread = 1.6) {
-  const L = bore * 1.7;
+function spentCases(g, bore, n, x, z, spread = 1.6, long = 1) {
+  // 57 cm of drawn brass, open at the neck and black inside from the charge; a howitzer's is far shorter.
+  const k = bore / 0.088, t = k * long, L = 0.57 * t;
+  const line = [[0, 0], [0.055, 0], [0.056, 0.006], [0.051, 0.012], [0.052, 0.02], [0.0505, 0.42], [0.0475, 0.47], [0.0455, 0.57], [0.0435, 0.57]];
+  const outside = new THREE.LatheGeometry(line.map(([r, h]) => new THREE.Vector2(r * k, h * t - L / 2)), 14);
+  const inside = new THREE.LatheGeometry([[0.0435, 0.57], [0.0435, 0.3], [0, 0.3]].map(([r, h]) => new THREE.Vector2(r * k, h * t - L / 2)), 12);
   for (let i = 0; i < n; i++) {
     const a = i * 2.399;
     const rr = spread * Math.sqrt((i + 0.5) / n);
-    const c = cyl(g, MAT.brass, bore * 0.5, bore * 0.52, L,
-      x + Math.sin(a) * rr, bore * 0.5, z + Math.cos(a) * rr, 10);
+    const c = new THREE.Group();
+    c.add(new THREE.Mesh(outside, MAT.brass), new THREE.Mesh(inside, MAT.gunDark));
+    c.position.set(x + Math.sin(a) * rr, 0.054 * k, z + Math.cos(a) * rr);
+    g.add(c);
     c.rotation.z = Math.PI / 2;
     c.rotation.y = a * 1.7;
   }
@@ -223,27 +285,29 @@ function sandbagArc(g, o) {
 // -------------------------------------------------------------- the guns --
 
 /**
- * 8.8 cm Flak 37 on its cruciform platform, off Arkikon's model (flak88.js):
- * the platform stays where it was dug in, the mounting trains on it, and the
- * gun is laid up at readiness for the sky.
+ * 8.8 cm Flak 37 on its cruciform platform: the platform stays where it was
+ * dug in, the mounting trains on it, and the gun is laid up at readiness for
+ * the sky.
  */
 function buildFlak88(g, b) {
   const bore = b.caliber / 1000;
-  const { turn, arm, gun } = buildFlak37(g, 0.45);
-  gun.arm = arm;
-  turn.rotation.y = 0.34;
-  g.add(trains(g, turn));
-  g.userData.guns.push(gun);
+  standUp(g, 'flak88', { train: 0.34 });
 
-  // Ready rounds in their rack, and crates, all of it standing on the ground.
-  box(g, MAT.olive, 1.6, 0.1, 0.46, -2.2, 0.05, 2.5, 0.3);
-  for (let i = 0; i < 5; i++) {
-    round_(g, bore, -2.9 + i * 0.35, 0.1, 2.28 + i * 0.11);
+  // Ready rounds stood in their rack, and the crates more came up in, all of
+  // it standing on the ground.
+  const rack = new THREE.Group();
+  rack.position.set(-2.35, 0, 2.55); rack.rotation.y = 0.72;
+  for (const [y, d] of [[0.05, 0.36], [0.42, 0.3]]) {
+    for (const s of [-1, 1]) box(rack, MAT.timber, 1.42, 0.07, 0.04, 0, y + 0.02, s * d / 2);
+    for (let i = 0; i <= 5; i++) box(rack, MAT.timber, 0.035, 0.06, d, -0.66 + i * 0.264, y + 0.02, 0);
   }
-  for (let i = 0; i < 3; i++) {
-    box(g, MAT.olive, 0.86, 0.3, 0.4, 2.4 + (i % 2) * 0.12,
-      0.15 + Math.floor(i / 2) * 0.3, -1.5 - (i % 2) * 0.5, 0.2 - i * 0.15);
-  }
+  for (const x of [-0.69, 0.69]) for (const z of [-0.15, 0.15]) box(rack, MAT.timber, 0.06, 0.5, 0.06, x, 0.25, z);
+  box(rack, MAT.timber, 1.42, 0.03, 0.36, 0, 0.025, 0);
+  for (let i = 0; i < 5; i++) if (i !== 3) round_(rack, bore, -0.528 + i * 0.264, 0.04, 0, i % 2 ? MAT.shellYellow : MAT.shellBlack);
+  g.add(rack);
+  crate(g, 2.75, 0, -1.55, 0.35);
+  crate(g, 3.3, 0, -2.2, 0.2);
+  crate(g, 3.0, CRATE.h, -1.88, 0.3);
   // The pit floor, the bags round it, and the brass on the boards. The
   // decking is what ties the ready rack, the crates and the revetment to the
   // gun: they all stand on one floor instead of on bare ground beside it.
@@ -265,6 +329,9 @@ const MODELLED = {
   drum: { turn: 'drum_house', guns: ['drum_gun0', 'drum_gun1'], up: 4, stroke: 1.0, foot: 5.3 },
   todt: { turn: 'todt_house', arm: 'todt_cradle', guns: ['todt_barrel'], up: 4, stroke: 1.05, foot: 12 },
   townsley: { turn: 'tow_carriage', arm: 'tow_cradle', guns: ['tow_gun'], up: 6, stroke: 1.2, foot: 5.9 },
+  flak88: { turn: 'flak_mount', arm: 'flak_cradle', guns: ['flak_gun'], up: 26, stroke: 0.7, foot: 3 },
+  // No traverse of its own: it was trained by running it round a curve.
+  gustav: { arm: 'gus_cradle', guns: ['gus_gun'], up: 11.5, stroke: 1.35, foot: 5.2 },
   // Sixty degrees: where it was fought. It has no training gear to speak of,
   // so nothing on it turns: the vehicle does.
   karl: { arm: 'karl_cradle', guns: ['karl_barrel'], up: 60, stroke: 0.8, foot: 6.4 },
@@ -274,7 +341,8 @@ const MODELLED = {
 function standUp(g, id, { train = 0 } = {}) {
   const spec = MODELLED[id];
   const bore = BATTERIES[id].caliber / 1000;
-  const { node, roots } = batteryModel(id);
+  const model = batteryModel(id);
+  const { node, roots } = model;
   for (const r of roots) g.add(r);
   g.userData.foot = Math.max(g.userData.foot || 0, spec.foot);
   if (spec.turn) trains(g, node[spec.turn]).rotation.y = train;
@@ -320,7 +388,7 @@ function standUp(g, id, { train = 0 } = {}) {
     const box_ = gun.children[0].geometry.boundingBox;
     g.userData.guns.push({ node: run, mouth, arm, muzzleZ: box_.max.z, bore, stroke: spec.stroke });
   }
-  return node;
+  return model;
 }
 // The Oscarsborg carriage's slide, falling a twelfth forward.
 const SLIDE = Math.atan(0.083);
@@ -332,13 +400,11 @@ function buildMerville(g, b) {
   // The position round it: boards for the crew, the revetment carried round
   // both flanks, and the ammunition on the decking with the rest of it.
   duckboards(g, { inner: 1.3, outer: 3.3, from: -2.2, to: 2.2, y: 0.03 });
-  for (let i = 0; i < 4; i++) {
-    round_(g, bore, 2.0 + (i % 2) * 0.3, 0.06, -1.3 - Math.floor(i / 2) * 0.36);
-  }
+  bagged(g, bore, 4, 2.1, 0.03, -1.45);
   box(g, MAT.timber, 0.9, 0.34, 0.44, -2.1, 0.23, -1.5, -0.25);
-  box(g, MAT.olive, 0.8, 0.3, 0.42, -2.25, 0.21, 1.15, 0.18);
+  crate(g, -2.25, 0.06, 1.15, 0.18);
   sandbagArc(g, { r: 3.85, from: -1.55, to: 1.55, courses: 4 });
-  spentCases(g, bore, 5, -1.7, -2.2, 0.8);
+  spentCases(g, bore, 5, -1.7, -2.2, 0.8, 0.34);
 }
 
 /** 15 cm Tbts KC/36 on its naval centre-pivot mounting. */
@@ -377,22 +443,106 @@ function buildTownsley(g) {
   g.userData.foot = 7.2 + MODELLED.townsley.foot;
 }
 
+// Where the heads of Gustav's rails lie: two ordinary tracks side by side.
+const RAILHEAD = 0.74, TRACKS = [-2.05, 2.05], GAUGE = 1.435;
+
+/** A flat-bottomed rail `long` metres long, its head at y = 0. */
+function railBar(long) {
+  const half = [[0.0625, -0.148], [0.0625, -0.138], [0.012, -0.124], [0.007, -0.11], [0.007, -0.045], [0.033, -0.034], [0.036, -0.006], [0.028, 0]];
+  const s = new THREE.Shape([...half, ...half.slice().reverse().map(([x, y]) => [-x, y])].map(([x, y]) => new THREE.Vector2(x, y)));
+  return new THREE.ExtrudeGeometry(s, { depth: long, bevelEnabled: false }).translate(0, 0, -long / 2);
+}
+
+/** Broken stone from above, 1.4 m square and the same on every edge: each stone a tone of its own, lit from one side, dark between. */
+function stones() {
+  const N = 256, CELLS = 26, px = new Uint8Array(N * N * 4);
+  const rnd = (i, j, k) => { const v = Math.sin(((i + CELLS) % CELLS) * 127.1 + ((j + CELLS) % CELLS) * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const u = (x / N) * CELLS, v = (y / N) * CELLS, cu = Math.floor(u), cv = Math.floor(v);
+      let a = 9, b = 9, s = 0, dx = 0, dy = 0;
+      for (let j = -1; j <= 1; j++) {
+        for (let i = -1; i <= 1; i++) {
+          const ex = cu + i + 0.15 + 0.7 * rnd(cu + i, cv + j, 1) - u, ey = cv + j + 0.15 + 0.7 * rnd(cu + i, cv + j, 2) - v;
+          const d = Math.hypot(ex, ey) * (0.8 + 0.5 * rnd(cu + i, cv + j, 3));
+          if (d < a) { b = a; a = d; s = rnd(cu + i, cv + j, 4); dx = ex; dy = ey; } else if (d < b) b = d;
+        }
+      }
+      const gap = Math.min(1, (b - a) * 3.2), t = (0.42 + 0.5 * s) * (0.18 + 0.82 * gap) * (1 + 0.45 * (dx - dy));
+      px.set([t * 250, t * (238 - 14 * s), t * (222 - 26 * s), 255].map((q) => Math.max(0, Math.min(255, q))), (y * N + x) * 4);
+    }
+  }
+  const tex = new THREE.DataTexture(px, N, N);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.generateMipmaps = true; tex.anisotropy = 8; tex.needsUpdate = true;
+  return tex;
+}
+
+/** A bank of it `long` by `wide`, its top at `y`, falling to the ground all round. */
+function ballast(long, wide, y) {
+  const nx = 40, nz = 210, run = 1.1;
+  const geo = new THREE.PlaneGeometry(wide + run * 2, long + run * 2, nx, nz).rotateX(-Math.PI / 2);
+  const p = geo.attributes.position, uv = geo.attributes.uv, c = new Float32Array(p.count * 3);
+  const rnd = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); };
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i);
+    const out = Math.max(Math.abs(x) - wide / 2, Math.abs(z) - long / 2) / run;
+    const edge = out > 0.999;
+    uv.setXY(i, x / 1.4, z / 1.4);
+    p.setXYZ(i, x, edge ? -0.06 : y * (1 - Math.max(0, out)) + (rnd(i, 2) - 0.6) * 0.05, z);
+    // Browner where brake dust and oil fall between the rails, earthier at the foot.
+    const oil = Math.max(...TRACKS.map((t) => Math.exp(-(((x - t) / 0.75) ** 2)))), foot = Math.max(0, out);
+    const v = 0.72 + 0.16 * rnd(Math.floor(i / 7), 4);
+    c.set([v * (1 - 0.3 * oil - 0.25 * foot), v * (0.97 - 0.42 * oil - 0.3 * foot), v * (0.9 - 0.5 * oil - 0.42 * foot)], i * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+let STONE = null;
+const SHINE = new THREE.MeshPhongMaterial({ color: 0x8d9092, specular: 0x9aa0a4, shininess: 60 });
+
 /**
- * Schwerer Gustav: eighty centimetres of bore on four rails, off Leafia dev.'s
- * model (render/gustav.js). Its carriage gave the barrel no traverse, so
- * nothing here turns; the barrel is laid up as she stood at Sevastopol.
+ * Schwerer Gustav: eighty centimetres of bore on eighty wheels, on two tracks
+ * laid side by side. Its carriage gave the barrel no traverse, so nothing here
+ * turns; the barrel is laid up as she stood at Sevastopol.
  */
 function buildGustav(g) {
-  // Ballast, sleepers and the four rails her wheels run on.
-  const TRACK = 62;
-  box(g, MAT.timber, 12, 0.2, TRACK, 0, 0.1, 0);
-  for (let i = -20; i <= 20; i++) box(g, MAT.timber, 11, 0.2, 1.1, 0, 0.3, i * 1.5);
-  for (const x of GUSTAV_RAILS) {
-    box(g, MAT.rust, 0.16, 0.24, TRACK, x, 0.52, 0);
-    box(g, MAT.rust, 0.3, 0.1, TRACK, x, 0.69, 0);
+  const LONG = 62;
+  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(m); return m; };
+  STONE ||= new THREE.MeshLambertMaterial({ vertexColors: true, map: stones() });
+  add(ballast(LONG, 7.6, 0.47), STONE, 0, 0, 0);
+  const bar = railBar(LONG);
+  for (const t of TRACKS) {
+    for (let i = 0; i < 100; i++) {
+      const z = (i - 49.5) * 0.61, k = i * 1.7 + t;
+      // One in three was a new one: the tracks were laid for her in a few weeks.
+      box(g, i % 3 ? MAT.timber : MAT.timberPale, 2.55 + 0.05 * Math.sin(k * 3), 0.17, 0.25, t + 0.02 * Math.sin(k * 5), RAILHEAD - 0.248, z, 0.008 * Math.sin(k));
+      for (const s of [-1, 1]) box(g, MAT.rust, 0.34, 0.018, 0.16, t + (s * (GAUGE + 0.066)) / 2, RAILHEAD - 0.156, z);
+    }
+    for (const s of [-1, 1]) {
+      const x = t + (s * (GAUGE + 0.066)) / 2;
+      add(bar, MAT.rust, x, RAILHEAD, 0);
+      // The way the wheels have polished along the head.
+      box(g, SHINE, 0.05, 0.004, LONG, x, RAILHEAD, 0);
+      // Fishplates where the lengths are joined.
+      for (let z = -27; z <= 27; z += 13.5) for (const q of [-1, 1]) box(g, MAT.gunDark, 0.022, 0.07, 0.72, x + q * 0.02, RAILHEAD - 0.08, z);
+    }
   }
-  const { gun } = buildGustavModel(g, 0.2, 0.74);
-  g.userData.guns.push(gun);
+  const her = new THREE.Group();
+  her.position.y = RAILHEAD;
+  g.add(her);
+  her.userData.guns = g.userData.guns;
+  const { seats, copy } = standUp(her, 'gustav');
+  g.userData.foot = her.userData.foot;
+  for (const at of seats.gus_bogie.slice(1)) {
+    const b = copy('gus_bogie');
+    b.name = 'gus_bogie';
+    b.position.set(...at);
+    her.add(b);
+  }
 }
 
 /** 60 cm Mörser Gerät 040, "Karl", on its own tracks. */

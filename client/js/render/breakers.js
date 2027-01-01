@@ -21,15 +21,19 @@
 // None of it is round. A splash out of a point is a fountain; a wave breaking
 // against a ship breaks along a length of her, so the spray is laid along her
 // side between the stations that felt it, thickest where the wave hit hardest
-// and thinning toward where it did not. The sheets are drawn out along the way
-// they are going and torn at the edges; the drops are the streaks they leave.
+// and thinning toward where it did not. The sheets of it are film of water
+// (bowspray.js); the drops flung out of them are streaks, drawn here.
 // And all of it comes and goes on a smooth envelope: the force on each station
 // eases up and eases off, so a wave running down her side throws a curtain
 // that travels with it rather than one that flickers on and off.
+//
+// Three things throw it: her stem cutting the sea at speed (cut), a sea
+// climbing her bow (watch), and her forefoot coming down on one (slam).
 
 import * as THREE from '../../../vendor/three.module.js';
 import { MAX_HULLS, HULL_STATIONS, HOLD_MARGIN } from './ocean.js';
-import { noiseTexture, SKIES, SPRAY_TINT } from './muzzleblast.js';
+import { SKIES, SPRAY_TINT } from './muzzleblast.js';
+import { BowSpray } from './bowspray.js';
 
 /**
  * Where the sea's surface stands on a hull floating level, in her own frame.
@@ -40,13 +44,12 @@ import { noiseTexture, SKIES, SPRAY_TINT } from './muzzleblast.js';
 export const FLOAT_Y = 1.0;
 
 // What each card is.
-export const SHEET = 0;   // water torn off her side, the body of the splash
+export const SHEET = 0;   // a length of the sea thrown up, on film
 export const DROP = 1;    // what it comes apart into
-export const MIST = 2;    // what blows off the top of it
-/** Whether the mist cards are thrown at all. They are not; see throw(). */
-const MIST_CARDS = false;
 
 /** How far off the eye a hull is still described to the sea, in metres. */
+// Nearer than this, her wake is kept to where her stem meets the sea.
+const MEET_RANGE = 2500;
 const HULL_RANGE = 9000;
 /** And how far off spray off her is still worth throwing. */
 const SPRAY_RANGE = 2600;
@@ -54,7 +57,7 @@ const SPRAY_RANGE = 2600;
 const WATCH = 28;
 /**
  * How many bursts a metre of her side throws a second, at full force. Each is
- * a sheet and the drops it breaks into, and now and then a puff of mist.
+ * a scatter of drops, and one in so many a length of the sheet they come out of.
  */
 const BURST_RATE = 2.2;
 /** Where her forefoot is read for a slam, as fractions of her length from aft. */
@@ -109,9 +112,17 @@ function leastOver(zs, vs, a, b, outside) {
  *
  * Returns the height at each of `bins` lengths of her between z0 and z1, or
  * null if she has nothing to measure.
+ *
+ * And while it is going through all of her, into `ends` if it is given: how far
+ * forward and how far aft her steel reaches on her middle line at each of
+ * END_LEVELS about her waterline, which is the line of her stem and her counter
+ * as they are drawn. (Her lines say nothing of either: they are read a foot or
+ * two inside her, and out at her ends there is no such place.)
  */
-export function sideTops(group, z0, z1, bins, yTop) {
+export const END_LEVELS = [-3, -2, -1, 0, 1, 2, 3, 4, 5].map((d) => 1 + d);
+export function sideTops(group, z0, z1, bins, yTop, ends = null) {
   if (!group) return null;
+  if (ends) { ends.fore = END_LEVELS.map(() => -Infinity); ends.aft = END_LEVELS.map(() => Infinity); }
   group.updateMatrixWorld(true);
   const inv = group.matrixWorld.clone().invert();
   const m = new THREE.Matrix4();
@@ -170,6 +181,20 @@ export function sideTops(group, z0, z1, bins, yTop) {
           }
           const ya = Math.min(P[1], P[4], P[7]);
           const yb = Math.max(P[1], P[4], P[7]);
+          if (ends && yb - ya > 1e-4 && yb > END_LEVELS[0] && ya < 6 && Math.min(Math.abs(P[0]), Math.abs(P[3]), Math.abs(P[6])) < 1.2) {
+            for (let j = 0; j < END_LEVELS.length; j++) {
+              const y = END_LEVELS[j] + 0.01;
+              if (y <= ya || y >= yb) continue;
+              for (let e = 0; e < 3; e++) {
+                const a = e * 3, b = ((e + 1) % 3) * 3;
+                if ((P[a + 1] - y) * (P[b + 1] - y) >= 0) continue;
+                cut(P[a], P[a + 1], P[a + 2], P[b], P[b + 1], P[b + 2], y, seg, 0);
+                if (Math.abs(seg[0]) > 1.2) continue;
+                if (seg[1] > ends.fore[j]) ends.fore[j] = seg[1];
+                if (seg[1] < ends.aft[j]) ends.aft[j] = seg[1];
+              }
+            }
+          }
           if (yb - ya < 1e-4 || yb < y0 || ya > yTop) continue;
           const j0 = Math.max(0, Math.ceil((ya - y0) / DY));
           const j1 = Math.min(ny - 1, Math.floor((yb - y0) / DY));
@@ -242,8 +267,12 @@ export function sideTops(group, z0, z1, bins, yTop) {
  * A submarine has none of this. Her lines are her pressure hull, which is
  * under the water when she is surfaced, and her casing is free-flooding and
  * meant to be swept: a surfaced boat is supposed to have the sea over her.
+ *
+ * `low` asks for a motor boat's all the same, whose deck is a few feet off the
+ * water. She comes back marked `low`: the sea is not held off her, but her
+ * stem throws it like any other ship's.
  */
-export function hullPlan(lines, group = null) {
+export function hullPlan(lines, group = null, low = false) {
   if (!lines || typeof lines.shellAt !== 'function' || typeof lines.sheer !== 'function') return null;
   const zAt = typeof lines.zAt === 'function'
     ? (t, y) => lines.zAt(t, y)
@@ -318,6 +347,7 @@ export function hullPlan(lines, group = null) {
     zw[i] = zAt(t, FLOAT_Y);
     zd[i] = zAt(t, deck[i]);
   }
+  const ends = {};
   // And where her plating is drawn to, which is lower than her lines in
   // places and is the deck edge a sea actually meets.
   if (group) {
@@ -330,7 +360,12 @@ export function hullPlan(lines, group = null) {
     lo -= 1;
     hi += 1;
     const bins = Math.min(1000, Math.max(16, Math.ceil((hi - lo) / 0.5)));
-    const tops = sideTops(group, lo, hi, bins, highest + 1);
+    const tops = sideTops(group, lo, hi, bins, highest + 1, ends);
+    // Neither end draws in as it goes up: a level read short there missed her.
+    if (ends.fore) for (let j = 4; j < END_LEVELS.length; j++) {
+      ends.fore[j] = Math.max(ends.fore[j], ends.fore[j - 1]);
+      ends.aft[j] = Math.min(ends.aft[j], ends.aft[j - 1]);
+    }
     if (tops) {
       for (let i = 0; i < n; i++) {
         if (!inBody[i]) continue;
@@ -365,7 +400,8 @@ export function hullPlan(lines, group = null) {
   // Freeboard amidships. A hull whose deck is not well clear of the water is a
   // boat's pressure hull, and the sea is meant to be over her.
   const mid = deck[FINE >> 1];
-  if (!(mid > FLOAT_Y + 1.2)) return null;
+  const awash = !(mid > FLOAT_Y + 1.2);
+  if (awash && !(low && mid > FLOAT_Y + 0.3)) return null;
 
   const z0 = Math.min(zw[0], zd[0]);
   const z1 = Math.max(zw[n - 1], zd[n - 1]);
@@ -394,7 +430,8 @@ export function hullPlan(lines, group = null) {
     wetBeam = Math.max(wetBeam, wetRows[k * 4] * 2);
   }
   return {
-    z0, z1, span: z1 - z0, rows, beam, deckMid: mid, freeboard: mid - FLOAT_Y,
+    low: awash, z0, z1, span: z1 - z0, rows, beam, deckMid: mid, freeboard: mid - FLOAT_Y,
+    ends: ends.fore && ends.fore.every((z, j) => Number.isFinite(z) && z - ends.aft[j] > (z1 - z0) * 0.6) ? ends : null,
     wetRows, wetBeam: wetBeam || beam, wz0: Math.min(zw[0], zw[n - 1]), wz1: Math.max(zw[0], zw[n - 1]),
   };
 }
@@ -426,9 +463,27 @@ export function planOf(view) {
   if (!cls || cls.dive) return null;
   const key = view.classId || cls.id;
   if (PLANS.has(key)) return PLANS.get(key);
-  const plan = hullPlan(view.group?.userData?.lines, view.group);
+  const plan = hullPlan(view.group?.userData?.lines, view.group, true);
   PLANS.set(key, plan);
   return plan;
+}
+
+/**
+ * How fast she goes through the water, by how far she has moved since the last
+ * frame. The clock a frame is drawn by is not always the one she has moved by --
+ * it is held short after a long frame, and a battle can be run at several times
+ * its pace -- and off that alone a battleship did a hundred knots, was taken for
+ * one put somewhere new, and threw nothing off her bow. So where the battle has
+ * said how fast she goes (`speedNow`), it is her way that tells how fast, and her
+ * movement only which way. More than eighty metres in a frame is still a jump.
+ */
+const _way = { x: 0, z: 0 };
+function trueWay(view, dx, dz, dt) {
+  const gone = Math.hypot(dx, dz), said = Math.abs(view.speedNow);
+  const k = said >= 0 && gone > 1e-4 && gone < 80 ? said / gone : 1 / dt;
+  _way.x = dx * k;
+  _way.z = dz * k;
+  return _way;
 }
 
 /**
@@ -466,7 +521,6 @@ uniform vec3 uSunDir;
 varying vec2 vUv;
 varying vec4 vA;
 varying vec4 vB;
-varying float vAspect;
 varying float vKeep;
 varying float vFog;
 varying float vBack;
@@ -496,7 +550,6 @@ void main() {
   vThin = R < least ? (R * R) / (least * least) : 1.0;
   R = max(R, least);
   float along = R + 0.5 * sl * iVel.w;
-  vAspect = along / R;
   vec2 off = ax * (position.y * 2.0 * along) + pe * (position.x * 2.0 * R);
   mv.xy += off;
   // Where on the card is in the world, for the sea: going back into the water
@@ -516,7 +569,6 @@ void main() {
 `;
 
 const FRAG = /* glsl */`
-uniform sampler2D uNoise;
 uniform vec3 uSunDir;
 uniform vec3 uSunCol;
 uniform vec3 uSkyCol;
@@ -525,131 +577,24 @@ uniform vec3 uTint;
 varying vec2 vUv;
 varying vec4 vA;
 varying vec4 vB;
-varying float vAspect;
 varying float vKeep;
 varying float vFog;
 varying float vBack;
 varying float vThin;
 
-float vn(vec3 x) {
-  vec3 p = floor(x);
-  vec3 f = fract(x);
-  f = f * f * (3.0 - 2.0 * f);
-  vec2 uv = p.xy + vec2(37.0, 17.0) * p.z + f.xy;
-  vec2 rg = texture2D(uNoise, (uv + 0.5) / 256.0).xy;
-  return mix(rg.x, rg.y, f.z);
-}
-
 void main() {
   vec2 p = vUv;
-  float r = length(p);
-  float age = vA.x;
-  float u = clamp(age / vA.y, 0.0, 1.0);
-  float seed = vA.z;
-  float kind = vA.w;
-  // The card in its own proportions, so the grain of the noise is the same
-  // along it as across it however far it has been drawn out.
-  vec2 q = vec2(p.x, p.y * vAspect);
-  float a;
-  float lit = 1.0;
-  // How much of what is seen here is foam -- bubbles and torn threads, which
-  // are white -- rather than water itself, which is glass: a thick tongue of
-  // green sea thrown up her side is grey-green and half see-through, and only
-  // its broken edges and the lace through it are white.
-  float foamy = 1.0;
-  if (kind < 0.5) {
-    // A sheet of water thrown up her side. It has no outline of its own: what
-    // gives white water its shape is the grain in it -- fine ropes and threads
-    // drawn out the way it is going, and the holes between them -- so the
-    // card is only a soft envelope, feathered out to nothing well inside its
-    // edges, and everything that reads as water is in the fine noise inside
-    // it. A card cut to a shape by coarse noise reads as a blob, however the
-    // blob is drawn; a hundred soft ones overlapping read as a curtain.
-    //
-    // It used to be streaked hard along its way, fine across and long along,
-    // under a gaussian across and a cut along -- and a curtain of those read
-    // as a row of white posts stood up her side. Water thrown up is round:
-    // it billows, in lobes that each go on billowing, and its edge is torn
-    // into gouts and beads. So the envelope is a blob whose outline is
-    // pushed in and out by slow noise round it, the grain in it is only a
-    // little longer along its way than across, and the edge is the brightest,
-    // most broken part of it.
-    float lead = p.y * 0.5 + 0.5;
-    float drift = age * 1.2;
-    // Warp the card before anything is read off it, so no straight line in
-    // it -- its edges, its grain -- survives as a straight line.
-    vec2 w = p + 0.32 * vec2(
-      vn(vec3(p * 1.7 + seed * 23.0, age * 0.7 + seed * 3.0)) - 0.5,
-      vn(vec3(p * 1.7 + seed * 41.0 + 7.3, age * 0.7 + seed * 5.0)) - 0.5);
-    vec2 g = vec2(w.x * 1.15, w.y * mix(1.0, vAspect, 0.35) * 0.8);
-    float f1 = vn(vec3(g * 2.4 + seed * 17.0 - vec2(0.0, drift), seed * 3.0));
-    float f2 = vn(vec3(g * 5.0 + seed * 5.0 - vec2(0.0, drift * 1.6), seed * 9.0 + 1.7));
-    float f3 = vn(vec3(g * 10.0 + seed * 11.0 - vec2(0.0, drift * 2.4), seed * 13.0 + 4.1));
-    float grain = f1 * 0.5 + f2 * 0.32 + f3 * 0.18;
-    // The outline: lobes round it, a few big ones and some small, turning
-    // slowly as it billows, and out of it the jets -- thin fingers of water
-    // shot out past the body, which are what make it water and not smoke.
-    // Fuller toward where it is going.
-    float ang = atan(w.y, w.x);
-    vec2 cs = vec2(cos(ang), sin(ang));
-    float lobe = vn(vec3(cs * 1.6 + seed * 29.0, age * 0.9 + seed * 7.0)) * 0.65
-               + vn(vec3(cs * 4.2 + seed * 13.0, age * 1.4 + seed * 2.0)) * 0.35;
-    float jet = smoothstep(0.58, 0.8, vn(vec3(cs * 4.5 + seed * 37.0, seed * 11.0)));
-    float rim = (0.46 + 0.4 * lobe) * mix(0.82, 1.0, smoothstep(-0.6, 0.6, w.y));
-    float rr = length(w) / rim;
-    float rj = length(w) / min(1.0, rim * (1.0 + 0.6 * jet));
-    // Hard enough at the edge to have one, broken enough not to be a line.
-    float body = 1.0 - smoothstep(0.8, 1.0, rr);
-    float fingers = jet * (1.0 - smoothstep(0.75, 1.0, rj)) * smoothstep(0.7, 1.0, rr);
-    float env = max(body, fingers * 0.85);
-    env *= 1.0 - smoothstep(0.85, 1.0, r);
-    // Foam: the lace of bubbles and threads through white water, the ridges
-    // of the noise rather than its hills.
-    float l1 = 1.0 - abs(2.0 * f2 - 1.0);
-    float l2 = 1.0 - abs(2.0 * f3 - 1.0);
-    float lace = l1 * l1 * 0.6 + l2 * l2 * l2 * 0.4;
-    // Coming apart as it climbs and ages, from the edge in: holes open in
-    // the thin places first and the lace goes last.
-    float edge = smoothstep(0.45, 1.0, rr);
-    float thr = 0.12 + (0.05 + 0.6 * u) * (0.5 + 0.7 * edge + 0.2 * lead);
-    float keep = smoothstep(thr - 0.08, thr + 0.14, grain * 0.7 + lace * 0.45);
-    float dens = env * keep * (0.4 + 0.45 * lace);
-    a = min(1.0, dens) * smoothstep(0.0, 0.06, age) * (1.0 - smoothstep(0.55, 1.0, u));
-    // Thick water is greyer than the foam on it, which is the white: body
-    // inside, lace over it, brightest where it is thinnest at the edge.
-    lit = mix(0.78, 1.15, clamp(lace * 0.8 + edge * 0.5, 0.0, 1.0)) * (0.94 + 0.1 * f1);
-    // Solid water in the young, thick middle; foam at the edge, in the lace,
-    // and more of it the longer it has been in the air and torn apart.
-    foamy = clamp(lace * 1.1 + edge * 0.7 + u * 0.9 - 0.35 * env * (1.0 - u), 0.0, 1.0);
-    // Lit from above: the tops of the billows bright, their undersides in
-    // their own shadow.
-    lit *= mix(0.78, 1.12, smoothstep(-0.7, 0.8, w.y + (f1 - 0.5) * 0.8));
-    // Never a solid card: water in the air always has the world through it.
-    a = min(a, 0.9);
-  } else if (kind < 1.5) {
-    if (r > 1.0) discard;
-    // A drop, drawn as the streak it makes in the moment the eye takes it in,
-    // brightest at the head.
-    // A teardrop: round and bright at the head, tapering to a thin tail
-    // behind it, the way a drop is caught by the eye. Drawn square it read as
-    // a scatter of white chips.
-    float head = smoothstep(-1.0, 0.9, p.y);
-    float half_ = mix(0.18, 0.85, head);
-    float across = 1.0 - smoothstep(half_ * 0.45, half_, abs(p.x));
-    float along = 1.0 - smoothstep(0.55, 1.0, abs(p.y));
-    a = across * along * (0.35 + 0.65 * head);
-    foamy = 0.75;
-    a *= smoothstep(0.0, 0.05, age) * (1.0 - smoothstep(0.75, 1.0, u));
-  } else {
-    if (r > 1.0) discard;
-    // Mist off the top, in wisps rather than a ball: thickening for a moment
-    // as it is thrown clear, then thinning out downwind.
-    vec3 m3 = vec3(q * 0.9 + seed * 19.0, seed * 5.0 + age * 0.25);
-    float w = vn(m3) * 0.6 + vn(m3 * 2.4 + 3.3) * 0.4;
-    a = (1.0 - smoothstep(0.2, 1.0, r)) * smoothstep(0.32, 0.78, w + (1.0 - r) * 0.2);
-    a *= smoothstep(0.0, 0.3, age) * (1.0 - smoothstep(0.3, 1.0, u));
-    lit = 0.92;
-  }
+  if (dot(p, p) > 1.0) discard;
+  float age = vA.x, u = clamp(age / vA.y, 0.0, 1.0);
+  // A drop, drawn as the streak it makes in the moment the eye takes it in:
+  // round and bright at the head, tapering to a thin tail behind it. Drawn
+  // square it read as a scatter of white chips.
+  float head = smoothstep(-1.0, 0.9, p.y);
+  float half_ = mix(0.18, 0.85, head);
+  float across = 1.0 - smoothstep(half_ * 0.45, half_, abs(p.x));
+  float along = 1.0 - smoothstep(0.55, 1.0, abs(p.y));
+  float a = across * along * (0.35 + 0.65 * head), foamy = 0.75;
+  a *= smoothstep(0.0, 0.05, age) * (1.0 - smoothstep(0.75, 1.0, u));
   a *= vB.x * vKeep * vThin;
   if (a < 0.003) discard;
   // White water: the sky in it from every side and the sun on it from one,
@@ -657,7 +602,9 @@ void main() {
   // half out of its colour first: a low sun puts a warm cast on spray, not a
   // pink one, because so much of what a drop sends back is the sky.
   vec3 sun = mix(uSunCol, vec3(dot(uSunCol, vec3(0.333))), 0.5);
-  vec3 col = uTint * (uSkyCol * 1.2 + sun * (0.62 + 0.38 * clamp(uSunDir.y, 0.0, 1.0))) * lit * 1.1;
+  // As grey a white as the foam it falls into: lit by all the sky, not its blue.
+  vec3 air = mix(uSkyCol, vec3(dot(uSkyCol, vec3(0.333))), 0.55);
+  vec3 col = 0.80 * uTint * (air * 1.2 + sun * (0.62 + 0.38 * clamp(uSunDir.y, 0.0, 1.0))) * 1.1;
   // Water rather than foam: the sea's own grey-green, darker, and glassy --
   // seen through, so it is drawn thinner too.
   col *= mix(vec3(0.50, 0.66, 0.66), vec3(1.0), foamy);
@@ -673,6 +620,25 @@ void main() {
 // ------------------------------------------------------------ breakers --
 
 const _eye = new THREE.Vector3();
+const _row = {};
+/** Places along her bow the sea is watched at, closest together at her stem (see cut). */
+const CUTS = 7;
+
+/**
+ * Where her screws are, in her own frame: the outer pair, which are the
+ * foremost and whose wash breaks out along her side. Null for a ship with none.
+ */
+function screwsOf(view) {
+  if (!view.screws?.length || !view.group) return null;
+  view.group.updateWorldMatrix(true, true);
+  const inv = view.group.matrixWorld.clone().invert(), v = new THREE.Vector3();
+  let best = null;
+  for (const o of view.screws) {
+    v.setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv);
+    if (!best || v.z > best.z + 0.5) best = { z: v.z, x: Math.abs(v.x), r: 2 };
+  }
+  return best && Number.isFinite(best.z) && best.z < 0 ? best : null;
+}
 
 /** The sea against every ship near the eye: held off her, and thrown up her side. */
 export class Breakers {
@@ -680,7 +646,9 @@ export class Breakers {
     this.scene = scene;
     this.ocean = ocean;
     this.intensity = intensity;
-    this.max = max ?? Math.round(2000 * Math.min(1.8, Math.max(0.4, intensity)));
+    // The sheets of it.
+    this.film = new BowSpray(scene, intensity);
+    this.max = max ?? Math.round(1600 * Math.min(1.8, Math.max(0.4, intensity)));
     this.parts = [];
     this.wind = { x: 0, z: 0 };
     this.fogColor = new THREE.Color(0, 0, 0);
@@ -708,12 +676,10 @@ export class Breakers {
     geo.instanceCount = 0;
     this.geo = geo;
 
-    this.noise = noiseTexture();
     this.mat = new THREE.ShaderMaterial({
       vertexShader: VERT,
       fragmentShader: FRAG,
       uniforms: {
-        uNoise: { value: this.noise },
         uSunDir: { value: new THREE.Vector3(0.4, 0.75, -0.5).normalize() },
         uSunCol: { value: new THREE.Color() },
         uSkyCol: { value: new THREE.Color() },
@@ -759,7 +725,7 @@ export class Breakers {
     u.uSunCol.value.copy(sun).multiplyScalar(1 - 0.85 * overcast);
     u.uSkyCol.value.copy(sky).lerp(new THREE.Color(grey, grey, grey + flat * 0.02), overcast);
     if (sunDir) u.uSunDir.value.copy(sunDir).normalize();
-    if (wind) { this.wind.x = wind.x || 0; this.wind.z = wind.z || 0; }
+    if (wind) { this.film.wind.x = this.wind.x = wind.x || 0; this.film.wind.z = this.wind.z = wind.z || 0; }
   }
 
   /** What is being watched on one ship, set up the first time she is seen. */
@@ -803,7 +769,12 @@ export class Breakers {
         px: 0, pz: 0, vx: 0, vz: 0, strength: 0, dist: 0,
       };
       // And her wake is told where her cutwater is, which it springs from.
-      view.wake?.fit?.(plan.wz0, plan.wz1, plan.wetBeam);
+      st.screws = screwsOf(view);
+      st.sideAt = (z) => {
+        const f = Math.min(HULL_STATIONS - 1.001, Math.max(0, ((z - plan.z0) / plan.span) * (HULL_STATIONS - 1))), k = Math.floor(f);
+        return plan.wetRows[k * 4] + (plan.wetRows[k * 4 + 4] - plan.wetRows[k * 4]) * (f - k);
+      };
+      view.wake?.fit?.(plan.wz0, plan.wz1, plan.wetBeam, st.sideAt, st.screws);
     }
     this.watched.set(view, st);
     return st;
@@ -834,8 +805,8 @@ export class Breakers {
       // (see hullWake in ocean.js): off where she was last frame, along her
       // own fore-and-aft line, so a ship backing or lying stopped has none.
       if (dt > 0 && st.wayAt) {
-        const vx = (e[12] - st.wayAt.x) / dt;
-        const vz = (e[14] - st.wayAt.z) / dt;
+        const v = trueWay(st.view, e[12] - st.wayAt.x, e[14] - st.wayAt.z, dt);
+        const vx = v.x, vz = v.z;
         const fl = Math.hypot(e[8], e[10]) || 1;
         const ahead = (vx * e[8] + vz * e[10]) / fl;
         // A jump is her being put somewhere, not way.
@@ -843,16 +814,43 @@ export class Breakers {
       }
       if (dt > 0 || !st.wayAt) st.wayAt = { x: e[12], z: e[14] };
       if (!(st.way >= 0)) st.way = 0;
-      if (st.dist < HULL_RANGE) live.push(st);
+      if (st.dist < HULL_RANGE) { live.push(st); if (view.wake?.fit && st.dist < MEET_RANGE) this.meet(st, dt); }
     }
     live.sort((a, b) => a.dist - b.dist);
-    this.bind(live.length > MAX_HULLS ? live.slice(0, MAX_HULLS) : live);
+    this.bind(live.filter((st) => !st.plan.low).slice(0, MAX_HULLS));
     if (dt > 0) {
       for (const st of live) {
         if (st.dist < SPRAY_RANGE) this.watch(st, dt); else st.primed = false;
       }
     }
     this.step(dt, camera);
+  }
+
+  /**
+   * Where her stem goes into the sea just now and where she comes out of it
+   * aft, for her wake to spring from. A stem is raked, and so is a counter: as
+   * she pitches, or a crest runs up her, both places move by metres. Taken from
+   * her lines at rest, there was a stretch of bare sea between her steel and
+   * where the white began.
+   */
+  meet(st, dt) {
+    const { plan, view } = st, e = st.m.elements, L = END_LEVELS, n = L.length;
+    if (!plan.ends || typeof this.ocean?.heightAt !== 'function') return;
+    const up = Math.max(0.3, e[5]);
+    // The end of her where the sea stands: `line` is z at each of the levels.
+    const where = (line, z) => {
+      const sea = (this.ocean.heightAt(e[12] + e[8] * z, e[14] + e[10] * z) - e[13] - e[9] * z) / up;
+      const f = Math.min(n - 1.001, Math.max(1, (sea - L[0]) / (L[n - 1] - L[0]) * (n - 1)));
+      const j = Math.floor(f);
+      return line[j] + (line[j + 1] - line[j]) * (f - j);
+    };
+    const fore = where(plan.ends.fore, st.fore ?? plan.ends.fore[3]);
+    const aft = where(plan.ends.aft, st.aft ?? plan.ends.aft[3]);
+    if (!Number.isFinite(fore + aft)) return;
+    const k = st.fore == null || !(dt > 0) ? 1 : 1 - Math.exp(-dt / 0.1);
+    st.fore = (st.fore ?? fore) + (fore - (st.fore ?? fore)) * k;
+    st.aft = (st.aft ?? aft) + (aft - (st.aft ?? aft)) * k;
+    view.wake.fit(st.aft, st.fore, plan.wetBeam, st.sideAt, st.screws);
   }
 
   /** Describe the nearest hulls to the sea, so it keeps out of them. */
@@ -872,7 +870,7 @@ export class Breakers {
       const reach = Math.hypot(plan.span / 2, plan.beam / 2) + holdReach(plan) + 2;
       u.uHullAt.value[i].set(e[12] + e[8] * zc, e[14] + e[10] * zc, reach * reach, st.strength);
       u.uHullDim.value[i].set(plan.z0, plan.span, holdReach(plan), holdSoftness(plan));
-      if (u.uHullWay) u.uHullWay.value[i].set(plan.wz0, plan.wz1, st.way || 0, plan.wetBeam);
+      if (u.uHullWay) u.uHullWay.value[i].set(st.aft ?? plan.wz0, st.fore ?? plan.wz1, st.way || 0, plan.wetBeam);
       if (tex && this.slots[i] !== plan) {
         const row = tex.image.data;
         // Two rows a hull: her plan, and her waterline as the sea meets her.
@@ -902,8 +900,7 @@ export class Breakers {
     // Her way through the water, off where she was a frame ago. A jump of
     // more than a ship's speed is not way, it is her being put somewhere.
     if (st.primed) {
-      const vx = (e[12] - st.px) / dt;
-      const vz = (e[14] - st.pz) / dt;
+      const { x: vx, z: vz } = trueWay(st.view, e[12] - st.px, e[14] - st.pz, dt);
       if (Math.hypot(vx, vz) > 40) st.primed = false;
       else {
         const k = 1 - Math.exp(-dt / 0.25);
@@ -980,6 +977,11 @@ export class Breakers {
     }
 
     this.watchBow(st, dt, fresh);
+    this.cut(st, dt);
+
+    // A motor boat's deck edge is always about at the sea: what she throws is
+    // her stem's and her slams, not every ripple bursting along her.
+    if (st.plan.low) return;
 
     // And what all that throws. Laid along her side between each pair of
     // stations, in proportion to how hard each was struck, so a wave that hit
@@ -1052,115 +1054,135 @@ export class Breakers {
     const f = Math.min(1, smooth(0.6, 2.6, st.bowRate) * (0.5 + 0.5 * smooth(0.25, 1.6, st.bowDry))
       * (0.6 + 0.4 * smooth(2, 12, speed)) * 1.3) * st.strength
       // A ship lying still in an ordinary sea only nods in it, and throws
-      // nothing. It takes way on her, or a storm to drop her into it.
-      * Math.max(smooth(1, 5, speed), smooth(3, 6, st.bowRate));
+      // nothing. It takes way on her, or a gale to drop her into it: read off a
+      // few slow frames, any sea at all looked like one.
+      * Math.max(smooth(1, 5, speed), (this.ocean.material?.uniforms?.uBreak?.value ?? 1) > 0 ? smooth(3, 6, st.bowRate) : 0);
     st.bowDry = 0;
     st.bowCool = 1.0;
     if (f > 0.08) this.slam(st, f);
   }
 
-  /** The water her bow throws when it comes down: see watchBow. */
-  slam(st, f) {
-    const e = st.m.elements;
+  /**
+   * One length of the sea thrown up her side at `z` along her, `h` metres high:
+   * it stands out from her plating there, with some of her way on it.
+   */
+  sheet(st, z, sign, h, { broad = 1, delay = 0, solid = 1, force = 0.5 } = {}) {
+    const e = st.m.elements, plan = st.plan, row = planAt(plan, z, _row), side = Math.max(0.25, st.sideAt(z)) + 0.15;
+    const lx = sign * side, x = e[12] + e[0] * lx + e[4] * FLOAT_Y + e[8] * z, w = e[14] + e[2] * lx + e[6] * FLOAT_Y + e[10] * z;
+    // The way her side faces, level: out, and forward where she fines to her stem.
+    const dz = plan.span * 0.02, slope = Math.max(-0.6, Math.min(0.2, (st.sideAt(z + dz) - st.sideAt(z - dz)) / (2 * dz)));
+    let ox = e[0] * sign - e[8] * slope, oz = e[2] * sign - e[10] * slope;
+    const l = Math.hypot(ox, oz) || 1;
+    ox /= l; oz /= l;
+    const out = Math.sqrt(9.81 * h) * 0.22;
+    return this.add({
+      kind: SHEET, x, y: this.ocean.heightAt(x, w), z: w, h, ox, oz, broad, delay, solid, force, top: row.deck,
+      vx: st.vx * 0.8 + ox * out, vy: Math.sqrt(19.62 * h), vz: st.vz * 0.8 + oz * out,
+      wayX: st.vx, wayZ: st.vz,
+      keep: (c, dt) => this.beside(c, st, sign, dt),
+    });
+  }
+
+  /**
+   * Water thrown off her bow is run past by the rest of her, and she is
+   * broader there: it is shouldered aside, never drawn standing inside her.
+   */
+  beside(c, st, sign, dt) {
+    if (!(st.strength > 0) || !st.primed) { c.keep = null; return; }
+    const e = st.m.elements, dx = c.x - e[12], dz = c.z - e[14];
+    const lz = dx * e[8] + dz * e[10], lx = (dx * e[0] + dz * e[2]) * sign;
     const plan = st.plan;
-    const at = (lx, ly, lz) => ({
-      x: e[12] + e[0] * lx + e[4] * ly + e[8] * lz,
-      y: e[13] + e[1] * lx + e[5] * ly + e[9] * lz,
-      z: e[14] + e[2] * lx + e[6] * ly + e[10] * lz,
-    });
-    const way = (vx, vy, vz, share = 0.6) => ({
-      x: e[0] * vx + e[4] * vy + e[8] * vz + st.vx * share,
-      y: e[1] * vx + e[5] * vy + e[9] * vz,
-      z: e[2] * vx + e[6] * vy + e[10] * vz + st.vz * share,
-    });
-    const scale = Math.min(1.6, Math.max(0.8, Math.sqrt(plan.freeboard / 4)));
-    const fb = plan.freeboard;
-    const n = Math.max(0.35, this.intensity);
-    const row = {};
-    // Where her flare meets the sea: the forward part of her, not the very
-    // point of her stem, which is a knife and throws little.
-    const z0 = plan.z0 + plan.span * 0.8;
-    const z1 = plan.z0 + plan.span * 0.95;
-    const c = at(0, FLOAT_Y, plan.z0 + plan.span * 0.88);
-    const sea = this.ocean.heightAt(c.x, c.z);
-    for (const sign of [-1, 1]) {
-      // The wings: big gouts of water flung out and up off both bows,
-      // spreading as they go and falling back as a fan.
-      const wings = Math.round((10 + 18 * f) * n);
-      for (let k = 0; k < wings; k++) {
-        const z = z0 + (z1 - z0) * Math.pow(Math.random(), 0.7);
-        planAt(plan, z, row);
-        const side = Math.max(0.6, row.side);
-        const p = at(sign * (side + 0.2 + Math.random() * 0.8),
-          FLOAT_Y - 0.2 + Math.random() * fb * 0.55, z);
-        const out = (3 + 7 * f) * (0.5 + Math.random());
-        const up = (4 + 11 * f) * (0.55 + 0.6 * Math.random());
-        const v = way(sign * out, up, (Math.random() - 0.2) * (2 + 3 * f));
-        this.add({
-          kind: SHEET, x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z,
-          r0: (0.7 + 0.9 * f) * scale,
-          r1: (2.2 + 3.8 * f) * (0.7 + 0.6 * Math.random()) * scale, rg: 1.4,
-          life: 1.7 + 1.2 * f + 0.6 * Math.random(),
-          drag: 0.45, grav: 1, windK: 0.35, stretch: 0.05,
-          op: 0.45 + 0.35 * f, base: sea, force: f,
-        });
-      }
-      // The skirt: the sea shoved out flat from under her, a low white wall
-      // running out from her bow along the water.
-      const skirt = Math.round((6 + 10 * f) * n);
-      for (let k = 0; k < skirt; k++) {
-        const z = z0 + (z1 - z0) * Math.random();
-        planAt(plan, z, row);
-        const side = Math.max(0.6, row.side);
-        const p = at(sign * (side + 0.4 + Math.random()), FLOAT_Y - 0.4, z);
-        const v = way(sign * (6 + 8 * f) * (0.6 + 0.6 * Math.random()), (1.5 + 3 * f) * (0.6 + 0.8 * Math.random()),
-          (Math.random() - 0.5) * 3);
-        this.add({
-          kind: SHEET, x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z,
-          r0: (0.8 + 0.8 * f) * scale,
-          r1: (2.0 + 3.0 * f) * (0.7 + 0.6 * Math.random()) * scale, rg: 1.6,
-          life: 1.2 + 0.8 * f + 0.4 * Math.random(),
-          drag: 1.2, grav: 0.8, windK: 0.2, stretch: 0.04,
-          op: 0.5 + 0.3 * f, base: sea, force: f,
-        });
-      }
-      // And the drops it comes apart into, thrown harder than the gouts.
-      const drops = Math.round((18 + 34 * f) * n);
-      for (let k = 0; k < drops; k++) {
-        const z = z0 + (z1 - z0) * Math.random();
-        planAt(plan, z, row);
-        const side = Math.max(0.6, row.side);
-        const p = at(sign * (side + 0.2 + Math.random() * 0.8),
-          FLOAT_Y + Math.random() * fb * 0.6, z);
-        const v = way(sign * (4 + 9 * f) * (0.4 + Math.random()), (5 + 13 * f) * (0.5 + 0.7 * Math.random()),
-          (Math.random() - 0.3) * (3 + 4 * f));
-        const rad = (0.04 + 0.08 * Math.random()) * scale;
-        this.add({
-          kind: DROP, x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z,
-          r0: rad, r1: rad, rg: 1,
-          life: 2.0 + 1.4 * Math.random(),
-          drag: 0.1, grav: 1, windK: 0.25, stretch: 0.1,
-          op: 0.55, base: sea, force: f,
-        });
+    if (lz < plan.z0 + 2 || lz > plan.z1) return;
+    // The broader of her waterline and, for what is tall, half her flare.
+    const side = st.sideAt(lz) + 0.2 + Math.min(0.12 * c.h, 1.2);
+    if (lx >= side) return;
+    const go = (side - lx) * (1 - Math.exp(-dt / 0.12)) * sign;
+    c.x += e[0] * go; c.z += e[2] * go;
+  }
+
+  /**
+   * Her stem cutting the sea at speed.
+   *
+   * A wedge driven into water jets it up its own faces, at three or four times
+   * the speed the faces go into it. That is the feather a fast ship carries at
+   * her stem in a flat calm, and it is why the same ship is hidden to the
+   * bridge when she meets a sea: the crest comes at her as she comes at it. So
+   * what is thrown at each place along her bow is worked off how fast sea and
+   * plating close there, and only where the sea stands up to her at all.
+   */
+  cut(st, dt) {
+    const e = st.m.elements, plan = st.plan, up = Math.max(0.3, e[5]);
+    const way = Math.max(0, (st.vx * e[8] + st.vz * e[10]) / (Math.hypot(e[8], e[10]) || 1));
+    const C = st.cuts || (st.cuts = { sub: new Float32Array(CUTS), rise: new Float32Array(CUTS), owed: new Float32Array(CUTS * 2), was: false });
+    if (way < 4) { C.was = false; C.owed.fill(0); return; }
+    const stem = st.fore ?? plan.wz1, long = plan.span * 0.22, lod = Math.min(1, Math.max(0.3, 1.25 - st.dist / 1100));
+    // A big ship's stem heaps up more, for the same speed.
+    const big = Math.min(1.5, Math.max(0.75, Math.sqrt(plan.freeboard / 4)));
+    const kR = 1 - Math.exp(-dt / 0.1);
+    for (let i = 0; i < CUTS; i++) {
+      const t = i / (CUTS - 1), z = stem - 0.6 - long * t * t;
+      const wx = e[12] + e[4] * FLOAT_Y + e[8] * z, wy = e[13] + e[5] * FLOAT_Y + e[9] * z, wz = e[14] + e[6] * FLOAT_Y + e[10] * z;
+      const sub = (this.ocean.heightAt(wx, wz) - wy) / up;
+      C.rise[i] = C.was ? C.rise[i] + ((sub - C.sub[i]) / dt - C.rise[i]) * kR : 0;
+      C.sub[i] = sub;
+      const near = smooth(-1.8, 0.4, sub);
+      if (near <= 0) { C.owed[i * 2] = C.owed[i * 2 + 1] = 0; continue; }
+      const dz = 1.5, slope = Math.max(0, st.sideAt(z - dz) - st.sideAt(z + dz)) / (2 * dz);
+      // How fast her plating goes into it: her way across the slant of her side, and the crest coming up her.
+      const shut = way * Math.min(0.36, Math.max(slope / Math.hypot(1, slope), 0.19 * (1 - t)) + 0.05 * (1 - t)) + Math.max(0, C.rise[i]) * smooth(3, 9, way);
+      const jet = 3.6 * shut * (1 - 0.45 * t) * (0.55 + 0.45 * near);
+      const h0 = Math.min(18, 0.16 * plan.span * Math.min(1, plan.span / 50), 0.95 * jet * jet / 19.62 * big) * near * st.strength;
+      if (h0 < 0.45) { C.owed[i * 2] = C.owed[i * 2 + 1] = 0; continue; }
+      const len = long * (((i + 1) / (CUTS - 1)) ** 2 - t * t || 0.05);
+      for (let s = 0; s < 2; s++) {
+        const o = i * 2 + s;
+        // Enough of them that one length runs into the next, and one goes up as the last hangs.
+        C.owed[o] += dt * lod * Math.max(0.5, len / (0.85 * h0)) * 2.6 / Math.sqrt(h0) * (0.6 + 0.4 * Math.min(1.5, this.intensity));
+        if (C.owed[o] < 1) continue;
+        C.owed[o] = Math.min(0.6, C.owed[o] - 1) * Math.random();
+        const h = h0 * (0.6 + 0.65 * Math.random()), at = z - Math.random() * len;
+        this.sheet(st, at, s ? 1 : -1, h, { broad: 1.0 + 0.7 * Math.random() + 0.5 * (1 - lod), solid: 0.75 + 0.25 * smooth(0.8, 3, h), force: Math.min(1, h / 8) });
+        if (st.dist < 500) this.drops(st, at, s ? 1 : -1, h, Math.round((1 + Math.min(5, h)) * Math.min(1.3, this.intensity)));
       }
     }
-    // Up over her stem: what the flare could not throw aside goes up the
-    // middle and comes down on her forecastle.
-    if (f > 0.35) {
-      const plume = Math.round((4 + 8 * f) * n);
-      for (let k = 0; k < plume; k++) {
-        const z = plan.z0 + plan.span * (0.9 + 0.08 * Math.random());
-        const p = at((Math.random() - 0.5) * 2, FLOAT_Y + fb * (0.5 + 0.5 * Math.random()), z);
-        const v = way((Math.random() - 0.5) * 3, (6 + 10 * f) * (0.6 + 0.5 * Math.random()),
-          -(1 + 2 * Math.random()), 0.3);
-        this.add({
-          kind: SHEET, x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z,
-          r0: (0.8 + 0.8 * f) * scale,
-          r1: (2.5 + 3 * f) * (0.7 + 0.6 * Math.random()) * scale, rg: 1.3,
-          life: 1.6 + f + 0.5 * Math.random(),
-          drag: 0.5, grav: 1, windK: 0.5, stretch: 0.05,
-          op: 0.4 + 0.3 * f, base: sea, force: f,
-        });
+    C.was = true;
+  }
+
+  /** `n` loose drops flung out of a sheet `h` high, off her side at `z`. */
+  drops(st, z, sign, h, n, share = 0.75) {
+    const e = st.m.elements, side = Math.max(0.25, st.sideAt(z));
+    for (let k = 0; k < n; k++) {
+      const lx = sign * (side + 0.15 + 0.5 * Math.random()), ly = FLOAT_Y + Math.random() * 0.25 * h, lz = z + (Math.random() - 0.5) * h * 0.7;
+      const v = Math.sqrt(19.62 * h) * (0.55 + 0.6 * Math.random()), out = v * (0.25 + 0.55 * Math.random()), along = (Math.random() - 0.5) * v * 0.3;
+      const x = e[12] + e[0] * lx + e[4] * ly + e[8] * lz, w = e[14] + e[2] * lx + e[6] * ly + e[10] * lz, base = this.ocean.heightAt(x, w);
+      const rad = (0.018 + 0.05 * Math.random() * Math.random()) * Math.min(1.6, 0.7 + h * 0.08);
+      this.add({
+        kind: DROP, x, y: Math.max(base + 0.1, e[13] + e[1] * lx + e[5] * ly + e[9] * lz), z: w,
+        vx: e[0] * sign * out + e[8] * along + st.vx * share, vy: v, vz: e[2] * sign * out + e[10] * along + st.vz * share,
+        r0: rad, r1: rad, rg: 1, life: 1.0 + 0.22 * Math.sqrt(h) * (2 + Math.random()),
+        drag: 0.35, grav: 1, windK: 0.3, stretch: 0.045, op: 0.6, base, force: 0.5,
+      });
+    }
+  }
+
+  /**
+   * The water her bow throws when it comes down: see watchBow. Two great wings,
+   * highest a little abaft her stem where her flare is broadest on the sea,
+   * going up one length after another as the blow runs aft, with a low skirt
+   * driven out from under them.
+   */
+  slam(st, f) {
+    const plan = st.plan, scale = Math.min(1.6, Math.max(0.8, Math.sqrt(plan.freeboard / 4)));
+    const high = Math.min(24, 0.2 * plan.span, (3.5 + 11 * f) * scale), stem = Math.min(plan.z1 - 1, (st.fore ?? plan.wz1) - 1);
+    const long = plan.span * (0.12 + 0.08 * f), n = Math.min(9, Math.max(3, Math.round(long / (0.34 * high) * Math.min(1.2, 0.5 + this.intensity * 0.6))));
+    for (const sign of [-1, 1]) {
+      for (let k = 0; k < n; k++) {
+        const t = (k + 0.8 * Math.random()) / n, z = stem - long * t;
+        const h = high * (0.55 + 0.45 * Math.sin(Math.PI * Math.min(1, 0.25 + t * 0.85))) * (0.75 + 0.45 * Math.random());
+        const delay = 0.32 * t + 0.08 * Math.random();
+        this.sheet(st, z, sign, h, { broad: 1.05 + 0.5 * Math.random(), delay, force: f });
+        this.sheet(st, z - long * 0.06, sign, h * 0.45, { broad: 1.7, delay: delay + 0.14 + 0.2 * Math.random(), solid: 0.9, force: f });
+        this.drops(st, z, sign, h, Math.round((5 + 12 * f) * Math.min(1.5, Math.max(0.35, this.intensity))));
       }
     }
   }
@@ -1200,27 +1222,10 @@ export class Breakers {
     const scale = Math.min(1.5, Math.max(0.8, Math.sqrt(st.plan.freeboard / 4)));
     const shove = Math.min(3, push * 0.3);
 
-    // The sheets: off her plating just under the deck edge, where the water
-    // that climbed her side leaves it, going up and out away from her. Three
-    // to a burst, smaller and fainter than one would be, a little apart along
-    // her: soft cards overlapping are what make it one body of water.
-    // Thrown out as much as up, so the curtain leans away from her in a fan
-    // rather than standing up her side in posts.
-    for (let k = 0; k < 3; k++) {
-      const p = at(sign * (side + 0.15 + Math.random() * 0.4),
-        deck - 0.2 - Math.random() * (0.5 + 0.6 * f), z + (Math.random() - 0.5) * 1.6);
-      const up = (3.4 + 8.0 * f + shove) * (0.7 + 0.55 * Math.random());
-      const v = way(sign * (1.0 + 3.2 * f) * (0.5 + Math.random()), up,
-        (Math.random() - 0.5) * (1.2 + 2.2 * f));
-      this.add({
-        kind: SHEET, x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z,
-        r0: (0.35 + 0.4 * f) * scale,
-        r1: (1.0 + 1.7 * f) * (0.75 + 0.5 * Math.random()) * scale, rg: 1.8,
-        life: 1.0 + 0.9 * f + 0.4 * Math.random(),
-        drag: 0.55, grav: 1, windK: 0.35, stretch: 0.06,
-        op: 0.38 + 0.32 * f, base: sea, force: f,
-      });
-    }
+    // The sheet: up her plating from where the sea meets it and out in a curtain.
+    // One in so many bursts, so that each runs into the next and no more.
+    const h = Math.min(20, (1.8 + 9.5 * f + shove) * scale);
+    if (Math.random() < 1.7 / h) this.sheet(st, z, sign, h * (0.65 + 0.5 * Math.random()), { broad: 1 + 0.6 * Math.random(), force: f });
     // The drops: thrown harder and wider, and falling back through the rest.
     // A hard hit throws far more fine spray than a glancing one.
     const drops = 4 + (Math.random() < 0.3 + 0.5 * f ? 2 : 0) + (f > 0.6 ? 2 : 0) + (f > 0.45 ? 3 : 0);
@@ -1239,26 +1244,11 @@ export class Breakers {
         op: 0.5, base: sea, force: f,
       });
     }
-    // The mist off the top of a hard one, which the wind takes. Not drawn:
-    // a card of soft mist reads as a grey ball hanging beside her, which is
-    // not what spray does -- the sheets and the drops are the spray.
-    if (MIST_CARDS && f > 0.25 && Math.random() < 0.12 + 0.3 * f) {
-      const p = at(sign * (side + 0.5 + Math.random() * 1.0),
-        deck + 0.5 + f * (1.5 + 2 * Math.random()), z);
-      const v = way(sign * (0.4 + 0.8 * f), 0.8 + 2.2 * f, (Math.random() - 0.5) * 1.2);
-      this.add({
-        kind: MIST, x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z,
-        r0: (0.9 + 1.2 * f) * scale,
-        r1: (3.0 + 4.0 * f) * (0.8 + 0.4 * Math.random()) * scale, rg: 0.9,
-        life: 2.4 + 1.6 * Math.random(),
-        drag: 1.8, grav: 0.12, windK: 1, stretch: 0,
-        op: 0.12 + 0.14 * f, base: sea, force: f,
-      });
-    }
   }
 
   /** One card into the pool, recycling the most nearly gone if it is full. */
   add(p) {
+    if (p.kind === SHEET) return this.film.throw(p);
     if (this.parts.length >= this.max) {
       let worst = 0;
       let k = -1;
@@ -1290,13 +1280,14 @@ export class Breakers {
       u.uFogDensity.value = 0;
     }
 
+    this.film.update(dt, camera);
     const parts = this.parts;
     const wx = this.wind.x;
     const wz = this.wind.z;
     for (let i = parts.length - 1; i >= 0; i--) {
       const p = parts[i];
       p.age += dt;
-      if (p.age >= p.life || (p.kind !== MIST && p.vy < 0 && p.y < p.base - 0.6)) {
+      if (p.age >= p.life || (p.vy < 0 && p.y < p.base - 0.6)) {
         parts[i] = parts[parts.length - 1];
         parts.pop();
         continue;
@@ -1354,6 +1345,6 @@ export class Breakers {
     this.mesh.removeFromParent();
     this.geo.dispose();
     this.mat.dispose();
-    this.noise.dispose();
+    this.film.dispose();
   }
 }

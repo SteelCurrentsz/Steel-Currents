@@ -12,6 +12,7 @@
 import { chartGrain } from './worldmap.js';
 import {
   generateWorld, islandAt, islandRing, islandRadius, shoreDistance, MAP_HALF, isOpenSea, CHART_X,
+  mainWater, nearestSea,
 } from '../../shared/world.js';
 import { shipClearance, afloatAt } from '../../shared/sim.js';
 import { SHIP_CLASSES } from '../../shared/ships.js';
@@ -290,7 +291,7 @@ export class LayoutMap {
   startPlacing(kind) {
     this.placing = this.placing === kind ? null : kind;
     this.hintOnce = this.placing === 'city'
-      ? `Tap the chart where the${this.mp ? '' : this.barracksSide ? ' enemy' : ' allied'} town should stand -- anywhere on land.${this.mp ? '' : ' Tap a town to change its side.'}`
+      ? `Tap the chart where the${this.mp ? '' : this.barracksSide ? ' enemy' : ' allied'} town should stand, anywhere on land.${this.mp ? '' : ' Tap a town to change its side.'}`
       : this.placing === 'walls' ? 'Tap the chart by the shore that should be walled.'
         : this.placing === 'airbase' ? `Tap the chart on dry land for a${this.barracksSide ? 'n enemy' : 'n allied'} air base: a runway and hangars. Drop bombers on it to base them there.`
         : this.placing === 'harbor' ? 'Tap the chart by the shore for a harbour. Drop ships on its quay to dock them there.'
@@ -639,15 +640,7 @@ export class LayoutMap {
       if (html !== this._readout) { this.readout.innerHTML = html; this._readout = html; }
     }
     if (this.hint) {
-      // Five lines of instructions on a phone is a paragraph over the chart, so
-      // the narrow screens get the short version of the same thing.
-      const tight = (this.canvas.clientWidth || 1200) < 560;
-      const text = why || this.hintOnce || this.flash || (this.director?.active ? this.director.hint() : null) || (tight
-        ? 'Drag to move, the peg to turn. Ships afloat, guns ashore, tanks ashore or onto a landing craft.'
-        : 'Drag to move, the peg off the bow to turn, the water to pan. '
-          + 'Scroll or pinch to zoom. Ships on the water, guns ashore, '
-          + 'tanks ashore or dropped on a landing craft that can carry them'
-          + `${this.plans?.length ? ' -- in a town or on the walls too. Drag a town to move it, or its corners to size it.' : '.'}`);
+      const text = why || this.hintOnce || this.flash || (this.director?.active ? this.director.hint() : '');
       if (text !== this._hint) {
         this.hint.textContent = text;
         this.hint.classList.toggle('bad', !!why);
@@ -758,11 +751,13 @@ export class LayoutMap {
     // ship he cannot pick out of the huddle.
     const spacing = clamp(this.half / 8, 420, 2600);
     const back = Math.min(this.half, MAP_HALF) - 900;
+    const laid = [];
     for (const t of ships) {
       const sign = t.team === 0 ? -1 : 1;
       const wantX = ((t.index % 8) - 3.5) * spacing;
       const wantZ = sign * back - sign * Math.floor(t.index / 8) * Math.max(500, spacing * 0.6);
-      const berth = this.float(wantX, wantZ, t.clearance, SHIP_CLASSES[t.classId], t.team === 0 ? 0 : Math.PI);
+      const berth = this.float(wantX, wantZ, t.clearance, SHIP_CLASSES[t.classId], t.team === 0 ? 0 : Math.PI, laid);
+      laid.push(berth);
       t.x = berth.x;
       t.z = berth.z;
       t.heading = t.team === 0 ? 0 : Math.PI;
@@ -843,8 +838,11 @@ export class LayoutMap {
    * The nearest water with sea room for a hull of this size, starting from
    * where we wanted to put her. Walked outward in rings, the way the
    * simulation walks its own spawn line off a headland.
+   *
+   * On the water the battle is on, not a pond or the far side of an isthmus,
+   * and clear of the hulls already `laid`, as long as there is room for that.
    */
-  float(x, z, pad, cls = null, heading = 0) {
+  float(x, z, pad, cls = null, heading = 0, laid = []) {
     const edge = this.half - 200;
     const cx = clamp(x, -edge, edge);
     const cz = clamp(z, -edge, edge);
@@ -852,14 +850,23 @@ export class LayoutMap {
     // puts her berth to, so a ship the chart lays out is never aground on it.
     const ok = (px, pz) => (cls ? afloatAt(this.world, cls, px, pz, heading)
       : !islandAt(this.world, px, pz, pad));
-    if (ok(cx, cz)) return { x: cx, z: cz };
-    for (let r = pad; r <= this.half; r += pad) {
+    const { mine } = mainWater(this.world);
+    const apart = (gap) => (px, pz) => laid.every((o) => Math.hypot(o.x - px, o.z - pz) >= gap);
+    const free = apart(400);
+    if (ok(cx, cz) && mine(cx, cz) && free(cx, cz)) return { x: cx, z: cz };
+    for (let r = pad; r <= Math.min(this.half, 1500); r += pad) {
       for (let a = 0; a < 16; a++) {
         const th = (a / 16) * Math.PI * 2;
         const nx = clamp(cx + Math.cos(th) * r, -edge, edge);
         const nz = clamp(cz + Math.sin(th) * r, -edge, edge);
-        if (ok(nx, nz)) return { x: nx, z: nz };
+        if (ok(nx, nz) && mine(nx, nz) && free(nx, nz)) return { x: nx, z: nz };
       }
+    }
+    // Further off than that, wherever it is.
+    for (const gap of [400, 250, 150, 0]) {
+      const clear = apart(gap);
+      const at = nearestSea(this.world, cx, cz, (px, pz) => clear(px, pz) && ok(px, pz));
+      if (at) return at;
     }
     return { x: cx, z: cz };
   }

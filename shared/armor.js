@@ -160,6 +160,8 @@ const TURRET_ROOF = {
   nagato: 250,
   // The Arkhangelsk's, the Royal Sovereign's fifteen-inch gunhouses as built.
   arkhangelsk: 127,
+  // The Tiger's 13.5-inch, their roofs brought up to five inches with her decks.
+  tiger: 127,
   // The Fiji's triple 6-inch gunhouses, an inch of plate; and her twin 4-inch.
   fiji: 25,
   // The Lion's triple 16-inch, the King George Vs' gunhouse roofs.

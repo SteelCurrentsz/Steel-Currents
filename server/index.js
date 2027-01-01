@@ -84,6 +84,7 @@ const server = http.createServer((req, res) => {
     });
   }
   if (req.url.split('?')[0] === '/sw.js') return serveWorker(req, res);
+  if (req.url.split('?')[0] === '/load.json') return serveLoadList(res);
   const away = cdnRedirect(req.url);
   if (away) {
     res.writeHead(302, { Location: away, 'Cache-Control': 'no-cache' });
@@ -102,13 +103,25 @@ const server = http.createServer((req, res) => {
 // deep. Every level is another round trip, and on a phone's connection the
 // loading screen sat on "Casting off" for all of them. Named in the page, the
 // whole tree is asked for at once, alongside main.js itself.
+// What a module may import from is read off the whole of it, but a ship's data only off its head: the hulls are
+// over two gigabytes, and reading every one before opening the port took a small host nine minutes, till Render
+// gave the deploy up (26 Dec 2026). A data file that imports does it in its first lines (a test asks).
+const HEAD_BYTES = 64 * 1024;
+function sourceOf(file) {
+  if (!file.endsWith('.data.js')) return fs.readFileSync(file, 'utf8');
+  const fd = fs.openSync(file, 'r');
+  try {
+    const buf = Buffer.alloc(HEAD_BYTES);
+    return buf.toString('utf8', 0, fs.readSync(fd, buf, 0, HEAD_BYTES, 0));
+  } finally { fs.closeSync(fd); }
+}
 const IMPORT = /^\s*(?:import|export)\s[^'"]*?from\s*['"]([^'"]+)['"]|^\s*import\s*['"]([^'"]+)['"]/gm;
 function bootModules() {
   const seen = new Set();
   const walk = (file) => {
     if (seen.has(file) || !fs.existsSync(file)) return;
     seen.add(file);
-    for (const m of fs.readFileSync(file, 'utf8').matchAll(IMPORT)) {
+    for (const m of sourceOf(file).matchAll(IMPORT)) {
       const spec = m[1] || m[2];
       if (spec.startsWith('.')) walk(path.resolve(path.dirname(file), spec));
     }
@@ -139,7 +152,7 @@ function everyModule() {
   const walk = (file) => {
     if (seen.has(file) || !fs.existsSync(file)) return;
     seen.add(file);
-    const src = fs.readFileSync(file, 'utf8');
+    const src = sourceOf(file);
     for (const m of [...src.matchAll(IMPORT), ...src.matchAll(DYNAMIC)]) {
       const spec = m[1] || m[2];
       if (spec.startsWith('.')) walk(path.resolve(path.dirname(file), spec));
@@ -154,14 +167,15 @@ function pageName(f) {
   const rel = path.relative(ROOT, f).split(path.sep).join('/');
   return `/${rel.startsWith('client/') ? rel.slice('client/'.length) : rel}`;
 }
-const OFFLINE_FILES = [path.join(ROOT, 'client/css/style.css'), ...everyModule()];
+const LOADING_ART = path.join(ROOT, 'client/img/loading.jpg');
+const OFFLINE_FILES = [path.join(ROOT, 'client/css/style.css'), LOADING_ART, ...everyModule()];
 // What the worker has to have before it takes over: the page, everything it
 // imports before its first frame, and the aircraft, which no battle can be
 // joined without. A few megabytes, where the whole list is forty -- and a
 // worker that waited for all forty on a weak line never took over at all, so
 // nothing was ever kept. The hulls are kept afterwards, behind the game; a
 // battle joined before one is in draws her plain (see buildModel).
-const SHELL = ['/', ...[path.join(ROOT, 'client/css/style.css'), ...BOOT,
+const SHELL = ['/', ...[path.join(ROOT, 'client/css/style.css'), LOADING_ART, ...BOOT,
   ...OFFLINE_FILES.filter((f) => /Model\.data\.js$/.test(f))].map(pageName)];
 
 // The ships' data from GitHub Pages, the game's free CDN.
@@ -195,8 +209,10 @@ async function refreshCdn() {
     // Pages unreachable: keep what was known, or serve from here.
   }
 }
+// The first answer about it, waited for before any list is handed out.
+let cdnFirst = null;
 if (CDN_ON) {
-  refreshCdn();
+  cdnFirst = refreshCdn();
   // Pages deploys a few minutes after Render does; looked at again until then.
   setInterval(refreshCdn, 2 * 60 * 1000).unref();
 }
@@ -242,7 +258,52 @@ function cdnExtras() {
   return { all, shell };
 }
 
-function serveWorker(req, res) {
+// How many bytes a file is as the browser counts it, for the loading screen
+// (client/js/loadgate.js). One on the CDN is as the manifest says; a manifest
+// from before it said is guessed at, and put right when the file is in.
+function bytesOf(file) {
+  const size = fs.statSync(file).size;
+  const m = /([A-Za-z0-9_]+\.data)\.js$/.exec(file);
+  const entry = m && cdnEntry(m[1]);
+  if (!entry) return [size, 0];
+  if (entry.n) return entry.n;
+  return entry.bin ? [6000, Math.round(size * 0.36)] : [Math.round(size * 0.5), 0];
+}
+/** Every file the worker keeps: `[name, bytes, tag of what is in it]`. */
+function inventory() {
+  const extra = cdnExtras();
+  const by = new Map();
+  const list = [['/', fs.statSync(INDEX).size, tagOf(INDEX, fs.statSync(INDEX))]];
+  for (const f of OFFLINE_FILES) {
+    const [n, bin] = bytesOf(f);
+    const name = pageName(f);
+    const entry = /\.data\.js$/.test(f) && cdnEntry(path.basename(f, '.js'));
+    // Packed for the CDN it is another file than the one it was packed from.
+    const tag = contentTag(f, fs.statSync(f));
+    list.push([name, n, entry ? `${tag}-${entry.h || 'p'}` : tag]);
+    if (bin) by.set(name.replace(/\.js$/, '.wasm'), bin);
+  }
+  for (const f of extra.all) list.push([f, by.get(f.split('?')[0]) || 6000, null]);
+  return { list, extra };
+}
+// The same for a page with no worker (the loading screen fetches it into the
+// browser's own cache): each file named just as the module that wants it asks.
+async function serveLoadList(res) {
+  await Promise.all([tagEverything(), cdnFirst]);
+  const { list } = inventory();
+  const files = list.filter(([f]) => f !== '/').map(([f, n]) => {
+    const beside = /^\/js\/render\/([A-Za-z0-9_]+\.data\.wasm\?.*|unpack\.js)$/.exec(f);
+    return [beside ? `${DATA_CDN}/${beside[1]}` : f, n];
+  });
+  const version = crypto.createHash('sha1').update(JSON.stringify(list)).digest('hex').slice(0, 12);
+  json(res, 200, { version, wait: waitForShips(), files });
+}
+// With the CDN out of reach every hull would come from here, over two
+// gigabytes a captain: the game is entered at once then, as it used to be.
+const waitForShips = () => !CDN_ON || !!cdn;
+
+async function serveWorker(req, res) {
+  await Promise.all([tagEverything(), cdnFirst]);
   let tags;
   let body;
   try {
@@ -251,14 +312,17 @@ function serveWorker(req, res) {
   } catch {
     return notFound(res);
   }
-  const extra = cdnExtras();
+  const { list, extra } = inventory();
   const version = crypto.createHash('sha1').update(tags).update(extra.all.join())
     .digest('hex').slice(0, 12);
   const offline = {
     version,
     ...(extra.all.length ? { cdn: DATA_CDN } : {}),
     shell: [...SHELL, ...extra.shell],
-    files: ['/', ...OFFLINE_FILES.map(pageName), ...extra.all],
+    files: list.map(([f]) => f),
+    sizes: list.map(([, n]) => n),
+    tags: list.map(([, , tag]) => tag),
+    wait: waitForShips(),
   };
   const data = Buffer.from(`const OFFLINE = ${JSON.stringify(offline)};\n${body}`);
   send(req, res, {
@@ -315,18 +379,41 @@ const ZIPPABLE = new Set(['.html', '.js', '.mjs', '.css', '.json', '.svg', '.txt
 // captain's browser fetch every hull again, forty megabytes, after every
 // deploy. Off the contents, what has not changed is a 304. Worked out once a
 // file and kept until its size or its clock moves.
+// The image is built with them worked out (server/tags.js).
 const HASHED = new Map();
+let BUILT = {};
+try { BUILT = JSON.parse(fs.readFileSync(path.join(__dirname, 'tags.json'), 'utf8')); } catch { /* read as they are asked for */ }
+function builtTag(file, st) {
+  const b = BUILT[path.relative(ROOT, file).split(path.sep).join('/')];
+  return b && b[0] === st.size ? b[1] : null;
+}
+const zippedAhead = (file, st) => !!builtTag(file, st) && BUILT[path.relative(ROOT, file).split(path.sep).join('/')][2] === 1;
 function contentTag(file, st) {
   const k = HASHED.get(file);
   if (k && k.size === st.size && k.mtime === st.mtimeMs) return k.tag;
-  let tag;
-  try {
+  let tag = builtTag(file, st);
+  if (!tag) try {
     tag = crypto.createHash('sha1').update(fs.readFileSync(file)).digest('hex').slice(0, 16);
   } catch {
     tag = `${st.size.toString(36)}-${Math.floor(st.mtimeMs).toString(36)}`;
   }
   HASHED.set(file, { size: st.size, mtime: st.mtimeMs, tag });
   return tag;
+}
+// The same, off the thread the battles run on: for the offline worker, that asks for every file's at once.
+async function tagAhead(file) {
+  const st = await fs.promises.stat(file);
+  const k = HASHED.get(file);
+  if ((k && k.size === st.size && k.mtime === st.mtimeMs) || builtTag(file, st)) return;
+  const sum = crypto.createHash('sha1');
+  for await (const part of fs.createReadStream(file, { highWaterMark: 1 << 20 })) sum.update(part);
+  HASHED.set(file, { size: st.size, mtime: st.mtimeMs, tag: sum.digest('hex').slice(0, 16) });
+}
+let tagging = null;
+function tagEverything() {
+  tagging ??= (async () => { for (const f of OFFLINE_FILES) await tagAhead(f).catch(() => {}); })()
+    .finally(() => { tagging = null; });
+  return tagging;
 }
 function tagOf(file, st) {
   return `"${contentTag(file, st)}${file === INDEX ? `-${PRELOAD_TAG}` : ''}"`;
@@ -345,6 +432,19 @@ function serveFile(req, res, file) {
     if (req.headers['if-none-match'] === etag) {
       res.writeHead(304, head);
       return res.end();
+    }
+    // Zipped as the image was built (server/tags.js): straight off the disk, nothing held.
+    if (zippedAhead(file, st) && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+      const gz = `${file}.gz`;
+      return fs.stat(gz, (err2, zst) => {
+        if (err2) return notFound(res);
+        res.writeHead(200, { ...head, 'Content-Encoding': 'gzip', 'Content-Length': zst.size });
+        if (req.method === 'HEAD') return res.end();
+        const from = fs.createReadStream(gz);
+        from.on('error', () => res.destroy());
+        res.on('close', () => from.destroy());
+        from.pipe(res);
+      });
     }
     const hit = served.get(file);
     if (hit && hit.etag === etag) return send(req, res, head, hit, file);
@@ -370,12 +470,21 @@ function load(file, etag, done) {
     if (entry) served.set(file, entry);
     for (const fn of waiting) fn(entry);
   };
-  fs.readFile(file, (err, read) => {
-    if (err) return finish(null);
+  // The big ones two at a time: a loading screen asks for hulls several at
+  // once, and as many held here together are more than a small host has.
+  heavyTurn(file, (over) => fs.readFile(file, (err, read) => {
+    if (err) { over(); return finish(null); }
     const data = file === INDEX ? Buffer.from(withPreloads(read.toString('utf8'))) : read;
-    if (!(ZIPPABLE.has(path.extname(file)) && data.length > 1024)) return finish({ etag, data, gz: null });
-    zlib.gzip(data, { level: 6 }, (err2, gz) => finish({ etag, data: keepRaw(data, gz), gz: err2 ? null : gz }));
-  });
+    if (!(ZIPPABLE.has(path.extname(file)) && data.length > 1024)) { over(); return finish({ etag, data, gz: null }); }
+    zlib.gzip(data, { level: 6 }, (err2, gz) => { over(); finish({ etag, data: keepRaw(data, gz), gz: err2 ? null : gz }); });
+  }));
+}
+let heavies = 0;
+const heavyQueue = [];
+function heavyTurn(file, work) {
+  if (!file.endsWith('.data.js')) return work(() => {});
+  const start = () => { heavies++; work(() => { heavies--; heavyQueue.shift()?.(); }); };
+  if (heavies < 2) start(); else heavyQueue.push(start);
 }
 
 // What is kept of a big file unzipped: nothing. Every browser asks for gzip,
@@ -408,11 +517,11 @@ function send(req, res, head, entry, file = null) {
 // The page and its modules zipped as the server comes up, off the request
 // path, so the first captain after a deploy is not kept waiting while three
 // megabytes are compressed one file at a time in front of him.
-// And the aircraft behind them. Not the hulls: zipped and held, every one of
+// And the aircraft behind them, when no CDN sends those. Not the hulls: zipped and held, every one of
 // them was more memory than the host has; each is zipped when first asked for
 // (most go to the CDN anyway).
 {
-  const queue = [INDEX, ...BOOT, ...OFFLINE_FILES.filter((f) => !BOOT.includes(f) && /Model\.data\.js$/.test(f))];
+  const queue = [INDEX, ...BOOT, ...(CDN_ON ? [] : OFFLINE_FILES).filter((f) => !BOOT.includes(f) && /Model\.data\.js$/.test(f))];
   const next = () => {
     const file = queue.shift();
     if (!file) return;

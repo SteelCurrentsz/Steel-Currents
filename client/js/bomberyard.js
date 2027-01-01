@@ -15,7 +15,8 @@
 
 import * as THREE from '../../vendor/three.module.js';
 import { skyDome } from './render/scene.js';
-import { heavyBomber, HEAVY, layTurret, heavyIsReady, loadHeavyFor } from './render/planekit.js';
+import { heavyBomber, HEAVY, layTurret, heavyIsReady } from './render/planekit.js';
+import { loadHeavy, loadInside, insideReady } from './render/kitHeavy.js';
 import { airman, Gore } from './render/airman.js';
 import { walkStep } from './render/bomberInterior.js';
 import { BOMBERS } from '../../shared/bombers.js';
@@ -523,17 +524,15 @@ export class BomberScene {
     if (this.id === id) return;
     if (this.walking) this.walkAboard(false);
     this.id = id;
-    // The Superfortress, the B-52H, the Lancaster, the Fortress, the Heinkel
-    // and the Junkers are the owner's models, each fetched on its own; until
-    // hers is in she is drawn as a stand-in, and put up again as herself once
-    // it is.
+    // Each is a model of her own, fetched on its own; until hers is in she is
+    // drawn as a stand-in, and put up again as herself once it is.
     //
     // Put up again only if the load really brought her: a model file left
     // over from an older build (in the browser's cache or the offline store)
     // loads without her, and going round again on it at once was a loop that
     // never let the page draw another frame.
     if (!heavyIsReady(id)) {
-      loadHeavyFor(id).then(() => {
+      loadHeavy(id).then(() => {
         if (this.id !== id || !heavyIsReady(id)) return;
         this.id = null;
         this.setBomber(id);
@@ -585,6 +584,7 @@ export class BomberScene {
     // decide: they do not all point the same way.
     this.lays = this.turrets.map((t, i) => ({ t, az: 0, el: 0, phase: i * 1.7, gunner: null }));
     this.gore.clear();
+    this.gore.aboard(null);
     this.mustered();
     this.hurtThisRun = 0;
     this.nextNear = 6 + Math.random() * 6;
@@ -756,9 +756,10 @@ export class BomberScene {
     // there for the target to light.
     const lift = this.cut ? 1 : 0;
     this.hemiLift += (lift - this.hemiLift) * Math.min(1, dt * 3);
-    this.hemi.intensity = 1.50 + this.hemiLift * 1.1;
+    this.hemi.intensity = (this.walking ? 3.4 : 2.3) + this.hemiLift * 0.5;
     this.moon.intensity = 2.10 + this.hemiLift * 0.6;
-    this.draw.intensity = this.hemiLift * 2.0;
+    // A little of it always, or the side of her that is looked at is a black shape in a night paint.
+    this.draw.intensity = this.walking ? 0 : 1.5 + this.hemiLift * 1.0;
     this.draw.position.copy(this.camera.position);
 
     // And the fires' light on her underside comes and goes with them.
@@ -1030,23 +1031,36 @@ export class BomberScene {
   }
 
   /**
+   * Fetch what is inside her, and call `then` once it is in if she is still the one up. Answers
+   * whether it was in already, when nothing is called.
+   */
+  openUp(then) {
+    const id = this.id;
+    if (insideReady(id)) return true;
+    loadInside(id).then(() => { if (this.id === id && insideReady(id)) then(); }, () => {});
+    return false;
+  }
+
+  /**
    * Aboard her, or back out: the camera at a man's eye on her floor, her
-   * inside shown whole (bomberInterior.js), and the keys and the screen
+   * inside shown whole (kitHeavy.js), and the keys and the screen
    * turned to walking. Says whether he is aboard.
    */
   walkAboard(on) {
     if (on) {
+      // Her skin back on before she is shown whole: the other way about, it puts her inside away again.
+      if (this.cut) this.setCutaway(false);
       const walk = this.plane?.userData.aboard?.(true);
       if (!walk) return false;
-      if (this.cut) this.setCutaway(false);
       this.walk = walk;
+      this.gore.aboard(walk, this.plane);
       this.walking = true;
       this.walker = { x: walk.start[0], z: walk.start[2], y: walk.start[1] + 1.6, yaw: 0, pitch: -0.05, stick: [0, 0], bob: 0 };
       this.keys = {};
       this.camera.near = 0.03;
       this.camera.fov = 70;
       this.camera.updateProjectionMatrix();
-      this.cabinLamp.intensity = 2.2;
+      this.cabinLamp.intensity = 9;
       this.mustered();
       return true;
     }
@@ -1085,6 +1099,8 @@ export class BomberScene {
   setCutaway(on) {
     this.cut = !!on;
     this.plane?.userData.cutaway?.(this.cut);
+    const walk = this.plane?.userData.walk?.();
+    if (walk) this.gore.aboard(walk, this.plane);
     // A modelled bomber's crew below decks come aboard with her structure,
     // the first time it is shown.
     this.mustered();

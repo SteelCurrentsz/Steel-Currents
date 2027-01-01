@@ -20,6 +20,7 @@
 
 import * as THREE from '../../../vendor/three.module.js';
 import { sendUsed } from './sent.js';
+import { noseAlong } from './ordnance.js';
 import { MOTORS } from '../../../shared/rockets.js';
 import { RocketFire } from './rocketfire.js';
 
@@ -314,12 +315,12 @@ function hydPieces() {
  * dense and how pale it is. A spun rocket turns about its axis as it goes.
  */
 export const ROCKET_KINDS = {
-  m13: { pieces: () => rocketPieces(0), len: M13.length, burn: M13.burn, jet: [2.4, 0.15], smoke: { r0: 0.15, grow: 0.42, life: 6, dense: 2.6, tone: 0.72 } },
-  rp3: { pieces: rp3Pieces, len: 1.88, burn: MOTORS.rp3.burn, jet: [1.7, 0.10], smoke: { r0: 0.10, grow: 0.30, life: 4, dense: 1.9, tone: 0.72 } },
-  hyd: { pieces: hydPieces, len: 1.40, burn: 1.1, jet: [1.3, 0.07], smoke: { r0: 0.07, grow: 0.24, life: 3, dense: 1.7, tone: 0.8 } },
-  rbu: { pieces: rbuPieces, len: 1.83, burn: 0.7, jet: [1.9, 0.15], smoke: { r0: 0.14, grow: 0.38, life: 4.5, dense: 2.2, tone: 0.75 } },
-  aa12: { pieces: aa12Pieces, len: 0.92, burn: MOTORS.aa12.burn, jet: [1.0, 0.08], smoke: { r0: 0.08, grow: 0.27, life: 3.5, dense: 1.9, tone: 0.8 }, spin: 60 },
-  up: { pieces: upPieces, len: 1.52, burn: MOTORS.up.burn, jet: [1.2, 0.08], smoke: { r0: 0.08, grow: 0.26, life: 3.5, dense: 1.7, tone: 0.62 } },
+  m13: { pieces: () => rocketPieces(0), len: M13.length, burn: M13.burn, jet: [3.3, 0.16], smoke: { r0: 0.15, grow: 0.42, life: 6, dense: 2.6, tone: 0.72 } },
+  rp3: { pieces: rp3Pieces, len: 1.88, burn: MOTORS.rp3.burn, jet: [2.4, 0.11], smoke: { r0: 0.10, grow: 0.30, life: 4, dense: 1.9, tone: 0.72 } },
+  hyd: { pieces: hydPieces, len: 1.40, burn: 1.1, jet: [1.8, 0.08], smoke: { r0: 0.07, grow: 0.24, life: 3, dense: 1.7, tone: 0.8 } },
+  rbu: { pieces: rbuPieces, len: 1.83, burn: 0.7, jet: [2.6, 0.16], smoke: { r0: 0.14, grow: 0.38, life: 4.5, dense: 2.2, tone: 0.75 } },
+  aa12: { pieces: aa12Pieces, len: 0.92, burn: MOTORS.aa12.burn, jet: [1.5, 0.085], smoke: { r0: 0.08, grow: 0.27, life: 3.5, dense: 1.9, tone: 0.8 }, spin: 60 },
+  up: { pieces: upPieces, len: 1.52, burn: MOTORS.up.burn, jet: [1.7, 0.085], smoke: { r0: 0.08, grow: 0.26, life: 3.5, dense: 1.7, tone: 0.62 } },
   hh: { pieces: hhPieces, len: 1.18, burn: 0 },
 };
 /** The kind a round off the wire is: `rk` (1, 'rp3', 'hyd', 'rbu', 'aa12', 'up') or a Hedgehog's bomb. */
@@ -430,7 +431,7 @@ export class Rockets {
     }
     const D = this.dir, d = this.dummy;
     d.position.set(x, y, z);
-    d.quaternion.setFromUnitVectors(this.fwd, D);
+    noseAlong(d.quaternion, D.x, D.y, D.z);
     // A spun rocket turns about its own axis as it goes.
     if (K.spin) d.quaternion.multiply(this.roll.setFromAxisAngle(this.fwd, r.seed + age * K.spin));
     const k = this.eye ? rocketScale(this.eye.distanceTo(d.position)) : 1;

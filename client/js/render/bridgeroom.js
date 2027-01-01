@@ -54,7 +54,7 @@ const ARMOURED = new Set(['iowa', 'missouri', 'montana', 'northcarolina', 'massa
 export const MODERN_FIT = new Set(['guangzhou', 'sovremenny', 'slava', 'nakhimov', 'burke', 'ticonderoga', 'nimitz', 'ford', 'cdg', 'kuznetsov', 'missouri']);
 
 /** What the bridge of each kind of ship is called on the line over the screen. */
-const TITLE = { sub: 'Conning tower', island: 'Island bridge', compass: 'Compass platform', house: 'Bridge — wheelhouse', cockpit: 'Cockpit' };
+const TITLE = { sub: 'Conning tower', island: 'Island bridge', compass: 'Compass platform', house: 'Bridge, wheelhouse', cockpit: 'Cockpit' };
 
 /** Her bridge as it was measured, or her donor's on a design made in the yard. */
 export function bridgeOf(cls, at = null) {
@@ -83,7 +83,7 @@ function guessed(cls) {
 
 function kindOf(cls, b) {
   if (cls.type === 'SS') return 'sub';
-  if (['pt', 'sboat', 'higgins', 'lcm'].includes(cls.id)) return 'cockpit';
+  if (['pt', 'sboat', 'higgins'].includes(cls.id)) return 'cockpit';
   if (cls.type === 'CV') return 'island';
   return b.o ? 'compass' : 'house';
 }

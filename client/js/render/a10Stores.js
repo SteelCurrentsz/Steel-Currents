@@ -1,9 +1,8 @@
 // What hangs under an A-10's wings.
 //
-// Her airframe is Immersive3D's model (heavyModels.js), pylons and all, and
-// nothing on them: this hangs her load there, on the pylons build/heavy-source
-// measured off the model (`pylons` in her meta), in the frame her model is
-// drawn in -- nose +z, +x her port side.
+// Her airframe (build/airkit/kinds/a10.py) has its pylons and nothing on
+// them: this hangs her load there (`pylons` in her meta), in the frame her
+// model is drawn in -- nose +z, +x her port side.
 //
 //   p2  a LAU-61 pod of nineteen Hydra 70 rockets, each side
 //   p3  a LAU-88 launcher with two AGM-65 Mavericks, each side
@@ -170,7 +169,7 @@ function pylon(pylons, name, side) {
 }
 
 /**
- * Hang her load on her pylons. `p` is her model (heavyModel), whose
+ * Hang her load on her pylons. `p` is her model (kitHeavy.js), whose
  * `userData.pylons` are the model's own. Returns the stores that go, each
  * `{ node, sk, idx }`: `sk` 'bomb' or 'mav', and `idx` its place in what she
  * still has -- a store is aboard while her count of its kind is more than its

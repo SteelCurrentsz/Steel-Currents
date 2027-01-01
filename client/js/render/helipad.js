@@ -31,7 +31,9 @@ const STANDOFF = { ka27: 'kh25' };
  * `userData.step` the ship already has.
  */
 export function fitHelipad(g, { pad, kind }) {
-  const deck = { body: null, t0: 0, plan: 'parked', dur: 0, aloft: false, lastT: null };
+  const deck = {
+    body: null, t0: 0, plan: 'parked', dur: 0, aloft: false, lastT: null, kind, role: 'dive', pending: [], gone: [], plane: null,
+  };
   const build = () => {
     if (deck.body || !kitReady(kind)) return deck.body;
     const p = kitModel(kind);
@@ -44,6 +46,11 @@ export function fitHelipad(g, { pad, kind }) {
   };
   const before = g.userData.step;
   g.userData.helipad = deck;
+  // What the game reads of a launch, and on the battle's own clock, as every
+  // other deck is worked: on the screen's she was at her hover, and gone, a
+  // moment before her flight was on the screen.
+  g.userData.deck = deck;
+  g.userData.simClock = true;
   g.userData.step = (t) => {
     const out = before ? before(t) : undefined;
     stepPad(deck, t, pad, build);
@@ -51,10 +58,13 @@ export function fitHelipad(g, { pad, kind }) {
   };
   // Sent: wound up on the spot and up to the hover, in `dur` seconds from
   // the order, which is what the simulation gives her (`deckRun`).
-  g.userData.launch = (t, role, dur, k = null, n = 1, load = null) => {
+  g.userData.launch = (t, role, dur, k = null, n = 1, load = null, side = null, given = undefined) => {
+    if (Number.isFinite(given)) t = given;
     const body = build();
+    deck.load = load;
     if (body) dressStores(body, kind, load, STANDOFF[kind]);
     deck.plan = 'launch';
+    deck.role = role || deck.role;
     deck.t0 = t;
     deck.dur = Math.max(RISE_T + 1, dur || 16);
     deck.aloft = false;
@@ -68,6 +78,16 @@ export function fitHelipad(g, { pad, kind }) {
   // A pad has no hangar to strike her down into: whatever the deck is told
   // to put away is already where it belongs.
   g.userData.stow = () => {};
+  // The simulation has her up and the picture has her still on the pad.
+  g.userData.forceOff = () => {
+    if (deck.plan !== 'launch') return false;
+    const p = deck.body;
+    deck.gone.push({ endPose: { x: pad.x, y: p ? p.position.y : pad.y + RISE, z: pad.z, pitch: 0.04 }, role: deck.role, kind: deck.kind, load: deck.load });
+    deck.plan = 'aloft';
+    deck.aloft = true;
+    if (p) p.visible = false;
+    return true;
+  };
   return deck;
 }
 
@@ -89,7 +109,9 @@ function stepPad(deck, t, pad, build) {
     }
     const e = Math.min(1, (k - wind) / RISE_T);
     if (e >= 1) {
-      // At the hover, and the flight in the air is her from here on.
+      // At the hover, and the flight in the air is her from here on: kept for
+      // the game to draw until it comes on, and to hand to it (see flyLaunched).
+      deck.gone.push({ endPose: { x: pad.x, y: pad.y + RISE, z: pad.z, pitch: 0.04 }, at: deck.t0 + deck.dur, role: deck.role, kind: deck.kind, load: deck.load });
       deck.plan = 'aloft';
       deck.aloft = true;
       p.visible = false;

@@ -1,7 +1,6 @@
 // The coast batteries, off models made for this game in Blender.
 //
-// Eight of the ten guns ashore (the other two, the eighty-eight and Schwerer
-// Gustav, are other people's models: see flak88.js and gustav.js). Each was
+// All ten guns ashore. Each was
 // built from photographs and drawings of the gun that stands or stood there
 // (build/batteries/), baked down to one pair of pictures, and packed by
 // build/prepare-batteries.mjs: a handful of rigid pieces, each with two
@@ -14,7 +13,7 @@
 
 import * as THREE from '../../../vendor/three.module.js';
 import { MeshoptDecoder } from '../../../vendor/meshopt_decoder.module.js';
-import { currentQuality } from '../settings.js';
+import { pictureShare } from '../settings.js';
 import { GPU } from './gpusafe.js';
 
 const FETCH = {
@@ -26,6 +25,8 @@ const FETCH = {
   todt: () => import('./todtBattery.data.js'),
   townsley: () => import('./townsleyBattery.data.js'),
   karl: () => import('./karlBattery.data.js'),
+  flak88: () => import('./flak88Battery.data.js'),
+  gustav: () => import('./gustavBattery.data.js'),
   // The tanks (tankModel.js), out of build/tanks/ and packed the same way.
   sherman: () => import('./shermanTank.data.js'),
   tiger: () => import('./tigerTank.data.js'),
@@ -134,7 +135,7 @@ const LIFT = 1.6;
  * weathered paint hardly at all.
  */
 function paint([colour, surface], relief = 0, lift = LIFT) {
-  const by = GPU.level > 0 || currentQuality().floor === 0.9 ? 2 : 1;
+  const by = GPU.level > 0 ? 2 : pictureShare();
   const mat = new THREE.MeshPhongMaterial({
     map: picture(colour, true, by),
     specularMap: picture(surface, false, by),

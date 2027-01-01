@@ -1,7 +1,7 @@
 // The Satsuma's colours put on a ship whose own build script paints her off
 // her model's palette rather than through build/kriss-hull.mjs: the super
-// carriers (prepare-nimitz-hull.mjs, prepare-ford-hull.mjs,
-// prepare-kuznetsov-hull.mjs), which keep their own flight decks, lifts and
+// carriers (prepare-nimitz-hull.mjs, prepare-ford-hull.mjs),
+// which keep their own flight decks, lifts and
 // markings.
 //
 //   * every grey of her palette -- plating, decks, fittings, guns -- becomes

@@ -11,6 +11,7 @@
 import * as THREE from '../../vendor/three.module.js';
 import { clamp, wrapAngle } from '../../shared/math.js';
 import { audio } from './audio.js';
+import { onTap } from './tap.js';
 
 /** Low power and high: how much of a circle each takes in, up and down the glass, in degrees. */
 const POWER = [{ x: '1.5x', fov: 33 }, { x: '6x', fov: 8.5 }];
@@ -34,13 +35,8 @@ export class PeriscopeView {
     this.pitch = 0;
     this.el = document.getElementById('scope-sight');
     this.asks = document.getElementById('scope-asks');
-    this.off = [];
-    const on = (id, fn) => {
-      const e = document.getElementById(id);
-      if (!e) return;
-      e.addEventListener('click', fn);
-      this.off.push(() => e.removeEventListener('click', fn));
-    };
+    this.off = new AbortController();
+    const on = (id, fn) => onTap(document.getElementById(id), fn, this.off);
     if (this.asks) {
       this.asks.textContent = '';
       for (const s of this.scopes) {
@@ -48,7 +44,7 @@ export class PeriscopeView {
         b.type = 'button';
         b.className = 'human-deploy scope-ask';
         b.textContent = NAMES[s.kind];
-        b.onclick = () => this.look(s.kind);
+        onTap(b, () => this.look(s.kind), this.off);
         this.asks.appendChild(b);
       }
       this.asks.hidden = false;
@@ -160,8 +156,10 @@ export class PeriscopeView {
   camera(cam) {
     const on = this.looking, room = this.view.bridge.group;
     if (this.at) room.visible = !on;
-    if (this.el) this.el.hidden = !on;
-    document.body.classList.toggle('at-scope', on);
+    // Its keys are there from the moment he asks for it, on its way up and
+    // while one is changed for the other; the glass, once it is up.
+    if (this.el) { this.el.hidden = !this.at; this.el.classList.toggle('rising', !on); }
+    document.body.classList.toggle('at-scope', !!this.at);
     this.clear(on && (this.view.depth || 0) > 3);
     if (!on) return false;
     const s = this.at, g = this.view.group;
@@ -209,8 +207,7 @@ export class PeriscopeView {
 
   dispose() {
     this.leave(true);
-    for (const f of this.off) f();
-    this.off.length = 0;
+    this.off.abort();
     if (this.asks) { this.asks.hidden = true; this.asks.textContent = ''; }
   }
 }

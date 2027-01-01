@@ -9,22 +9,12 @@ import { buildInterior, bySection, insideOf } from './interior.js';
 import { sectionAt } from '../../../shared/sim.js';
 import { mergeStatic, weldLoose } from './merge.js';
 import { dressShip } from './textures.js';
-import { loadZero } from './zeroModel.js';
 import { loadSuisei } from './suiseiModel.js';
 import { loadKitPlanes } from './kitPlane.js';
 import { fitTubes } from './tubes.js';
 import { fitSternGear } from './sternGear.js';
 import { FUNNEL_MOUTHS, MOUTH_SAME } from './funnelMouths.js';
-import { loadBf109 } from './bf109Model.js';
-import { loadB29 } from './b29Model.js';
-import { loadB52 } from './b52Model.js';
-import { loadHeavies } from './heavyModels.js';
-import { loadJu87 } from './ju87Model.js';
-import { loadHellcat } from './hellcatModel.js';
-import { loadCorsair } from './corsairModel.js';
-import { loadVal } from './valModel.js';
-import { loadDevastator } from './devastatorModel.js';
-import { loadDauntless } from './dauntlessModel.js';
+import { loadHeavies } from './kitHeavy.js';
 import { cutModel, fitSeaplanes } from './seaplaneFit.js';
 import { SEAPLANE_FITS } from './seaplaneFits.js';
 import { SEAPLANE_CUTS } from './seaplaneCuts.js';
@@ -58,12 +48,12 @@ const SCULPTED = {
   // the Graf Zeppelin and the Enterprise carry them, so whichever ships are waited for, these
   // are too -- and they come first, ahead of the ships, when everything is
   // fetched behind the title screen.
-  planes: () => Promise.all([loadZero(), loadSuisei(), loadKitPlanes(), loadBf109(), loadJu87(),
-    loadHellcat(), loadCorsair(), loadVal(), loadDauntless(), loadDevastator(), loadB29(), loadB52(), loadHeavies(), loadOrdnance()]),
-  // The Admiral Scheer and her sister the Graf Spee, both off the model of the Scheer.
-  scheer: () => import('./scheer.js').then((m) => { KRISS.spee = m.buildSpee; KRISS.scheer = m.buildScheer; }),
+  planes: () => Promise.all([loadSuisei(), loadKitPlanes(), loadHeavies(), loadOrdnance()]),
+  spee: () => import('./spee.js').then((m) => { KRISS.spee = m.buildSpee; }),
+  scheer: () => import('./scheer.js').then((m) => { KRISS.scheer = m.buildScheer; }),
   // The Takao and her sister the Maya, both off the model of the Atago.
-  takao: () => import('./takao.js').then((m) => { KRISS.takao = m.buildTakao; KRISS.maya = m.buildMaya; }),
+  takao: () => import('./takao.js').then((m) => { KRISS.takao = m.buildTakao; }),
+  maya: () => import('./maya.js').then((m) => { KRISS.maya = m.buildMaya; }),
   kgv: () => import('./kgv.js').then((m) => { KRISS.kgv = m.buildKgv; }),
   soyuz: () => import('./soyuz.js').then((m) => { buildSoyuz = m.buildSoyuz; }),
   hagen: () => import('./hagen.js').then((m) => { KRISS.hagen = m.buildHagen; }),
@@ -84,9 +74,9 @@ const SCULPTED = {
   mutsu: () => import('./mutsu.js').then((m) => { KRISS.mutsu = m.buildMutsu; }),
   nagato: () => import('./nagato.js').then((m) => { KRISS.nagato = m.buildNagato; }),
   agincourt: () => import('./agincourt.js').then((m) => { KRISS.agincourt = m.buildAgincourt; }),
-  // And the Kongo, off the owner's model of her, in the Satsuma's look (see kongo.js).
+  // And the Kongo, in the Satsuma's look (see kongo.js).
   kongo: () => import('./kongo.js').then((m) => { KRISS.kongo = m.buildKongo; }),
-  // And the Yumihari, on the Kongo's model made over (see yumihari.js).
+  // And the Yumihari, the game's own battlecruiser (see yumihari.js).
   yumihari: () => import('./yumihari.js').then((m) => { KRISS.yumihari = m.buildYumihari; }),
   fletcher: () => import('./fletcher.js').then((m) => { KRISS.fletcher = m.buildFletcher; }),
   evarts: () => import('./evarts.js').then((m) => { KRISS.evarts = m.buildEvarts; }),
@@ -139,6 +129,7 @@ const SCULPTED = {
   balao: () => import('./balao.js').then((m) => { KRISS.balao = m.buildBalao; }),
   akizuki: () => import('./akizuki.js').then((m) => { KRISS.akizuki = m.buildAkizuki; }),
   arkhangelsk: () => import('./arkhangelsk.js').then((m) => { KRISS.arkhangelsk = m.buildArkhangelsk; }),
+  tiger: () => import('./tiger.js').then((m) => { KRISS.tiger = m.buildTiger; }),
   fiji: () => import('./fiji.js').then((m) => { KRISS.fiji = m.buildFiji; }),
   lion: () => import('./lion.js').then((m) => { KRISS.lion = m.buildLion; }),
   gato: () => import('./gato.js').then((m) => { KRISS.gato = m.buildGato; }),
@@ -192,8 +183,8 @@ const SCULPTED = {
   enterprise: () => import('./enterprise.js').then((m) => { CARRIERS.enterprise = m.buildEnterprise; }),
   shinano: () => import('./shinano.js').then((m) => { CARRIERS.shinano = m.buildShinano; }),
   victory: () => import('./victory.js').then((m) => { KRISS.victory = m.buildVictory; }),
-  // The Bismarck and her sister the Tirpitz, both off the model of the Bismarck.
-  bismarck: () => import('./bismarck.js').then((m) => { KRISS.bismarck = m.buildBismarck; KRISS.tirpitz = m.buildTirpitz; }),
+  bismarck: () => import('./bismarck.js').then((m) => { KRISS.bismarck = m.buildBismarck; }),
+  tirpitz: () => import('./tirpitz.js').then((m) => { KRISS.tirpitz = m.buildTirpitz; }),
   scharnhorst: () => import('./scharnhorst.js').then((m) => { KRISS.scharnhorst = m.buildScharnhorst; }),
   hood: () => import('./hood.js').then((m) => { KRISS.hood = m.buildHood; }),
   rodney: () => import('./rodney.js').then((m) => { KRISS.rodney = m.buildRodney; }),
@@ -203,7 +194,7 @@ const SCULPTED = {
   baltimore: () => import('./baltimore.js').then((m) => { KRISS.baltimore = m.buildBaltimore; }),
   richelieu: () => import('./richelieu.js').then((m) => { KRISS.richelieu = m.buildRichelieu; }),
   hipper: () => import('./hipper.js').then((m) => { KRISS.hipper = m.buildHipper; }),
-  grafzeppelin: () => import('./grafzeppelin2.js').then((m) => { CARRIERS.grafzeppelin = m.buildGrafZeppelin; }),
+  grafzeppelin: () => import('./grafzeppelin.js').then((m) => { CARRIERS.grafzeppelin = m.buildGrafZeppelin; }),
   shokaku: () => import('./shokaku.js').then((m) => { CARRIERS.shokaku = m.buildShokaku; }),
   hornet: () => import('./hornet.js').then((m) => { buildHornet = m.buildHornet; }),
   nimitz: () => import('./nimitz.js').then((m) => { buildNimitz = m.buildNimitz; }),
@@ -231,10 +222,10 @@ const SCULPTED = {
   slava: () => import('./slava.js').then((m) => { KRISS.slava = m.buildSlava; }),
   liberty: () => import('./liberty.js').then((m) => { KRISS.liberty = m.buildLiberty; }),
   higgins: () => import('./higgins.js').then((m) => { buildHiggins = m.buildHiggins; }),
-  lcm: () => import('./vehicles.js').then((m) => { buildLcm = m.buildLcm; }),
+  lcm: () => import('./lcm.js').then((m) => { buildLcm = m.buildLcm; }),
 };
 // The module each class is drawn by, where it is not her own name.
-const SCULPT_OF = { tirpitz: 'bismarck', spee: 'scheer', maya: 'takao' };
+const SCULPT_OF = {};
 const fetched = new Map();
 const ready = new Set();
 // When each fetch last failed. With no signal every ask fails at once, and
@@ -981,6 +972,8 @@ function armCatapults(built, classId) {
   if (!fit || g.userData.deck || !cls || !cls.planes || !shipReady(classId)) return;
   const before = g.userData.step;
   fitSeaplanes(g, fit, cls.planes.deckRun, SEAPLANE_CUTS[classId], built.turrets);
+  // The Heinkel catapults, hers and those she sold, were worked by compressed air and not powder.
+  if (['ger', 'ned', 'sov'].includes(cls.nation)) g.userData.deck.air = true;
   const cats = g.userData.step;
   if (before) g.userData.step = (t) => { before(t); cats(t); };
   built.deckPlane = g.userData.deckPlane;
@@ -1058,8 +1051,8 @@ function buildModel(classId) {
     };
   }
 
-  // And the Higgins boat: the owner's model of her in its own colours, her
-  // two Brownings aft, and the ramp in her bow that goes down on the beach.
+  // And the Higgins boat: her own model (higgins.js), her two
+  // Brownings aft, and the ramp in her bow that goes down on the beach.
   if (cls.id === 'higgins') {
     const built = buildHiggins();
     Object.assign(built.group.userData, {
@@ -1072,8 +1065,8 @@ function buildModel(classId) {
     };
   }
 
-  // And the Landing Craft Mechanized: the owner's model of her, painted haze
-  // grey, and the ramp across her bow that goes down on the beach. No guns.
+  // And the Landing Craft Mechanized: her own model (lcm.js), and the ramp
+  // across her bow that goes down on the beach. No guns.
   if (cls.id === 'lcm') {
     const built = buildLcm();
     Object.assign(built.group.userData, {

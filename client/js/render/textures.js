@@ -17,6 +17,7 @@
 // Baltic grey, the Iowa stays Measure 22 -- and gains the surface.
 
 import * as THREE from '../../../vendor/three.module.js';
+import './shipskin.js';   // what steel and planking look like in the weather
 
 /** How many metres of ship one tile of each texture covers. */
 export const STEEL_TILE = 16.0;
@@ -507,54 +508,6 @@ export function finish(m, surface = 'steel') {
   return m;
 }
 
-/**
- * The sky in her paint.
- *
- * Painted steel is a dielectric, and a dielectric seen at a grazing angle is a
- * mirror: the side of a ship looking down her length shows the sky along it,
- * pale over the upper strakes and the colour of the sea low down, and that
- * broad wash of reflected light is what makes a grey hull read as metal and
- * not as grey card. Phong has no such term, and an environment map would have
- * to be redrawn for every sky the game has.
- *
- * But the sky is already in the scene as the hemisphere light every battle
- * is lit by -- its colour, its sea colour and how bright it is, dawn, noon,
- * dusk, typhoon or night -- so the reflection is read from that: the
- * reflected ray's height picks a point between the two, and Schlick's term
- * says how much of it a surface at that angle gives back. It goes dark when
- * the battle does, with nothing to keep in step.
- *
- * Patched into the Phong shader itself rather than put on one material,
- * because a ship's materials are copied -- for her paint to be marked, for her
- * holes to be cut -- and a copy keeps its maps but not a compile hook. Only a
- * surface with both a relief and a specular map takes it, which is a ship's
- * steel and planking and nothing else in the game; how much it gives back is
- * read off the material's own specular colour and map, so a deck at a tenth
- * of the steel's specular takes a tenth of the sheen, and a seam none.
- */
-if (THREE.ShaderLib && THREE.ShaderLib.phong && !THREE.ShaderLib.phong.sheen) {
-  THREE.ShaderLib.phong.sheen = true;
-  THREE.ShaderLib.phong.fragmentShader = THREE.ShaderLib.phong.fragmentShader.replace(
-    '#include <opaque_fragment>',
-    `#if defined( USE_NORMALMAP ) && defined( USE_SPECULARMAP ) && ( NUM_HEMI_LIGHTS > 0 )
-{
-  vec3 sheenV = normalize( vViewPosition );
-  vec3 sheenR = reflect( - sheenV, normal );
-  float sheenF = pow( 1.0 - saturate( dot( normal, sheenV ) ), 5.0 );
-  float sheenUp = dot( sheenR, hemisphereLights[ 0 ].direction );
-  // The horizon is the brightest part of a sea sky, and a sharp one: the
-  // reflection steps from sky to sea across it rather than fading.
-  vec3 sheenSky = mix( hemisphereLights[ 0 ].groundColor, hemisphereLights[ 0 ].skyColor,
-    smoothstep( - 0.08, 0.12, sheenUp ) );
-  sheenSky += hemisphereLights[ 0 ].skyColor * 0.35 * exp( - abs( sheenUp ) * 9.0 );
-  float sheenK = dot( specular, vec3( 0.333 ) ) * 3.2;
-  outgoingLight += sheenSky * sheenK * specularStrength * ( 0.05 + 0.95 * sheenF ) * 0.55;
-}
-#endif
-#include <opaque_fragment>`,
-  );
-}
-
 /** The steel plating map, drawn once. */
 export function steelMap() {
   if (steel === undefined) return null;
@@ -621,7 +574,7 @@ export function dressShip(root) {
       if (!m || m.isLineBasicMaterial || m.transparent) return m;
       // Anything see-through is glass, a propeller disc or a wake: leave it.
       if (m.map) return m;
-      // A model that paints herself in her own shader (see zeroModel.js).
+      // A model that paints herself in her own shader (see sculptKit.js).
       if (m.userData && m.userData.painted) return m;
       const planked = PLANKED.has(m.color ? m.color.getHex() : -1);
       return surface(m, planked);

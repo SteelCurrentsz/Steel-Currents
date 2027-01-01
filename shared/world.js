@@ -435,8 +435,8 @@ export function generateWorld(seed, presetId, time = null, half = MAP_HALF, plac
  * search. Used for the spawn line: a fleet that forms up inside a peninsula is
  * not a fleet.
  */
-function afloat(world, at, pad = 0) {
-  if (!landAt(world, at.x, at.z, pad)) return at;
+function afloat(world, at, pad = 0, ok = null) {
+  if (!landAt(world, at.x, at.z, pad) && (!ok || ok(at.x, at.z))) return at;
   for (let step = 1; step <= 24; step++) {
     const r = step * Math.max(400, pad);
     for (let a = 0; a < 12; a++) {
@@ -444,10 +444,111 @@ function afloat(world, at, pad = 0) {
       const x = at.x + Math.cos(th) * r;
       const z = at.z + Math.sin(th) * r;
       if (Math.abs(x) > world.half || Math.abs(z) > world.half) continue;
-      if (!landAt(world, x, z, pad)) return { ...at, x, z };
+      if (!landAt(world, x, z, pad) && (!ok || ok(x, z))) return { ...at, x, z };
     }
   }
   return null;
+}
+
+// ------------------------------------------------- the water to fight on --
+
+/** Water this far off every shore floats the longest and deepest hull in the
+ *  game on any heading, with a little over (a test holds it). In metres. */
+export const SHIP_ROOM = 375;
+/** How far inside the border a hull is laid. */
+const BORDER_ROOM = 400;
+
+/**
+ * The body of water a battle is fought on: of all the separate waters inside
+ * the borders, the one with the most room in it for ships.
+ *
+ * Any corner of a battlefield may stand on land, so what is inside it can be a
+ * bay, both ends of a canal, or nothing but fields. Both fleets are formed up
+ * on this one water, never one either side of an isthmus. `roomy` is how many
+ * cells of it any ship at all could lie in: nought means no battle here.
+ *
+ * `mine(x, z)` says whether a point is on it.
+ */
+export function mainWater(world) {
+  const m = landMask(world);
+  if (m.water) return m.water;
+  if (!m.any) return (m.water = { roomy: Infinity, mine: () => true, id: null, main: 0 });
+  const { n, cell, half, grid, dist: off } = m;
+  const id = new Int32Array(n * n);
+  const stack = [];
+  const edge = half - BORDER_ROOM;
+  const inside = (i) => Math.abs(-half + (i + 0.5) * cell) <= edge;
+  let main = 0;
+  let roomy = 0;
+  let count = 0;
+  for (let k0 = 0; k0 < n * n; k0++) {
+    if (grid[k0] || id[k0]) continue;
+    count++;
+    let room = 0;
+    id[k0] = count;
+    stack.push(k0);
+    while (stack.length) {
+      const k = stack.pop();
+      const i = k % n;
+      const j = (k - i) / n;
+      if (off[k] <= -SHIP_ROOM && inside(i) && inside(j)) room++;
+      if (i > 0 && !grid[k - 1] && !id[k - 1]) { id[k - 1] = count; stack.push(k - 1); }
+      if (i < n - 1 && !grid[k + 1] && !id[k + 1]) { id[k + 1] = count; stack.push(k + 1); }
+      if (j > 0 && !grid[k - n] && !id[k - n]) { id[k - n] = count; stack.push(k - n); }
+      if (j < n - 1 && !grid[k + n] && !id[k + n]) { id[k + n] = count; stack.push(k + n); }
+    }
+    if (room > roomy) { roomy = room; main = count; }
+  }
+  const mine = (x, z) => {
+    if (!main) return true;
+    const i = Math.floor((x + half) / cell);
+    const j = Math.floor((z + half) / cell);
+    return i >= 0 && j >= 0 && i < n && j < n && id[j * n + i] === main;
+  };
+  m.water = { roomy, mine, id, main };
+  return m.water;
+}
+
+/** Whether there is water inside the borders that any ship could lie in. */
+export function hasSeaRoom(world) {
+  return mainWater(world).roomy > 0;
+}
+
+/**
+ * The nearest place to a point, on the water the battle is fought on, where any
+ * ship would float -- however far off it is -- or null if there is none. `ok`
+ * may turn a place down (another hull is already lying there).
+ */
+export function nearestSea(world, x, z, ok = null) {
+  const m = landMask(world);
+  const w = mainWater(world);
+  if (!m.any) return !ok || ok(x, z) ? { x, z } : null;
+  if (!w.main) return null;
+  const { n, cell, half } = m;
+  const edge = half - BORDER_ROOM;
+  const ci = clampI(Math.floor((x + half) / cell), n);
+  const cj = clampI(Math.floor((z + half) / cell), n);
+  let best = null;
+  let bd = Infinity;
+  // Square rings of cells, outward. The first found is not always the nearest
+  // (a ring's corners are further off than its sides), so it goes on until no
+  // ring to come could better it.
+  for (let r = 0; r < n && (r - 1) * cell < bd; r++) {
+    for (let j = Math.max(0, cj - r); j <= Math.min(n - 1, cj + r); j++) {
+      const step = Math.abs(j - cj) === r ? 1 : Math.max(1, 2 * r);
+      for (let i = ci - r; i <= ci + r; i += step) {
+        if (i < 0 || i >= n) continue;
+        const k = j * n + i;
+        if (w.id[k] !== w.main || m.dist[k] > -SHIP_ROOM) continue;
+        const px = -half + (i + 0.5) * cell;
+        const pz = -half + (j + 0.5) * cell;
+        if (Math.abs(px) > edge || Math.abs(pz) > edge) continue;
+        const d = dist(px, pz, x, z);
+        if (d < bd && (!ok || ok(px, pz))) { bd = d; best = { x: px, z: pz }; }
+      }
+    }
+  }
+  return best;
 }
 
 // ------------------------------------------------------------ the land ----
@@ -1675,8 +1776,8 @@ export function shoreDistance(world, x, z) {
   return m.dist[j * m.n + i];
 }
 
-/** Spawn line for a team: team 0 starts south (-Z), team 1 north (+Z). */
-export function spawnPoint(world, team, index) {
+/** Where a hull stands in her team's line, whatever is there. */
+function linePoint(world, team, index) {
   const sign = team === 0 ? -1 : 1;
   const spacing = 420;
   // Fleets form up at gun range of one another rather than on the border. On a
@@ -1686,12 +1787,38 @@ export function spawnPoint(world, team, index) {
   const half = Math.min(world?.half || MAP_HALF, MAP_HALF) - 900;
   const x = ((index % 8) - 3.5) * spacing;
   const z = sign * half - sign * Math.floor(index / 8) * 500;
+  return { x, z };
+}
+
+/** Spawn line for a team: team 0 starts south (-Z), team 1 north (+Z). */
+export function spawnPoint(world, team, index) {
+  // A hull berthed by hand is told no place in the line: hers is the first.
+  index = Math.max(0, Math.floor(index) || 0);
+  const { x, z } = linePoint(world, team, index);
   const heading = team === 0 ? 0 : Math.PI;
-  if (!world) return { x, z, heading };
-  // The line may fall on a headland now that the land is real. Walk it to the
-  // nearest water with sea room to get under way.
-  const clear = afloat(world, { x, z }, 400);
-  return clear ? { x: clear.x, z: clear.z, heading } : { x, z, heading };
+  if (!world || !landMask(world).any) return { x, z, heading };
+  // The line may fall on a headland now that the land is real, or miles inland.
+  // Walk it to water with sea room to get under way: the water the battle is
+  // on, and not on top of a hull walked there before her. Both lines are worked
+  // out in one order and kept, so the answer never hangs on who asks first.
+  const m = landMask(world);
+  const kept = (m.berths ||= []);
+  const want = index * 2 + (team === 0 ? 0 : 1);
+  while (kept.length <= want) {
+    const k = kept.length;
+    const at = linePoint(world, k % 2, Math.floor(k / 2));
+    const free = (gap) => (px, pz) => kept.every((o) => dist(o.x, o.z, px, pz) >= gap);
+    const { mine } = mainWater(world);
+    const nudge = free(250);
+    // A place on her line that is already good stays hers.
+    const clear = (!landAt(world, at.x, at.z, 400) && mine(at.x, at.z) ? at : null)
+      || afloat(world, at, 400, (px, pz) => mine(px, pz) && nudge(px, pz))
+      || nearestSea(world, at.x, at.z, free(420))
+      || nearestSea(world, at.x, at.z, free(150))
+      || nearestSea(world, at.x, at.z) || at;
+    kept.push({ x: clear.x, z: clear.z });
+  }
+  return { x: kept[want].x, z: kept[want].z, heading };
 }
 
 /**

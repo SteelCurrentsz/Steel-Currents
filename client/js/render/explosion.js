@@ -13,6 +13,8 @@
 //           up out of a short hard fire, falling back round a standing cloud
 //   fuel    petrol, oil and cordite: rolling fire going over to black soot
 //   air     high explosive in the open air: a knot of black smoke that hangs
+//   gun     a gun's charge: alight for an instant, then a bank of pale smoke in
+//           great soft heads (see muzzleblast.js)
 //
 // A blast is a handful of cards, each playing one of these at its own size,
 // speed and moment. Big things burn slowly: gas rises as the root of how big
@@ -21,10 +23,12 @@
 // Everything is pooled and drawn in one instanced draw, furthest first.
 
 import * as THREE from '../../../vendor/three.module.js';
+import { openSheet, packedSheets } from './sheets.js';
+import { SMOKE_U, SMOKE_VERT, SMOKE_FRAG } from './softsmoke.js';
 
-const KINDS = ['ground', 'fuel', 'air'];
-const FLASH = 3, RING = 4;
-const CARDS = 640;
+const KINDS = ['ground', 'fuel', 'air', 'gun'];
+const FLASH = 4, RING = 5;
+const CARDS = 1000;
 
 // ---- the film, fetched once and shared by every scene ----------------------
 
@@ -82,7 +86,12 @@ export function filmUniforms() {
 }
 
 /** How much of the film's detail a graphics preset (QUALITY in settings.js) is given. */
-export const filmScale = (q) => (q.particles >= 1.3 ? 1 : q.particles >= 1 ? 0.75 : 0.5);
+export const filmScale = (q) => {
+  // Whole only where the screen can show it: on a phone or a tablet three quarters is all it could (60 MB less).
+  const across = typeof window === 'undefined' ? 0 : Math.max(window.innerWidth, window.innerHeight) * Math.min(q.pixelRatio || 1.5, window.devicePixelRatio || 1);
+  if (q.particles >= 1.3) return across && across < 1800 && q.particles < 2 ? 0.75 : 1;
+  return q.particles >= 1 ? 0.75 : 0.5;
+};
 
 /**
  * Fetch it. `scale` 1 for the whole film, less for a device that is short of
@@ -92,34 +101,18 @@ export const filmScale = (q) => (q.particles >= 1.3 ? 1 : q.particles >= 1 ? 0.7
  */
 export function loadFilm(scale) {
   if (film.loading || typeof Image === 'undefined' || typeof document === 'undefined') return;
-  const fetch = async (from, kinds) => {
+  const fetch = async (from, small, kinds) => {
     const { FILM, SHEETS } = await from;
     const u = filmUniforms();
-    await Promise.all(kinds.flatMap((k) => ['a', 'b', 'm'].map(async (s) => {
-      const img = new Image();
-      img.src = SHEETS[k][s];
-      await img.decode();
-      let src = img;
-      if (scale < 1 && s !== 'm') {
-        src = document.createElement('canvas');
-        src.width = Math.round(img.width * scale);
-        src.height = Math.round(img.height * scale);
-        src.getContext('2d').drawImage(img, 0, 0, src.width, src.height);
-      }
-      const t = new THREE.Texture(src);
-      t.colorSpace = THREE.NoColorSpace;
-      t.minFilter = s === 'm' ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
-      t.magFilter = THREE.LinearFilter;
-      t.generateMipmaps = s !== 'm';
-      t.needsUpdate = true;
-      film.queue.push([u[`${k}${s.toUpperCase()}`], t]);
-    })));
+    const packed = await packedSheets(small);
+    await Promise.all(kinds.flatMap((k) => ['a', 'b', 'm'].map((s) => openSheet(u[`${k}${s.toUpperCase()}`], SHEETS[k][s],
+      { scale, mips: s !== 'm', rest: s === 'a' ? 0 : 128, queue: film.queue, packed, name: `${k}.${s}` }))));
     return FILM;
   };
-  // The blasts', and the fire's (see flames.js).
-  film.loading = Promise.all([fetch(import('./explosionFilm.data.js'), KINDS), fetch(import('./fireFilm.data.js'), ['fire']).catch((e) => { console.warn('fire film', e); return { kinds: {} }; })])
-    .then(([a, b]) => {
-      film.meta = { ...a, kinds: { ...a.kinds, ...b.kinds } };
+  // The blasts', the guns', and the fire's (see flames.js).
+  film.loading = Promise.all([fetch(import('./explosionFilm.data.js'), () => import('./explosionFilmAstc.data.js'), KINDS.slice(0, 3)), fetch(import('./gunFilm.data.js'), () => import('./gunFilmAstc.data.js'), ['gun']), fetch(import('./fireFilm.data.js'), () => import('./fireFilmAstc.data.js'), ['fire']).catch((e) => { console.warn('fire film', e); return { kinds: {} }; })])
+    .then(([a, g, b]) => {
+      film.meta = { ...a, kinds: { ...a.kinds, ...g.kinds, ...b.kinds } };
       film.queue.push(null);
     }).catch((e) => { console.warn('explosion film', e); });
 }
@@ -156,9 +149,11 @@ flat varying vec4 vA;
 flat varying vec4 vB;
 flat varying vec4 vC;
 flat varying vec3 vSun;
+varying float vUp;     // how far over the sea, for what stands clear of it
 #include <common>
 #include <fog_pars_vertex>
 #include <logdepthbuf_pars_vertex>
+${SMOKE_VERT}
 void main() {
   float kind = abs(iA.z) - 1.0;
   float side = sign(iA.z);
@@ -167,7 +162,11 @@ void main() {
   vQ = q;
   vec4 mvPosition;
   float near = 1.0;
-  if (kind > 3.5) {
+  vUp = 1.0;
+  vPuff = vec3(0.0, ext, ext);
+  vVoid = vec2(-1.0);
+  vRay = vec3(0.0, 0.0, -1.0);
+  if (kind > 4.5) {
     // Lying on the water.
     mvPosition = viewMatrix * vec4(iP.xyz + vec3(q.x, 0.0, -q.y) * ext, 1.0);
     vSun = vec3(0.0, 1.0, 0.0);
@@ -187,11 +186,16 @@ void main() {
     p.xy += (rt * r.x + up * r.y * tall) * ext;
     float h = r.y * 0.5 + 0.5;
     p += mat3(viewMatrix) * vec3(iC.x, 0.0, iC.y) * h * sqrt(max(h, 0.0));
+    // It goes into the sea softly, not cut off along the swell.
+    if (kind > 0.5 && kind < 3.5) vUp = (iP.y + (transpose(mat3(viewMatrix)) * (p - centre.xyz)).y) / clamp(ext * 0.3, 0.5, 9.0);
     // Brought toward the eye along the line of sight, so the plating it is
     // standing in does not cut a ruled edge across it; the same place and size
     // on the screen.
+    vRay = transpose(mat3(viewMatrix)) * p;
+    vPuff = vec3(-centre.z, ext, ext * (kind < 0.5 ? 0.45 : iC.z < 0.0 ? 0.4 : 0.62));
+    if (kind < 3.5) vVoid = voidsOf(iP.xyz, ext, iC.w);
     float cd = length(centre.xyz);
-    float pull = kind > 2.5 ? 0.9 : 0.55;
+    float pull = kind > 3.5 ? 0.9 : mix(0.55, 0.78, uSoft.x);
     p *= 1.0 - min(ext * pull, cd * 0.5) / max(cd, 1e-3);
     // And let go as the eye goes into it, rather than filling the picture.
     near = smoothstep(0.12, 0.7, cd / max(ext, 1.0));
@@ -201,7 +205,7 @@ void main() {
     l = vec2(c * l.x + s * l.y, -s * l.x + c * l.y);
     vSun = normalize(vec3(l.x * side, l.y, S.z));
   }
-  if (kind < 2.5) vQ.x *= side;
+  if (kind < 3.5) vQ.x *= side;
   vA = vec4(iP.w, kind, iA.w, near);
   vB = iB;
   vC = iC;
@@ -223,6 +227,7 @@ flat varying vec4 vA;   // frame, kind, keep, near
 flat varying vec4 vB;   // tone, fire, seed, thickness
 flat varying vec4 vC;
 flat varying vec3 vSun;
+varying float vUp;
 #include <common>
 #include <fog_pars_fragment>
 #include <logdepthbuf_pars_fragment>
@@ -233,21 +238,23 @@ vec2 cell(float f, vec2 uv) {
   uv = clamp(uv, 0.004, 0.996);
   return vec2((f - row * g + uv.x) / g, 1.0 - (row + 1.0 - uv.y) / g);
 }
-// The film is on three pairs of sheets; which is the card's own, so the
+// The film is on a set of sheets a kind; which is the card's own, so the
 // slopes are worked out before the choice is made.
 vec4 sheet(int s, vec2 at, vec2 dx, vec2 dy) {
   float k = vA.y;
   if (k < 0.5) return s == 0 ? textureGrad(groundA, at, dx, dy) : s == 1 ? textureGrad(groundB, at, dx, dy) : textureGrad(groundM, at, dx, dy);
+  if (k > 2.5) return s == 0 ? textureGrad(gunA, at, dx, dy) : s == 1 ? textureGrad(gunB, at, dx, dy) : textureGrad(gunM, at, dx, dy);
   if (k < 1.5) return s == 0 ? textureGrad(fuelA, at, dx, dy) : s == 1 ? textureGrad(fuelB, at, dx, dy) : textureGrad(fuelM, at, dx, dy);
   return s == 0 ? textureGrad(airA, at, dx, dy) : s == 1 ? textureGrad(airB, at, dx, dy) : textureGrad(airM, at, dx, dy);
 }
 ${FIRE_LIGHT}
+${SMOKE_FRAG}
 void main() {
   #include <logdepthbuf_fragment>
   float keep = vA.z;
   vec3 col;
   float a;
-  if (vA.y > 3.5) {
+  if (vA.y > 4.5) {
     // The blast running out over the sea, whipping its skin white.
     float r = length(vQ), t = vC.w;
     if (r > 1.0) discard;
@@ -257,7 +264,7 @@ void main() {
     a *= smoothstep(0.25, 0.8, n2 * 0.7 + n * 0.5) * keep * vB.w;
     if (a < 0.004) discard;
     col = vec3(0.62) * (uSun * 0.7 + uSky);
-  } else if (vA.y > 2.5) {
+  } else if (vA.y > 3.5) {
     // The flash: light, with no edge to it, broken into rays by what is in
     // its way. Added, so it covers nothing.
     float r = length(vQ);
@@ -277,7 +284,11 @@ void main() {
     // The curls ride out with the cloud and turn over slowly in it.
     vec2 cuv = vQ * 0.9 + vB.z * 7.0;
     vec3 n1 = texture2D(uCurl, cuv + vec2(0.0, -vC.w * 0.012)).rgb;
-    vec3 n2 = texture2D(uCurl, cuv * 3.1 + n1.xy * 0.12 + vec2(vC.w * 0.017, 0.0)).rgb;
+    // (A gun's smoke is soft: it has no use for the finer curls.)
+    float gun = step(2.5, vA.y);
+    vec2 cx = dFdx(cuv) * 3.1, cy = dFdy(cuv) * 3.1;
+    vec3 n2 = n1.gbr;
+    if (gun < 0.5) n2 = textureGrad(uCurl, cuv * 3.1 + n1.xy * 0.12 + vec2(vC.w * 0.017, 0.0), cx, cy).rgb;
     uv += (n1.xy - 0.5) * 0.014 + (n2.xy - 0.5) * 0.010;
     if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;
     float f0 = floor(vA.x), k = vA.x - f0, f1 = min(f0 + 1.0, uFilm.y - 1.0);
@@ -295,19 +306,21 @@ void main() {
     float n = n1.r * 0.55 + n2.g * 0.45;
     // Thin smoke is torn, not faded: the curls eat into the edges, and at the
     // last into the whole of it, the thick knots going last.
+    // (A gun's smoke is great soft heads, and keeps the film's own.)
     float edge = 4.0 * A.r * (1.0 - A.r);
-    a = clamp(A.r + (n - 0.5) * 0.75 * edge, 0.0, 1.0);
+    a = clamp(A.r + (n - 0.5) * mix(0.75, 0.32, gun) * edge, 0.0, 1.0);
     // And it goes as smoke goes: the same stuff spread through more and more
     // air, so the edges are lost first, the thick of it last, and nothing is
     // ever a flat shape turned half transparent.
     float gone = 1.0 - keep;
     float tau = -log(1.0 - min(a, 0.992)) * vB.w;
     tau *= exp(-2.7 * gone * gone * (0.55 + 0.9 * (1.0 - n1.r))) * smoothstep(0.0, 0.3, keep);
+    tau *= smokeLeft(min(1.0, dot(vQ, vQ)), n1.g);
     a = 1.0 - exp(-tau);
     // Where it stands on something, it comes up out of it rather than being
     // ruled off along it.
     if (vA.y < 0.5) a *= smoothstep(0.0, 0.11, uv.y - 0.012 - n1.r * 0.05);
-    a *= vA.w;
+    a *= vA.w * smoothstep(0.0, 1.0, vUp);
 
     // The light on it: the sun off whichever side it is on, through the edges
     // when it is behind; the sky above, and what the sea sends back.
@@ -315,8 +328,10 @@ void main() {
     float lit = w.x * (vSun.x > 0.0 ? B.r : B.g)
               + w.y * (vSun.y > 0.0 ? top : 0.12 * B.b)
               + w.z * (vSun.z > 0.0 ? B.b : 0.10 + 0.9 * pow(1.0 - A.r, 1.5));
-    float relief = 0.72 + 0.56 * (n1.b * 0.5 + n2.b * 0.5);
-    vec3 light = uSun * lit * relief * relief + uSky * (0.20 + 0.52 * top + 0.28 * B.b) * relief + uGround * (0.25 + 0.3 * B.b) * (1.0 - top);
+    float relief = mix(0.72 + 0.56 * (n1.b * 0.5 + n2.b * 0.5), 0.88 + 0.24 * n1.b, gun);
+    // Thick pale smoke is dark in its folds and bright on its heads.
+    lit = mix(lit, lit * (0.42 + 1.15 * lit), gun);
+    vec3 light = uSun * lit * relief * relief + uSky * mix(0.20 + 0.52 * top + 0.28 * B.b, 0.10 + 0.60 * top + 0.16 * B.b, gun) * relief + uGround * (0.25 + 0.3 * B.b) * (1.0 - top);
     // Burnt oil and cordite are near black; dust, paint and steam are not. No
     // cloud is all one shade.
     float tone = max(0.0, vB.x + (n1.g - 0.5) * 0.10);
@@ -325,9 +340,18 @@ void main() {
     col = soot * light;
 
     // And the fire in it, dirty with its own soot.
-    float e = pow(A.g, uFilm.w) * uFilm.z * vB.y;
-    e *= 0.30 + 1.25 * smoothstep(0.18, 0.80, n1.b * 0.45 + n2.r * 0.55);
-    col += fireLight(e) * 1.7 / max(A.r, 0.25);
+    // (A gun's is alight all through: its creases glow with what is round them.)
+    float hot = A.g;
+    if (gun > 0.5 && vA.x < 30.0) {
+      vec2 wide = vec2(max(length(dx) + length(dy), 0.012 / uFilm.x));
+      float round = sheet(0, c0, vec2(wide.x * 5.0, 0.0), vec2(0.0, wide.y * 5.0)).g;
+      hot = mix(hot, round, 0.62);
+    }
+    if (hot > 0.01 && vB.y > 0.0) {
+      float e = pow(hot, uFilm.w) * uFilm.z * vB.y;
+      e *= mix(0.30 + 1.25 * smoothstep(0.18, 0.80, n1.b * 0.45 + n2.r * 0.55), 0.35 + 1.3 * n1.b, gun);
+      col += fireLight(e) * 1.7 / max(A.r, 0.25);
+    }
     if (a < 0.004) discard;
   }
   gl_FragColor = vec4(col, 1.0);
@@ -335,7 +359,7 @@ void main() {
   #include <colorspace_fragment>
   // Multiplied through by its own cover, for one blend: smoke hides what is
   // behind it, and light (cover nought) is only added.
-  if (vA.y > 2.5 && vA.y < 3.5) {
+  if (vA.y > 3.5 && vA.y < 4.5) {
     // The haze takes from a light and adds nothing to it.
     #ifdef USE_FOG
       #ifdef FOG_EXP2
@@ -369,11 +393,12 @@ export function litBy(o) {
     u.uSunDir.value.copy(sun.position);
     if (sun.target) u.uSunDir.value.sub(sun.target.position);
     u.uSunDir.value.normalize();
-    u.uSun.value.copy(sun.color).multiplyScalar(sun.intensity / PI * 1.5);
+    u.uSun.value.copy(sun.color).multiplyScalar(sun.intensity * (sun.userData.film || 1) / PI * 1.5);
   }
   if (hemi) {
-    u.uSky.value.copy(hemi.color).multiplyScalar(hemi.intensity / PI);
-    u.uGround.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity / PI);
+    const k = hemi.intensity * (hemi.userData.film || 1) / PI;
+    u.uSky.value.copy(hemi.color).multiplyScalar(k);
+    u.uGround.value.copy(hemi.groundColor).multiplyScalar(k);
   }
 }
 
@@ -419,6 +444,9 @@ export class ExplosionSystem {
       blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
       blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
     });
+    Object.assign(this.mat.uniforms, SMOKE_U);
+    // The air it goes off in, and what is in its way (see smokeair.js): the scene's, if it has one.
+    this.air = null;
     // The film's own, by reference: every scene plays the same one.
     if (typeof document !== 'undefined') Object.assign(this.mat.uniforms, filmUniforms());
     this.mesh = new THREE.Mesh(g, this.mat);
@@ -430,11 +458,16 @@ export class ExplosionSystem {
     loadFilm(scale);
   }
 
+  /** A blast is felt by the smoke already hanging there; see SmokeAir.kick. */
+  shove(x, y, z, size, power, kind) {
+    this.air?.kick(x, y, z, size * 1.9, (9 + 2.4 * Math.sqrt(size)) * (0.8 + 0.6 * power), { draw: size >= 18 && kind !== 'air' ? 3 + 0.4 * Math.sqrt(size) : 0 });
+  }
+
   light() { litBy(this); }
 
   /**
    * One card: a film, playing.
-   * @param o.kind   'ground', 'fuel' or 'air' (or 'flash', 'ring')
+   * @param o.kind   'ground', 'fuel', 'air' or 'gun' (or 'flash', 'ring')
    * @param o.w      half how wide it is on its last frame, metres
    * @param o.life   how long it stands, seconds, the film and after
    * @param o.rate   how fast the film runs; off its size when not given
@@ -444,6 +477,8 @@ export class ExplosionSystem {
    * @param o.thick  how solid
    * @param o.drag   how soon what it was thrown with is spent
    * @param o.rise   metres a second it goes on climbing
+   * @param o.pale   how much paler it has gone by half its life, as the air gets into it
+   * @param o.kick   seconds of the film it goes through at once, in about `kickT` seconds, before it runs at `rate`
    * @param o.flat   how tall it is against its width, for a bank lying on the sea
    */
   card(o) {
@@ -455,9 +490,9 @@ export class ExplosionSystem {
       age: -(o.delay || 0), life: o.life ?? 8, rate: o.rate ?? 1.05 * Math.min(2.2, Math.max(0.42, Math.sqrt(16 / o.w))),
       from: o.from || 0, tone: o.tone ?? 0.2, fire: o.fire ?? 1, thick: o.thick ?? 1,
       rot: o.rot || 0, turn: o.turn || 0, side: Math.random() < 0.5 ? -1 : 1, seed: Math.random(),
-      drift: o.drift ?? (kind === 0 ? 0 : 1), flat: o.flat || 0, kick: 0,
+      drift: o.drift ?? (kind === 0 ? 0 : 1), flat: o.flat || 0, pale: o.pale || 0, kick: o.kick || 0, kickT: o.kickT || 0.07,
     };
-    if (kind < FLASH) c.kick = (kind === 1 ? 0.5 : 0.24) / Math.min(1.6, c.rate);
+    if (kind < FLASH && !o.kick) c.kick = (kind === 1 ? 0.5 : 0.24) / Math.min(1.6, c.rate);
     // Full, the one most nearly gone makes way, and a flak puff before a
     // ship's smoke: never the one just gone off.
     if (this.cards.length >= this.max) {
@@ -511,6 +546,7 @@ export class ExplosionSystem {
   } = {}) {
     const w = size * 1.45, hold = 11 + 2.8 * Math.sqrt(size);
     const vx = vel?.x || 0, vy = vel?.y || 0, vz = vel?.z || 0;
+    this.shove(x, y, z, size, power, kind);
     if (flash) this.flash(x, y + (kind === 'ground' ? size * 0.3 : 0), z, size * (1.7 + 0.8 * power));
     const c = { x, y, z, vx, vy, vz, w, life: hold * linger, fire: fire * (0.9 + 0.5 * power), rise: kind === 'ground' ? 0 : 0.6 + 0.03 * size };
     if (kind === 'ground') {
@@ -526,6 +562,19 @@ export class ExplosionSystem {
     if (plume) this.smoke(x, y + size * 0.6, z, w * 0.62, { n: 4, life: hold * linger * 1.5, tone: 0.08, rise: 3 + 0.06 * size, over: 2.6, delay: 0.7 });
     if (ring) this.ring(x, z, size * 4.5);
     if (debris > 0 && this.remains) this.remains(x, y, z, Math.min(4, Math.max(0.4, (size - 4) / 5.5)));
+  }
+
+  /**
+   * One card in the air as it really is: round what is solid, shoved by what
+   * goes off by it. The wind on it is not in its own speed, so it is put in
+   * for the asking and taken out again. A fireball is hardly moved: it is the blast.
+   */
+  stir(c, e, mid, up, hold, step) {
+    const W = this.wind, wx = W.x * up * c.drift * hold, wz = W.z * up * c.drift * hold, wy = c.rise * hold;
+    c.vx += wx; c.vy += wy; c.vz += wz;
+    this.air.feel(c, e, step, c.age, mid, c.fire > 0 ? Math.min(1, 0.12 + Math.max(0, c.age - 0.4) * 0.6) : 1);
+    c.vx -= wx; c.vy -= wy; c.vz -= wz;
+    c.cy = c.y + mid;
   }
 
   /** Kept for callers that tell it the window has changed; the film needs no telling. */
@@ -569,7 +618,7 @@ export class ExplosionSystem {
       // It starts with a kick: the first gas leaves at hundreds of metres a
       // second however big the blast is, and only after that does it climb as
       // slowly as its size asks.
-      const run = c.from * m.tend + t * c.rate + (c.from > 0 ? 0 : c.kick * (1 - Math.exp(-t / 0.07))), half = 0.5 * m.tend;
+      const run = c.from * m.tend + t * c.rate + (c.from > 0 ? 0 : c.kick * (1 - Math.exp(-t / c.kickT))), half = 0.5 * m.tend;
       const s = run <= half ? run : half + half * (1 - Math.exp(-(run - half) / half));
       c.f = Math.min(n, Math.max(0, meta.frames * Math.pow(s / m.tend, 1 / m.pow) - 0.6));
       const i0 = Math.floor(c.f), i1 = Math.min(n, i0 + 1), k = c.f - i0;
@@ -580,9 +629,10 @@ export class ExplosionSystem {
       // What it was thrown with dies away; the wind takes hold as it does.
       const d = Math.exp(-c.drag * step), hold = 1 - Math.exp(-t * 0.9);
       c.vx *= d; c.vy *= d; c.vz *= d;
-      c.x += (c.vx + W.x * c.drift * hold) * step;
+      const up = this.air ? this.air.shear(c.y) : 1;
+      c.x += (c.vx + W.x * up * c.drift * hold) * step;
       c.y += (c.vy + c.rise * hold) * step;
-      c.z += (c.vz + W.z * c.drift * hold) * step;
+      c.z += (c.vz + W.z * up * c.drift * hold) * step;
       c.rot += c.turn * step;
       // A cloud standing on what it came out of leans: its foot stays.
       const lean = c.drift < 1 ? (1 - c.drift) * Math.min(t * 0.55 * hold, 1.4 * e / (Math.hypot(W.x, W.z) + 0.1)) : 0;
@@ -591,6 +641,7 @@ export class ExplosionSystem {
       // The same smoke over more and more air: thinner all the while.
       c.thin = 1 / (1 + 0.45 * after);
       c.cy = c.y + (c.kind === 0 ? e * 0.97 : mid);
+      if (this.air && c.kind > 0 && c.drift > 0 && !c.flat) this.stir(c, e, mid, up, hold, step);
       c.keep = Math.min(1, (c.life - t) / (c.life * 0.62));
       if (c.from > 0) c.keep = Math.min(c.keep, 0.25 + t / 0.9);
       live.push(c);
@@ -609,7 +660,7 @@ export class ExplosionSystem {
       const c = live[i], j = i * 4;
       P[j] = c.x; P[j + 1] = c.cy; P[j + 2] = c.z; P[j + 3] = c.f;
       A[j] = c.e; A[j + 1] = c.rot; A[j + 2] = (c.kind + 1) * c.side; A[j + 3] = c.keep;
-      B[j] = c.tone; B[j + 1] = c.fire; B[j + 2] = c.seed; B[j + 3] = c.thick * (c.thin ?? 1);
+      B[j] = c.tone + c.pale * Math.min(1, 2 * c.age / c.life); B[j + 1] = c.fire; B[j + 2] = c.seed; B[j + 3] = c.thick * (c.thin ?? 1) / (1 + 0.35 * (c.torn || 0));
       C[j] = c.lx; C[j + 1] = c.lz; C[j + 2] = c.flat ? -c.flat : c.kind === 0 ? 1 : 0.35; C[j + 3] = c.age;
       cx += c.x; cy += c.cy; cz += c.z;
     }

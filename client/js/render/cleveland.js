@@ -1,20 +1,13 @@
-// DONOTREDO: the Cleveland is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// USS Cleveland, drawn from the owner's model of her.
+// USS Cleveland, the name ship of the largest class of cruisers ever built, as she first went to war at the end
+// of 1942: twelve 6-inch in four triples, twelve 5-inch in six twins, four twin Bofors and thirteen
+// Oerlikons, a round bridge of the old sort, two funnels and her boats between them.
 //
-// The largest class of cruisers ever built: twelve 6-inch in four triple
-// turrets, twelve 5-inch in six twin mounts, two funnels and two catapults on
-// her quarterdeck either side of the crane.
-//
-// Her hull, her upperworks and her mountings are the model -- "USS Cleveland
-// (CL-55)" by bsterling (https://skfb.ly/oouFu), under Creative Commons
-// Attribution 4.0 -- cut by build/prepare-cleveland-hull.mjs (see
-// build/kriss-hull.mjs), and put together by krissShip.js with her armour and
-// her insides. Her Kingfishers go off the model's own catapults (see
-// seaplaneFits.js).
+// Her hull, her upperworks and every gun of hers were modelled in Blender (build/ships/cleveland.py,
+// usn_fine.py, usn_walls.py, usn_decks.py), cut for the game by build/prepare-cleveland-hull.mjs, and are
+// put together by krissShip.js with her armour and her insides.
 import * as D from './clevelandHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -23,9 +16,7 @@ const SHIP = krissShip({
   id: 'cleveland', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
-  // Her belt over her machinery and her magazines, her armour deck over it,
-  // and her barbettes.
-  armour: { citadel: [-60, 64], deck: 5.8, foot: -2.8, inset: 0.5, barbette: 3.8 },
+  armour: { citadel: [-56, 60], deck: 3.2, foot: -2.4, inset: 0.5, barbette: 3.2 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;

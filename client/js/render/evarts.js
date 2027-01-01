@@ -1,19 +1,11 @@
-// DONOTREDO: the Evarts is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// USS Evarts, drawn from the owner's model of her.
+// USS Evarts, DE-5, the first of the short-hulled destroyer escorts, as she was in August 1944.
 //
-// The name ship of the short-hulled diesel-electric destroyer escorts of
-// 1942-43: three 3"/50s, nine Oerlikons, a Hedgehog, eight K-guns and two
-// racks, and twenty-one knots on eighty-eight metres.
-//
-// Her hull, bridge, funnel, mast, deckhouses and anti-submarine gear, her
-// three 3"/50s and her Oerlikons are the model -- "Evarts Destroyer Escort" by
-// kriss50 (https://skfb.ly/ptByP), under Creative Commons Attribution 4.0 --
-// cut by build/prepare-evarts-hull.mjs (see build/kriss-hull.mjs) and put
-// together by krissShip.js with her splinter plating and her insides.
+// Her hull, her upperworks and every gun of hers were modelled in Blender off the Navy's photograph of
+// her (build/ships/evarts.py), cut for the game by build/prepare-evarts-hull.mjs, and are put together
+// by krissShip.js with her insides.
 import * as D from './evartsHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -23,7 +15,9 @@ const SHIP = krissShip({
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   armour: { citadel: [-16, 14], deck: 1.2, foot: -1.6, inset: 0.3 },
-  // Her depth charge gear, where she has any, is the model's own.
+  // Her deadwood thins under her where her bottom rises aft: her insides are held inside her plating.
+  holdBottom: true,
+  // Her racks and throwers are the model's own, where her datasheet stands them.
   gear: { model: true },
 });
 

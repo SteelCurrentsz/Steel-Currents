@@ -946,7 +946,7 @@ export const TUTORIAL = {
           redo: 'ungroup',
         },
         {
-          name: 'AI control',
+          name: 'AI',
           why: 'Your other ships think for themselves. With AI off, they only do what you say.',
           text: 'Tap the AI button.',
           target: '#ai-ctl',
@@ -954,7 +954,7 @@ export const TUTORIAL = {
           done: (b) => !!b.aiMode && b.aiMode !== 'on',
         },
         {
-          name: 'AI control',
+          name: 'AI',
           why: 'Amber is ships off. Red is everything off.',
           text: 'Keep tapping it until it says ON.',
           target: '#ai-ctl',
@@ -1252,6 +1252,10 @@ export class TutorialCoach {
     if (!r || !(r.width > 0) || !(r.height > 0)) { ring.hidden = true; arrow.hidden = true; return; }
     ring.hidden = false;
     arrow.hidden = false;
+    // The keys along the foot are castings: while one is pointed at, the arrow
+    // carries its name. In the tray they have their names on them.
+    const name = el?.matches?.('.conn-keys > .conn-key, .more-key') ? el.querySelector('.key-name')?.textContent.trim() : '';
+    arrow.dataset.name = name || '';
     const pad = 4;
     ring.style.transform = `translate(${Math.round(r.left - pad)}px, ${Math.round(r.top - pad)}px)`;
     ring.style.width = `${Math.round(r.width + pad * 2)}px`;

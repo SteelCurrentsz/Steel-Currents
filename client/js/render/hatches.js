@@ -18,6 +18,7 @@
 
 import * as THREE from '../../../vendor/three.module.js';
 import { SHIP_CLASSES } from '../../../shared/ships.js';
+import { TRAINED, cellOf } from '../../../shared/launch.js';
 import { buildMissile } from './missiles.js';
 
 const wellMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -79,9 +80,9 @@ const LIDS = {
   },
   kuznetsov: (kind, at, M) => {
     const [x, y, z] = M.tubes[at];
-    if (kind === 'granit') return [deckHatch(M, at, Math.sign(x), 0.8, 1.45)];
+    if (kind === 'granit') return [deckHatch(M, at, Math.sign(x), 1.03, 1.73)];
     const s = Math.sign(x);
-    return [{ key: `d${x},${z}`, o: V(x, y, z), n: UP, a: UP, h: V(s * 0.72, 0, 0.69).normalize(), shape: rect(0.25, 0.25), cap: 0.14, top: 0.1, deep: 3.6, open: 1.75 }];
+    return [{ key: `d${x},${z}`, o: V(x, y, z), n: UP, a: UP, h: V(s * 0.72, 0, 0.69).normalize(), shape: disc(0.31), cap: 0.1, top: 0.08, deep: 3.6, open: 1.75 }];
   },
   sovremenny: (kind, at, M) => (kind === 'sunburn' ? [tubeCap(M, at, { r: 0.74, cap: 0.22, top: 0.9, deep: 2.4 })] : []),
   missouri: (kind, at, M) => (kind === 'harpoon' ? [canister(M, at, 0.2)] : []),
@@ -429,7 +430,7 @@ class Arm {
         (b ? beam : g).add(m);
       });
     }
-    this.round = buildMissile(spec.round, { flame: false });
+    this.round = buildMissile(spec.round);
     this.round.position.set(0, spec.on, spec.z - tz);
     if (Math.abs(this.rest) > 1) this.round.rotation.y = Math.PI;
     beam.add(this.round);
@@ -472,6 +473,8 @@ export class Hatches {
     this.index = new Map();
     /** The bearing each launcher was last ordered onto, by kind and place. */
     this.bear = new Map();
+    /** And which of its cells the round is in. */
+    this.cell = new Map();
     this.arms = (ARMS[classId] || []).map((a, i) => new Arm(this, { ...a }, this.M.rails[i][3]));
   }
 
@@ -567,6 +570,10 @@ export class Hatches {
       const f = tubeFrame(M, at);
       o = f.o; d = f.a;
       if (d.y < 0.95) len = M.kinds[kind].length * 1.05;
+    } else if (how === 'rail' && TRAINED[kind] && M.rails?.[at]) {
+      const C = cellOf(kind, M.rails[at], bearing, this.cell.get(`${kind}${at}`) || 0);
+      o = V(C.mouth.x, C.mouth.y, C.mouth.z); d = V(C.d.x, C.d.y, C.d.z);
+      len = C.len;
     } else if (how === 'rail' && M.rails?.[at]) {
       const r = M.rails[at];
       o = V(r[0], r[1] + 0.4, r[2]);

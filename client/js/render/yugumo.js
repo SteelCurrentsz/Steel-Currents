@@ -1,21 +1,13 @@
-// DONOTREDO: the Yugumo is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// IJN Yūgumo, drawn from the owner's model of her.
+// IJN Yūgumo, name ship of the last class of the Navy's fleet destroyers: six 12.7 cm in three twins,
+// eight 61 cm tubes with a reload for each, and by 1944 her decks crowded with 25 mm. Sunk off Vella
+// Lavella on 6 October 1943.
 //
-// The last class of Japanese fleet destroyers: three 12.7 cm twins in
-// high-angle D-type gunhouses, eight 61 cm tubes in two quadruple banks with
-// a reload for each, and thirty-five knots. Sunk off Vella Lavella in
-// October 1943.
-//
-// Her hull, her bridge, her funnels and masts, her twins, her banks of tubes
-// and her 25 mm are the model -- "Japanese Destroyer Yūgumo" by kriss50
-// (https://skfb.ly/ptTA7), under Creative Commons Attribution 4.0 -- cut by
-// build/prepare-yugumo-hull.mjs (see build/kriss-hull.mjs), and put together
-// by krissShip.js with her armour and her insides; her depth charge gear aft
-// is the model's own.
+// Her hull, her upperworks and every gun of hers were modelled in Blender (build/ships/yugumo.py,
+// dd_fine.py), cut for the game by build/prepare-yugumo-hull.mjs, and are put together by krissShip.js
+// with her insides.
 import * as D from './yugumoHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -24,9 +16,10 @@ const SHIP = krissShip({
   id: 'yugumo', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
-  // Splinter plating round her machinery.
-  armour: { citadel: [-22, 22], deck: 2.5, foot: -1.0, inset: 0.3 },
-  // Her depth charge stowage aft is the model's own, where her datasheet stands it.
+  armour: { citadel: [-24, 22], deck: 1.2, foot: -2.4, inset: 0.3 },
+  // Her deadwood thins under her where her bottom rises aft: her insides are held inside her plating.
+  holdBottom: true,
+  // Her racks and her Y-gun are the model's own, where her datasheet stands them.
   gear: { model: true },
 });
 

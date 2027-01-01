@@ -1,35 +1,30 @@
-// DONOTREDO: the Balao is remade (Dec 2026 remake pass): her own model, on
-// the Satsuma's plating and teak in her own paint (right for her), the
-// model's strays taken off, and checked (no holes, no misshapes, nothing
-// extra; every mounting trains about its own seat). Leave her model and
-// this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// USS Balao, drawn from the owner's model.
+// USS Balao (SS-285), the name boat of the largest class of American submarines: ninety-five
+// metres, a pressure hull of thicker steel than the Gatos' for four hundred feet, six tubes
+// forward and four aft, and the patrols that emptied Japan's sea lanes. She is drawn as she
+// came home from them early in 1945: her fairwater cut down to an open bridge between two
+// round gun platforms, a 5-inch on her casing forward of it and an Oerlikon at each end.
 //
-// The fleet boat of the Pacific war's second half: ninety-five metres, a
-// pressure hull of thicker steel than the Gatos' for four hundred feet, six
-// tubes forward and four aft, and the patrols that emptied Japan's sea lanes.
-//
-// Her hull, her casing and her sail are the model -- "Balao (World of
-// Warships)" by KojfDiscord, under Creative Commons Attribution 4.0 -- cut by
-// build/prepare-balao-hull.mjs (see build/kriss-hull.mjs), and put together by
-// krissShip.js. Her tubes are in her hull; she dives as every boat here does (see
-// scene.js).
+// Her hull, her casing, her fairwater and every gun of hers were modelled in Blender off the
+// Navy's booklets of general plans of two of her sisters and her own photographs of 1944 and
+// 1945 (build/ships/balao.py), cut for the game by build/prepare-balao-hull.mjs, and are put
+// together by krissShip.js. Her tubes are in her hull; she dives as every boat here does (see
+// scene.js), and her periscopes come up out of her shears (scopemasts.js).
 import * as D from './balaoHull.data.js';
 import { krissShip } from './krissShip.js';
+import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'balao', data: D,
-  paints: { steel: 0x3a3d40, steelDark: 0x1e2023, gun: 0x3a3d40, gunDark: 0x1e2023 },
-  // Her own paint (it is right for her), on the Satsuma's plating and teak
-  // at full strength (satsumaLook.js).
-  look: 'satsuma', weathered: true,
-  // Black, as Measure 9 painted her: not lightened as other dark ships are.
-  lift: false,
+  // In the Satsuma's greys and her look at full strength (satsumaLook.js); her deck near black.
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   // Her pressure hull, from her forward torpedo room to her after one.
   armour: { citadel: [-38, 36], deck: 0.8, foot: -4.2, inset: 0.6, barbette: 0 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;
+export const balaoSurfaceY = SHIP.surfaceY;
 export const buildBalao = () => SHIP.build();
 export const balaoParts = SHIP.parts;

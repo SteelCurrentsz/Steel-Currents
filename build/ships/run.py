@@ -16,8 +16,8 @@ import bpy
 from mathutils import Vector
 from math import radians as D
 
-PAINT = {'hull': (.17, .18, .2), 'grey': (.19, .2, .22), 'dark': (.07, .075, .085), 'deck': (.085, .095, .115), 'wood': (.27, .2, .12), 'canvas': (.24, .23, .2), 'glass': (.02, .03, .04),
-         'gun': (.06, .065, .07), 'rail': (.16, .17, .19), 'black': (.012, .012, .014), 'brass': (.45, .33, .12), 'white': (.62, .63, .64), 'red': (.2, .03, .02), 'yellow': (.39, .23, .03), 'blue': (.025, .047, .112), 'bronze': (.36, .24, .1)}
+PAINT = {'hull': (.17, .18, .2), 'grey': (.19, .2, .22), 'smooth': (.19, .2, .22), 'slate': (.058, .07, .078), 'dark': (.07, .075, .085), 'deck': (.15, .165, .18), 'wood': (.27, .2, .12), 'canvas': (.24, .23, .2), 'lino': (.12, .075, .055), 'glass': (.02, .03, .04),
+         'gun': (.06, .065, .07), 'rail': (.16, .17, .19), 'black': (.012, .012, .014), 'brass': (.45, .33, .12), 'white': (.62, .63, .64), 'red': (.2, .03, .02), 'yellow': (.39, .23, .03), 'blue': (.025, .047, .112), 'bronze': (.36, .24, .1), 'amber': (.9, .52, .12), 'lit': (.3, .32, .32)}
 FLAT = {'glass': .15, 'brass': .35, 'bronze': .4, 'gun': .45}
 
 
@@ -38,6 +38,16 @@ def place(p, mats, extra=None):
     return sum(len(f)-2 for f in p.F)
 
 
+def borrow(ship_, mats):
+    """Pieces she shares with another of the game's own ships, taken whole out of that one's model: BORROW = (her .glb, {piece: metres it goes ahead})."""
+    f, want = ship_.BORROW; was = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../assets/models', f)); got = [o for o in bpy.data.objects if o not in was]; n = 0
+    for o in got:
+        if o.type != 'MESH' or o.name not in want: bpy.data.objects.remove(o); continue
+        for i, m in enumerate(o.data.materials): o.data.materials[i] = mats[m.name.split('.')[0]]
+        o.location += G2B.to_3x3() @ Vector((0, 0, want[o.name])) if len(G2B) == 4 else G2B @ Vector((0, 0, want[o.name])); n += 1; o.pop('brand', None)
+    assert n == len(want), (n, len(want))
+
+
 def built(ship_):
     """Her pieces and her trunnions, with what a yard hangs on her walls once she stands (fitout.py)."""
     parts, tr = ship_.build()
@@ -47,19 +57,32 @@ def built(ship_):
     return parts, tr
 
 
+def settle(ship_, parts):
+    """Every plate's face outward."""
+    [turn_out(p) for p in parts if not getattr(p, 'solid', False) and p.name != 'Hull']
+    if hasattr(ship_, 'FACE_OUT'): import faceout; print('turned about:', faceout.face_out([p for p in parts if p.name != 'Hull' or True], *ship_.FACE_OUT))
+
+
 def main():
     kind, out = sys.argv[1:3]; bpy.ops.wm.read_factory_settings(use_empty=True)
     if kind == '--gun': return gun(out, sys.argv[3])
     ship_ = importlib.import_module(kind); parts, tr = built(ship_); mats = materials()
     total = 0; names = set(); seat = {q[1]: [q[0], q[1], *map(float, q[2:])] for q in ship_.SEATS}
+    settle(ship_, parts)
     for p in parts:
-        if not getattr(p, 'solid', False) and p.name != 'Hull': turn_out(p)
         assert p.name not in names, p.name; names.add(p.name)
         n = place(p, mats, (seat[p.name][2:6], seat[p.name][0], list(tr[seat[p.name][0]])) if p.name in seat else None); total += n
         if not getattr(p, 'solid', False): print(f'{p.name}: {n} faces')
+    if hasattr(ship_, 'BORROW'): borrow(ship_, mats)
     print('all told', total, 'faces')
     if out != '-': bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', export_yup=True, export_texcoords=False, export_apply=True, export_extras=True)
-    if '--look' in sys.argv: scene(bottom=True); look(sys.argv[sys.argv.index('--look')+1], kind, ship_.VIEWS)
+    if '--look' in sys.argv: scene(bottom=True); mooded(ship_); look(sys.argv[sys.argv.index('--look')+1], kind, ship_.VIEWS)
+
+
+def mooded(ship_):
+    """MOOD=1: her paint worn and a dark light (mood.py)."""
+    if os.environ.get('FACE'): import mood; return mood.wrong()
+    if os.environ.get('MOOD'): import mood; mood.mood(getattr(ship_, 'SOOT', None), getattr(ship_, 'KEY', (40, 56)))
 
 
 def gun(spec, d):
@@ -85,7 +108,7 @@ def scene(bottom=False):
 def look(d, kind, views):
     sc = bpy.context.scene; os.makedirs(d, exist_ok=True)
     for v in os.environ.get('VIEW', ','.join(views)).split(','):
-        e, a, f = views[v] if v in views else json.loads(os.environ['EYE']); c = bpy.data.cameras.new(v); c.lens_unit = 'FOV'; c.angle = D(f); c.clip_end = 3000
+        e, a, f = views[v] if v in views else json.loads(os.environ['EYE']); c = bpy.data.cameras.new(v); c.lens_unit = 'FOV'; c.angle = D(f); c.clip_end = 12000
         o = bpy.data.objects.new(v, c); sc.collection.objects.link(o); E, A = (G2B @ Vector(q) for q in (e, a)); o.location = E; o.rotation_euler = (A-E).to_track_quat('-Z', 'Y').to_euler()
         sc.camera = o; sc.render.filepath = os.path.join(d, f'{kind}-{v}.png'); bpy.ops.render.render(write_still=True)
 

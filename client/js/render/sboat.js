@@ -1,9 +1,4 @@
-// DONOTREDO: the S-100 is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
-//
-// S-100, a Schnellboot of the S-100 class, drawn from the owner's model of her.
+// S-100, a Schnellboot of the S-100 class, as the boats of her type were in 1944.
 //
 // Thirty-five metres, a hundred and seventeen tonnes, and forty-three knots
 // on three Daimler-Benz diesels: the Allies called her an E-boat, and in the
@@ -11,9 +6,8 @@
 // Her two tubes are in her forecastle, the armoured Kalottenbrücke is over her
 // wheelhouse.
 //
-// Her hull, her bridge and her guns are the model -- "S-100 (War Thunder)" by
-// KojfDiscord (https://skfb.ly/pvYrn), under Creative Commons Attribution 4.0
-// -- cut by build/prepare-sboat-hull.mjs (see build/kriss-hull.mjs), and put
+// Her hull, her bridge and her guns were modelled in Blender for the game
+// (build/ships/sboat.py), cut for it by build/prepare-sboat-hull.mjs, and are put
 // together by krissShip.js. Built here: her three diesels in her bilge.
 //
 // Local frame, as everywhere else: +Z is the bow, +Y is up, y = 0 is the
@@ -27,7 +21,7 @@ import { box, tubeZ } from './shipkit.js';
 const SHIP = krissShip({
   id: 'sboat', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
-  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false, holdBottom: true,
   // Wood, all of her: the only plate aboard is the Kalottenbrücke's.
   armour: { citadel: [-8, 6], deck: 1.2, foot: -0.8, inset: 0.2, barbette: 0 },
 });

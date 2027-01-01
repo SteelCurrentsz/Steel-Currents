@@ -335,7 +335,7 @@ def quarterdeck(out):
     for x in (-w*.5, 0, w*.5): F.beam((x, MD(0, z0)+.36, z0+.15), (x, MD(0, z1)+.36, z1-.15), .1, .04, 'grey')
     for sg in (1, -1):
         F.beam((sg*(w+.16), MD(w, z0)+.1, z0), (sg*(w+.16), MD(w, zr)+.1, zr), .09, .2, 'grey'); [F.box(.3, .08, .24, sg*(w+.16), MD(w, z)+.04, z, .02, 'grey') for z in [lerp(z0+.3, zr-.3, i/13) for i in range(14)]]
-        x, z = sg*19.6*FT, Z(134.6); v = MD(x, z); F.lathe([(1.7, -.1), (1.7, .1), (1.56, .14), (1.56, .2), (0, .2)], x, v, z, 'y', 44, 'grey'); F.bolts(28, 1.63, x, v+.1, z, r=.03)            # her catapults' turntables
+        x, z = sg*19.6*FT, Z(134.6)+.27; v = MD(x, z); F.lathe([(1.7, -.1), (1.7, .1), (1.56, .14), (1.56, .2), (0, .2)], x, v, z, 'y', 44, 'grey'); F.bolts(28, 1.63, x, v+.1, z, r=.03)            # her catapults' turntables
         # the twin's tub abreast her after turret's guns
         w_, f, vt, _ = TW[1]; x, z = sg*w_*FT, Z(f); R = 6.2*FT; b = MD(x, z)-.2; F.lathe([(R-.35, b-vt), (R-.35, -.35), (R-.02, -.1), (R-.02, 0), (0, 0)], x, vt, z, 'y', 32, 'grey'); F.lathe([(R-.05, .004), (0, .004)], x, vt, z, 'y', 32, 'deck'); g = D(56); a0 = (-pi/2+g/2 if sg > 0 else pi/2+g/2); shield(F, ring_of(x, z, R, a0, a0+2*pi-g, 28), vt-.05, vt+1.05, every=1.2); lockers(F, x, vt, z, R, 6, a0+.2, a0+2*pi-g-.2, .62, .6); F.lathe([(.85, 0), (.85, .14), (0, .14)], x, vt, z, 'y', 24, 'grey')
         light_shield(F, S([(13.0, 143.4), (19.4, 143.2), (20.4, 144.2), (20.2, 145.8), (19.6, 147.6), (18.6, 148.8), (13.2, 149.2)], sg), MD, 1.15)

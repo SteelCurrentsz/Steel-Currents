@@ -1,13 +1,14 @@
 // The propellers and rudders every ship's stern is fitted with, ripped out of
 // the best of the owner's own models:
 //
-//   node build/prepare-stern-gear.mjs
+//   node build/prepare-stern-gear.mjs            (ONLY=spade: the spade rudder alone, the rest kept)
 //
 //   propellers   the Type VIIC's (three broad blades and a boss with its cone)
 //                and the Sovremenny's (five slim ones), each off the model
 //                before any thinning (SCREWDUMP in kriss-hull.mjs);
 //   rudders      the Admiral Hipper's (a cruiser's, on the centreline) and the
-//                Admiral Kuznetsov's (a spade, one of a pair), off their hulls
+//                Admiral Kuznetsov's (a spade, one of a pair; hers is the game's
+//                own drawing, build/ships/kuznetsov.py), off their hulls
 //                as the game draws them, for ships whose models have none.
 //
 // Every blade of a propeller is the same blade in life, so the best one of
@@ -156,12 +157,15 @@ const pack = ({ P, T }) => ({
   p: Buffer.from(Int16Array.from(P.flat().map((q) => Math.round(q * 16000))).buffer).toString('base64'),
   t: Buffer.from(Uint16Array.from(T.flat()).buffer).toString('base64'),
 });
-console.log('type7c'); const broad = bladeOf(raw('type7c'), 3, { root: 0.21 });
-console.log('sovremenny'); const slim = bladeOf(raw('sovremenny'), 5, { root: 0.235 });
+const kept = process.env.ONLY === 'spade' ? (await import('../client/js/render/sternGearShapes.js')).SHAPES : null;
+const blades = () => {
+  console.log('type7c'); const broad = bladeOf(raw('type7c'), 3, { root: 0.21 });
+  console.log('sovremenny'); const slim = bladeOf(raw('sovremenny'), 5, { root: 0.235 });
+  return { broad: pack(smooth(once(broad))), slim: pack(once(slim)) };
+};
 const out = {
-  broad: pack(smooth(once(broad))), slim: pack(once(slim)),
-  rudder: pack(await rudderOf('hipper', [[-0.65, 0.65], [-5.75, -1.55], [-89.1, -83]])),
-  spade: pack(await rudderOf('kuznetsov', [[6.4, 7.6], [-9.55, -0.1], [-132.6, -126.2]])),
+  ...(kept || { ...blades(), rudder: pack(await rudderOf('hipper', [[-0.65, 0.65], [-5.75, -1.55], [-89.1, -83]])) }),
+  spade: pack(await rudderOf('kuznetsov', [[5.9, 7.3], [-9.5, -3.29], [-134.9, -126.5]])),
 };
 writeFileSync('client/js/render/sternGearShapes.js', `// Written by build/prepare-stern-gear.mjs: a unit propeller's blade (the Type
 // VIIC's, the Sovremenny's) and a unit rudder (the Hipper's, the Kuznetsov's).

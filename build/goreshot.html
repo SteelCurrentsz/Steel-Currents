@@ -1,0 +1,25 @@
+<!doctype html><html><body style="margin:0;background:#8a97a3"><script type="module">
+// What comes out of a man, laid in a row close by (client/js/render/gore.js), and blood as it lies.
+//   ?dist=&az=&el=&tx=&tz=&lo=1   (static server on :8765); men hit and killed are build/peopleshot.html's
+try {
+  const THREE = await import('/vendor/three.module.js'), G = await import('/client/js/render/gore.js');
+  const q = new URLSearchParams(location.search), n = (k, d) => (q.get(k) === null ? d : +q.get(k));
+  const r = new THREE.WebGLRenderer({ antialias: true });
+  r.setSize(innerWidth, innerHeight); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.04; r.shadowMap.enabled = true; document.body.appendChild(r.domElement);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#93a0aa');
+  scene.add(new THREE.HemisphereLight(0xb8c8d8, 0x5a5648, 1.5));
+  const sun = new THREE.DirectionalLight(0xfff0dc, 2.6); sun.position.set(-6, 8, -5); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2 }); sun.shadow.bias = -0.0005; scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x5e5a48 })); ground.receiveShadow = true; scene.add(ground);
+  G.VISCERA.forEach((name, i) => { const m = G.fleshPiece(name, !!n('lo', 0)); m.position.set((i % 3 - 1) * 0.55, 0.002, Math.floor(i / 3) * 0.42 - 0.2); scene.add(m); });
+  const S = new G.Stains(scene), up = new THREE.Vector3(0, 1, 0);
+  for (let c = 0; c < 12; c++) S.lay((c % 4 - 1.5) * 0.9, 0, -0.95 - Math.floor(c / 4) * 0.9, up, 0.42, 0.42, 0, c, c < 3 ? 0.9 : 0.95, 0.01);
+  for (let c = 0; c < 3; c++) S.lay((c - 1) * 0.9, 0, -3.7, up, 0.42, 0.42, 0, c, 0.9, 40);
+  G.bloodClock(20); S.update();
+  const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.02, 200), d = n('dist', 2.4), az = n('az', 0) * Math.PI / 180, el = n('el', 42) * Math.PI / 180;
+  const t = new THREE.Vector3(n('tx', 0), 0, n('tz', 0));
+  cam.position.set(t.x + Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, t.z + Math.cos(az) * Math.cos(el) * d); cam.lookAt(t);
+  r.render(scene, cam); window.__out = r.info.render;
+} catch (e) { window.__err = String(e && e.stack || e); }
+window.__done = true;
+</script></body></html>

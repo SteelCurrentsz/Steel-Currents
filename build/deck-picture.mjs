@@ -9,7 +9,7 @@
 // lifts' tops likewise (`liftTop`).
 //
 // The Ford's script (prepare-ford-hull.mjs) has its own copy of this, written
-// first; the Kuznetsov's (prepare-kuznetsov-hull.mjs) uses this module.
+// first; the Charles de Gaulle's (prepare-cdg-hull.mjs) uses this module.
 
 const toLin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
 const toSrgb = (c) => (c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055);

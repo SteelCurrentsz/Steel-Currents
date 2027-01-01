@@ -2,8 +2,8 @@
 //
 // The chart behind the briefing screens draws Natural Earth 1:50m; this is the
 // same survey data, decoded once and handed to whoever asks. Two things need
-// it. The deployment chart asks whether a point is water, so a captain cannot
-// lay a corner of the battlefield in the middle of a continent. And the
+// it. The deployment chart asks whether a point is water, to tell how much sea
+// room there is round the middle of a battlefield. And the
 // battlefield itself asks for the land inside a box, in metres, so that when
 // the fleets sortie into the western approaches Brittany is there — the shape
 // it really is, with shells stopping on it and hulls going aground on it.
@@ -72,13 +72,35 @@ function unwrap(pts) {
   return out;
 }
 
+/** Bring a shape's holes round to the copy of the world its outline is on.
+ *
+ *  Europe and Asia are one shape and it starts in Chukotka, so unwrapping it
+ *  carries it a whole turn west of its own numbers -- and left the Caspian,
+ *  which straddles nothing, where it was: a hole in no land at all, and dry
+ *  ground wherever a captain asked for it. */
+function holesHome(rings) {
+  const span = (r) => {
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const p of r) { if (p[0] < lo) lo = p[0]; if (p[0] > hi) hi = p[0]; }
+    return [lo, hi];
+  };
+  const [x0, x1] = span(rings[0]);
+  return rings.map((r, i) => {
+    if (!i) return r;
+    const [lo, hi] = span(r);
+    const by = [0, -360, 360].find((s) => lo + s >= x0 && hi + s <= x1) || 0;
+    return by ? r.map(([lon, lat]) => [lon + by, lat]) : r;
+  });
+}
+
 let RINGS = null;
 /** Every land polygon as [exteriorRing, ...holes]. Lakes arrive as holes, so
  *  the Caspian and the Great Lakes come out of the data rather than being
  *  patched back in afterwards. */
 export function landRings() {
   if (RINGS) return RINGS;
-  RINGS = LAND_TOPOLOGY.polygons.map((poly) => poly.map(ring));
+  RINGS = LAND_TOPOLOGY.polygons.map((poly) => holesHome(poly.map(ring)));
   return RINGS;
 }
 

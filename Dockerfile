@@ -8,7 +8,13 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 
+# The ships' data the deploy branch leaves out, a file at a time (server/fetch-data.js); kept while none has changed.
+COPY server/fetch-data.js server/data-files.tx[t] server/
+RUN node server/fetch-data.js
+
 COPY . .
+# Every file's tag, worked out here and not as the server starts (server/tags.js says why).
+RUN node server/tags.js
 
 ENV NODE_ENV=production
 ENV PORT=8080

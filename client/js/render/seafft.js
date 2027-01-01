@@ -402,6 +402,15 @@ function withRenderer(renderer, fn) {
   }
 }
 
+/**
+ * Whether the graphics card has let go of the page, for now. Nothing asked of it then means
+ * anything (every extension is "missing") and nothing drawn is drawn: whatever is made once
+ * and kept has to wait until it is back.
+ */
+export function away(renderer) {
+  try { return renderer.getContext().isContextLost() === true; } catch { return false; }
+}
+
 /** Whether this device can draw into the half-float pictures all this needs. */
 function able(renderer) {
   try {
@@ -429,6 +438,7 @@ export function seaNoise() {
 }
 /** Draw it, if this graphics context has not got it yet (or has lost it). */
 export function bakeSeaNoise(renderer) {
+  if (away(renderer)) return;
   const tex = seaNoise();
   const have = cardTexture(renderer, tex);
   if (have && have === NOISE.on) return;
@@ -460,6 +470,8 @@ export class SeaFFT {
     this.flip = 0;
     this.rough = 0.02;   // the mean squared slope of the smallest patch
     this.dead = false;
+    this.turns = 0;      // how many times it has been worked since it was built
+    this.tries = 0;      // and how many times it has come out blank
     this.lift = this.cascades.map(() => CALM);
     this.slope = this.cascades.map(() => CALM);
   }
@@ -512,7 +524,9 @@ export class SeaFFT {
    * flat, and the swell and the wakes are the sea).
    */
   update(renderer, time) {
-    if (this.dead) return;
+    // Lost while a battle was loading, this once read as a card that cannot do it,
+    // and that battle had no waves on it but the swell (28 Dec 2026, an iPad).
+    if (this.dead || away(renderer)) return;
     if (!this.work) {
       if (!able(renderer)) { this.dead = true; return; }
       this.build();
@@ -566,6 +580,24 @@ export class SeaFFT {
         this.slope[i] = this.out[i][this.flip].textures[1];
       });
     });
+    if (++this.turns === 8 && this.tries < 3 && this.blank(renderer)) {
+      this.tries++;
+      this.dispose();
+    }
+  }
+
+  /**
+   * Whether nothing has come of it: a card short of memory, or given back half
+   * way through, can take every order and draw none of them, and the sea is then
+   * the swell alone with nothing said. Looked at once, a few frames in, and built
+   * again if so. A card that will not have its pictures read is taken at its word.
+   */
+  blank(renderer) {
+    const N = 8, UNREAD = 0xfe01, got = new Uint16Array(N * N * 4).fill(UNREAD);
+    try { renderer.readRenderTargetPixels(this.out[0][this.flip], 0, 0, N, N, got); } catch { return false; }
+    // Its last figure is how the water is spread, one where it is flat: the other three are the lift.
+    for (let i = 0; i < got.length; i++) if (i % 4 < 3 && (got[i] & 0x7fff)) return false;
+    return true;
   }
 
   foamOf(i) {
@@ -587,5 +619,6 @@ export class SeaFFT {
     this.slope = this.cascades.map(() => CALM);
     this.last = null;
     this.wind = 0;
+    this.turns = 0;
   }
 }

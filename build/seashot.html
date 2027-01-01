@@ -11,8 +11,15 @@
 // camera stands `dist` metres off the first ship's middle, `az` degrees round
 // from her bow and `el` up. { eye: [x,y,z], at: [x,y,z] } puts it by hand, in
 // metres from her. window.__time(n) times n frames.
+// window.__spray({ t, h, ...a camera }) steams t seconds and photographs her bow; with `h` it waits, up to t, for the highest
+//   sheet of the sea thrown off it to be that many metres high and well up (bowspray.js).
 // window.__uw({ kg, at: [x,y,z], t, eye, look }) sets a charge off under the
 // water and photographs it t seconds on; without `kg` the last one goes on to t.
+// window.__smoke({ t, wind: [x,z], fires, screen: true, wall: [x,y,z,w,h], shells: [{ from, to, at, v, r }], bang: [x,y,z,size,at],
+//   eye, look, air: false }) runs t seconds of smoke and photographs it (smokeair.js): wall lays a standing bank to shoot
+//   through; `at` is seconds before the shot; air: false is without the air, to lay beside. In metres from the first ship.
+// window.__funnel({ t, was, wind: [x,z], ...a camera }) runs t seconds of what comes up her funnels, her speed `was` before
+//   it (over 0: she has just been slowed or worked up to `speed`), and photographs it (funnelsmoke.js).
 import * as THREE from '/vendor/three.module.js';
 window.__err = null;
 try {
@@ -21,6 +28,7 @@ try {
   const ships = await import('/client/js/render/ships.js');
   const { generateWorld } = await import('/shared/world.js');
   const { SHIP_CLASSES } = await import('/shared/ships.js');
+  const { rideOf } = await import('/shared/sea.js');
   const ids = (q.get('ships') || 'fletcher').split(',').filter((s) => s && s !== 'none');
   if (ships.loadShips) await ships.loadShips(ids);
   const world = generateWorld(4242, 'open_ocean', q.get('time') || 'day', 16000, null);
@@ -45,12 +53,16 @@ try {
   });
   window.__sc = sc; for (const l of list) if (l.v.marker) l.v.marker.visible = false; window.__list = list; window.__THREE = THREE;
   let clock = parseFloat(q.get('t0') || '100');
-  const pose = (s) => {
+  // As the battle rides her on the sea (syncEntities in game.js).
+  const ride = rideOf(world);
+  const pose = (s, dt) => {
     const a = sc.ocean.attitude(s.x, s.z, s.h, s.cls.hull.length, s.cls.hull.beam);
     const g = s.v.group;
-    g.position.set(s.x, a.heave - 1, s.z);
+    s.v.sea.ride = ride; s.v.sea.load = 0; s.v.sea.speed = speed;
+    const m = s.v.sea.step(a, dt, 0);
+    g.position.set(s.x, m.heave - 1 - (m.squat || 0), s.z);
     g.rotation.order = 'YXZ';
-    g.rotation.set(a.pitch * 0.5, s.h, a.roll * 0.4);
+    g.rotation.set(m.pitch + (m.runTrim || 0), s.h, m.roll);
   };
   const step = (dt, full) => {
     clock += dt;
@@ -61,9 +73,10 @@ try {
       if (speed > 0.5) s.v.wake.update(dt, s.x, s.z, s.h, speed); else s.v.wake.stop(dt);
       s.v.speed = speed;
     }
-    if (full) { sc.ocean.setTime(clock); for (const s of list) pose(s); sc.update(dt); }
+    if (full) { sc.ocean.setTime(clock); for (const s of list) pose(s, dt); sc.update(dt); }
   };
   window.__step = step;
+  window.__sc = sc;
   const T = parseFloat(q.get('run') || '60');
   for (let i = 0; i < T * 10; i++) step(0.1, false);
   const place = (o) => {
@@ -89,10 +102,35 @@ try {
     const c = sc.camera.position, s = list[0] || { x: 0, z: 0 };
     sc.setUnderwater(c.y < sc.ocean.heightAt(c.x, c.z) - 0.2, Math.hypot(c.x - s.x, c.y, c.z - s.z));
   };
+  window.__sky = () => { for (let i = 0; i < 40; i++) sc.clouds.prepare(renderer, 12); sc.clouds.uniforms.uCloudK.value.x = 1; };
   window.__shot = (o) => {
+    if (sc.clouds) window.__sky();
     place(o);
-    for (let i = 0; i < (o.warm ?? 3); i++) { step(1 / 30, true); place(o); wet(); sc.render(); }
+    // fires: [[x, y, z, heat, span], ...] in the first ship's frame; bang: [x, y, z, size] gone off `after` s before.
+    const s0 = () => list[0] || { x: 0, z: 0, h: 0 };
+    const at = (x, z) => { const s = s0(); return [s.x + Math.cos(s.h) * x + Math.sin(s.h) * z, s.z - Math.sin(s.h) * x + Math.cos(s.h) * z]; };
+    const burn = () => (o.fires || []).forEach((f, i) => { const [x, z] = at(f[0], f[2]); sc.flames.at('t' + i, x, f[1], z, f[3], f[4]); });
+    if (o.fires) for (let i = 0; i < (o.burnt ?? 90); i++) { burn(); step(1 / 15, true); }
+    if (o.bang) { const [x, z] = at(o.bang[0], o.bang[2]); sc.effects.explosion(x, o.bang[1], z, o.bang[3]); for (let t = 0; t < (o.after ?? 0.1); t += 1 / 60) { burn(); step(1 / 60, true); } }
+    if (o.bolt && sc.bolts) { sc.weather.nextBolt = 0; }
+    for (let i = 0; i < (o.warm ?? 3); i++) { burn(); step(1 / 60, true); place(o); wet(); sc.render(); }
     return true;
+  };
+  window.__spray = async (o) => {
+    const { film: bow } = await import('/client/js/render/bowspray.js');
+    for (let i = 0; i < 300 && !bow.ready; i++) sc.update(0), await new Promise((r) => setTimeout(r, 50));
+    const F = sc.breakers.film;
+    let most = 0, high = 0, t = 0;
+    for (; t < (o.t ?? 6); t += 1 / 30) {
+      place(o); step(1 / 30, true);
+      most = Math.max(most, F.live.length);
+      for (const c of F.live) high = Math.max(high, c.h);
+      if (o.h && F.live.some((c) => c.h >= o.h && c.life > 0.22 && c.life < 0.4)) break;
+    }
+    place(o); sc.breakers.update(0, sc.camera, sc.shipViews.values());
+    if (sc.clouds) window.__sky();
+    for (let i = 0; i < 2; i++) sc.render();
+    return { t: +t.toFixed(1), sheets: F.live.length, most, high: +high.toFixed(1), drops: sc.breakers.parts.length };
   };
   let since = 0;
   window.__uw = (o) => {
@@ -105,10 +143,63 @@ try {
     sc.render();
     return true;
   };
+  const { film } = await import('/client/js/render/explosion.js');
+  window.__smoke = async (o) => {
+    for (let i = 0; i < 300 && !film.ready; i++) sc.update(0), await new Promise((r) => setTimeout(r, 100));
+    const s = list[0] || { x: 0, z: 0, h: 0 }, A = sc.smokeAir;
+    const at = (p) => [s.x + Math.cos(s.h) * p[0] + Math.sin(s.h) * p[2], p[1], s.z - Math.sin(s.h) * p[0] + Math.cos(s.h) * p[2]];
+    const [wx, wz] = o.wind || [0, 0], dt = 1 / 30, T = o.t || 20;
+    sc.effects.wind.x = wx; sc.effects.wind.z = wz;
+    // (The scene lays its own weather on the fires each frame: held off here.)
+    Object.defineProperties(sc.flames.wind, { x: { get: () => wx, set() {}, configurable: true }, z: { get: () => wz, set() {}, configurable: true } });
+    sc.flames.puffs.length = sc.flames.embers.length = sc.smokeScreens.puffs.length = 0; A.voids.length = 0;
+    for (const c of [sc.bursts, sc.flames, sc.smokeScreens, sc.effects]) { const k = c === sc.effects ? 'airs' : 'air'; c[k] = o.air === false ? null : A; }
+    for (let i = 0; i < 4 && list.length; i++) { sc.update(0); A.work(); }
+    const cam = { eye: o.eye || [120, 40, 0], at: o.look || [0, 15, 0], fov: o.fov || 58 };
+    const move = (p, dx, dz) => [p[0] + dx, p[1], p[2] + dz];
+    if (o.wall) for (let i = 0; i < 160; i++) {
+      const [x, y, z, w, h] = o.wall, p = at([x + (Math.random() - 0.5) * 24, y + Math.random() * h, z + (Math.random() - 0.5) * w]);
+      sc.smokeScreens.puff(p[0], p[1], p[2], 0, 0, 1, wx * 0.35, wz * 0.35);
+      const q = sc.smokeScreens.puffs.at(-1); q.vx = q.vz = q.vy = 0; q.age = 6;
+    }
+    let laid = 0;
+    for (let t = 0; t < T; t += dt) {
+      place(cam);
+      (o.fires || []).forEach((f, i) => { const p = at(f); sc.flames.at('s' + i, p[0], p[1], p[2], f[3], f[4]); });
+      if (o.screen && (laid += dt) > 0.12) { laid = 0; const p = at(o.screen); sc.smokeScreens.puff(p[0], p[1], p[2], Math.sin(s.h) * speed, Math.cos(s.h) * speed, 1, wx * 0.35, wz * 0.35); }
+      if (o.bang && t <= T - o.bang[4] && t + dt > T - o.bang[4]) { const p = at(o.bang); sc.effects.explosion(p[0], p[1], p[2], o.bang[3]); }
+      (o.shells || []).forEach((g, i) => {
+        const a = at(g.from), b = at(g.to), l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), u = (t - (T - g.at)) * g.v / l;
+        if (u >= 0 && u <= 1) A.through('g' + i, a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, g.r, g.twist);
+      });
+      step(dt, true); sc.smokeScreens.update(dt, sc.camera);
+    }
+    if (sc.clouds) window.__sky();
+    place(cam); sc.smokeScreens.update(0, sc.camera); sc.render();
+    return { puffs: sc.flames.puffs?.length, screen: sc.smokeScreens.puffs.length, hulls: A.hulls.length, fields: [...A.fields].map(([k, v]) => [k, v && [v.X, v.Y, v.Z, v.cell, v.high]]), soft: !sc.ultra?.depth?.dead, voids: A.voids.length };
+  };
+  let steaming = false;
+  window.__funnel = async (o) => {
+    for (let i = 0; i < 300 && !film.ready; i++) sc.update(0), await new Promise((r) => setTimeout(r, 100));
+    if (sc.clouds) window.__sky();
+    const U = sc.funnelSmoke, dt = 1 / 20, T = o.t ?? 25;
+    if (o.wind) U.wind = { x: o.wind[0], z: o.wind[1] };
+    U.clear(); steaming = true;
+    if (o.was !== undefined) for (const s of list) { U.steam(s.id, s.cls, s.v.group, o.was, s.h, 0.001, null); Object.assign(U.boilers.get(s.id) || {}, { power: Math.min(1, o.was / s.cls.maxSpeed), slow: Math.min(1, o.was / s.cls.maxSpeed) }); }
+    for (let t = 0; t < T; t += dt) { place(o); puffing(dt, o.quiet); }
+    place(o); sc.render(); sc.render();
+    return { puffs: U.puffs.length, max: U.max };
+  };
+  const puffing = (dt, quiet) => {
+    step(dt, true);
+    const U = sc.funnelSmoke;
+    for (const s of list) { U.steam(s.id, s.cls, s.v.group, speed, s.h, dt, sc.camera.position); const b = U.boilers.get(s.id); if (quiet && b) b.gout = 99; }
+    U.update(dt, sc.camera);
+  };
   window.__time = (n = 20) => {
     const gl = renderer.getContext(), px = new Uint8Array(4);
     const t0 = performance.now();
-    for (let i = 0; i < n; i++) { step(1 / 60, true); sc.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+    for (let i = 0; i < n; i++) { if (steaming) puffing(1 / 60); else step(1 / 60, true); sc.render(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }
     return (performance.now() - t0) / n;
   };
   await new Promise((r) => setTimeout(r, 300));

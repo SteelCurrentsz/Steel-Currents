@@ -16,6 +16,7 @@ import { Flames } from './flames.js';
 import { WorksView } from './works.js';
 import { wallAt } from '../../../shared/works.js';
 import { Shells, Flak, Bombs } from './ordnance.js';
+import { dispersionOf } from '../../../shared/dispersion.js';
 import { Rockets } from './rockets.js';
 import { Missiles } from './missiles.js';
 import { Hatches } from './hatches.js';
@@ -27,14 +28,18 @@ import { Flights } from './planes.js';
 import { Contrails, GunFlashes, PlaneFires } from './airfx.js';
 import { Moorings } from './moorings.js';
 import { SmokeScreens } from './smokescreen.js';
+import { FunnelSmoke } from './funnelsmoke.js';
+import { SmokeAir } from './smokeair.js';
 import { Heavies } from './heavies.js';
 import { Nukes } from './nuke.js';
+import { NukeBlast } from './nukeblast.js';
 import { linkPending } from './linkwarm.js';
 import { Wake, WakeField } from './wakefield.js';
 import { OilField } from './oil.js';
 import { layMount, muzzleWorld, muzzleAim, glide } from './mounts.js';
 import { Seakeeping } from './seakeeping.js';
 import { meshSection, interiorMaterial } from './interior.js';
+import { offerModel } from './targetview.js';
 import { Plating, holeRadius, wallStandIn } from './plating.js';
 import { holePlating, lineInside } from './shellholes.js';
 import { GPU } from './gpusafe.js';
@@ -45,7 +50,6 @@ import { ShipFall } from './shipfall.js';
 import { letGoGrids, forgetGrids } from './plategrid.js';
 import { Wreckage } from './wreckage.js';
 import { Breakers } from './breakers.js';
-import { BowWaves } from './bowwave.js';
 import { lampPlanAsync, ShipLamps, LampLights } from './searchlights.js';
 import { SCOPES, ScopeMasts } from './scopemasts.js';
 import { ExplosionSystem, filmScale } from './explosion.js';
@@ -56,10 +60,15 @@ import { applyGunLook, LOOK } from './gunlooks.js';
 import { Tossed, hullPiece, setTossHulls, pieceMaterial } from './toss.js';
 import { ClawTear, CLAW_BREAK } from './clawtear.js';
 import { SECTIONS, sectionAt, layFloor, freeboardOf } from '../../../shared/sim.js';
-import { QUALITY } from '../settings.js';
+import { QUALITY, getSettings } from '../settings.js';
 import { renderCulled } from './pixelcull.js';
 import { UltraFX } from './ultrafx.js';
-import { ultraSky, Bolts } from './ultrasky.js';
+import { Bolts } from './ultrasky.js';
+import { Halos } from './halos.js';
+import { dressSky, skyGrade } from './cloudsky.js';
+import { SeaMirror, MIRROR_GRADES } from './mirror.js';
+import { SkyLight, HOURS, filmLight } from './skylight.js';
+import { SunShadow, shadowGrade } from './sunshadow.js';
 const BOLT_LOOK = new THREE.Vector3();
 import { buildLodsNow, resetLods } from './lod.js';
 import { bindWarm, unbindWarm, showWhenReady, cancelWarm } from './warmgate.js';
@@ -74,11 +83,11 @@ import { clamp } from '../../../shared/math.js';
 
 const SKY = {
   night: { top: 0x050d1c, bottom: 0x1d3550, haze: 0x0b1a2b },
-  dawn: { top: 0x1a2738, bottom: 0x8d7262, haze: 0x5b544f },
-  dusk: { top: 0x1c2232, bottom: 0x6e5a54, haze: 0x4a4346 },
+  dawn: { top: 0x20344e, bottom: 0x8f786c, haze: 0x5f5a58 },
+  dusk: { top: 0x1d2b45, bottom: 0x735f5e, haze: 0x4d484e },
   // A wartime sky, not a holiday one: high haze and a lid of grey over the
   // blue, so the noon sea is heavy and cold rather than bright.
-  day: { top: 0x3f5466, bottom: 0x96a2aa, haze: 0x848f96 },
+  day: { top: 0x3b566d, bottom: 0x98a6af, haze: 0x86939b },
 };
 
 /**
@@ -139,19 +148,6 @@ export function skyDome(time, radius = 20000, overcast = 0) {
   mesh.scale.setScalar(radius);
   mesh.frustumCulled = false;
   return mesh;
-}
-
-function starField(count = 700) {
-  const pos = [];
-  for (let i = 0; i < count; i++) {
-    const th = Math.random() * Math.PI * 2;
-    const ph = Math.acos(Math.random() * 0.9 + 0.05);
-    const r = 24000;
-    pos.push(Math.sin(ph) * Math.cos(th) * r, Math.cos(ph) * r, Math.sin(ph) * Math.sin(th) * r);
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  return new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xcddcf2, size: 42, sizeAttenuation: true, transparent: true, opacity: 0.75 }));
 }
 
 /**
@@ -816,6 +812,17 @@ const LAUNCHER_ELEV = 0.6;
 const CELL_GEO = new THREE.CircleGeometry(0.3, 16);
 const CELL_MAT = new THREE.MeshBasicMaterial({ color: 0x08090a });
 
+const LAY_ZERO = { x: 0, y: 0, z: 0 };
+const LAY_OUT = { b: 0, up: 0, far: 0, x: 0, y: 0, z: 1 };
+const MARK_OUT = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 };
+/** An aeroplane off the picture as something to lay a gun on: where she is and how she is going. */
+export function markOf(p) {
+  const v = p.s || 0;
+  MARK_OUT.x = p.x; MARK_OUT.y = p.y ?? 220; MARK_OUT.z = p.z;
+  MARK_OUT.vx = Math.sin(p.h || 0) * v; MARK_OUT.vy = p.vy || 0; MARK_OUT.vz = Math.cos(p.h || 0) * v;
+  return MARK_OUT;
+}
+
 /** The mark over a boat that is down: a small diamond, one picture for all of them. */
 let deepTexture = null;
 function deepPicture() {
@@ -874,6 +881,7 @@ export class ShipView {
   constructor(scene, classId, team, isSelf, ocean = null, quality = undefined,
     wakes = null, wreck = null) {
     const built = buildShip(classId);
+    offerModel(classId, built);
     this.group = built.group;
     this.turrets = built.turrets;
     // Everything else aboard that trains. The main battery is laid off the
@@ -883,6 +891,10 @@ export class ShipView {
     // message and there are sixty of them on a battleship.
     this.secMounts = built.secMounts || [];
     this.aaMounts = built.aaMounts || [];
+    // Which gun each of them is, in the order they are in: how fast its rounds
+    // go is how far ahead it is laid, and how close they lie is its tracer.
+    this.aaGuns = [];
+    for (const g of SHIP_CLASSES[classId]?.aa?.guns || []) for (const m of g.mounts || []) this.aaGuns.push(g);
     // Stowed clear of her: a mounting stowed on a bearing where its barrels
     // have to be up to clear her sits with them up, and comes back to that.
     for (const m of this.aaMounts) {
@@ -902,6 +914,16 @@ export class ShipView {
     // Her anti-aircraft rocket mountings, if she has any: laid where the
     // simulation has each (see layRockets).
     this.rocketMounts = built.rocketMounts || [];
+    // What she was built with, and how she carries her mountings when she is not
+    // fighting: her picture on the damage board is read off her (boardhull.js).
+    this.group.userData.asBuilt = true;
+    for (const c of this.group.children) c.userData.built = true;
+    for (const m of [...(this.turrets || []), ...this.secMounts, ...this.aaMounts, ...this.torpMounts, ...this.rbuMounts, ...this.rocketMounts]) {
+      if (!m) continue;
+      m.userData.stowed = [m.rotation.x, m.rotation.y];
+      const gun = m.userData.gunNode;
+      if (gun && gun !== m) gun.userData.stowed = [gun.rotation.x, gun.rotation.y];
+    }
     // The outer doors of a submarine's tubes, if she has any. Nothing else in
     // the game has them.
     this.tubeCaps = built.tubeCaps || null;
@@ -916,7 +938,6 @@ export class ShipView {
     this.cls = SHIP_CLASSES[classId];
     this.team = team;
     this.isSelf = isSelf;
-    this.smokeTimer = 0;
     this.fireTimer = 0;
     this.sinking = 0;
     // Her own motion in the water, which is hers and not the sea's.
@@ -1166,33 +1187,48 @@ export class ShipView {
   }
 
   /**
-   * A mounting with the deck under it shot away, going down through the hole.
+   * A mounting with the deck under it shot away: it drops into the hole.
    *
-   * Not thrown -- nothing under it went off -- it drops, under its own weight,
-   * trained the way it was trained, and goes on down through her and out of
-   * sight. The battle has already decided it is gone (see undercut in
-   * sim.js); `kind` and `i` are how the wire names it.
+   * Nothing under it went off, so it is not thrown and it does not go: many
+   * tons of it settle through what is left of the deck and stop there, canted
+   * over, burnt out, its guns on the stops, for as long as she floats. Only
+   * its magazine takes a gun off a ship (tossMount). The battle has already
+   * decided it is finished (see undercut in sim.js); `kind` and `i` are how
+   * the wire names it.
    */
   dropMount(kind, i) {
     if (this.rupture) return false;
-    const list = kind === 'main' ? this.turrets : kind === 'sec' ? this.secMounts
-      : kind === 'aa' ? this.aaMounts : null;
+    const list = this.mountList(kind);
     const m = list && list[i];
-    if (!m || m.userData.gone) return false;
-    const cut = this.wreck ? mountToWreck(m, this.group) : null;
-    if (cut) {
-      cut.drop = true;
-      cut.force = 0;
-      this.wreck.add(cut, this.group,
-        (this.speedNow || 0) * Math.sin(this.group.rotation.y),
-        (this.speedNow || 0) * Math.cos(this.group.rotation.y));
-    }
-    // It is gone from where it stood whether or not there was room in the air
-    // for it: there is a hole there now, and nothing on it.
-    m.visible = false;
-    m.userData.gone = true;
-    m.userData.laid = false;
+    if (!m || m.userData.gone || m.userData.fell) return false;
+    m.userData.fell = true;
+    this.lookMount(m, 'fell', LOOK.WRECKED);
+    const foot = m.userData.footR || 2, side = m.position.x >= 0 ? 1 : -1;
+    (this.settling || (this.settling = [])).push({
+      m, t: 0, y: m.position.y, x: m.rotation.x, z: m.rotation.z,
+      dy: Math.min(1.3, 0.12 + foot * 0.16), rz: -side * 0.09, rx: (i % 2 ? 1 : -1) * 0.05,
+    });
     return true;
+  }
+
+  /** Guns going down into the holes under them: dropped, and brought up hard. */
+  settle(dt) {
+    this.settling = this.settling.filter((q) => {
+      q.t += dt;
+      // Falls, fetches up, and rocks once on what stopped it.
+      const f = Math.min(1, (q.t / 0.45) ** 2), rock = q.t > 0.45 ? Math.exp(-(q.t - 0.45) * 4) * Math.sin((q.t - 0.45) * 14) * 0.12 : 0;
+      if (q.m.userData.gone) return false;
+      q.m.position.y = q.y - q.dy * f;
+      q.m.rotation.x = q.x + q.rx * (f + rock);
+      q.m.rotation.z = q.z + q.rz * (f + rock);
+      return q.t < 2.2;
+    });
+  }
+
+  /** The empty barbette of a gun its magazine has blown off her: it burns (see game.js). */
+  openBarbette(at, kind) {
+    const s = kind === 'main' ? 1 : kind === 'sec' ? 0.55 : 0.3;
+    (this.barbettes || (this.barbettes = [])).push({ x: at.x, y: at.y, z: at.z, s, t: 0, life: 22 + 40 * s });
   }
 
   /**
@@ -1266,14 +1302,11 @@ export class ShipView {
       tossed.addHand(m, world, mouth, { side, sink: big ? 3.5 : 2.5 });
       return true;
     }
-    // Low and slow: not thrown, but shifted off its ring and sliding across
-    // her deck and over the side -- what a heavy mounting does when charges
-    // burn under it, or claws drag it, or she is lying over far enough for it
-    // to go on its own once it is loose. Only a magazine with real force
-    // behind it lifts one clear of her.
+    // Its magazine lifts it clear of her. Only lying far over does a gun with
+    // little under it slide off across her deck instead.
     const heel = Math.abs(this.group.rotation.z);
     // (Her claws do not leave it on the deck: she throws it aside, below.)
-    const slideOdds = how === 'mag' ? Math.max(0, 1 - pw * 1.6) + heel * 1.5 : 0;
+    const slideOdds = how === 'mag' && heel > 0.5 ? 1 - pw : 0;
     if (rnd() < slideOdds) {
       // Toward the side it stood nearest, or the low side, or where it was pushed.
       let side = local.x >= 0 ? 1 : -1;
@@ -1295,7 +1328,8 @@ export class ShipView {
       // come down in the sea and not on her deck. How hard is how much went
       // under it: a big magazine heaves a heavy turret up a few tens of
       // metres; a light mounting goes higher.
-      vy = (big ? 9 + rnd() * 6 : 12 + rnd() * 8) * (0.6 + 0.6 * pw);
+      vy = (big ? 19 + rnd() * 8 : 18 + rnd() * 10) * (0.65 + 0.6 * pw);
+      this.openBarbette(local, kind);
       const flight = (2 * vy) / 9.81;
       const clear = Math.max(0, this.cls.hull.beam / 2 - Math.abs(local.x)) + r + 4;
       out = clear / flight * (1.1 + rnd() * 0.4);
@@ -1320,6 +1354,7 @@ export class ShipView {
       spin: (rnd() < 0.5 ? -1 : 1) * (big ? 0.25 + rnd() * 0.35 : 0.6 + rnd() * 0.9),
       axis: new THREE.Vector3(-dz, (rnd() - 0.5) * 0.4, dx),
       sink: big ? 3.5 : 2.5,
+      hot: how === 'mag' ? 2.2 + rnd() * 2 : 0,
     });
     return true;
   }
@@ -1576,6 +1611,9 @@ export class ShipView {
     }
     let thrown = 0;
     for (const o of standing) {
+      // A gun goes up whole, on its own magazine.
+      const kind = this.turrets.includes(o) ? 'main' : this.secMounts.includes(o) ? 'sec' : this.aaMounts.includes(o) ? 'aa' : null;
+      if (kind && !this.rupture && this.tossMount(kind, this.mountList(kind).indexOf(o), 'mag', 0, 0, Math.floor(Math.random() * 1e6), 0.7)) { thrown++; continue; }
       const was = this.wreck ? this.wreck.live.length : 0;
       const cut = this.wreck ? mountToWreck(o) : null;
       // Straight up and a little outboard, which is where they went.
@@ -1621,6 +1659,7 @@ export class ShipView {
 
   /** Once a frame, after she is posed. The splashes what was thrown made. */
   stepRupture(dt) {
+    if (this.settling && this.settling.length) this.settle(dt);
     if (this.fall) this.fall.step(dt);
     // Work on her held over from a frame that had enough to do: one a frame.
     if (this.jobs && this.jobs.length) {
@@ -1917,6 +1956,13 @@ export class ShipView {
     // Hardest while she is actually going and then a long seep out of the
     // wreck, which is why the water over a sinking is still black an hour
     // later. Burning, if she was.
+    // And what was lying about her decks and will float, coming up as she goes
+    // from under it: most of it as the sea closes over her.
+    if (!g.rest && down > this.cls.hull.draft * 0.6 && (g.flotsam = (g.flotsam ?? 0) + dt) > 1.2 && (g.strewn = g.strewn || 0) < 7) {
+      g.flotsam = 0;
+      g.strewn++;
+      this.throes.push({ kind: 'flotsam', n: Math.min(12, 3 + Math.round(len * 0.03)) });
+    }
     g.oil -= dt;
     if (g.oil <= 0) {
       g.oil = 1.1;
@@ -2901,21 +2947,19 @@ export class ShipView {
       pick = { p, d2 };
     }
     if (held && pick && pick.p !== held.p && pick.d2 > held.d2 * 0.55) pick = held;
-    if (pick) {
-      this.aaOn = pick.p.i;
-      const dx = pick.p.x - this.group.position.x;
-      const dz = pick.p.z - this.group.position.z;
-      want = Math.atan2(dx, dz) - this.group.rotation.y;
-      // Straight at her, near enough: a light gun is laid over open sights and
-      // its layer is not solving anything.
-      up = Math.atan2((pick.p.y ?? 220) - this.group.position.y, Math.sqrt(pick.d2) || 1);
-    } else this.aaOn = null;
+    this.aaOn = pick ? pick.p.i : null;
+    const E = this.aaEngaged;
     // A light gun swings fast, and the smaller it is the faster it swings.
     const now = performance.now() / 1000;
-    const want0 = want;
-    const up0 = up;
+    // What the battle says her battery is firing on, where it says; else the
+    // nearest of theirs.
+    let mark = null;
+    if (E) { if (E.until > now) mark = E.at(); else this.aaEngaged = null; }
+    if (!mark && pick) mark = markOf(pick.p);
+    let nth = -1;
     for (const m of this.aaMounts) {
-      if (m.userData.laid === false) continue;
+      nth++;
+      if (!m || m.userData.laid === false) continue;
       // A dual-purpose gun laid where it last fired (see holdLight), which on
       // a ship is nowhere near the nearest aeroplane.
       const hold = m.userData.hold;
@@ -2923,10 +2967,15 @@ export class ShipView {
         want = hold.b - this.group.rotation.y;
         up = hold.up ?? 0.03;
       } else {
-        want = want0;
-        up = up0;
+        // From where this gun stands, and as far ahead of her as its own rounds
+        // take to get there: her tracer goes the way the barrels point.
+        const at = hold && hold.on && hold.till > now ? hold.on() : null;
+        const lay = at || mark ? this.lightLay(m, nth, at || mark) : null;
+        want = lay ? lay.b - this.group.rotation.y : null;
+        up = lay ? lay.up : null;
       }
-      const rate = m.userData.trainRate || 1.6;
+      // A close-in weapon comes round four times as fast as a man winds one.
+      const rate = hold && hold.till > now ? 3.6 : m.userData.trainRate || 1.6;
       // A mounting that knows its own arc and stops -- surveyed off her
       // structure, in her own frame -- is laid inside them: onto the aeroplane
       // if it bears, onto the nearer end of the arc if it does not, and back
@@ -3078,6 +3127,63 @@ export class ShipView {
     const m = this.rbuMounts && this.rbuMounts[i];
     if (!m || !Number.isFinite(bearing)) return;
     m.userData.hold = { b: bearing, up: up || 0, until: performance.now() / 1000 + secs };
+  }
+
+  /**
+   * Which way one of her light guns has to point to hit `mark` ({x, y, z} and its
+   * velocity vx, vy, vz), off where the gun is: `b` a world bearing, `up`, and `far`.
+   * One answer, used again: it is asked for every gun, every frame.
+   */
+  lightLay(m, i, mark) {
+    const g = this.group, h = g.rotation.y, c = Math.cos(h), s = Math.sin(h);
+    const own = m.parent === g ? m.position : LAY_ZERO;
+    const x = g.position.x + own.x * c + own.z * s, z = g.position.z - own.x * s + own.z * c, y = g.position.y + own.y + 1;
+    let dx = mark.x - x, dy = mark.y - y, dz = mark.z - z;
+    const v = dispersionOf(this.aaGuns[i]).v;
+    let T = Math.hypot(dx, dy, dz) / v;
+    dx += (mark.vx || 0) * T; dy += (mark.vy || 0) * T; dz += (mark.vz || 0) * T;
+    LAY_OUT.far = Math.hypot(dx, dy, dz);
+    T = LAY_OUT.far / v;
+    dy += 4.905 * T * T;
+    const flat = Math.hypot(dx, dz) || 1;
+    LAY_OUT.b = Math.atan2(dx, dz);
+    LAY_OUT.up = Math.atan2(dy, flat);
+    LAY_OUT.x = dx / Math.hypot(flat, dy); LAY_OUT.y = dy / Math.hypot(flat, dy); LAY_OUT.z = dz / Math.hypot(flat, dy);
+    return LAY_OUT;
+  }
+
+  /** Her light battery put on what `at()` gives, for `secs`. */
+  engage(key, at, secs) {
+    const now = performance.now() / 1000, E = this.aaEngaged;
+    if (E && E.until > now && E.key !== key && E.at()) return E;
+    return (this.aaEngaged = { key, at, until: now + secs });
+  }
+
+  /** One light gun kept on what `at()` gives, wherever that goes, for `secs`: a Phalanx on its missile. */
+  trackLight(i, at, secs) {
+    const m = this.aaMounts && this.aaMounts[i];
+    if (!m) return;
+    const hold = m.userData.hold || (m.userData.hold = { b: 0, up: 0, until: 0 });
+    hold.on = at;
+    hold.till = performance.now() / 1000 + secs;
+  }
+
+  /**
+   * The light guns that are on `mark` now: laid on it to within `off` radians, their
+   * rounds able to get there, their muzzles out of the sea. Numbers in her list.
+   */
+  lightOn(mark, off, out = [], skip = null) {
+    out.length = 0;
+    this.aaMounts.forEach((m, i) => {
+      if (!m || m.userData.laid === false || !m.userData.muzzles?.length || (skip && skip.has(i))) return;
+      const L = this.lightLay(m, i, mark);
+      if (this.aaGuns[i]?.range && L.far > this.aaGuns[i].range * 1.1) return;
+      const x = L.x, y = L.y, z = L.z;
+      muzzleAim(m, TMP_AIM);
+      if (TMP_AIM.x * x + TMP_AIM.y * y + TMP_AIM.z * z < Math.cos(off)) return;
+      out.push(i);
+    });
+    return out;
   }
 
   holdLight(i, bearing, up, secs) {
@@ -3247,15 +3353,6 @@ export class BattleScene {
       this.sky.material.uniforms.bottom.value.multiplyScalar(dark);
     }
     this.scene.add(this.sky);
-    // Ultra: a sky with the sun in it, and cloud.
-    this.ultraSky = ultra ? ultraSky(this.sky, {
-      preset, lightDir: OCEAN_PRESETS[preset].lightDir, lightCol: OCEAN_PRESETS[preset].light,
-      overcast, dark, fog: !!world.fog,
-    }) : null;
-    // No stars through cloud.
-    this.stars = (preset === 'night' && overcast < 0.3) ? starField(600) : null;
-    if (this.stars) this.scene.add(this.stars);
-
     this.ocean = new Ocean(preset, q.oceanSize, q.oceanSegments, { lite: !!q.oceanLite });
     this.ocean.reach = q.drawDistance * 0.79;
     // Ultra: the sun's glitter and glow in the water (see ULTRA in ocean.js).
@@ -3328,11 +3425,16 @@ export class BattleScene {
     }
     // What haze there is on the horizon is the haze the sea goes into.
     this.sky.material.uniforms.haze.value.copy(this.ocean.material.uniforms.uFogColor.value);
-    if (this.sky.material.uniforms.sunGlow && !world.fog && preset !== 'night') {
-      const su = this.sky.material.uniforms;
-      su.sunDir.value.copy(p.lightDir);
-      su.sunGlow.value.set(preset === 'day' ? 0xe9e7e1 : 0xe08a4c)
-        .multiplyScalar((preset === 'day' ? 0.35 : 0.8) * Math.max(0, 1 - overcast) ** 2 * dark);
+    // The sky itself: the sun or the moon and the stars, and real cloud, worked
+    // out once and hung there (see cloudsky.js). The sea reads it too.
+    {
+      const { mat, clouds } = dressSky(this.sky, {
+        preset, weather: world.weather, lightDir: p.lightDir, overcast, dark, fog: !!world.fog, grade: skyGrade(q),
+      });
+      this.skyMat = mat;
+      this.clouds = clouds;
+      Object.assign(this.ocean.material.uniforms, clouds.uniforms);
+      this.ocean.material.needsUpdate = true;
     }
     // Kept, so the view can be put back the way it was when the camera comes up.
     this.airFog = { color: fogCol.clone(), density: this.scene.fog.density,
@@ -3340,24 +3442,28 @@ export class BattleScene {
     // An overcast has no sun path on the water and very little glitter.
     this.ocean.material.uniforms.uSpecular.value = p.specular * (0.22 + 0.78 * wx.light);
 
-    // Warships are grey on a dark sea: without a strong sky term they read as
-    // black silhouettes, so the ambient does most of the work at night.
-    const sunI = preset === 'day' ? 1.9 : preset === 'dusk' ? 1.15 : 0.85;
-    const sun = new THREE.DirectionalLight(p.light, sunI * wx.light * dark);
+    // The light, by the hour (HOURS in skylight.js). The sun is a good deal
+    // stronger than the sky, as it is; what the sky gives is taken off the sky
+    // that is drawn, so the side turned to a low sun is lit gold and the other
+    // goes blue, not black.
+    const H = HOURS[preset] || HOURS.night;
+    const key = new THREE.Color(H.sunCol).lerp(new THREE.Color(0xcdd5dc), Math.min(1, overcast * 1.2));
+    const sun = new THREE.DirectionalLight(key, H.sun * wx.light * dark);
     sun.position.copy(p.lightDir).multiplyScalar(3000);
     this.scene.add(sun);
     this.sun = sun;
-    // The sky term is held up more than the sun is: under cloud the light is
-    // all sky and no sun, which is why an overcast day is flat rather than dark.
-    const hemi = new THREE.HemisphereLight(
-      preset === 'day' ? 0x9eacb7 : preset === 'dusk' ? 0x737d90 : 0x44597a,
-      preset === 'day' ? 0x25343f : 0x111a26,
-      // Held up more than the sun, or a ship in a typhoon is a black shape
-      // on a black sea; but it goes down with it.
-      (preset === 'day' ? 1.0 : preset === 'dusk' ? 0.7 : 0.55) * (0.45 + 0.55 * wx.light)
-        * (0.35 + 0.65 * dark),
-    );
+    // A little of the old even light under it, which reaches where the sky's
+    // can't be told to. Held up more than the sun: under cloud the light is all
+    // sky, which is why an overcast day is flat rather than dark, and a ship in
+    // a typhoon is not a black shape on a black sea.
+    const hemi = new THREE.HemisphereLight(H.sky, H.ground, H.fill * (0.45 + 0.55 * wx.light) * (0.35 + 0.65 * dark));
     this.scene.add(hemi);
+    filmLight(sun, hemi, preset);
+    this.skyLight = new SkyLight(renderer, this.scene).set({
+      sky: this.skyMat, clouds: this.clouds, haze: this.ocean.material.uniforms.uFogColor.value,
+      sea: this.ocean.material.uniforms.uDeep.value.clone().lerp(this.ocean.material.uniforms.uSkyTint.value, 0.16),
+      strength: H.env * (1 + 0.35 * overcast),
+    });
     // The sea from inside it: how far it can be seen through, and the sun in it.
     const hour = preset === 'day' ? 1 : preset === 'night' ? 0.17 : 0.42;
     this.water = new Underwater(this.scene, { sheets: this.q.particles < 0.6 ? 12 : 24 });
@@ -3451,17 +3557,6 @@ export class BattleScene {
       this.breakers.setAtmosphere({
         preset, overcast, sunDir: p.lightDir, wind: { x: dx * speed, z: dz * speed },
       });
-      // The roll of water she heaps up along her sides under way, and the
-      // spray she throws over her bow when she drives it into a sea. Lit by
-      // the same sky and sea as the water it is made of.
-      this.bowWaves = new BowWaves(this.scene, this.effects, { intensity: q.particles });
-      {
-        const ou = this.ocean.material.uniforms;
-        this.bowWaves.setAtmosphere({
-          sky: ou.uSkyTint.value, sun: ou.uLightColor.value, deep: ou.uDeep.value,
-          shallow: ou.uShallow.value, sunDir: p.lightDir,
-        });
-      }
     }
     // Flame is geometry, not a billboard: see flames.js.
     this.flames = new Flames(this.scene, q.particles);
@@ -3485,41 +3580,36 @@ export class BattleScene {
     // Ultra Graphics: sun shadows and a finishing chain (see ultrafx.js).
     // Not on a graphics card that has already let go of the page once.
     this.ultra = null;
-    this.bolts = null;
-    if (ultra) {
+    this.halos = new Halos(this.scene, (preset === 'day' ? 0.75 : preset === 'night' ? 1.5 : 1.2) * (wx.fall || world.fog ? 1.35 : 1));
+    // Lightning you can see, where there is lightning.
+    this.bolts = wx.lightning > 0 ? new Bolts(this.scene) : null;
+    this.ocean.material.uniforms.uRain.value = wx.fall === 'rain' ? Math.min(1, 0.45 + 0.35 * (wx.drop || 1)) : 0;
+    // The sun's shadows, in every mode that has them: none where no sun gets
+    // through to throw any.
+    this.shadow = null;
+    {
+      const grade = shadowGrade(q);
+      if (grade && !world.fog && wx.light * dark > 0.3) this.shadow = new SunShadow(renderer, this.scene, this.camera, sun, grade);
+    }
+    const plain = !ultra && !!q.post && !getSettings().plainHigh && GPU.level < 1;
+    if (ultra || plain) {
       try {
-        this.ultra = new UltraFX(renderer, this.scene, this.camera, sun, { night: preset === 'night', lite });
+        this.ultra = new UltraFX(renderer, this.scene, this.camera, sun, { night: preset === 'night', lite, plain });
         // How much sun gets through the weather, for the shafts and the flare.
         this.ultra.sunShow = world.fog ? 0 : Math.max(0, 1 - overcast * 1.1) * dark;
         // Fire and flashes past white, so they bloom; the guns brighter still,
         // and the light they throw over the ship.
         this.ultra.boostAdditive(this.scene, 2.2);
-        this.effects.blasts.mat.defines.HDR = '2.6';
+        this.effects.blasts.mat.defines.HDR = '1.6';
         this.effects.blasts.mat.needsUpdate = true;
         this.effects.flashGain = 1.8;
-        // Lightning you can see, where there is lightning.
-        if (wx.lightning > 0) this.bolts = new Bolts(this.scene);
-        // The sun on the smoke of fires, blasts and burning wreckage.
-        this.ultra.litSmoke(this.effects.trails.mat);
-        this.ultra.litSmoke(this.effects.air.mat);
-        // The sea reflects this sky, clouds and all: the dome drawn into a
-        // small cube now and then (it changes slowly), which the water reads.
-        if (this.ultraSky) {
-          this.skyCube = new THREE.WebGLCubeRenderTarget(lite ? 128 : 256, { type: THREE.HalfFloatType });
-          this.skyCubeCam = new THREE.CubeCamera(1, 1e6, this.skyCube);
-          this.skyCubeScene = new THREE.Scene();
-          const dome = new THREE.Mesh(this.sky.geometry, this.sky.material);
-          dome.scale.copy(this.sky.scale);
-          dome.frustumCulled = false;
-          this.skyCubeScene.add(dome);
-          this.skyCubeClock = 0;
-          this.ocean.material.uniforms.uSkyCube.value = this.skyCube.texture;
-        }
       } catch (e) {
         console.warn('Steel Currents: Ultra Graphics unavailable', e);
         this.ultra = null;
       }
     }
+    // The ships and the land in the water (mirror.js), under the chain alone.
+    this.mirror = this.ultra ? new SeaMirror(renderer, this.scene, this.ocean, MIRROR_GRADES[plain ? 'high' : lite ? 'lite' : 'ultra']) : null;
     this.shipViews = new Map();
     // The guns ashore. Built the first time one turns up in a snapshot, which
     // is also the first frame of the battle -- both sides sited them before it
@@ -3540,7 +3630,7 @@ export class BattleScene {
     this.missiles.onSplash = (x, z) => this.effects.splash(x, z, 90);
     this.missiles.glow = (x, y, z, size) => this.effects.gunFlash(x, y, z, size);
     // The light battery's tracer and the black puffs it leaves behind.
-    this.flak = new Flak(this.scene, 900);
+    this.flak = new Flak(this.scene, 1200);
     // What the dive bombers let go of, on the way down.
     this.bombs = new Bombs(this.scene, 64);
 
@@ -3565,11 +3655,20 @@ export class BattleScene {
     // their engines, and the flash of their guns, on them. See airfx.js.
     this.contrails = new Contrails(this.scene);
     // And a ship making smoke: what comes out of her funnels. See smokescreen.js.
-    this.smokeScreens = new SmokeScreens(this.scene);
-    if (this.ultra) this.ultra.litSmoke(this.smokeScreens.mesh.material);
+    this.smokeScreens = new SmokeScreens(this.scene, 2600, { thrift: this.q.particles < 0.8 });
+    // And what comes up them as she steams, the wind it goes on the fires' own. See funnelsmoke.js.
+    this.funnelSmoke = new FunnelSmoke(this.scene, 1500, { thrift: this.q.particles < 0.8 });
+    this.funnelSmoke.wind = this.flames.wind;
+    this.funnelSmoke.cold = this.world?.weather === 'snow' ? 1 : 0;
+    // The one air all of it goes off in: round the ships, the hills and the
+    // houses, shoved by what goes off and cut by what flies through. See smokeair.js.
+    this.smokeAir = new SmokeAir({ ships: () => this.shipViews.values(), world: this.world });
+    this.effects.airs = this.bursts.air = this.flames.air = this.smokeScreens.air = this.funnelSmoke.air = this.smokeAir;
     this.gunFlashes = new GunFlashes(this.scene);
     // And a burning aeroplane's fire, on her where she was hit.
     this.planeFires = new PlaneFires(this.scene);
+    // Burning pieces of aeroplanes burn as the aeroplanes do (see breakup.js).
+    this.effects.planeFires = this.planeFires;
     // The lines of the ships lying at a harbour's quay.
     this.moorings = new Moorings(this.scene, world);
     // And the heavy squadrons, which are nobody's carrier aircraft: their own
@@ -3578,6 +3677,7 @@ export class BattleScene {
     // And an atomic bomb going off, which is nothing like anything else here.
     // See nuke.js.
     this.nukes = new Nukes(this.scene, this.effects, { particles: q.particles });
+    this.nukeBlast = new NukeBlast({ world, bursts: this.bursts, flora: this.flora, works: () => this.worksView, pieces: this.effects.pieces, effects: this.effects }, q.particles);
     // And whatever is made in the middle of the battle -- a hull's torn faces
     // and insides, the pieces torn out of her -- compiled as it is made and
     // shown once it is ready, not built in the frame it is first drawn.
@@ -3636,6 +3736,30 @@ export class BattleScene {
   }
 
   /**
+   * What is thrown off a ship by a magazine burns as it goes: fire and black
+   * smoke off a turret in the air, laid by how far it has gone.
+   */
+  trailThrown(view, dt) {
+    const off = (f) => {
+      if (!(f.hot > 0) || f.wet || (f.state && f.state !== 'air')) return;
+      f.hot -= dt;
+      const p = f.obj.position, L = f.last2 || (f.last2 = p.clone()), size = Math.min(5, f.size * 0.5);
+      const step = size * 0.4, gap = p.distanceTo(L);
+      if (gap < step) return;
+      const n = Math.min(5, Math.floor(gap / step)), k = Math.min(1, f.hot / 1.2);
+      for (let i = 1; i <= n; i++) {
+        const u = i / n, r = () => (Math.random() - 0.5) * size * 0.4;
+        this.effects.trails.puff(L.x + (p.x - L.x) * u + r(), L.y + (p.y - L.y) * u + r(), L.z + (p.z - L.z) * u + r(), r(), 0.5, r(), {
+          life: 1.6 + Math.random() * 2.4, size: size * (0.7 + 0.3 * k), grow: size * 0.7, burn: 0.42 * k, tone: 0.05 + 0.12 * Math.random(),
+        });
+      }
+      L.copy(p);
+    };
+    if (view.tossed) for (const f of view.tossed.live) off(f);
+    if (view.rupture && view.rupture.flyers) for (const f of view.rupture.flyers) off(f);
+  }
+
+  /**
    * Put the camera under the water, or take it back out.
    *
    * Underwater is not just a camera position: the light goes green and stops
@@ -3653,7 +3777,6 @@ export class BattleScene {
     // Nor any rain falling through it.
     if (this.weather?.mesh) this.weather.mesh.visible = !on;
     if (this.sky) this.sky.visible = !on;
-    if (this.stars) this.stars.visible = !on;
     if (!this.airFog) return;
     if (on) {
       this.scene.fog = this.water.fog;
@@ -3662,12 +3785,14 @@ export class BattleScene {
       this.hemi.color.setRGB(0.42, 0.72, 0.78);
       this.hemi.groundColor.setRGB(0.16, 0.34, 0.40);
       this.hemi.intensity = 0.25 + 1.5 * day;
+      this.skyLight.dim(0);
     } else {
       this.scene.fog = new THREE.FogExp2(this.airFog.color, this.airFog.density);
       this.scene.background = this.airFog.sky || null;
       this.hemi.color.copy(this.airHemi.color);
       this.hemi.groundColor.copy(this.airHemi.ground);
       this.hemi.intensity = this.airHemi.intensity;
+      this.skyLight.dim(1);
     }
   }
 
@@ -3680,9 +3805,20 @@ export class BattleScene {
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    this.scene.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
+    this.border = new THREE.LineSegments(geo, new THREE.LineBasicMaterial({
       color: 0xe2564f, transparent: true, opacity: 0.35,
-    })));
+    }));
+    this.scene.add(this.border);
+  }
+
+  /** The edge is marked for whoever is coming up to it: from across the battle it was a red line ruled along the horizon. */
+  showBorder() {
+    const b = this.border;
+    if (!b) return;
+    const H = this.world?.half || MAP_HALF, p = this.camera.position;
+    const off = Math.min(Math.abs(H - Math.abs(p.x)), Math.abs(H - Math.abs(p.z)));
+    b.material.opacity = 0.35 * (1 - THREE.MathUtils.smoothstep(off, 900, 2600));
+    b.visible = b.material.opacity > 0.01;
   }
 
   getShipView(id, classId, team, isSelf) {
@@ -3957,7 +4093,7 @@ export class BattleScene {
       group.add(marker);
 
       v = {
-        group, spin, marker, span: built.span, foot: built.foot, batteryId, team, smokeTimer: 0,
+        group, spin, marker, span: built.span, foot: built.foot, batteryId, team, 
         apron: null, apronY: NaN, apronRev: -1,
         // A rocket launcher's rails and rockets, worked from the wire.
         launcher: built.launcher,
@@ -4121,19 +4257,19 @@ export class BattleScene {
     // Height is left alone: a dome that rose and fell with the bridge would
     // slide the horizon up and down the sky as the camera climbed.
     if (this.sky) this.sky.position.set(eye.x, 0, eye.z);
-    if (this.stars) this.stars.position.set(eye.x, 0, eye.z);
     this.ocean.update(dt);
     // After the sea has moved and before anything is drawn on it: where every
     // ship is now is where the sea has to keep out of her this frame.
     this.breakers.update(dt, this.camera, this.shipViews.values());
-    this.bowWaves?.update(dt, this.camera, this.shipViews.values());
+    this.nukeBlast.update(dt, eye);
+    this.smokeAir.begin(dt, eye, this.effects.wind);
     this.effects.update(dt, this.camera);
     this.bursts.update(dt, this.camera);
     // The air the smoke goes off on.
     if (this.world) {
       const w = windAt(this.world, this.ocean?.clock ?? this.flames.time);
-      this.flames.wind.x = w.x;
-      this.flames.wind.z = w.z;
+      this.flames.wind.x = w.x + this.nukeBlast.gust.x * 0.5;
+      this.flames.wind.z = w.z + this.nukeBlast.gust.z * 0.5;
     }
     this.worksView?.update(dt, this.camera);
     this.flames.update(dt, this.camera);
@@ -4161,11 +4297,9 @@ export class BattleScene {
     this.charges.update(dt, this.chargesNow || []);
     this.airMines.update(dt, this.airMinesNow || []);
     this.weather.update(dt, eye);
-    if (this.ultraSky) {
-      const su = this.ultraSky.uniforms;
-      su.uTime.value += dt;
-      su.uFlash.value = this.weather.flash ? Math.min(3, this.weather.flash.intensity) : 0;
-    }
+    this.clouds.update(dt);
+    this.skyMat.uniforms.uFlash.value = this.weather.flash ? Math.min(3, this.weather.flash.intensity) : 0;
+    this.ocean.material.uniforms.uFlash.value = this.skyMat.uniforms.uFlash.value;
     if (this.bolts) this.bolts.update(this.weather.bolt || 0, eye, this.camera.getWorldDirection(BOLT_LOOK));
     this.oil.update(dt);
     // The lamps that are lit, for the few real lights and the sea's pools.
@@ -4281,6 +4415,13 @@ export class BattleScene {
     this.wakes.render(this.renderer, this.camera);
     this.wakes.bind(this.ocean.material.uniforms);
     this.ocean.prepare(this.renderer);
+    this.ocean.lightBy(this.effects.lights, this.camera);
+    // The glow round them in the air, which Ultra gets from its bloom.
+    this.halos.update(this.effects.lights, this.camera, !!this.ultra || !!this.under);
+    // The sky's cloud, some more of it, until all of it is up: most of it behind
+    // the loading screen, and after that a little at a time.
+    this.skyFrames = (this.skyFrames || 0) + 1;
+    this.clouds.prepare(this.renderer, this.skyFrames < 24 ? 8 : 2);
     if (this.shore) {
       const t = this.ocean.material.uniforms.uTime.value;
       this.shore.update(this.renderer, this.camera, this.ocean.material.uniforms);
@@ -4304,7 +4445,7 @@ export class BattleScene {
       this.water.update(this.camera, this.ocean.heightAt(at.x, at.z), this.ocean.material.uniforms.uTime.value, this.lookOff, over);
     }
     // An atomic burst's cloud, and its fire's light on the sea.
-    this.nukes.prepare(this.renderer, this.camera, { wind: this.effects.wind, off: !!this.under });
+    this.nukes.prepare(this.renderer, this.camera, { wind: this.nukeBlast.live.length ? this.nukeBlast.calm : this.effects.wind, off: !!this.under });
     {
       const u = this.ocean.material.uniforms;
       this.nukes.fireOn(u.uNukeAt.value, u.uNukeTint.value);
@@ -4313,14 +4454,14 @@ export class BattleScene {
     // What has gone off under the sea, if the eye is down there to see it.
     this.effects.underwater.prepare(this.renderer, this.camera, this.water);
     if (this.ultra) this.ultra.under = !!this.under;
+    this.showBorder();
+    this.skyLight.update();
+    this.shadow?.update(this.ultraDt || 1 / 60, this.ultraRoots(), this.groundMeshes());
     if (this.ultra) {
-      // The sky the sea reflects, brought up to date twice a second.
-      if (this.skyCubeCam && (this.skyCubeClock -= this.ultraDt || 0) <= 0) {
-        this.skyCubeClock = this.ultraLite ? 1 : 0.5;
-        try { this.skyCubeCam.update(this.renderer, this.skyCubeScene); } catch { /* the last one stands */ }
-      }
-      this.ultra.update(this.ultraDt || 0, this.ultraRoots());
-      renderCulled(this.renderer, this.scene, this.camera, () => this.ultra.render());
+      // Drawn first, it leaves every matrix as the frame wants it: they are not worked out twice.
+      const set = this.mirror?.render(this.camera, this.ultraRoots(), this.groundMeshes(), { off: !!this.under, shadow: this.shadow });
+      this.scene.matrixWorldAutoUpdate = !set;
+      try { renderCulled(this.renderer, this.scene, this.camera, () => this.ultra.render()); } finally { this.scene.matrixWorldAutoUpdate = true; }
     } else {
       renderCulled(this.renderer, this.scene, this.camera);
     }
@@ -4459,22 +4600,33 @@ export class BattleScene {
     if (!this.ultra) return;
     try { this.ultra.dispose(); } catch { /* half built */ }
     this.ultra = null;
+    this.mirror?.dispose();
+    this.mirror = null;
     UltraFX.unboostAdditive(this.scene);
-    for (const m of [this.effects?.trails?.mat,
-      this.effects?.air?.mat, this.smokeScreens?.mesh?.material]) UltraFX.unlitSmoke(m);
     const bm = this.effects?.blasts?.mat;
     if (bm && bm.defines && 'HDR' in bm.defines) { delete bm.defines.HDR; bm.needsUpdate = true; }
     if (this.effects) this.effects.flashGain = 1;
     const om = this.ocean.material;
     if ('ULTRA' in om.defines) {
       delete om.defines.ULTRA;
-      om.uniforms.uSkyCube.value = null;
       om.needsUpdate = true;
     }
-    if (this.skyCube) { this.skyCube.dispose(); this.skyCube = null; this.skyCubeCam = null; }
   }
 
-  /** What Ultra Graphics' sun throws shadows from: the ships and the guns ashore. */
+  /** Everything told what it casts and takes, so its shaders are compiled as they will be drawn. The target they are drawn into. */
+  readyToWarm() {
+    if (this.shadow) {
+      for (const g of this.ultraRoots()) this.shadow.tag(g);
+      for (const v of this.parked?.values() || []) this.shadow.tag(v.group);
+      for (const g of this.groundMeshes()) this.shadow.tag(g, false);
+    }
+    return this.ultra ? this.ultra.target : null;
+  }
+
+  /** What the sun's shadows only fall on. */
+  groundMeshes() { return [this.isleMesh, this.coastMesh, this.craterMesh]; }
+
+  /** What the sun throws shadows from: the ships and the guns ashore. */
   ultraRoots() {
     const out = [];
     for (const v of this.shipViews.values()) out.push(v.group);
@@ -4487,10 +4639,15 @@ export class BattleScene {
     resetLods();
     releaseBatteries();
     if (this.ultra) { this.ultra.dispose(); this.ultra = null; }
+    this.mirror?.dispose();
+    this.mirror = null;
+    this.shadow?.dispose();
+    this.skyLight?.dispose();
     if (this.bolts) { this.bolts.dispose(); this.bolts = null; }
+    this.halos?.dispose();
     this.effects?.underwater?.dispose();
     if (this.water) { this.water.dispose(); this.water.on = false; }
-    if (this.skyCube) { this.skyCube.dispose(); this.skyCube = null; this.skyCubeCam = null; }
+    this.clouds?.dispose();
     unbindWarm(this.scene);
     const keep = new Set([this.renderer, this.camera, this.scene, this.world]);
     const free = (v) => {
@@ -4526,7 +4683,7 @@ export class BattleScene {
     texOf(this.scene.environment);
     for (const g of geos) g.dispose();
     for (const m of mats) m.dispose();
-    for (const t of texs) t.dispose();
+    for (const t of texs) if (!t.userData?.shared) t.dispose();   // (the films are every scene's: sheets.js)
     this.scene.clear();
     for (const views of [this.shipViews.values(), this.parked?.values() || []]) for (const v of views) v.empty();
     this.shipViews.clear();

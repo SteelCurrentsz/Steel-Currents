@@ -315,24 +315,23 @@ const HULLS = {
     <rect x="58.1" y="9" width="1.4" height="10"/>
     <rect x="66" y="22" width="5" height="4"/>
     <rect x="71.5" y="25.5" width="5" height="3.5"/>`,
-  // The Suzuya: a Mogami, a long low flush-decked cruiser hull sheering up
-  // to her bow, two triple turrets at each end -- No.2 and No.3 superfiring
-  // -- her tall pagoda bridge with its mast, two raked funnels, the fore one
-  // trunked, a tripod mainmast between them and her aircraft deck aft.
+  // The Suzuya: a Mogami, a long low flush-decked cruiser hull sheering up to her bow, two
+  // triple turrets at each end -- No.2 and No.3 superfiring -- her bridge with its light mast,
+  // one funnel with its fore uptake swept into it, her mainmast and her aircraft deck aft.
   suzuya: `
-    <path d="M2 28.5 L20 30 L80 30.5 L98 31 L95 37 L6 37 Z"/>
-    <rect x="21" y="27.5" width="4.2" height="3.2"/>
-    <rect x="26.7" y="25.5" width="4.2" height="5.2"/>
-    <rect x="31" y="27.5" width="27" height="3.2"/>
-    <rect x="33.1" y="19.6" width="6" height="8.7"/>
-    <rect x="34.6" y="15.8" width="3.6" height="4.7"/>
-    <rect x="37.8" y="12.4" width="1.2" height="8.7"/>
-    <path d="M41.5 28.6 L45.5 21.2 L49 21.6 L48.5 28.6 Z"/>
-    <rect x="51.7" y="22" width="3.3" height="6.7"/>
-    <rect x="55.9" y="8.4" width="1.2" height="20.7"/>
-    <rect x="58" y="27" width="11" height="3.7"/>
-    <rect x="69.9" y="25.1" width="4.2" height="5.7"/>
-    <rect x="74.2" y="27.5" width="4.2" height="3.7"/>`,
+    <path d="M2 28.2 L20 30 L38 30 L38 29.2 L69 29.2 L69 30.5 L98 31.2 L95 37 L6 37 Z"/>
+    <rect x="21.3" y="27.4" width="4.2" height="2.8"/>
+    <rect x="27.3" y="25.2" width="4.2" height="5"/>
+    <rect x="34.4" y="26.8" width="6.2" height="2.6"/>
+    <rect x="35.4" y="19.4" width="4.6" height="8"/>
+    <rect x="36.6" y="16.4" width="2.4" height="3.2"/>
+    <rect x="40.4" y="8.4" width="1.1" height="20.8"/>
+    <path d="M40.6 27.6 L45.8 23.4 L46.3 18.8 L50.3 20.4 L50.3 29.2 L47.4 29.2 L47.4 25.4 L42 28.6 Z"/>
+    <rect x="55.6" y="4.4" width="1.2" height="25"/>
+    <path d="M56.6 21.4 L66 19.4 L66 20.1 L56.6 22.6 Z"/>
+    <rect x="57" y="23.2" width="2.6" height="6.2"/>
+    <rect x="71.4" y="25.4" width="4.2" height="5.2"/>
+    <rect x="76" y="27.8" width="4.2" height="3"/>`,
   // The Yodo: a big flush-decked cruiser hull with a long forecastle, two
   // triple turrets at each end -- the inner ones superfiring -- a tall tower
   // bridge and its mast, one great trunked funnel raked aft, a tall mainmast
@@ -356,18 +355,20 @@ const HULLS = {
   // bridge and its tripod, one great trunked funnel raked aft, a tall
   // mainmast, and two twin turrets aft, No.4 superfiring.
   mogami: `
-    <path d="M2 28 L14 30 L94 30 L98 31.4 L95 37 L6 37 Z"/>
-    <rect x="16.8" y="27.4" width="4.2" height="2.6"/>
-    <rect x="23.6" y="27.6" width="4.2" height="2.4"/>
-    <rect x="28" y="25.2" width="4.2" height="4.8"/>
-    <rect x="32.5" y="26.2" width="37" height="3.8"/>
-    <rect x="35.7" y="18.5" width="4.3" height="8"/>
-    <rect x="36.6" y="15.6" width="3" height="3.2"/>
-    <rect x="38.6" y="10.8" width="1.2" height="9"/>
-    <path d="M43.5 26.2 L48 18.2 L52 18.2 L51.5 26.2 Z"/>
-    <rect x="69" y="2" width="1.2" height="25"/>
-    <rect x="71.6" y="24.8" width="4.2" height="5.2"/>
-    <rect x="76.1" y="26.9" width="4.2" height="3.1"/>`,
+    <path d="M2 28.2 L20 30 L38 30 L38 29.2 L69 29.2 L69 30.5 L98 31.2 L95 37 L6 37 Z"/>
+    <rect x="15.9" y="27.2" width="4.4" height="2.8"/>
+    <rect x="23.8" y="27.6" width="4.4" height="2.6"/>
+    <rect x="28.2" y="25" width="4.4" height="5.2"/>
+    <rect x="34.4" y="26.8" width="6.2" height="2.6"/>
+    <rect x="35.4" y="19.4" width="4.6" height="8"/>
+    <rect x="36.6" y="15.2" width="2.4" height="4.4"/>
+    <rect x="40.4" y="8.4" width="1.1" height="20.8"/>
+    <path d="M40.6 27.6 L45.8 23.4 L46.3 18.8 L50.3 20.4 L50.3 29.2 L47.4 29.2 L47.4 25.4 L42 28.6 Z"/>
+    <rect x="55.6" y="4.4" width="1.2" height="25"/>
+    <path d="M56.6 21.4 L66 19.4 L66 20.1 L56.6 22.6 Z"/>
+    <rect x="57" y="23.2" width="2.6" height="6.2"/>
+    <rect x="71.3" y="25.4" width="4.4" height="5.2"/>
+    <rect x="76" y="27.8" width="4.4" height="3"/>`,
   // The Renown as rebuilt: a long battlecruiser hull with a raised
   // forecastle, A and B forward, a tower bridge, two widely spaced funnels,
   // a pole mainmast with her hangar and crane abaft the after funnel, and Y
@@ -385,6 +386,29 @@ const HULLS = {
     <rect x="45" y="25" width="23" height="4"/>
     <rect x="60" y="5" width="1.1" height="21"/>
     <rect x="76" y="26.6" width="5" height="3.4"/>`,
+  // The Tiger as rebuilt: her deck level from her bow to its break just
+  // before X, A and B forward, the Warspite's stepped bridge, a pole mast
+  // close abaft it, one long capped funnel, her after control and mainmast,
+  // Q and X.
+  tiger: `
+    <path d="M2 27 L30 28.4 L76.5 28.6 L76.5 30.4 L94 30.4 L98 31.4 L95 37 L6 37 L3 34 Z"/>
+    <path d="M21.4 28.4 L22.2 25.4 L27.6 24.8 L27.6 28.4 Z"/>
+    <path d="M15.8 25.7 L22.2 25.9 L22.2 26.7 L15.8 26.3 Z"/>
+    <path d="M28 28.5 L28 25.4 L28.4 22.7 L33.8 22.1 L33.8 28.5 Z"/>
+    <path d="M22 22.9 L28.4 23.1 L28.4 23.9 L22 23.5 Z"/>
+    <rect x="32.2" y="26" width="24.6" height="2.6"/>
+    <path d="M34 26.4 L34 18 L33.5 17 L33.5 15.6 L35.2 15.4 L35.2 14.2 L33 13.6 L33 12.4 L38.6 12.4 L38.6 15.6 L40.4 15.6 L40.4 18 L43.1 18 L43.1 26.4 Z"/>
+    <path d="M36.6 12.6 L36.6 10 L37 8.4 L39.2 8.4 L39.2 12.6 Z"/>
+    <path d="M40.8 20 L40.9 2 L41.5 2 L41.6 20 Z"/>
+    <rect x="38.6" y="4.8" width="5.2" height="0.9"/>
+    <path d="M43.9 26 L43.9 14 L43.6 12.4 L49.8 12.4 L49.5 14 L49.5 26 Z"/>
+    <path d="M50.4 26.4 L50.4 20.1 L55 20.1 L55 23.2 L56.2 23.2 L56.2 26.4 Z"/>
+    <rect x="53.2" y="17.4" width="1.8" height="2.8"/>
+    <path d="M51.9 20.4 L52 3.6 L52.5 3.6 L52.6 20.4 Z"/>
+    <path d="M57.3 28.6 L57.3 25 L62.4 25.6 L63.2 28.6 Z"/>
+    <path d="M62.6 26.1 L68.8 25.9 L68.8 26.5 L62.6 26.9 Z"/>
+    <path d="M77 30.4 L77 27 L82 27.6 L82.8 30.4 Z"/>
+    <path d="M82.2 28.1 L88.4 27.9 L88.4 28.5 L82.2 28.9 Z"/>`,
   // The Repulse: the same long battlecruiser hull, A and B forward, her old
   // tripod foremast over a stepped bridge, two funnels, her hangar between
   // them and the mainmast, a tripod mainmast, and Y aft.

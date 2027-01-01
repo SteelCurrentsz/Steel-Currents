@@ -1,20 +1,13 @@
-// DONOTREDO: the Victory Ship is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// A Victory ship, drawn from the owner's model of one.
+// A Victory ship, the Maritime Commission's VC2-S-AP2, as she sailed in 1945.
 //
-// The VC2 emergency cargo ship of 1944: the Liberty ship's successor, a
-// hundred and thirty-nine metres, a geared turbine and fifteen and a half
-// knots, armed by the Naval Armed Guard with a 5"/38 on her poop, a 3"/50 on
-// her forecastle and four Oerlikons.
+// Her hull, her upperworks and every gun of hers were modelled in Blender off photographs of the
+// American Victory (build/ships/victory.py), cut for the game by build/prepare-victory-hull.mjs. She
+// wears the Satsuma's paints and her look.
 //
-// Her hull, her house, her masts, booms and kingposts, her two guns and her
-// four Oerlikons are the model -- "Victory Cargo" by kriss50 (https://skfb.ly/pt9CU), under
-// Creative Commons Attribution 4.0 -- cut by build/prepare-victory-hull.mjs
-// (see build/kriss-hull.mjs), and put together by krissShip.js with her
-// insides and the splinter plating round her engine room.
+// Local frame, as everywhere else: +Z is the bow, +Y is up, y = 0 is the waterline.
 import * as D from './victoryHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -23,7 +16,7 @@ const SHIP = krissShip({
   id: 'victory', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
-  armour: { citadel: [-30, 10], deck: 4.0, foot: -2.0, inset: 0.4 },
+  armour: { citadel: [-14, 14], deck: 3.6, foot: -2.2, inset: 0.3 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;

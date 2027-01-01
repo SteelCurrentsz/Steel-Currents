@@ -1,21 +1,29 @@
 // How each guided missile leaves its launcher and gets up to speed.
 //
-// Out of a cell, a box or a canister every one of them goes cold (the owner's
-// asking, 22 Dec 2026): the lid opens, a charge of gas throws the missile up
-// out of its tube like a cork with nothing burning, it slows against its own
-// weight clear of the ship, and only then does its motor light. The real Mk 41,
-// Sylver and Harpoon canister light the motor aboard; the S-300F and Kinzhal
-// are thrown out as here.
+// As the real ones do (the owner's asking, 27 Dec 2026; for five days before it
+// every one of them was thrown out cold):
+//
+//   hot   the motor is lit in the cell, the box or the canister, and the missile
+//         flies out on it. The Mk 41 (its exhaust turns round in a plenum under
+//         the cells and comes up between the two rows of them in a sheet of
+//         flame), the Tomahawk's box, the Harpoon's canister, the Sylver, the
+//         Mk 29 and Mk 49, the Moskit's and Vulkan's containers, and the Granit,
+//         whose tube is first flooded with sea water, so that what comes out
+//         round it is steam.
+//   cold  a charge of gas throws the missile up out of its tube like a cork with
+//         nothing burning, it slows against its own weight clear of the ship, and
+//         only then does its motor light: the S-300F and the Kinzhal. And the
+//         Mistral, whose little first motor is burnt out before it leaves the
+//         tube, at 40 m/s, and whose real one lights some fifteen metres off.
 //
 // Timed frame by frame off two Russian Defence Ministry films of ships firing
 // Redut cells, the frigate Admiral Golovko (Barents Sea, 24 Sep 2024) and the
 // corvette Stoikiy (Baltic, 20 Sep 2023): the round goes out of the cell at
 // close to 50 m/s on a thick column of dark brown gas, is already leaning over
-// at the top of it, and lights about 0.9 s after it left. The light
-// interceptors here take that; the heavier a round, the slower it is thrown.
+// at the top of it, and lights about 0.9 s after it left. The
+// Kinzhal here is near that; the heavier S-300F is thrown slower.
 //
-// Off an arm or a rail (Uragan, Osa) there is no tube to throw it out of: its
-// motor lights on the rail.
+// Off an arm (Uragan, Osa) the motor lights on the rail.
 //
 // From there it is a rocket: thrust along its body, its own weight, and the
 // air turning it to go the way it points -- hardly at all at ten metres a
@@ -37,6 +45,7 @@ const G = 9.81;
  *   burn    seconds the booster burns
  *   clear   seconds after clearing the mouth before it starts to turn over
  *   tip     how fast it turns over, rad/s
+ *   wet     hot, out of a flooded tube: steam
  *   climb   the pitch it climbs out at, for a missile that is not going for
  *           something in the air
  *   sep     its booster drops off when it is out
@@ -46,27 +55,27 @@ const G = 9.81;
  */
 export const LAUNCH = {
   // ---- the Mk 41 and the Mk 143 box
-  tomahawk: { open: 0.9, eject: 22, light: 1.35, push: 17, burn: 12, clear: 1.9, tip: 0.24, climb: 0.2, sep: true, wings: 13.9, sustain: 4, turbine: true },
-  sm2: { open: 0.8, eject: 45, light: 0.85, push: 190, burn: 4.5, clear: 0.6, tip: 1.9, climb: 0.6, coast: true },
-  sm2er: { open: 0.8, eject: 40, light: 0.95, push: 130, burn: 6, clear: 0.75, tip: 1.6, climb: 0.7, sep: true, sustain: 60, coast: true },
-  sm3: { open: 0.8, eject: 40, light: 0.95, push: 130, burn: 6, clear: 0.75, tip: 1.6, climb: 0.9, sep: true, sustain: 90, coast: true },
-  asroc: { open: 0.8, eject: 30, light: 1.1, push: 90, burn: 6, clear: 1.0, tip: 0.9, climb: 0.76 },
+  tomahawk: { open: 0.9, push: 17.5, burn: 12, clear: 0.9, tip: 0.24, climb: 0.2, sep: true, wings: 12.6, sustain: 4, turbine: true },
+  sm2: { open: 0.8, push: 190, burn: 4.5, clear: 0.25, tip: 1.9, climb: 0.6, coast: true },
+  sm2er: { open: 0.8, push: 130, burn: 6, clear: 0.3, tip: 1.6, climb: 0.7, sep: true, sustain: 60, coast: true },
+  sm3: { open: 0.8, push: 130, burn: 6, clear: 0.3, tip: 1.6, climb: 0.9, sep: true, sustain: 90, coast: true },
+  asroc: { open: 0.8, push: 90, burn: 6, clear: 0.4, tip: 0.9, climb: 0.76 },
   // ---- Sylver A43: the quickest off the deck of any of them
-  aster15: { open: 0.7, eject: 48, light: 0.8, push: 330, burn: 2.6, clear: 0.55, tip: 3.4, climb: 0.6, sep: true, sustain: 40, coast: true },
-  // ---- canisters, cocked up and thrown out over the side
-  harpoon: { open: 0.15, eject: 21, light: 0.65, push: 92, burn: 2.9, clear: 0.8, tip: 0.35, climb: 0.3, sep: true, wings: 0.3, sustain: 12, turbine: true },
-  sunburn: { open: 1.6, eject: 24, light: 0.7, push: 150, burn: 4, clear: 0.95, tip: 0.35, climb: 0.2, wings: 0.4, sustain: 60 },
-  vulcan: { open: 2.0, eject: 24, light: 0.75, push: 55, burn: 8, clear: 1.2, tip: 0.3, climb: 0.22, sep: true, wings: 0.5, sustain: 50, turbine: true },
-  granit: { open: 2.0, eject: 25, light: 0.9, push: 55, burn: 8, clear: 1.4, tip: 0.4, climb: 0.22, sep: true, wings: 0.7, sustain: 60, turbine: true },
-  // ---- the revolving drums under her deck
+  aster15: { open: 0.7, push: 330, burn: 2.6, clear: 0.15, tip: 3.4, climb: 0.6, sep: true, sustain: 40, coast: true },
+  // ---- canisters, cocked up over the side
+  harpoon: { open: 0.15, push: 92, burn: 2.9, clear: 0.35, tip: 0.35, climb: 0.3, sep: true, wings: 0.15, sustain: 12, turbine: true },
+  sunburn: { open: 1.6, push: 150, burn: 4, clear: 0.35, tip: 0.35, climb: 0.2, wings: 0.25, sustain: 60 },
+  vulcan: { open: 2.0, push: 55, burn: 8, clear: 0.6, tip: 0.3, climb: 0.22, sep: true, wings: 0.4, sustain: 50, turbine: true },
+  granit: { open: 2.0, push: 55, burn: 8, clear: 0.7, tip: 0.4, climb: 0.22, sep: true, wings: 0.5, sustain: 60, turbine: true, wet: true },
+  // ---- the revolving drums under her deck, thrown out cold
   s300: { open: 1.1, eject: 32, light: 1.1, push: 260, burn: 8, clear: 1.0, tip: 1.5, climb: 0.7, wings: 0.2, coast: true },
   kinzhal: { open: 0.8, eject: 30, light: 0.9, push: 300, burn: 4, clear: 0.5, tip: 2.6, climb: 0.6, wings: 0.2, coast: true },
   // ---- off an arm or out of a trained launcher
   uragan: { open: 0, push: 210, burn: 4.5, clear: 0.15, tip: 1.6, climb: 0.5, rail: 3.5, coast: true },
-  osa: { open: 0, push: 260, burn: 2, clear: 0.15, tip: 1.8, climb: 0.5, rail: 2.2, wings: 0.1, sustain: 30, coast: true },
-  essm: { open: 0, eject: 18, light: 0.4, push: 280, burn: 3, clear: 0.45, tip: 2, climb: 0.5, rail: 3.4, coast: true },
-  ram: { open: 0, eject: 18, light: 0.35, push: 330, burn: 2.1, clear: 0.4, tip: 2.4, climb: 0.5, rail: 2.6, wings: 0.05, coast: true },
-  mistral: { open: 0, eject: 14, light: 0.35, push: 420, burn: 2.4, clear: 0.4, tip: 2.6, climb: 0.5, rail: 1.8, wings: 0.05, coast: true },
+  osa: { open: 1.4, push: 260, burn: 2, clear: 0.15, tip: 1.8, climb: 0.5, rail: 2.2, wings: 0.1, sustain: 30, coast: true },
+  essm: { open: 0, push: 280, burn: 3, clear: 0.15, tip: 2, climb: 0.5, rail: 3.8, coast: true },
+  ram: { open: 0, push: 330, burn: 2.1, clear: 0.12, tip: 2.4, climb: 0.5, rail: 2.9, wings: 0.05, coast: true },
+  mistral: { open: 0, eject: 40, light: 0.35, push: 420, burn: 2.4, clear: 0.4, tip: 2.6, climb: 0.5, rail: 1.8, wings: 0.05, coast: true },
 };
 
 /**
@@ -105,6 +114,41 @@ export const AIR_LAUNCH = {
   scalp: { drop: 1.4, push: 12, burn: 0, sustain: 12, wings: 0.8, turbine: true },
   agm86: { drop: 1.8, push: 10, burn: 0, sustain: 10, wings: 0.9, turbine: true },
 };
+
+/**
+ * Launchers that train: a Mk 29's box of eight, a Mk 49's of twenty-one, a
+ * Sadral's six. Told to fire, one swings onto the bearing and tilts up first,
+ * and the missile goes out of one of its cells, never past it.
+ *   up     its trunnions, metres over the height her datasheet gives its rail
+ *   lay    how far it is tilted up to fire
+ *   face   from its trunnions to the front of its cells, and to the back of them
+ *   cells  each cell, across and up from its trunnions
+ */
+const rows = (dy, dx, ...n) => n.flatMap((k, j) => Array.from({ length: k }, (_, i) => [(i - (k - 1) / 2) * dx, (j - (n.length - 1) / 2) * dy]));
+export const TRAINED = {
+  essm: { up: -1.15, lay: 0.62, face: 2.0, back: 1.95, cells: rows(0.59, 0.57, 4, 4) },
+  ram: { up: -0.68, lay: 0.45, face: 1.54, back: 1.38, cells: rows(0.29, 0.31, 3, 5, 5, 5, 3) },
+  mistral: { up: 0.06, lay: 0.62, face: 0.44, back: 0.4, cells: [[-0.48, 0.3], [-0.48, 0.07], [-0.48, -0.16]] },
+};
+/** How fast a launcher trains and tilts, rad/s, and how long it settles before it fires. */
+export const TRAIN_RATE = 1.6, TILT_RATE = 1.1, SETTLE = 0.2;
+/** How long a launcher takes to come onto `b` from `from`, tilting up `lift` as it goes. */
+export const trainTime = (from, b, lift) => Math.max(Math.abs(Math.atan2(Math.sin(b - from), Math.cos(b - from))) / TRAIN_RATE, lift / TILT_RATE) + SETTLE;
+/**
+ * Cell `c` of a launcher standing at rail [x, y, z] and laid on `b`, in her
+ * frame: `at` the middle of the round in it, `mouth` where it comes out, the
+ * unit vector `d` it goes along, and how long the cell is.
+ */
+export function cellOf(kind, [x, y, z], b, c = 0) {
+  const T = TRAINED[kind];
+  if (!T) return null;
+  const [cx, cy] = T.cells[((c % T.cells.length) + T.cells.length) % T.cells.length];
+  const sb = Math.sin(b), cb = Math.cos(b), se = Math.sin(T.lay), ce = Math.cos(T.lay);
+  const d = { x: sb * ce, y: se, z: cb * ce };
+  const at = { x: x + cb * cx - sb * se * cy, y: y + T.up + ce * cy, z: z - sb * cx - cb * se * cy };
+  const mouth = { x: at.x + d.x * T.face, y: at.y + d.y * T.face, z: at.z + d.z * T.face };
+  return { at, mouth, d, elev: T.lay, len: T.face + T.back };
+}
 
 const PLAIN = { open: 0.3, push: 90, burn: 3, clear: 0.3, tip: 0.8, climb: 0.3, sustain: 40 };
 const PLAIN_AIR = { drop: 0.5, push: 90, burn: 3 };

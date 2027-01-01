@@ -155,11 +155,11 @@ export const BOMBERS = {
     // builds them -- the simulation fights each one, and each can be shot out.
     posts: ['nose', 'dorsal', 'tail'],
     // Where each one is on her, [up, forward] in metres off her middle and
-    // her centreline, as the owner's model has them (build/heavy-source.mjs).
-    postAt: [[-0.23, 9.60], [0.83, -2.78], [-0.02, -9.51]],
+    // her centreline, as her model has them (build/airkit/kinds/).
+    postAt: [[-0.40, 9.77], [0.74, -2.88], [-0.57, -9.75]],
     // Where her bombs hang in her bay, [up, forward] in metres in the frame
     // she is drawn in (her model's): what she drops leaves from there.
-    bayAt: [1.19, 3.53],
+    bayAt: [0.80, 3.23],
     guns: 8,
     calibre: '.303 in Browning',
     arcs: 'Nose 190°, dorsal 360°, tail 188°',
@@ -195,11 +195,11 @@ export const BOMBERS = {
     // builds them -- the simulation fights each one, and each can be shot out.
     posts: ['chin', 'dorsal', 'ball', 'tail'],
     // Where each one is on her, [up, forward] in metres off her middle and
-    // her centreline, as the owner's model has them (build/heavy-source.mjs).
-    postAt: [[-1.25, 10.32], [1.52, 6.27], [-1.50, 0.42], [0.10, -10.55]],
+    // her centreline, as her model has them (build/airkit/kinds/).
+    postAt: [[-1.22, 10.35], [1.27, 6.26], [-1.51, 0.42], [-0.20, -10.73]],
     // Where her bombs hang in her bay, [up, forward] in metres in the frame
     // she is drawn in (her model's): what she drops leaves from there.
-    bayAt: [2.40, 3.40],
+    bayAt: [2.47, 4.23],
     guns: 13,
     calibre: '.50 in Browning M2',
     arcs: 'Chin 174°, dorsal 360°, ball 360°, tail 90°',
@@ -244,10 +244,10 @@ export const BOMBERS = {
     // the tail is the one position with a man in it.
     posts: ['upper', 'lower', 'aftupper', 'aftlower', 'tail'],
     // Where each one is on her, [up, forward] in metres off her middle.
-    postAt: [[1.55, 6.30], [-1.58, 5.60], [1.55, -7.40], [-0.31, -13.00], [1.04, -19.20]],
+    postAt: [[1.23, 6.18], [-1.76, 5.90], [1.22, -7.58], [-0.64, -13.25], [0.70, -19.02]],
     // Where her bombs hang in her bay, [up, forward] in metres in the frame
     // she is drawn in (her model's): what she drops leaves from there.
-    bayAt: [-0.49, 2.77],
+    bayAt: [-0.72, 2.46],
     guns: 12,
     calibre: '.50 in Browning M2',
     arcs: 'Upper 360°, lower 360°, tail 60°',
@@ -283,11 +283,11 @@ export const BOMBERS = {
     // builds them -- the simulation fights each one, and each can be shot out.
     posts: ['dorsal', 'nose', 'gondola'],
     // Where each one is on her, [up, forward] in metres off her middle and
-    // her centreline, as the owner's model has them (build/heavy-source.mjs).
-    postAt: [[1.07, 1.65], [-0.13, 8.05], [-1.19, -0.65]],
+    // her centreline, as her model has them (build/airkit/kinds/).
+    postAt: [[1.10, 1.70], [-0.14, 7.66], [-1.10, -0.64]],
     // Where her bombs hang in her bay, [up, forward] in metres in the frame
     // she is drawn in (her model's): what she drops leaves from there.
-    bayAt: [1.70, 3.93],
+    bayAt: [2.14, 3.82],
     guns: 6,
     calibre: '20 mm MG FF, 7.92 mm MG 15',
     arcs: 'Dorsal 200°, nose 80°, gondola 70°',
@@ -322,14 +322,14 @@ export const BOMBERS = {
     // builds them -- the simulation fights each one, and each can be shot out.
     posts: ['dorsal', 'gondola'],
     // Where each one is on her, [up, forward] in metres off her middle and
-    // her centreline, as the owner's model has them (build/heavy-source.mjs).
-    postAt: [[0.80, 4.45], [-0.84, 4.12]],
+    // her centreline, as her model has them (build/airkit/kinds/).
+    postAt: [[0.76, 4.38], [-0.97, 4.16]],
     // Where her bombs hang in her bay, [up, forward] in metres in the frame
     // she is drawn in (her model's): what she drops leaves from there.
-    bayAt: [1.74, 2.10],
+    bayAt: [1.82, 2.24],
     guns: 5,
     calibre: '13 mm MG 131, 7.92 mm MG 81',
-    arcs: 'Dorsal 110°, gondola 70° — hand-held',
+    arcs: 'Dorsal 110°, gondola 70°, hand-held',
     blurb: 'Fast enough that the fighters sent up could not catch her.',
   },
 
@@ -408,14 +408,14 @@ export const BOMBERS = {
     // A machine her size takes a great deal more stopping than a Fortress.
     tough: 2.5,
     turrets: 0,
-    stations: 'None — tail guns removed 1991',
+    stations: 'None, tail guns removed 1991',
     // No gun position aboard: what she has instead is her electronic
     // countermeasures, her chaff and her flares, and her distance.
     posts: [],
     postAt: [],
     // Where her bombs hang in her bay, [up, forward] in metres off her middle
-    // (build/b52-source.mjs `BAY`): what she drops leaves from there.
-    bayAt: [-1.4, 1.2],
+    // (build/airkit/kinds/stratofortress.py): what she drops leaves from there.
+    bayAt: [-1.22, 1.2],
     guns: 0,
     calibre: 'None',
     arcs: 'None',
@@ -583,9 +583,9 @@ export const BOMBERS = {
       // where its muzzle is on her model: `z` forward of her middle, `out` to
       // port and `y` up, metres, in the frame her model is drawn in.
       guns: [
-        { name: '105 mm', bore: 105, reload: 6.5, v: 494, z: -0.66, out: 4.5, y: 1.33, hurt: 1500, pen: 35 },
-        { name: '105 mm', bore: 105, reload: 6.5, v: 494, z: -2.38, out: 4.5, y: 1.33, hurt: 1500, pen: 35 },
-        { name: '30 mm', bore: 30, reload: 0.3, v: 1080, z: 7.7, out: 2.47, y: 1.06, hurt: 80, pen: 1, air: 55 },
+        { name: '105 mm', bore: 105, reload: 6.5, v: 494, z: -2.35, out: 3.94, y: 1.8, hurt: 1500, pen: 35 },
+        { name: '105 mm', bore: 105, reload: 6.5, v: 494, z: -4.1, out: 3.95, y: 2.32, hurt: 1500, pen: 35 },
+        { name: '30 mm', bore: 30, reload: 0.3, v: 1080, z: 7.3, out: 3.66, y: 1.84, hurt: 80, pen: 1, air: 55 },
       ],
     },
     flight: 1,

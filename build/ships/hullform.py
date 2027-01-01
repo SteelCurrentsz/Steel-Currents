@@ -186,9 +186,12 @@ class Broken(Form):
     to it only forward of frame `brk`; abaft it her side stops at her main deck.
     main(f): her main deck's edge, ft over her base line. camber: metres a metre of half-breadth."""
     def __init__(s, *a, main, brk, camber=.026, **k):
-        super().__init__(*a, **k); s.md = table(main); s.brk = brk; s.camber = camber; s.zb = s.z(brk)
+        super().__init__(*a, **k); s.mate = None; s.md = table(main); s.brk = brk; s.camber = camber; s.zb = s.z(brk)
         s.main_y = table([((s.f0-f)*s.space, s.y(h)) for f, h in reversed(main)]); s.upper_y = s.sheer
 
+    def on(s, sg):
+        """Her lines on one side of her: her own to port, and to starboard too but for a ship whose sides differ."""
+        return s if sg > 0 or s.mate is None else s.mate
     def sheer_at(s, z): return s.upper_y(z) if z >= s.zb-1e-6 else s.main_y(z)
     def edge(s, z, main=None): y = s.main_y(z) if (main if main is not None else z < s.zb-1e-6) else s.upper_y(z); return s.half(z, y)
 
@@ -205,15 +208,20 @@ class Broken(Form):
             q = c[1]; e1 = s.ends(1)[1][0]; w = max(0, 1-(s.last-q)/18) if s.last-q < 18 else 0
             return q+(a-a1)*fade(q)+(e-e1)*w*w*(3-2*w)
         def tm(c):                                          # the level of her main deck in a column
-            f = c[1] if c[0] == 'f' else s.ends(.8)[1][0]-c[1]; k = s.foot(f); return (s.md(f)-k)/(s.d(max(f, a1))-k)
+            f = c[1] if c[0] == 'f' else s.ends(.8)[1][0]-c[1]; k = s.foot(f); return s.share(f, s.md(f), k) if s.knots else (s.md(f)-k)/(s.d(max(f, a1))-k)
         V, G = [], []; m = rows+1; fw = [i for i, c in enumerate(W) if c[0] == 'f' and c[1] <= s.brk+1e-6]; idx = {}
         def put(sg, i, j, t):
-            c = W[i]; f = F(c, t); (a, _), _e = s.ends(t); k = s.foot(f); h = k+t*(s.d(max(f, a1))-k); f = max(f, a)
-            idx[sg, i, j] = len(V); V.append((sg*s.b(f, t)*FT if c != ('s', 0) else 0.0, s.y(h), s.z(f)))
+            c = W[i]; f = F(c, t); (a, _), _e = s.ends(t); k = s.foot(f); h = s.height(f, t, k) if s.knots else k+t*(s.d(max(f, a1))-k); f = max(f, a)
+            idx[sg, i, j] = len(V); V.append((sg*s.on(sg).b(f, t)*FT if c != ('s', 0) else 0.0, s.y(h), s.z(f)))
         for sg in (1, -1):
             for i, c in enumerate(W):
                 T = tm(c)
-                for j in range(m): put(sg, i, j, T*(j/rows)**1.4)
+                if s.knots:                                              # her rows run along her folds, so that each stays one sharp line
+                    a = [0]+[q[0] for q in s.knots]+[T]; n_ = [max(1, round(rows*(v-u)/T)) for u, v in zip(a, a[1:])]; n_[0] = rows-sum(n_[1:]); T_ = [0.0]
+                    for q, (u, v) in enumerate(zip(a, a[1:])): T_ += [u+(v-u)*((e/n_[q])**1.45 if not q else e/n_[q]) for e in range(1, n_[q]+1)]
+                    for j in range(m): put(sg, i, j, T_[j])
+                else:
+                    for j in range(m): put(sg, i, j, T*(j/rows)**1.4)
                 if i in fw:
                     for j in range(1, up+1): put(sg, i, rows+j, T+(1-T)*j/up)
             for i in range(len(W)-1):
@@ -224,14 +232,22 @@ class Broken(Form):
         s.add(p, V, G, 'hull')
         def deck_(top, mat_of, sub=across):
             D_, w = [], sub+1; B = {}
-            for x, y, z in top:
-                for j in range(w): u = -1+2*j/sub; D_.append((x*u, y+s.camber*x*(1-u*u), z))
+            for x, y, z, *o in top:                         # o: how far her deck reaches to starboard, where that is not as far
+                for j in range(w): u = -1+2*j/sub; D_.append((x*u if u > 0 or not o else o[0]*u, y+s.camber*x*(1-u*u), z))
             for i in range(len(top)-1):
                 g = B.setdefault(mat_of((top[i][2]+top[i+1][2])/2), [])
                 for j in range(sub): g.append((i*w+j, i*w+j+1, (i+1)*w+j+1, (i+1)*w+j))
             for mt, g in B.items(): s.add(p, D_, g, mt)
-        s.top = [V[idx[1, i, rows+up]] for i in fw]; s.low = [V[idx[1, i, rows]] for i in range(len(W)) if W[i][0] == 's' or W[i][1] >= s.brk-1e-6]
+        T3 = lambda i, j: V[idx[1, i, j]] if s.mate is None else (*V[idx[1, i, j]], -V[idx[-1, i, j]][0])
+        s.top = [T3(i, rows+up) for i in fw]; s.low = [T3(i, rows) for i in range(len(W)) if W[i][0] == 's' or W[i][1] >= s.brk-1e-6]
         return s.top, s.low, deck_
+
+
+
+def lopsided(port, starboard, **k):
+    """A hull broader on one side than on the other: two sets of sections on one keel, her port one the form
+    everything else asks, `L.on(-1)` her starboard one."""
+    L = Broken(port, **k); L.mate = Broken(starboard, **k); return L
 
 
 NUM = {'4': [((0, 1), (0, .42)), ((0, .42), (1, .42)), ((.72, 1), (.72, 0))], '5': [((1, 1), (0, 1)), ((0, 1), (0, .55)), ((0, .55), (1, .55)), ((1, .55), (1, 0)), ((1, 0), (0, 0))],

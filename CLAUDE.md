@@ -9,6 +9,17 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Work on `claude/quirky-sagan-3od3en`.
 - Render deploys from `claude/steel-currents-warship-game-ddpcli` (set in the
   Render dashboard, not in the repo).
+- **Render's download of that branch timed out** (25 Dec 2026: 1.9 GB packed, "Operation too slow", "Unable to
+  clone"). `.github/workflows/render-branch.yml` (`build/render-branch.sh`) keeps `render-live`, only what the
+  server needs, in step with it on every push. Once the owner has set it in the dashboard (Settings >
+  Build & Deploy > Branch) Render deploys from `render-live`. Never push to `render-live` by hand; go on pushing
+  to the branch above. A new top folder the server reads goes in `KEEP` in the script.
+  Render builds with the `Dockerfile`, so it and `.dockerignore` must be in `KEEP` too.
+  Both services' slim branches (`render-live`, `christmas-live`) still timed out at 760 MB (28 Dec 2026), so they leave the
+  ships' data off and are 3 MB: `*.data.js` goes on `<branch>-data`, listed with its git names in `server/data-files.txt`
+  (made by the script), and `server/fetch-data.js` brings each file in, checked and asked for again, as the image is built.
+  The Christmas service is plain Node (no Dockerfile): there `postinstall` in package.json runs `fetch-data.js` and `tags.js`
+  (28 Dec 2026: without it, `Cannot find module hitboxes.data.js`). It does nothing where there is no list.
 - **Push every change to the Render branch, every time** (the owner's standing
   instruction). The owner's other accounts push there too, so first bring
   their work in, then push to both branches:
@@ -51,9 +62,52 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   timed out ("no open ports detected"). Now it warms only the page, its
   modules and the aircraft, and `served` is an LRU kept under `SERVED_MB`
   (96). Idle ~160 MB.
+- Starting up (26 Dec 2026): a deploy timed out, as the server read all 2.2 GB of hull data before opening its port and
+  again for the first `/sw.js`. It reads only the first 64 KB of a `.data.js` now (`sourceOf`: a data file that
+  imports must do it there, a test) and takes every file's tag from `server/tags.json`, made by `server/tags.js`
+  in the `Dockerfile`. **Never read every hull at the start or on a request.** Copied at a tenth of a processor and
+  512 MB (cgroups): up in 12 s, 64 s before.
 - Pages must be switched on once by the owner: Settings > Pages > Source:
   GitHub Actions (the API for it is blocked from here). Until then the
   manifest is missing and Render serves everything itself.
+
+## Loading screen (26 Dec 2026, owner's asking)
+
+- The game is not entered until every ship is on the device: `client/js/loadgate.js` (`loadEverything`, called at the
+  end of main.js before the title is built) counts bytes for the figures (`#boot-mem`) and the bar. Files are put away,
+  never opened: all ships in memory at once crash a phone.
+- With the worker: it answers `load` with `{have, total, done}` and `fill` takes `lanes`. `OFFLINE.sizes`/`tags` line up
+  with `files` (`inventory()` in server/index.js, standalone.mjs); a file whose content tag has not changed is not
+  fetched again after a deploy. With none (a private window, a browser that refuses it): `/load.json`, fetched into the
+  browser's cache, the version kept in `steel-currents:loaded`.
+- Nobody is shut out: offline, no new byte for 45 s, a full device, or no CDN manifest (`wait: false`, every hull would
+  come from Render) lets him in as before.
+- There is no sign-in screen ("Take command" taken out 26 Dec 2026, owner's asking): main.js gives a new device a
+  guest account and opens the title; accounts already there are read back.
+- `server/tags.js` also zips every `.data.js` to a `.gz` beside it as the image is built; the server streams that.
+- Look (owner's asking): no logo, a small bar of brush strokes, a shell flying at the head of the fill, Stardos Stencil
+  lettering, over an original oil painting made from the game's ships (`build/loading-art/`).
+- The Christmas site is the branch `christmas-event` (its own Render service), open to 29 Dec 2026 00:00 Manila. Since
+  26 Dec it is the live game plus the event's own pieces (`server/event.js`, `client/event/`, `storesafe.js`): to bring it
+  up to date merge the live branch into it, and `git diff <live> christmas-event` should show nothing but those. Its ship
+  data must be the live game's byte for byte, or Render sends it instead of Pages. It has the offline worker too, and
+  `/sw.js` becomes one that clears the store once the event is over.
+- The old models (War Thunder, World of Warships) are out of the game but kept: `docs/OLD-MODELS.md`.
+
+## The look of the screens (27 Dec 2026, owner's asking: "like the already in game UI just more refined, ultra realistic")
+
+- The chart room's own layout and colours, made of real things. Two other looks (a joined rail of keys, navy War on the Sea
+  panels) were rejected: don't bring them back, and never join the keys along the foot together.
+- `build/ui/`: `icons.mjs` draws the shapes, `materials.py` lights them as heights and metals and writes them into style.css
+  between its MATERIALS marks (paper, brass frames, keys, icons, gauges, bars). Change them there, never by hand.
+- "THE REAL THING", the last part of style.css, lays them on the screens. The frames are border images: a later `border:`
+  takes one off, so set `border-color` or give `border-image` after it.
+- The keys along the foot are icons alone (`.ki`), each apart. A name is `.key-name`: shown under a mouse, in the MORE tray and on
+  the tutorial's arrow. A new key needs a casting in `icons.mjs`.
+- **No filler text** (owner's asking: "it makes the game feel ai and random"): nothing says all is well ("sound", "no fires",
+  "unoccupied"), repeats its heading or explains how to tap. A line appears only when it tells him something.
+- The key that turns the captains off is **AI**, not Bots.
+- A panel's compass heading runs the other way from `heading` (`CHART_X`): use `wrapAngle(-h)`.
 
 ## Artifact (public web page)
 
@@ -82,36 +136,49 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   uninstall or cleared data. Moving it to Capacitor Preferences or server
   accounts has been offered, not done.
 
+## Light, shadows, steel and presets (28 Dec 2026, owner's asking: "the game's main complaint is its graphics")
+
+- `render/skylight.js` (`SkyLight`): the scene's own sky baked into `scene.environment` (0.7 MB; when the scene is made and once more
+  when its cloud is in, never a frame), and `HOURS`, the light of each hour: change light there. In battle, title, shipyard and gun park.
+  Films (smoke, blasts, splashes, the atomic cloud) were weighed for the old lamps: `filmLight` hands them those, or they burn flat white.
+- `render/sunshadow.js` (`SunShadow`, `SHADOW_GRADES`): one map laid tight round the ship looked at, carried with her between draws. Its
+  pass has its own culling and coarse copies (`castFrustum` in pixelcull.js). None on Low and Potato, in fog or under a black sky. It replaced Ultra's own rig.
+- `render/shipskin.js` patches `ShaderLib.phong` for ships' steel and teak: streaks, rust, bleached teak, the wet band at the waterline, the sky
+  in the steel. Keep the `#include` names shellholes.js and sever.js look for.
+- Presets: Potato and Low no shadows and no finishing chain; Medium 1024 shadows; High 2048 shadows and the chain without sun shafts (`plain` in
+  UltraFX); Ultra all of it. `fxWanted` (settings.js) says which chain. A device High's chain is too much for loses it and nothing
+  is said (`plainHigh`, forgotten when a quality is chosen again).
+- `pictureShare` and `filmScale`: skins and film are opened smaller where the screen could not show the rest.
+- The governor (`govern` in main.js) gives up pixels under 48 fps and stops trying where that buys nothing (a phone held to 30).
+- The hull darkens and mirrors in the water beside her (`gShade`, `gSide` in ocean.js), and the far sea goes into haze by its grazing angle.
+- The red edge of the battlefield is drawn only within 2.6 km of it (`showBorder`): it lay along every horizon.
+- The gun park stands on the battle's own ground and plants (`landMaterial`, `Flora` with `ground`).
+
 ## Ultra Graphics (Options checkbox, `ultraGraphics` setting)
 
 - Picks the `ultra` preset in `QUALITY` (`client/js/settings.js`); Potato mode
   wins over it. Battle only: the title screen and the yards are unchanged.
-- `render/ultrafx.js`: sun shadow map following the camera, and the HDR
-  finishing chain (god rays and lens flare, bloom, grade with grain and fringe)
-  built on three.js passes bundled into `vendor/postfx.module.js`
+- `render/ultrafx.js`: the HDR finishing chain (sun shafts, half-size bloom, a grade
+  with faint grain that does the tone mapping too; no colour fringe: owner's asking) built on three.js passes bundled into `vendor/postfx.module.js`
   (`node build/vendor-postfx.mjs build/vendor-postfx-entry.js vendor/postfx.module.js`).
   `boostAdditive` lets additive fire and flash shaders go past white.
-- `render/ultrasky.js`: sun or moon disc and glow, cloud decks driven by the
-  weather, lightning bolts. `ULTRA` define and `uUltraSun` in `ocean.js` give
+- `render/ultrasky.js`: only the lightning bolts are left in it, and every mode has them. The sky is
+  `cloudsky.js` in every mode (below). `ULTRA` define and `uUltraSun` in `ocean.js` give
   the sun's glitter; `HDR` define in `muzzleblast.js`; `flashGain` and a bigger
   flash-light pool in `effects.js`. Everything is wired in `BattleScene`
   (`render/scene.js`, search `ultra`).
-- `render/smokelight.js` (`SMOKE_SUN`, `smokeShade`): smoke lit by the sun,
-  switched on per material by `UltraFX.litSmoke` (fire smoke in flames.js,
-  burning trails, smoke screens; explosions light their own film). The sea reflects the
-  Ultra sky through a 256 cube (`skyCube` in scene.js, `uSkyCube` in
-  ocean.js); Ultra also gives sunlit foam and a brighter glitter
+- Ultra also gives sunlit foam and a brighter glitter
   (`#ifdef ULTRA` in ocean.js).
 - Off on a GPU that has already dropped the page (`GPU.level > 0`).
 - Ultra Graphics Lite (`ultraLite` setting, checkbox under Ultra's): the
   `ultraLite` preset (`ultra: 'lite'`) runs every Ultra effect, cheaper:
-  1.25 pixel ratio, 2x MSAA, 2048 shadow map over a 300 m box redrawn every
-  other frame, 20-step sun shafts, half-size bloom, 128 sky cube updated each
+  1.25 pixel ratio and never under 0.85 (0.7 until 28 Dec 2026: ships were all steps on an iPad; 1 cost a third more a frame), 2x MSAA, 2048 shadow map redrawn every
+  other frame, 14-step sun shafts, half-size bloom, 128 sky cube updated each
   second, 8 flash lights (`lite` in `UltraFX`, `lite` in
   `BattleScene`). Made for an A16 iPad that can't carry Ultra. Ultra wins if
   both are set (the boxes untick each other); allowed up to `GPU.level 1`.
 - Both go on the moment the box is ticked: `TitleScene.setUltra` (menu.js)
-  puts the chain, shadows, sea shading, lit smoke and HDR fires on the title's
+  puts the chain, shadows, sea shading and HDR fires on the title's
   battle behind Options (its own sky, no ultraSky). Then `ultraCheck` in
   main.js times frames (real interval, not `dt`): frames begun in the first 1.5 s
   don't count, then up to 6 s timed, cut short so the verdict is in by 9.5 s
@@ -121,7 +188,28 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   `BattleScene.dropUltra()` (keeps ultraSky and bolts), and the small text
   "Device Unable To Handle Graphics" (`#ultra-note` under the boxes,
   `#gfx-note` over the battle). Battles are checked from their first frame
-  too. `UltraFX.unboostAdditive`/`unlitSmoke` undo its shader changes.
+  too. `UltraFX.unboostAdditive` undoes its shader changes.
+
+## Sky, weather and light, every mode (27 Dec 2026, owner's asking: cinematic in all of them, and smooth)
+
+- **No sun or moon is ever drawn, in any mode, only its rays and glow** (owner's asking).
+- `render/cloudsky.js` (`dressSky` over `skyDome`): real cloud marched once into a picture of the whole sky, some of it a
+  frame, by the hour and the weather, with sunbeams through it; then it is one look a pixel (`cloudAt`, asin and atan the
+  short way). The title, battle, shipyard and gun park wear it; the bomber yard has the plain dome. The sky is drawn **after**
+  everything solid (`renderOrder` 50), so none is worked out behind the sea. The sea mirrors the same picture; the sky cube is gone.
+- **Many kinds of cloud, never only puffs evenly spaced** (28 Dec 2026, owner's asking): `SKIES` in cloudsky.js, one drawn for each battle out of
+  `SKIES_OF[weather]` (heaps, mares' tails, a mackerel sky, low rolls, bars and veil; greyer ones when cloudy). `field()` says where low cloud stands, read
+  off a map pushed about by miles so the noise's tile never shows. **Great towers were tried and taken out (owner: "looks weird"): don't bring them back.**
+  Warps on the thin sheets must stay gentle for their length, or they read as marbled paper. `FRAY` frays edges a pixel at a time (not on Low or Potato). The
+  bake costs 1.5 to 3 times the old one, once, in 256 tiles. `build/skyshot.html?sky=day:sunny:mackerel,...&q=potato` shows them by name.
+- **Ships and land are mirrored in the sea** under the finishing chain (High, both Ultras): `render/mirror.js` (`SeaMirror`), drawn small before the frame from
+  under the water, every 2nd frame on High and 4th on Lite (it is looked up by the way it was seen from, so it does not slip). High took 19% longer with it
+  in a software renderer. It waits until the shadow map has been drawn once, or every ship's shader reads a map that is not there.
+- `Ocean.lightBy(lights, camera)`: fires, bursts and guns light the sea and lay a road on it in every mode (four at once).
+  `render/halos.js`: the glow round them where there is no bloom.
+- `weather.js`: rain is streaks with a breadth, snow soft flakes, both in three boxes one in another; rings on the sea (`uRain`),
+  lightning on it (`uFlash`).
+- `build/skyshot.html`, `build/titleshot.html?scene=&q=` (`__title(seconds)`) and `build/seashot.html` (`__shot` takes `fires`, `bang`, `bolt`) photograph them.
 
 ## Sea (all modes)
 
@@ -144,6 +232,10 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   even and doesn't shimmer. `Ocean.prepare(renderer)` must be called every
   frame before anything draws the sea. No half-float targets: flat maps, the
   swell alone.
+- **Ask nothing of a lost graphics card, and count nothing as drawn on it** (28 Dec 2026, the owner's iPad: "What happened to all the waves?"). Safari
+  takes the graphics away for a moment while a battle loads; every extension reads as missing then and every draw is dropped. `SeaFFT` took that for a card that
+  cannot do it (no waves but the swell, all battle) and the clouds went on with a sky half painted. `away(renderer)` (seafft.js) is asked first by whatever is
+  made once and kept (sea, clouds, sky light, shore map, atomic and undersea noise); anything new made that way must ask it too. The sea also looks at its own maps once and builds them again if blank.
 - **Stripes from a height** came from the swells: their crest colour and
   slope light, and the mesh too coarse for them. Never colour the water by the
   swell's height; its slope light goes with `aloft`, and `gerstner(p, gap)`
@@ -173,6 +265,14 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   (`dash` in ocean.js: gales only). Don't bring them back. `Wake.fit` tells it
   her real waterline's ends and breadth (from breakers.js). A ship with no way
   on throws no bow spray in an ordinary sea (`watchBow`).
+- **The wake is joined to her** (27 Dec 2026, owner's asking: "stick to the hull", "branch out from where the propellers are"):
+  the arms spring from where her stem meets the sea at that moment (`Breakers.meet`, off her plating's own ends, `END_LEVELS`), and lie
+  to her real waterline (`uSide`); the trail and the quarter V break out **against her side abreast of her outer screws** (`uScrew`, off
+  her screw nodes) and fill all she leaves as she narrows aft. No bare sea between steel and white: a test.
+- The ship looked at has a fine map of the wake to herself (`WakeField.fine`, `watch`): two sizes, the half one when the screen
+  could not show more or frames come slowly (`fineness`). It is the dearest part of the sea; time it before adding to it.
+  Low and Potato draw one of her two patches a frame (`thrift`); Potato's sea mirrors no cloud, Low's only far off (`SEA_LIGHT`).
+  Timed in a software renderer against the game before this pass: Potato +6%, Low +14%, Medium +17%, Ultra Lite +15%, High +34%.
 - Wakes (`render/wakefield.js`) always die by age, piece by piece: a ship
   stopped, going astern, sinking or lifted lays no new track and what she laid
   goes on ageing (`Wake.stop`); the white and the mound round her hull fade
@@ -225,6 +325,32 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `build/landshot.html?map=&time=&wx=&q=&at=lon,lat` (static server on :8765),
   then `__land({ dist, h, az, ground })` photographs it and `__time(n)` times it.
 
+## Smoke in the air (28 Dec 2026, owner's asking: "proper, realistic ... smoke collision and physics")
+
+- `render/smokeair.js` (`SmokeAir`, `scene.smokeAir`): the one air all smoke goes off in, in every mode. Fires' smoke, gun smoke, blasts and
+  smoke screens each ask `feel(p, r, dt, age)` where it is: round and over ships, hills and houses, slack in their lee, never under
+  the sea. **Looks only**: the simulation's `laySmoke` knows nothing of it, so a drawn screen must stay where the sim's bank is (a test).
+- A ship's field (`topsOf`, `fieldOf`: how far every point is from her steel) comes off the model she is drawn with, a class at a time, 1.2 ms a frame;
+  masts and wires stop nothing. The wind stopped at a wall gets away along it (`press` in `meet`): without that, smoke hung on it for good.
+- `kick` is a blast (heavy guns too): it shoves what hung there, not smoke under a quarter of a second old, which is its own. `through` is a shell of
+  120 mm or more or an aeroplane: a tunnel and a twist behind it. New things that go off or fly call one or the other.
+- `render/softsmoke.js`: what the smoke shaders share (`SMOKE_U`). Soft: with the finishing chain on, the frame's depth is copied just before the first
+  smoke (`SceneDepth`, `renderOrder` 2.5), so no card is cut in a line by steel or sea. Tunnels (`VOIDS`) take the smoke right away and close
+  from their sides: a bank is so thick that one which only faded was never seen.
+- `smokescreen.js` is the fires' film now, stepped here; most puffs live short (`SHARE`), as old ones lie ten deep. It is the dear part: a bank
+  filling the picture made a frame a quarter longer on High and a third on Low, in a software renderer; fires cost no more than before.
+- `build/seashot.html`, then `__smoke({ t, wind, fires, screen, wall, shells, bang, eye, look, air: false })`.
+
+### Funnel smoke and steam (28 Dec 2026, owner's asking: "realistic steam/smoke from the funnels like in real life")
+
+- `render/funnelsmoke.js` (`FunnelSmoke`, `scene.funnelSmoke`, the title's too): a thin grey haze at a cruise, dark and rolling while she works up speed
+  (`forced`) or a burner is badly trimmed (`dirty`), white steam off the valves when way is taken off her (`valves`), white in snow (`cold`). `FUEL` and `BURNS`
+  say what each ship burns: coal, diesels and gas turbines differ. Grey, never brown (`FUNNEL` in flames.js); a `tone` past 1 is steam. Looks only.
+- Where from: `hull.funnels`; a carrier's are `CARRIERS` in funnelsmoke.js, as her datasheet gives none (Japanese ones turned down at the water; nuclear ones none).
+  **A new carrier, or one whose funnel moved, needs her row** (a test). How big each mouth is: `node build/funnel-tops.mjs`, after `prepare-hitboxes.mjs`.
+- Six ships in a real battle on Low: 0.2 ms of script a frame and 3 to 4% more to draw, in a software renderer.
+- `build/seashot.html`, then `__funnel({ t, was, wind, quiet, ...a camera })`: `was` is her speed before `speed`.
+
 ## Under the sea (23 Dec 2026, owner's asking: cloudy, sun rays, never a black void, "how real life works")
 
 - `render/underwater.js` (`Underwater`, one in `BattleScene` as `water`, one in
@@ -249,7 +375,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Every blast (ship hits, bombs, magazines, aircraft, flak, kamikazes, the
   title's battles) is played from film: `build/explosion-sim.c` simulates
   burning gas, soot and thrown fragments in 3D, `build/prepare-explosions.mjs`
-  runs it for three kinds and packs `render/explosionFilm.data.js` (64 frames
+  runs it for three kinds (a gun's smoke and a fire are two more, packed apart) and packs `render/explosionFilm.data.js` (64 frames
   each, 8 x 8 on a sheet: `a` cover/fire/lit from above, `b` lit from right,
   left, front, `m` how it moves by the next frame; `FILM` has each frame's
   width and middle). Full bake N=192: about 15 min on 4 cores;
@@ -274,6 +400,57 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   (static server on :8765; `ship=`, `scale`, `dist`, `el`, `az`, `night`) lays
   the moments of one side by side.
 
+## Debris, guns' magazines, towns and windows (27 Dec 2026, owner's asking: "realistic", "not just disappearing")
+
+- **Planes' fires are the film too** (`PlaneFires` in airfx.js, `build/planefireshot.html`): the old shader skin is gone.
+- **What is thrown floats or sinks** by what it is made of: `render/afloat.js` (`afloat`, `swim`). Planking, boards, crates,
+  drums and rafts (the last five shapes in debris.js) ride the sea, fill and go down in a minute or two; steel goes at once. A
+  foundering ship lets `flotsam` go. Capped (`most`); the one longest afloat fills first.
+- **A gun never just disappears.** Its deck shot away, it drops into the hole canted and burnt out and stays (`dropMount`, `settle`).
+  Only its own magazine takes it off (`toss` with `how: 'mag'`): the gunhouse goes up whole and burning on `effects.gunMagazine`, and
+  the empty barbette burns (`openBarbette`). In a ship's magazine the three biggest guns over it go up whole (rupture.js).
+- **Towns** (`collapse.js`, `works.js`): every kind of damage throws pieces, by `bw` (how hard), `by` (how high) and `bs`
+  (a shove, not a burst) on the `ruin` event; a building hurt but standing sheds bays and roof (`shed`), a sea wall its blocks (`breach`),
+  bullets chip (`chip`). `at.soft` is a bullet: it never flattens a heap. An atomic shock's buildings wait their turn (`stepWaiting`, 4 ms a frame).
+- **Windows** (`render/shatter.js`): looks only. A bomb of 200 mm or more, a shell of 280 mm or more and an atomic front break the glass
+  out to `glassReach`; a map of what is broken (256 square, kept a world) is read by townskin.js, splinters are `shards.js` with `heft` -1.
+- **An atomic front** (`render/nukeblast.js`, `scene.nukeBlast`): a low wall of dust or spray at the foot of the shock (its cards' width
+  grows with the ring: fixed, they came apart as cotton balls), a gust on `effects.wind` out and then back in, trees laid flat (`Flora.gale`), street
+  things and floating debris driven on. Its lamp has no halo (`userData.bare`): it stood before the cloud like a sun.
+- Any pool that adds to `updateRanges` must send all of itself when frames went undrawn (shards.js): else what was thrown meanwhile is never seen.
+- Shots: `build/blastshot.html?what=turret|drop|apart|flotsam`, `build/landshot.html?town=1` then `__ruin({ how, nk, cal, bomb, glass, before })`
+  and `__run(s)`, `build/nukeshot.html` then `__blow({ t, land, dist })`.
+
+## Gunfire, and rockets' and missiles' flames (27 Dec 2026, owner's asking)
+
+- **A gun's smoke is film**: kind 4 (`gun`) in `build/explosion-sim.c`, a gun's charge let go at the muzzle, packed by itself
+  (`ONLY=gun node build/prepare-explosions.mjs`, over an hour at N=192) into `render/gunFilm.data.js`, loaded with the blasts'. Pale, soft
+  heads, out of its fire in a third of a second. Never go back to noise balls, nor to the `fuel` or `ground` film for it: that read as coral.
+- `render/muzzleblast.js`: `fire()` lays cards of it down the bore in the scene's own `ExplosionSystem` (`blasts.bursts`; the gun
+  park has its own pool), a barrel beside one that has just fired adding only a few. Its own mesh is the flame alone: the glare
+  and the jet. `kick`/`kickT` on a card are how its film is hurried through the fireball; `pale` is smoke that whitens as it thins.
+  Light guns' smoke is thin on purpose. No ring on the water, only a torn mist.
+- `render/rocketfire.js` draws every rocket's flame **and every guided missile's** (no more cones in missiles.js): a white needle beaded
+  with shock diamonds in a torn orange sheath. Keep the glow small, or it hides both.
+- `build/gunshot.html?cal=&n=&turrets=&t=&night=1&dusk=1` (static server on :8765) photographs a salvo, `film=1` a card of each film;
+  `rocketshot.html` takes `follow=1`.
+
+## Rounds in the air, and how closely each gun shoots (29 Dec 2026, owner's asking: no twitching, out of the barrel, real dispersion)
+
+- **The picture flies every shell itself** along the battle's own curve: `flightOf` (protocol.js) tells a round's velocity, pull, fuse and
+  the gale's push as it leaves and once in 12 snapshots after; `client/js/shellflight.js` (`ShellFlight`, no three.js in it) flies it on. Never draw
+  a round from one snapshot to the next again: that was the twitch. A recording with no `v` in it is drawn the old way.
+- **A round starts at the drawn muzzle.** `muzzle` and `gsFire` carry `sh` (the rounds gone) and `tk` (`goneTick`: the tick they left in), are held
+  back to that moment (`GUNS_LATE` in game.js), and `shellFlight.fired(ids, points, st)` pairs each round with a barrel; it is on the battle's line 1.1 s
+  later. **A new gun that fires shells must send both.** Aeroplanes' rockets: `offRails`.
+- `noseAlong` (ordnance.js) turns a round with no roll. Not `setFromUnitVectors`: it has no answer for -z and flicks.
+- **Dispersion is `shared/dispersion.js`**, a line for each gun by name (a test asks that every ship's gun has one): `p` in range, `m` the cone, `aim` how
+  its laying wanders, `lay` a modern gun's share of laying error. `gunError` splits it into each round's own and the salvo's together (`layingOf`).
+  Lines marked (r) are trials; **the rest are estimates**. Anti-aircraft damage and the odds of a Phalanx's kill are as they were.
+- `Flak.salvo` is all tracer: `mouth(i, out)` is asked as each round goes, so a late one leaves the barrel where it then is. Light guns are laid
+  ahead of the target by their own rounds' speed (`lightLay`, scene.js) and only those round on it fire (`lightOn`); `engage` puts a battery on
+  what the battle says it is shooting at, `trackLight` a Phalanx on its missile. A jet's guns fire off every machine as drawn (`heavyDrawn`).
+
 ## Splashes (24 Dec 2026, owner's asking: real life, WW2)
 
 - Every splash (shells, bombs, near misses, depth charges, torpedoes, bullets, wreckage, wrecks)
@@ -285,12 +462,27 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `render/splash.js` (`Splashes`): a splash is one card stood on its foot and one laid on the
   sea (its skirt; seen from overhead it takes over). Its height is `splashSize`; it runs as the
   root of its size, so a great one stands and falls slowly. Never go back to meshes of
-  columns and crowns, or to soft puffs. Only a ship's bow wave and slams still use puffs; loose
+  columns and crowns, or to soft puffs (a ship's own spray: see Water off the hull); loose
   drops are thrown only when a hull is near to catch them.
 - What it leaves on the sea (`RING_FRAG` in wakefield.js) is a small torn patch of foam as broad as its
   foot, gone in about a dozen seconds. No pale discs and no white rings.
 - `build/splashshot.html?time=&wx=&sea=&ships=` (static server on :8765), then
   `__splash({ hits: [{ x, z, cal, kind, at }], t, eye, look })` photographs them.
+
+## Water off the hull (28 Dec 2026, owner's asking: "super realistic water splashes from the hull ... like real life")
+
+- What a ship's bow throws is film too: kinds 4 to 7 in `build/splash-sim.c` (a sheet jetted up a slanting plate, two takes, each
+  from abeam and from ahead), `ONLY=bow node build/prepare-splashes.mjs` -> `render/bowFilm.data.js` (0.8 MB). `render/bowspray.js`
+  (`BowSpray`) plays it, a pool of 340 cards in one draw; the take is chosen by where the eye is, and it runs as the root of its height.
+- `render/breakers.js` says where and how high, off the real sea against her plating: `cut` (her stem at speed: jet from how fast sea and
+  side close; needs 4 m/s), `slam` (her bow coming down), `burst` (a crest at her deck edge). `beside` keeps every sheet outside her side.
+  The rules stand: nothing from a ship lying still in an ordinary sea, nothing off her side or quarter. Never go back to noise sheets or puffs.
+- How fast she goes is `view.speedNow` (`trueWay` in breakers.js), never her movement over the frame's clock: that is held to 0.05 s after a long frame and
+  runs slow in a battle sped up, so she read as thrown about and no spray flew in a real battle.
+- Motor boats (PT, S-100) have a plan marked `low`: they throw spray, no higher than suits them, but the sea is not held off them.
+- `bowwave.js` and `seaSpray` (game.js), the old puffs, are gone.
+- High +5% a frame with two ships throwing all they can, in a software renderer; nothing to be told on Low and Potato.
+- `build/seashot.html`, then `__spray({ t, h, eye, at })`: steams `t` seconds, or till a sheet `h` metres high is up.
 
 ## Cockpit weapons (aircraft flown by hand)
 
@@ -304,6 +496,10 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   when nothing is left. Heavies keep their own bomb-bay flow.
 - The cockpit keys are themed as a wartime panel (brass bezels, olive-drab
   knobs, red guarded release): the block at the end of `style.css`.
+
+- **Safari makes no `click` while another finger is on the glass** (28 Dec 2026, owner's report: held a finger on the other side,
+  pressed fire, nothing). `client/js/tap.js`: `tapsWhileHeld` gives every button on the battle screen its tap then; what is
+  held down (triggers) goes through `onHold`, which goes by the finger's touch, not its pointer capture, which Safari takes away.
 
 ## Me 262s (premium aircraft)
 
@@ -345,16 +541,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   down (`bm` on a shell is the plane's id); jets and planes with no bombs
   don't get the key. AI carrier bombers' bombs are events, not shells, so a
   watched (not flown) dive bomber has nothing to ride.
-- Models: Helijah's Me 262 (Secret Weapons Arma 3 mod) and KojfDiscord's U4,
-  both CC BY, in `build/heavy-source.mjs`. The Helijah model's open hood is
-  swung shut by `shutHood` (`hood` in its KINDS entry) and its gear dropped;
-  its proportions are rescaled to the real span and length. The hood is
-  sealed (21 Dec 2026, owner's asking): hinge on the port sill rail, angle
-  fitted so both rails lie on the sills and its arches meet the windscreen's
-  and the rear glazing's, let down 1.2 cm (`dy`); then (owner's asking) its crown drawn down straight from the windscreen's top to the rear glazing's (`flat`), drawn in 1.5% (`inset`) and carried 1.5 cm past each end under the fixed frames (`reach`), so it reads as slid shut; her cockpit (material 3:
-  tub, seat, panel) is kept, else she was hollow under the glass.
-  `build/heavyshot.html` takes `bg=rrggbb` and `noglass=1` to find gaps. `jetBomber` in
-  planekit.js draws them (no airscrews, bay, turrets or cutaway).
+- Models: both made for the game (`build/airkit/kinds/me262.py`; see The heavies made in
+  Blender). `jetBomber` in planekit.js draws them (no airscrews, bay, turrets or cutaway).
 
 ## A-10 and AC-130 (premium aircraft)
 
@@ -380,12 +568,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   Events `gsFire` (105s: `b`, `up`) and `airGuns` with `gs`; drawn from her
   drawn pose (`gunshipMuzzle` in game.js). Flown by hand her crew keep
   fighting the guns; no release key, no walk aboard.
-- Models: Immersive3D's "[PBR] A-10 Thunderbolt" (CC BY, credited) and the
-  owner's AC-130, both through `build/heavy-source.mjs` (`KINDS.a10`,
-  `KINDS.ac130`): the AC-130 came rolled 27.18 deg and is levelled; her 105
-  is `clone`d into the Bofors' port, the GAU-12 dropped (`dropNodes`) and a
-  GAU-23 built (`extras`). Options added there: `clone`, `dropNodes`,
-  `lift`, `extras`, `linear` (texture to linear), `soften`, `pylons`.
+- Models: both made for the game (`a10.py`, `ac130.py`; see The heavies made in Blender). The
+  A-10's pylons are `meta.pylons`, the gunship's muzzles her guns' places in shared/bombers.js (a test).
 
 - AC-130 gun sight (`openGunSight` in game.js, B / DROP / the GUN SIGHT key):
   the camera at the drawn muzzle of the station's gun, held level (no roll)
@@ -400,6 +584,15 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   Reload state on the wire as `gc`. Flown by the player, she flies a pylon
   turn round the sight's point by herself (`steerAim`); the drag goes to the
   sight, and the cockpit's other controls are hidden (`.cockpit.gs-on`).
+
+## Where a battle may be fought (25 Dec 2026, owner's asking: any or all of the four pins on land)
+
+- `DeployMap.checkPins` (client/js/deploy.js) raises the battlefield the box makes and asks `hasSeaRoom` (shared/world.js):
+  one place, `SHIP_ROOM` (375 m) off every shore, where any ship in the game floats. No other rule on the pins. A box without it goes red and
+  is not handed to the briefing (the last good one stands).
+- `mainWater(world)` is the one body of water both fleets form up on (`spawnPoint`, `LayoutMap.float`, by `nearestSea` when the line is
+  miles inland), never one either side of an isthmus or on top of each other. **A longer or deeper hull may need a bigger `SHIP_ROOM`** (a test).
+- The Caspian is the one inland water in the world's data; no other lake is in it, so those are refused.
 
 ## Docking (23 Dec 2026, owner's asking: she sails to the dock and stops, never glides and clicks in)
 
@@ -436,7 +629,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - Merville, Longues, Katyusha, Oscarsborg, Fort Drum, Todt, Townsley and Karl are
   models made for the game off photographs (`build/batteries/`: scripts, previews,
   README on what is measured and what is worked out; `assets/models/batteries/*.glb`).
-  Never go back to guns built out of boxes. The flak88 and gustav are other people's.
+  Never go back to guns built out of boxes. The flak88 and gustav are of the same kit since 27 Dec 2026.
 - `MESHOPT=<meshoptimizer 1.x index.js> node build/prepare-batteries.mjs [ids]`
   packs them into `render/<id>Battery.data.js`: rigid pieces with two coarser cuts
   each (0.6 pixel rule, `choose` in batteryModel.js), one colour picture and one of
@@ -454,24 +647,40 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `build/gunpark.html?id=&yaw=&pitch=&range=&back=1&elev=` (static server on :8765)
   shows one as the gun park does.
 
-## 8.8 cm Flak 37 (`flak88` battery)
+## 8.8 cm Flak 37 and Schwerer Gustav (27 Dec 2026, owner's asking)
 
-- Arkikon's "88mmFlak37" (CC BY, credited) replaces the procedural gun:
-  `ONLY=flak88 node build/prepare-vehicles.mjs` writes
-  `render/flak88.data.js` (platform, training mounting, cradle on its
-  trunnions, the bare tube that recoils), repainted by material (the model
-  is near black). `render/flak88.js` builds it; `buildFlak88` in battery.js
-  adds the pit (boards, bags, ready rounds, crates).
+- Both are of the battery kit now (`build/batteries/source/{flak88,gustav}.py`, packed by `prepare-batteries.mjs`): no more
+  models of other people's among the guns ashore. `buildFlak88` and `buildGustav` in battery.js add the pit and the rails.
 
-## Schwerer Gustav (`gustav` battery)
+## People and their rifle (27 Dec 2026, owner's asking: "model the remaining stuff ... remove its credits")
 
-- Leafia dev.'s "Gustav" (CC BY, credited): `ONLY=gustav GALL=1 node
-  build/prepare-vehicles.mjs` writes `render/gustav.data.js` (carriage, the
-  cradle round the bore that elevates about its trunnions, the barrel forward
-  of it that recoils; `GRUNS=1` lists the model's joined runs, `GPROBE=1` its
-  nodes). Node Object_5 (a stray wire) is dropped. `render/gustav.js` builds
-  it; `buildGustav` in battery.js lays the four rails under her wheel treads
-  (`GUSTAV_RAILS`) and stands her on them. Barrel laid at 0.2 rad.
+- Soldier, Garand, airman and the hands of the first-person view are made for the game: `build/people/`
+  (README there), packed by `build/prepare-people.mjs` into `render/people<Who>.data.js`. The body under them is MakeHuman's
+  base mesh (CC0, named on the Credits screen); their clothes are dropped on it by Blender's cloth solver.
+- `render/people.js`: a man is one skin on fifteen bones. `Crowd` draws every man of a kind in one call a cut (four cuts, bones in
+  a float texture), so **never give a soldier a scene graph or a mesh of his own**. `infantry.js` poses them (`pose`; the hands go where
+  `GRIP` says on the rifle). `airman.js` is a `SkinnedMesh` each: his joints `J` are the model's (a test).
+- **Blood and what is inside a man** (27 Dec 2026, owner's asking: "realistic blood and guts") is `render/gore.js`, for soldiers
+  and bomber crews alike. What lies on the ground is a picture of how **deep** the blood is (`atlas`), flooded to a level: pools creep out, are nearly
+  black where deep, and dry brown. Lumps are wet shapes (`SHAPES`); gut is chains that hang and drag (`Ropes`), one bent tube in the
+  shader. Never go back to balls, capsules or plain discs. Everything is instanced and capped.
+- **The dead are never posed or tipped over** (owner's asking: "isn't stiff"): `render/ragdoll.js` (`Doll`, no scene in it) lets go of a man as
+  he stood, soldier or airman. `cut(part)` parts him at any of fourteen joints, and each piece goes on bending. He sleeps when still and costs nothing.
+  An airman in a seat hangs in his straps (`pins`) and sways as she banks. A living man hit is jolted (`jolt`) and limps.
+- **Wounds are where he was struck**: `struck` finds the bone and the skin in front of the round and behind it, `mark` keeps up to four a man
+  (`WOUNDS`, on him as he was modelled), and `SOAK`/`DENT` draw the hole and the soaking cloth: rows of the bone texture in the `Crowd`, `uWound` on an airman.
+- **Blood on walls** is `Thrown`: a cone the surface's own shader works out for itself, running down what is upright. `paint(material)` once
+  for whatever it may land on: a bomber's inside (`aboardThrown`, airman.js) and the town (`townThrown`, townskin.js). No decals to fit.
+- `build/goreshot.html` lays it all in a row; `peopleshot.html?row=dead,apart&close=0` (`fell=n` times it), `who=airman&hit=4&at=x,y,z`,
+  `heavyshot.html?kind=lancaster&hurt=0,2,4`.
+- `fps.js`: hands and rifle in the first person are the same Garand and `peopleArms`, her op rod, clip and trigger finger moving.
+- `build/peopleshot.html?row=stand,aim,walk,run,kneel,reload,dead,apart&dist=&az=&el=&ty=` (`who=airman|arms`, `n=` times many)
+  photographs them. Look at one close and from all sides after any bake.
+- **There are no townspeople**: the towns, harbours and airfields are empty of them (taken out 27 Dec 2026, owner's asking). Don't bring them back.
+- Monster One is still the owner's model with its credit: the owner asked that she not be remade yet.
+- `figure.py` bakes with no margin of Blender's own (it runs over the pieces baked before: cloth on a cheek); `mend.py` carries the
+  edges out and fills what a ray missed. The airmen are drawn at `FIT` (airman.js) so every one is inside his bomber's skin.
+- The Garand is aimed through her own sights: `SIGHT` and the `ads` pose in fps.js go with her model (a test).
 
 ## Carrier aircraft: dive attacks, let-downs, going in (shared/sim.js)
 
@@ -497,21 +706,21 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 
 ## Fighter handling and set pieces (`shared/pilot.js`)
 
-- The player's aeroplane and the simulation's dogfighters fly one `Pilot`
-  with one `AGILITY` (2.5) and one `PULL` (1.3; not on heavies stressed to 3.2 g or less: wing and spar pulled 1.3x
-  their book g, `wingPull`/`sparPull`, used by `substep`, `instruct` and
-  `pullTop`), so neither out-turns the other in the same machine. Cruise
-  flights still turn on `sustainBank` (aero.js), unchanged.
-- Turning without limit (owner's asking, 13 Dec 2026): every aeroplane but a
-  heavy stressed to 3.2 g or less (`sharp(a)`) may pull `SHARP_G` (12) g at
-  any speed (`wingPull`/`sparPull` floor), her elevator swings her nose at up
-  to `SHARP_RATE` (3.2 rad/s), and a hard pull never buffets or departs her.
-  Only a `postStall` jet's nose still goes up past the stall by hand (a cobra),
-  read off her book wing (`bookWing`). Player and AI alike (dogfight.js
-  throws its manoeuvres sooner, `threat.R < 900`, `cool` 1.2-2.2 s). Just off
-  the sea or a deck (under 25 m) and slow (under 1.6 x stall) she flies her
-  book (`wingFor`), or a seaplane leapt off the water at unstick. The
-  arrow keys swing the view at 1.8 rad/s, so holding Up loops her.
+- The player's aeroplane and the simulation's dogfighters fly one `Pilot` on her book figures (`AGILITY` 1), so
+  neither out-turns the other in the same machine. Cruise flights still turn on `sustainBank` (aero.js), unchanged.
+- **Heavy, as War Thunder and real life have it** (28 Dec 2026, owner's asking: play testers found the flying
+  unrealistic; it took the place of "turning without limit", 12 g at any speed, 13 Dec). Don't bring back a g floor or a
+  roll faster than her book.
+  - A wing gives speed over stall squared (`wingPull`), her spar `gLimit`; near the wing's end she buffets (`p.buffet`, the
+    cockpit's eye shakes) and pays for it in drag (`burble`). A WW2 fighter goes about in 6.5 to 9 s and comes out slow.
+  - `stiff` (aero.js, a share of top speed) is where her ailerons go solid: the Zero and the 109 early, the Corsair and
+    the P-51 late, jets never. `TORQUE` pulls her to one side when slow with the throttle open.
+  - `p.grey`: past `tolerance` g for seconds his sight closes in (`#fly-grey`) and he can hold no more than that.
+  - `instruct` (mouse aim) banks only as far as holds her level (`most`), and begins to roll out by how fast she can roll
+    (`out`: the Avenger swung 14 deg past). A turn held level for ever never spins her; a heavy is kept further off the
+    edge (`big`). By hand she departs only hauled well over her nose, near the stall.
+  - AI: `df.out` (dogfight.js) works out the height a pull-out takes and hauls out straight ahead. Without it one
+    in three lost went into the sea.
 - Set pieces (`MANEUVERS`): the old seven plus `hammerhead` (stall turn) and,
   past the stall, `cobra`, `bell` (Kvochur) and `kulbit`. `Pilot.ps` is her
   nose's angle off her path beyond her wing's (added in `attitudeAlpha`, so
@@ -531,7 +740,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   over her nose (`haul`); slow, where the wing runs out before the spar,
   that is `over` in `substep`: a `postStall` jet's nose goes up off her path
   (a cobra; held on past half a turn, a kulbit) and comes back when let go,
-  anything else departs after 0.8 s (`overT`). Stood on her tail under
+  anything else departs after 1.1 s (`overT`). Stood on her tail under
   12 m/s (no set piece flying) a jet `tailSlide`s (`slide`: path held at
   0 g, nose falls through forward: the bell) and anything else departs.
   `stepFlight` lets the view ride her path only during a spin (`aimAtNose`).
@@ -543,9 +752,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 
 - The aircraft icon's dialog is "Commission Land-Based Aircraft", lists WWII,
   Escorts, Modern, Premium (`BOMBER_ERAS`, `data-bera` in index.html).
-- `p51` (era `escort`, `escort: true`, shared/bombers.js): Tommy's "P-51
-  Mustang" (CC BY, credited), `KINDS.p51` in build/heavy-source.mjs (one
-  airscrew on the centreline; `muzzles` in meta, `MUZZLES.p51` in planes.js).
+- `p51` (era `escort`, `escort: true`, shared/bombers.js): made for the game
+  (`p51.py`; `MUZZLES.p51` in planes.js).
   Flown as a heavy-squadron jet (`stepJet`, six .50s as `cannon`, `dp`):
   `escortFoe` finds the nearest own heavy squadron (her charge) and the enemy
   aircraft nearest it within `ESCORT_SWEEP`; with none she keeps station on
@@ -556,9 +764,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   of 1 or 2). Server: `airKept`/`flightOf` in server/setup.js.
 - B-52H (`stratofortress`): no more cruise missiles. A cell of three with
   27 x 750 lb M117 each (`payload`, `bayAt`), laid as a stick like every
-  heavy's. build/b52-source.mjs cuts her bay out of her belly (`BAY`: doors
-  `doorL`/`doorR` about their hinges, the bay box); b52Model.js hangs the
-  doors, planekit `b52Bomber` hangs the 27 bombs (three rows, three abreast,
+  heavy's. Her bay's doors are parts of her model; planekit `b52Bomber`
+  hangs the 27 bombs (three rows, three abreast,
   three tiers, bottom tier first to go), `liftTrims`, `rackKind: 'stick'`.
   The ALCM code in sim.js stays, unused (`B.alcm`).
 - `build/heavyshot.html` takes `out=1` (outside, not walked aboard) with
@@ -576,8 +783,10 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   ('aa12'|'up'|'rbu'|1) and `hh`, charges `k`, snapshot `am` (mines).
 - Launchers are the models' own: kriss-hull's `elevate` gun option splits a
   launcher into house (trains) and tubes (elevate on a trunnion). The Hood's
-  four shelter-deck UPs are coarse in the model, so all five are cut out and
-  the four drawn as B's roof one (`copy: true`) on the model's seats.
+  five UPs are one drawing (`up20` in royalnavy.py), the four on her shelter
+  deck copies (`copy: true`) on the model's seats; B's stands first.
+- The Hyuga's six are the finer launcher (`rk28` in `build/ships/ijn_mounts.py`, 30 Dec 2026, the owner's asking): shelves of
+  6, 6, 6, 5 and 5 tubes, trunnion 1.17 m up. The Shinano keeps the old `rk12`.
 - Client: `render/thermite.js` (pellet trails, path solved in the vertex
   shader), `render/airmines.js` (canopy, canister, drogue, wire),
   `render/uwblast.js` (see Blasts under the sea). `fx.underwaterBlast(x, y, z, kg)` is called for
@@ -635,9 +844,10 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   `step/60` s after the newest was laid (`b`); the newest rides with her in
   between. Measuring from the moving point once left a trail of two points:
   one straight line from where it started.
-- A burning machine's flame is drawn on her (`PlaneFires`: a stream of soft
-  flame sprites pouring back along her flight path, each facing the eye and
-  drawn out along the stream; crossed blades read as a fan and were dropped) at the place the fire caught:
+- A burning machine's flame is drawn on her (`PlaneFires`: gouts of the fire's film and
+  `LICKS` small torn ones over the hole, pouring back along her flight path; crossed blades read as a fan, and
+  long cards as a stretched streak, 28 Dec 2026: no card much over 2:1. How far it has burnt is added up frame by
+  frame, `fire.ran`, never clock times pace; its key must be the same every frame, or it jumps about) at the place the fire caught:
   `a.fireAt` (shared/airframe.js `whereHit`, the tank or engine hole), sent as
   `fl` (5 numbers a machine: station, 1 engine / 0 tank, x, y, z hundredths).
   Smoke (`smokeRun`) starts at the flame's tip. Flights in `smokeFlight`,
@@ -645,36 +855,10 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `contrails.update` and `planeFires.end` run after the heavies and wrecks
   are placed, so nothing is laid a frame behind its aeroplane.
 
-## Carrier and fighter remodels (`build/plane-remodel.mjs`, Dec 2026)
+## Checking an aeroplane for holes
 
-- The owner's new aeroplane models (Zero, SBD-5, Bf 109, Ju 87 C/D, F6F-5N,
-  F4U-1C, TBD, D3A1 Val) are cut by `node build/plane-remodel.mjs <kind>` off
-  `KINDS` in `build/plane-remodel-kinds.mjs` into
-  `render/<out>Model.data.js` (pieces, meta, and the atlas of the model's own
-  pictures unless `texture: false`); each has a `render/<out>Model.js` and a
-  `<out>FlightModel` in planes.js. `pitch` levels a model drawn on its wheels;
-  `api.toLevel` turns the model's metres to her level frame.
-- A kind's sorter reads `ctx.c` (level), `ctx.m` (the model's own metres,
-  right for faces a cut made too), `ctx.ext`, `ctx.ni` (node), and
-  `ctx.comp` (the face's connected run: `lo/hi` level, `mlo/mhi` model).
-- Thinning: keep each piece's first pass under 65,536 points, or a much
-  harsher pass runs and opens holes (the Corsair's body with her formers in
-  it: budget 40,000 at `err` 0.0025). `errs` sets a piece's own error.
-- War Thunder models (Ju 87, Hellcat, Corsair): none of their pictures, their
-  decals, flags, damage skeleton or aerial wires (dropped by node or by
-  line); painted in the module's shader. The Corsair's node 11 is kept
-  outboard of |x| 2.3 (her gun-bay panels).
-- Inside-out decals (the Val's hinomaru, tail band): `decals: { skin, on }`
-  turns any `on` face lying flat on her skin (within 1.5 cm, parallel) to
-  look the way the skin does, normals too; `face(ctx)` names a way by hand.
-  Keep `skin` to big painted runs (her tail wheel's fork plates turned the
-  tyre) and `on` off rods (her hook's bar).
-- The Val's legs are fixed (in her inner panels); her dive brakes are parts
-  as the Ju 87's; her 60 kg bombs are her 250 kg one (the game's bomb)
-  drawn smaller under the model's racks.
-- Check holes: `if (!gl_FrontFacing) diffuseColor.rgb = vec3(1,0,0)` for
-  a moment in sculptKit's material (paintedMaterial or texturedMaterial),
-  then `build/sculptshot.html?kit=<planekit builder>&args=[false,{}]`.
+- `if (!gl_FrontFacing) diffuseColor.rgb = vec3(1,0,0)` for a moment in sculptKit's
+  `texturedMaterial`, then `build/planeshot.html`.
 
 ## D4Y Suisei made in Blender (23 Dec 2026, owner's asking)
 
@@ -710,6 +894,11 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - A leg's `braces` are parts of their own (`gearSL/R`, `gearUL/R`, `stay: true`),
   each folding about its head in the wing: fixed to the leg, they came up
   through the top of the wing as it folded. A test runs every type's gear up.
+- **Eight more** (27 Dec 2026, owner's asking: "model the remaining aircraft that aren't modeled by you"):
+  Zero (A6M2), Hellcat, Corsair, Dauntless, Devastator, Val, Bf 109T and Ju 87 (one airframe; `SAME` in kitPlane.js
+  makes the C with her bombs and the D with her torpedo). Off published sizes, three-views and photographs; the models they
+  replaced are gone with their credits (`docs/OLD-MODELS.md`). `p.trapeze` is a dive bomber's yoke: it swings her
+  bomb clear of the airscrew (`open` on a store). The Zero's and the Val's tips fold in kitPlane.js (`TIPS`).
 - **The nine catapult seaplanes** (23 Dec 2026, owner's asking: Ar 196, OS2U,
   MB.411, Loire 130, Walrus, KOR-1, Ro.43, C.XI-W, E13A) are of the kit too; their
   sculpts and Meshy models are gone. Only the Jake has a bomb bay (as in life:
@@ -741,6 +930,23 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `kitLoadFor(kind, role, load)` says which load is drawn; a store hung on a
   wing folds with it.
 
+## The heavies made in Blender (27 Dec 2026, owner's asking)
+
+- Lancaster, B-17G, B-29, He 111, Ju 88, B-52H, P-51D, both Me 262s, A-10 and AC-130 are of the aircraft
+  kit: `build/airkit/kinds/`, with `heavy.py` (shells, windows, turrets) and `cabin.py` (insides). Off
+  published sizes, three-views and photographs; the models they replaced, their scripts and credits are gone
+  (`docs/OLD-MODELS.md`).
+- The six that can be walked have an inside of their own, packed apart:
+  `make.py <kind> <dir> --inside`, `airkit-pack.mjs <kind>Inside <dir>`. Crew, seats and floors are in
+  its meta. `things`, `half` and `ceil` there are what a man walks round, between and under: a test walks each from end to end
+  (27 Dec 2026: a turret man or a pilot's seat had shut the Lancaster's, the B-17's and the B-29's gangways). **After moving a man or a turret** run the checks "every airman aboard every bomber..." and
+  "every bomber has an inside...": he must be inside her skin with his turret trained both ways.
+- `render/kitHeavy.js` is where they all come from: outsides fetched before a battle (`loadHeavies`), an inside
+  when it is wanted, one far off drawn coarse (`heavyAfar`). Planekit's lofts stand in until she is in.
+- `OWN` in a script is the strip each side has a picture of its own for (letters read right both ways). Its
+  shading is copied from the port side, so what is on one side only (the AC-130's guns) must be wiped off the other's.
+- `OVER_HER` (game.js) is how high the lookout's view stands over each, clear of wings and airscrews.
+
 ## Heavy bombers: bays, sticks, insides (Dec 2026)
 
 - Bay doors open on every machine of a formation and the bombs fall out of
@@ -763,16 +969,9 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   camera, gun tracer and shell-camera wait follow a living machine.
   `takeHeavy` starts the pilot there and `leadFromLiving` (sim.js, called in
   `flyBomber`) hands that machine slot 0, moving the formation onto her.
-- Insides (`bomberInterior.js`): `clearInside` cuts the model's own faces
-  out of the cabin (the wing's skins and spars that ran through it),
-  subdividing faces that cross it; the cut copy keeps `userData.fullGeometry`
-  for `hullOf` (crew fits). Floor pits are closed (3 m window), the flight
-  deck is raised floor with steps, a catwalk bay's well loses its end walls
-  (`openWellEnds`, `bayWell` on the bay mesh), the B-29 crawls over hers
-  (`tunnel`). Materials carry a little emissive so the deckhead isn't black.
-  `build/heavyshot.html?kind=` (static server on :8765) photographs it;
-  re-run `node build/fit-crew.mjs` after moving stations (it skips kinds
-  with no inside; the Betty's fits are kept by hand).
+- Insides are models of their own (`Inside` in each kind's script), fetched when a man goes aboard
+  or her cutaway is asked for (`loadInside`). `walkStep` (bomberInterior.js) walks him;
+  `build/heavyshot.html?kind=` (static server on :8765) photographs one.
 
 ## Aircraft damage, pieces, armour and crashes (Dec 2026)
 
@@ -929,6 +1128,22 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - The watch banner ("Watching ... / View / Back to my bridge") folds to a
   tab (`#watch-tuck`, `.watch-banner.tucked`, kept in
   `steel-currents:watch-tucked`).
+
+## Memory on the graphics card (28 Dec 2026, owner's asking: no crash on an iPad, nothing given up to the eye)
+
+- `?perf=1` or Options > "Performance figures": frame times, calls, triangles and what the card really holds (`telemetry.js`;
+  `__perf.now()`, `.log` a line a second, `.lose()` and `.restore()` take the picture away and give it back).
+- `render/cardwatch.js` (`watchCard(gl)`, called for every renderer) counts every byte sent to the card, and packs normals on their way there
+  into 4 bytes for 12. The game's own arrays are untouched. A normal handed over any other way than `setAttribute('normal', ...)` is not packed.
+- `render/lod.js` `rest()`: a buffer drawn only as its coarse copies for 15 s, or not drawn at all for 30, comes off the card (the game keeps it)
+  and goes up again at 6 MB a frame, a copy standing in. It is most of the saving: seven ships' hulls 369 MB to 85.
+- The films of fire, smoke and water go to the card packed (ASTC 5x5) where it can take them (iPads, most phones), at their full size: `render/sheets.js`
+  (`openSheet`), `render/*FilmAstc.data.js`. **After baking a film again run `python build/prepare-film-astc.py <film>`** (a test asks); its head says what it
+  needs. A card that cannot take them, or a build without the files, opens the JPEGs as before. Sheets are shared by every scene (`userData.shared`): never dispose them.
+- While the picture is lost the battle waits: `net.hold` (an order to the battle's thread, as the page's own messages kept it going) and `audio.hush`.
+- The governor goes by the 90th percentile of 2 s of frames, down 8% a step, up 6% after 6 s. `fpsCap` (Options > Frame rate) is 0, 60 or 30.
+- `TitleScene.dispose` lets go of its ships before taking them out of the scene: before, each battle left 50 MB on the card.
+- Measured in a software renderer, so bytes are true and frame rates are not: only a real iPad can say those.
 
 ## Torpedoes, bombs that always burst, and hulls that snap (23 Dec 2026, owner's asking)
 
@@ -1113,15 +1328,19 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 
 ## Missile launches (22 Dec 2026, owner's asking)
 
-- `shared/launch.js` (`LAUNCH`) says how each kind leaves a ship. Everything
-  out of a cell, box, canister or tube goes **cold**, the American ones too
-  (the owner's decision; the real Mk 41 lights its motor in the cell): lid
-  open, thrown out by gas with nothing burning (`eject` m/s), motor lit
-  `light` s after the mouth. Only `uragan` and `osa`, off an arm, light on the
-  rail. Never go back to a motor lit in its tube; a test holds it.
-- Timed off real film (Admiral Golovko, 24 Sep 2024; Stoikiy, 20 Sep 2023,
-  archive.org): out at ~50 m/s, dark brown gas, lit ~0.9 s later, already
-  leaning over. Heavy rounds are thrown slower.
+- `shared/launch.js` (`LAUNCH`) says how each kind leaves a ship, **as the real one does** (27 Dec 2026, owner's decision; it
+  replaced his all-cold one of the 22nd). Hot, motor lit in the tube: everything American, the Aster 15, the Moskit, the Vulkan, and
+  the Granit (`wet`: her tube is flooded first, so steam). Cold, thrown out by gas and lit in the air: the S-300F, the Kinzhal, and the
+  Mistral (its first motor burns out in the tube: 40 m/s, lit 15 m off). Uragan and Osa light on their arm. A test holds the list.
+- Hot: `Missiles.launch` starts a `vent`, burning while the missile climbs its tube: a sheet of flame and white smoke up the uptake
+  between a Mk 41's rows of cells, or out of the back of a canister; then it smothers the deck (`wash`). No smoke is laid in the tube.
+- Cold is timed off real film (Admiral Golovko, 24 Sep 2024; Stoikiy, 20 Sep 2023, archive.org): out at ~50 m/s, dark brown gas, lit
+  ~0.9 s later, already leaning over. Heavy rounds are thrown slower.
+- **A launcher is seen to do its work** (27 Dec 2026, owner's asking: "I don't see anything rotating"): the order holds the round (`hold`)
+  till the lid is open or the launcher is round on the bearing and tilted up (`trainTime`; `S.laid`), and it leaves by its own cell
+  (`TRAINED`, `cellOf` in launch.js: Mk 29, Mk 49, Sadral; `c` on `mslOrder`). A new launcher needs its row; a test measures it off the
+  model. Smoke leaves a tube no broader than the tube, or it hides the lid.
+- `SmokeTrails`' `lean` draws a puff at its near side, so a deck does not cut it off in a straight line (missiles' smoke only).
 - sim.js `launchLine`/`stepAway` fly it; `mslOrder` opens the lid, `mslLaunch`
   is it moving. Wire: `a` waiting for its lid, `u` still in its tube, `ag` age,
   `ar` off an aeroplane.
@@ -1232,7 +1451,7 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   head). **A new ship, or a stern that moved, needs her row**: a test asks
   every ship for screws and rudders, clear of each other hard over. Shafts and
   brackets the model leaves out are `shafts` and `arms` (Nimitz, Charles de
-  Gaulle, Mutsu, Yubari, Tenryu, Kitakami, landing craft).
+  Gaulle, Yubari, Tenryu, Kitakami, landing craft).
 - The shapes are other ships' own, cut by `build/prepare-stern-gear.mjs` into
   `render/sternGearShapes.js`: `broad` and `slim` (modern) blades set round a
   boss in any number, and `rudder` and `spade` for ships whose model has none.
@@ -1349,6 +1568,10 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   outside) and `client/js/periscope.js` (up to one in the conning tower: 1.5x / 6x, bearing
   ring, too deep below periscope depth). An eye down among the crests: the sea's fan starts
   12 m behind it (`low` in `Ocean.aim`), or there is a gap in the sea before the glass.
+
+- **Aboard any ship, on foot or at her gun, `conned()` is that ship** (25 Dec 2026): her plate and keys, her dive
+  key too. A key pressed while a thumb may be on the stick goes through `onTap` (`client/js/tap.js`), not `click`:
+  Safari makes no click of a second finger. The scope's keys show from the moment it is asked for (`.rising`).
 
 ## Sonar (22 Dec 2026, owner's asking)
 
@@ -1502,11 +1725,16 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - The B-25 was drawn at 0.9; she is 20.6 m now (`scale` in `build/airkit/kinds/mitchell.py`, taken by
   `airkit-pack.mjs`), sixteen of them ranged afresh on the Hornet, each taxiing out clear of the rest.
 - The game's Zero is an A6M2 (12.0 m).
-- The LCM is 6.4 m across (she was 9.5): `narrow()` in `build/prepare-vehicles.mjs`; the well still takes two Shermans.
+- The LCM is 6.4 m across (she was 9.5): the well still takes two Shermans.
 - **Beams**: the Lexington was drawn 43 m wide at the waterline, the Akagi 36, the Hornet 29; the Lorraine 22.6 for 26.9.
   `build/true-beam.mjs <ship>` puts that right **in her hull data** (so the fleet scan's mending is kept) and marks the file:
   run it again, once, on a hull cut afresh; but not on the Lorraine, whose script does the same to her model
   (`build/broaden.mjs`). `turns` in a carrier's `citadel` lets her belt follow a side that turns out.
+- **Yamato, Shikishima, Satsuma** (24 Dec 2026, owner's asking, though donotredo: size only). Bulges 38.9 m across (drawn 40.4;
+  `build/yamato-beam.mjs`, nothing over 3.5 m up moves), screws 5.0 m across (4.3 before), the outer shafts carried out and down to clear
+  them (`build/shaft-out.mjs`). Both are run on her Hull and Skin data and mark it: run them again, shafts first, on a hull cut afresh.
+  The two grown ships were never built, so their hulls are the design's size; what is a real gun on them is its own size: `trueSize`
+  (krissShip.js) for the 25 mm and the Shikishima's 15.5 cm, `slimBarrels` (satsuma.js) for the 100 mm. Arcs in surveyedArcs.js. A test holds all of it.
 - Checked and left: tanks, coast guns, heavies and men are within a few percent; some hulls are 1-3% short. The
   Ticonderoga is a design never built, at her modeller's size.
 
@@ -1529,7 +1757,6 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   - `build/pack-data.mjs` packs strings with a mark before their base64
     (`x1:`, `data:image/jpeg;base64,`): the aeroplanes' data went out unpacked.
   - Fighters too broad to stand two abreast in a hangar stand in line down it.
-  - The Scharnhorst's port bank has its own `launch`, off the model.
 - Still failing after that (33, full suite 22 Dec 2026; every one failed the same
   before it, none looked into):
   - a bomb can be followed down the way a salvo can
@@ -1614,6 +1841,26 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   Since then "the arsenal lists every weapon aboard..." fails on the Pensacola, whose `datasheet.tertiary` is no list
   (it wants `[...]`); her page in the shipyard throws on it (`armsSheet`).
 - 24 Dec 2026, full suite after the real sizes and lifts: nothing fails that is not listed above.
+- 25 Dec 2026, full suite after the Yamato, Shikishima and Satsuma were put to size: one fails that is not listed above, "a
+  helicopter drops her homing torpedoes by hand..." (passes run by itself).
+- 25 Dec 2026, full suite after the pins on land: five fail that are not listed above, all the same without that work:
+  "a gun shoots between its own stops...", "a heavy's turrets fire at the fighters...", "a fighter cannot reach a formation...",
+  "every aeroplane goes up and down her own ship's lift..." (the Enterprise's Dauntless, 1.85 m over the edge of her lift), and
+  "a squadron always comes back..." (by which checks ran before it).
+- 27 Dec 2026, after the debris, magazines, towns and windows: the checks these touch were run in pieces, not the full suite;
+  nothing fails that is not listed above. "every blow in a battle..." had failed by its dice: a second shell in the tick a gun ashore was
+  silenced was written down in full (`bat.left` in `silenceGun`). A test process needs the whole 6144 MB: at 5000 it dies as it loads.
+- 27 Dec 2026, after the last aircraft were modelled and the live branch merged: some 500 checks run (all to do with aircraft,
+  carriers, battles, yards and files), not the ships' own. Two fail that are not listed above, both the same without that work: "the
+  arsenal lists every weapon aboard..." (the Fubuki's 13 mm) and "the bridge a shell opens is her own..." (the Takao's wheel).
+- 28 Dec 2026, after the heavier flying: the 590 or so checks that touch aircraft, battles, the page or the files changed were
+  run, not the ships' own. One fails that is not listed above, not looked into: "the Lancaster, Fortress, Heinkel and Junkers are whole
+  and flying" (the Lancaster's insides; no model was touched). Slices of 24 two at a time ran out of memory: a dozen checks a process does not.
+- 28 Dec 2026, after the light, shadows and presets: the 98 checks that touch the page, the scene, the yards and the
+  files changed were run, not the full suite. Three fail, all listed above. One test process at a time on a 15 GB machine: two were killed.
+- 29 Dec 2026, after the rounds in the air and their dispersion: some 200 checks that touch guns, shells, tracer or game.js were run, not
+  the full suite. Two fail that are not listed above, both the same without that work: "no piece of a gun stands in mid-air" and "you cannot
+  see straight through a gunhouse". A check that hangs on whether one battle's dice hit goes over several seeds (`shoot`'s `seed`).
 - The container is restarted when a session goes idle, and a background suite is
   lost with it: run it in small slices that each leave a mark when done, and
   stay with it.
@@ -1648,27 +1895,27 @@ The owner asked for every ship off a Sketchfab model to be remade off that
 model, in the Satsuma's textures, free of War Thunder / World of Warships
 traces, and marked `DONOTREDO` (header in her build script and render file,
 a line over her class in `shared/ships.js`) once checked. Done so far:
-Fletcher, Tone, Akizuki, Atlanta, Aoba, Furutaka,
-Ōyodo, Fargo, New Orleans, Pensacola, Wichita, Trento, Fiji, Algérie,
+Fletcher, Tone, Atlanta, Aoba, Furutaka,
+Ōyodo, Fargo, New Orleans, Pensacola, Wichita, Trento, Algérie,
 Chapayev, Cleveland, Hipper, Dido, Kitakami, Yubari, Tenryu, Fubuki,
 Samidare, Shimakaze, Yugumo, Z1, Tribal, Soldati, Evarts, Condé, Agano, Aki, B-65,
 H-class, Andrea Doria, Tosa, Napoli, Amagi, Nagato, Musashi, Roma, Dunkerque,
-Richelieu, Lorraine, Surcouf, Warspite, Renown, Repulse, Revenge, Vanguard, Lion,
-Iron Duke, Victory, U-class, Akagi, Hōshō, Ryūjō, Sōryū, Taihō, Shinano, Aquila,
-Béarn, Illustrious, Implacable, Mutsu, Takao (and the Maya, off the same model),
-Shōkaku, Mogami, Suzuya, Yodo, Borgia, Morosini, Agincourt, Ajax, County, Leviathan, Charles de Gaulle
+Richelieu, Lorraine, Surcouf, Revenge,
+Victory, U-class, Akagi, Hōshō, Ryūjō, Sōryū, Taihō, Shinano, Aquila,
+Béarn, Implacable,
+Shōkaku, Mogami, Suzuya, Yodo, Borgia, Morosini, Agincourt, Ajax, County, Charles de Gaulle
 (Session A's list is all done). Two sessions share the rest; fetch and merge
 before picking, and take only your own side's:
 
 - Session A: every Japanese, Italian, French and British ship (Akagi, Amagi,
   Hōshō, Musashi, Nagato, Ryūjō, Shinano, Sōryū, Taihō, Tosa, Aquila, Napoli,
-  Roma, Béarn, Dunkerque, Lorraine, Richelieu, Surcouf, Illustrious,
-  Implacable, Iron Duke, Lion, Renown, Repulse, Revenge, Vanguard, Victory,
+  Roma, Béarn, Dunkerque, Lorraine, Richelieu, Surcouf,
+  Implacable, Lion, Revenge, Vanguard, Victory,
   Warspite, U-class).
 - Session B: every American, German, Soviet and Argentine ship (Balao,
   Enterprise, Essex, Gato, Lexington, Maine, Maryland, Midway, New
   Mexico, Pennsylvania, Puerto Rico, Ranger, Tennessee, Texas, Wasp, Beowulf,
-  Frithjof, Hannover, Hildebrand, Kurfürst, S-boat, Type VIIC, Type VIIC/41,
+  Frithjof, Hildebrand, S-boat, Type VIIC, Type VIIC/41,
   Z57, Arkhangelsk, Kirov, Nakhimov, Sevastopol, Stalingrad, Ushakov, San
   Martín).
   Session B's done (each marked DONOTREDO): all of its list.
@@ -1676,8 +1923,8 @@ before picking, and take only your own side's:
   9 Dec 2026): Oregon, Alaska, Brooklyn, Indianapolis, North
   Carolina, Tillman, Ticonderoga, Hornet, Burke, Higgins, Liberty, Salem,
   Scheer, Hagen, Slava, Sovremenny, Kuznetsov, Guangzhou, Ford, Nimitz.
-  The rest of Session A's nations' (Mogami, Suzuya, Yodo, Takao, Mutsu,
-  Shokaku, Borgia, Morosini, Agincourt, Ajax, County, Leviathan, CdG) are
+  The rest of Session A's nations' (Mogami, Suzuya, Yodo,
+  Shokaku, Borgia, Morosini, Agincourt, Ajax, County, CdG) are
   Session A's. The textured ones (`textured-hull.mjs`, World of Warships
   exports wearing the game's own pictures) are ported to kriss-hull, whose
   `auto: { names }` kinds find their mountings by the model's node names
@@ -1687,8 +1934,8 @@ before picking, and take only your own side's:
   mounting the runs of other pieces in more boxes (rafts on a turret's roof).
   A light gun her datasheet has that the model doesn't draw takes `copy:
   true` (krissShip stands a copy of the model's own on her deck).
-  Done (DONOTREDO): Oregon, Alaska, Indianapolis, North
-  Carolina (her 1945 Bofors and Oerlikons are the Alaska's, planted), Liberty (steel decks; her Oerlikons
+  Done (DONOTREDO): Oregon, Alaska, Indianapolis,
+  Liberty (steel decks; her Oerlikons
   are the KGV's, borrowed, as a test asks for them), Brooklyn (her 5"/25s are
   the Indianapolis's, planted where the model drew twin 5"/38s; her catapults
   are seaplaneFits.js's, `astern: true` for a pair stowed pointing aft), Des Moines
@@ -1699,10 +1946,7 @@ before picking, and take only your own side's:
   rip, is dropped; a gun `test` in her script lets the Mk 71's sleeve elevate
   with its barrel), Tillman (her four hull sections' stepped bottoms are
   lofted again as one skin under water, `build/loft-bottom.mjs` run as her
-  `reshape`; her Kingfishers' catapults are seaplaneFits.js's), Arleigh
-  Burke (steel decks; her rails are see-through sheets in the model, taken off
-  by kriss-hull's `clearSheets`; her Phalanx are the owner's, as the
-  Ticonderoga's; floated 9.4 m deep on the model's own waterline), Admiral Scheer and Graf Spee (one model, two krissShips in
+  `reshape`; her Kingfishers' catapults are seaplaneFits.js's), Admiral Scheer and Graf Spee (one model, two krissShips in
   `render/scheer.js`; her stepped bottom lofted by `loft-bottom.mjs`; roof
   3.7 cm twins ride their turret, `ride` in krissShip's lightGun; her
   catapult is seaplaneFits.js's), Hagen (a World of Warships export: her
@@ -1728,44 +1972,15 @@ before picking, and take only your own side's:
   texture from overhead (`FORD_DECK_MARKS`, 0.1 m a pixel; her lifts' tops
   too): a face at a time her markings came out ragged. `deckGeo`/`deckMat` in
   supercarrier.js; `userData.keepUv` keeps its UVs through `mergeStatic`.
-  The Kuznetsov is built off the owner's finer upload
-  (`cv_admiral_kuznetsov_war_thunder-balanced-compressed.glb`) with
-  `build/deck-picture.mjs` (the Ford's method as a module) for her flight
-  deck and lifts' tops; her ski-jump stays face-painted. Her rust-brown
-  platforms are picked by colour and go Satsuma steel, her weathering greys
-  one Satsuma grey (`AS` in her script; `as` in `satsumaPalette` now
-  overrides even a coloured shade). A new model moves her seats and ramp:
-  copy Kashtans, missile cells and `runHeight` into her class off the build
-  log and her tests.
-  Polished (20 Dec 2026, owner's asking): her six AK-630s stand on the
-  model's own (nodes 6, 7, 67; the owner's AK630 drawn on each), none on her
-  flight deck. Holes and cracks found by rendering her outside, her insides
-  and her mountings in three flat colours from 48 cameras and counting the
-  pixels that show her insides (47,760 down to ~150 specks; the hangar doors'
-  code-built frames are meant): `seams` before cutting (open edges within
-  8 cm welded/split), deck greys merged by final paint, thinned to 300k at
-  0.003 (0.012 had crumpled sponsons and boats away), every face over 3 m
-  two-sided, walls' feet carried down to the deck under them (`FOOT`),
-  pinholes (a corner on another plate's edge) split, lifts by their plates'
-  height (`liftSurface`), her flight deck's slits plated and the picture
-  laid again 3 cm under itself (`DECK_UNDER`), a skirt off its outline
-  (`deckSkirt` in kuznetsov.js), and a dark underside to each lift's top
-  (supercarrier.js, all four carriers). Sliver-closing above 2 m
-  (`CRACK_Y=60`) was tried: it plated over the lattice under her island.
-  Her runway in full detail (20 Dec 2026, owner's asking): `deckMarks(...,
-  { full: true })` keeps her deck's wear, tyre marks, scorch and tie-down
-  lines (only each 1.5 m stretch's tint is taken off, and dark stretches are
-  lifted by their surroundings' lightness); `deckPicture(..., { normals:
-  true })` reads the model's normal map into the picture's frame, sent as
-  `DECK_MARKS.nrm` and drawn as an object-space normal map by `deckMat`. The
-  model's deck texture is 1024 square (~7 px a metre), so 0.1 m a pixel holds
-  all of it. Her lifts' own nodes (13, 24 tops, 8 cm proud; 27, 32 girders)
-  had stayed in her hull, a plain plate over each lift that never went down:
-  now `LIFT_OWN` in her script. And `deckMat` swapped its picture in with
-  `tex.image = img`, which three.js refuses once the 1x1 stand-in is on the
-  card (its size is fixed), so every super carrier's deck drawn before its
-  picture loaded stayed plain grey: it now disposes the texture and gives it
-  a new `Source`.
+  The Kuznetsov is the game's own (`build/ships/kuznetsov.py`, 25 Dec 2026), cut like any ship made for
+  it (`cutShip` with `carrier`) and still put together by supercarrier.js: `kuznetsov_deck.py` paints her
+  flight deck, triangulates it up her ramp and makes her lifts (`kuznetsovDeck.data.js`; run it again after
+  a change to her outline, lifts or missile hatches), and `kuznetsov.js` gives her deck's own level, since
+  the cut's `DECK.y` is her ramp's lip. `cats[].to` leans a take-off run, `landLean` her landing strip.
+  supercarrier.js: a dark underside to each lift's top (all four carriers); `DECK_MARKS.nrm`, normals in her
+  own frame, drawn by `deckMat`. `deckMat` once swapped its picture in with `tex.image = img`, which three.js
+  refuses once the 1x1 stand-in is on the card (its size is fixed), so a deck drawn before its picture
+  loaded stayed plain grey: it disposes the texture and gives it a new `Source`.
   The Missouri (1991, Sketchfab, unclaimed) is Session B's too (11 Dec 2026),
   done: her own pipeline with `satsumaPalette` (greys by the model's own
   lightness, as her LIFT is 1.85; teak by `isWoodShade`) and
@@ -1786,54 +2001,25 @@ before picking, and take only your own side's:
   her insides inside her narrowest side over two metres up and down (her
   frames stood out through her plating at the waterline, where she is narrow
   under a hard flare).
-  The Nimitz's and Ford's close-in defences (11 Dec 2026, at the owner's
-  asking): their Phalanx are the owner's own (`phalanx.data.js`, as the
-  Ticonderoga's) on a round pedestal (`pedestal` on a `cfg.guns` piece in
-  supercarrier.js) that keeps the muzzle where the model's stood; both
-  carry the Ford model's Mk 29 Sea Sparrow and Mk 49 RAM
-  (`carrierLaunchers.data.js`, written by prepare-ford-hull.mjs), the
-  Nimitz model's being crude (her Mk 29's covers crumpled, her RAM's cells
-  ragged holes). `build/carrier-launcher.mjs` cuts each launcher into what
-  trains and its guide boxes, which elevate on their trunnions: stowed as
-  the model raises them (15 deg), laid up to `LAY` when `trainLauncher`
-  fires them, down again after.
+  The Nimitz and the Ford are drawn for the game (`build/ships/supercv.py`); their
+  Mk 29 and Mk 49 launchers are `usn_modern.py`'s and elevate on their trunnions, laid
+  up to `LAY` when `trainLauncher` fires them, down again after.
   A test
   ("every ship marked remade in the Dec 2026 pass") checks every marked
   render file wears the look and is marked in her script and class.
 - Not in the pass: Iowa, Ise, Kongō, Montana, Owari, Yumihari, Hyūga.
 - New models (12 Dec 2026, the owner's uploads for ships that had only the
-  old hand sculpts): Bismarck and Tirpitz (KojfDiscord's Bismarck, one data
-  file `bismarck2Hull.data.js` from `prepare-bismarck-hull.mjs`, two
-  krissShips in `render/bismarck.js`; the Tirpitz's quadruple banks are the
-  Hagen's tubes planted at (±14.6, -14.6) between her catapult and her after
-  15 cm; the Bismarck has no `tubes` in her class so they aren't drawn on
-  her). The old sculpts' data (`bismarckSculpt.js`, `scharnhorstSculpt.js`)
-  stay only while the Graf Zeppelin's script reads their guns. Turrets turn
+  old hand sculpts): the Tirpitz and the Bismarck, until their own models (below). Turrets turn
   on the barbettes the ring survey found (`pivots` in each script).
-  Scharnhorst: KojfDiscord's model (`prepare-scharnhorst2-hull.mjs`,
-  `scharnhorst2Hull.data.js`, `render/scharnhorst.js`); her roof 3.7 cm
-  ride her forward 15 cm turrets (`turret: 'sec N'` on a light mount,
-  krissShip's `secMounts`). Hood: KojfDiscord's "HMS Hood (War Thunder)" as
-  she was in May 1941 (`prepare-hood-hull.mjs`): four 15-inch twins, seven
-  twin 4-inch (one drawing, `shared`), three octuple pom-poms, `secondary:
-  null`; her bow tubes' mouths 0.2-0.6 m inside her plating (a test). Rodney:
-  KojfDiscord's "HMS Nelson (War Thunder) Tusk Force", the class in 1944-45
-  (`prepare-rodney-hull.mjs`): turrets and 6-inch on the rings the model
-  draws (node 59), six 4.7-inch, five quad pom-poms (one on B's roof,
-  `turret: 'B'`), fifty-nine Oerlikons (one drawing; the six on X's roof
-  ride X and their tubs are X's own). Her aerials and backstays are bars
-  half a metre through in the model, made wires by `rigging: { faces: 64,
-  across: 0.55, skin: 2.1 }` with a `not` box under 19.5 m so no gun barrel
-  is taken for one. Her old sculpt files and glbs are gone. The Hood's
-  barrel collars at her gunhouse faces are a node of their own (69), in
-  her `MAIN`: left in her hull they hung in the air when a turret trained
-  and blocked its barrels (her first survey gave A 2-8 deg).
+  Scharnhorst: her own model now (below). A light mount rides a turret of the
+  secondary battery by `turret: 'sec N'` (krissShip's `secMounts`). Hood: her own model
+  now (below). Rodney: her own model now (below).
   Fusō (`prepare-fuso-hull.mjs`, KojfDiscord's, as in 1944): No.6's box
   starts at 1.3 m, as her gunhouse and barbette are one run reaching down
-  to 1.75 m (above that it stayed in her hull). Matsu (KojfDiscord's): her No.1 is a single
-  5-inch, No.2 a twin, so her class's turret carries `piece: 'main1'`
-  (krissShip reads `t.piece` before her main kind). Yukikaze (KojfDiscord's
-  "Leviathans", 1945): `prepare-yukikaze2-hull.mjs`,
+  to 1.75 m (above that it stayed in her hull). Matsu (the game's own,
+  `build/ships/matsu.py`): her No.1 is a single 12.7 cm, No.2 a twin, so her class's turret carries `piece: 'main1'`
+  (krissShip reads `t.piece` before her main kind). Yukikaze (the game's own,
+  `build/ships/yukikaze.py`): `prepare-yukikaze2-hull.mjs`,
   `yukikaze2Hull.data.js`; the old `yukikazeHull.*` and its source stay, as
   the Satsuma (donotredo) borrows her twin 12.7 cm from them. Model-drawn
   tube banks are fitted by `buildShip`, so tube tests build through it and
@@ -1845,42 +2031,10 @@ before picking, and take only your own side's:
   `side`, then `deck.endMatrix`): runOut/runBearing/runHeading/runHeight.
   The Bismarck's two cars stand 5.75 m out (`a`) so their Arados don't
   overlap.
-  Massachusetts: kriss50's "USS Alabama" (`prepare-massachusetts2-hull.mjs`,
-  `massachusetts2Hull.data.js`; not War Thunder, no flag): three 16-inch
-  triples, ten 5"/38 twins (`sec`, `rests` PI for the after four), twelve
-  quad Bofors (`quad`, claimed before `main` so its shields go with it; the
-  two on No.2's and No.3's roofs ride them, `turret`) and fifty-two
-  Oerlikons (`oer`, one drawing). Pivots off the ring survey. The model's
-  catapult girders are `removeFaces`; seaplaneFits.js's stand in.
-  King George V: the Lion's model brought to her 227.1 m
-  (`prepare-kgv2-hull.mjs`, `kgv2Hull.data.js`; boxes in the Lion's metres
-  scaled by `K`), at the owner's asking (ignore `KingGeorgeV.glb`). The
-  model's 5.25-inch and four pom-poms (the after pair `remove`d); her 14-inch
-  are the old sculpts' (`build/kgv-sculpt-guns.json`, repainted, `each` on
-  `main`); her Bofors and Oerlikons the sculpts' too, stood by `copy` with
-  `y` on seats picked flat and clear. The model's Walrus, car, flag and the
-  director over X's roof are `removeFaces`; her screws are a `screw` kind.
-  Graf Zeppelin: Mixmamo.studio's model (`prepare-grafzeppelin2-hull.mjs`,
-  `grafzeppelin2Hull.data.js`, `render/grafzeppelin2.js`, a carrier.js
-  carrier like the Sōryū's), `shiftX` 2.68, her nine parked aircraft
-  dropped; flight deck planked in the Satsuma's teak, its round-down aft
-  given by `carrier.profile`. Eight twin 15 cm in casemates (`main`), six
-  10.5 cm twins (`dp`), eleven 3.7 cm twins (`aa37`) and seven 2 cm
-  Vierlinge (`aa20`), all the model's own. Her old sculpt module and data
-  are gone.
-- G3 and N3 (12 Dec 2026, at the owner's asking): HMS Maid Nelson's World of
-  Warships kitbashes, remade in the look (`warspitePaint`, as their decks
-  are wound either way up; `deckRuns` where X's barbette and the G3's
-  shelter deck were read as her deck; grilles dropped, and the N3's game
-  wind vane, `Wind_Direction`). Their 16- and 18-inch and their 6-inch and
-  5.25-inch now elevate on their trunnions (barrels split off the
-  gunhouse); the N3's 18-inch barrels were left in her hull before (her
-  turret boxes ended short of their muzzles). Seats were copied from the
-  build log into ships.js.
-- PT boat (12 Dec 2026): ThomasBeerens' Elco in the look, her deck planked.
-  `cutAll` (her flared sides stand inside her deck edge, so her side faces
-  weren't cut along the paint lines and her boot topping came out as a black
-  sawtooth) and a boot topping a foot deep (`PT_BOOT`, 0.33 m).
+  King George V: her own model now (below).
+  Graf Zeppelin: the game's own model now (`build/ships/grafzeppelin.py`),
+  asMade, floated so that her keel fittings are her lowest point (draught
+  8.57 in her prepare script), or her flight deck's plates miss their profile.
 - Guns turn on their rings (12 Dec 2026, the owner's G3 shot): kriss-hull
   seats a mounting at the middle of its foot, and a gunhouse that overhangs
   aft has that well abaft its barbette, so trained it swung off its ring
@@ -1895,9 +2049,8 @@ before picking, and take only your own side's:
   reading said otherwise (the Morosini's A and B were right as they were).
   Rebuilt for it, only `GUNS` and `MOUNTS` were spliced into each ship's
   data (her hull is as checked); seats were copied into ships.js (Graf Spee
-  and Maya take the Scheer's and Takao's). Missouri and Soyuz have their own
-  `PIVOTS`; Iowa's 5-inch and the Ise/Owari's No.2 and No.4 too
-  (ise-config).
+  takes the Scheer's). Missouri and Soyuz have their own
+  `PIVOTS`; Iowa's 5-inch too.
   Second pass (the owner's Kirov shot: No.1 trained bared its ring): the
   survey's W-pass reads each ring at the gunhouse's own breadth W (upright
   hull faces, judged face by face, from foot -1.5 to +0.6 m, `wlo`/`whi`;
@@ -1913,8 +2066,7 @@ before picking, and take only your own side's:
   County, Doria, Dunkerque, Fargo, Fletcher, Furutaka, Hyuga, Kirov,
   Kurfürst, Lorraine, Nevada, Ōyodo, Roma (152s), S-boat, Shimakaze, Soyuz,
   Stalingrad, Ticonderoga (No.1 back to 59.11), Trento, Ushakov, Wichita.
-  Several first-pass "false rings" (Roma, Doria, Kirov) were real. Rodney
-  is measured by hand and was left. Donotredo, at the
+  Several first-pass "false rings" (Roma, Doria, Kirov) were real. Donotredo, at the
   owner's asking: the Yamato's main turrets stood 2.05 m abaft their
   barbettes (7.5 m round), now `ahead: 2.05` in yamato-config (grown for
   the Shikishima, `KZ` for the Satsuma); her 15.5 cm take `ahead` 0.77.
@@ -1935,24 +2087,24 @@ before picking, and take only your own side's:
 ## Fix pass (13 Dec 2026, the owner's list of holes, wires and removals)
 
 - `plates` (kriss-hull): flat two-sided plates closing a gap the model
-  leaves open (Takao, Ise, Owari, Shōkaku, Sōryū, Implacable), in her own
+  leaves open (Ise, Owari, Shōkaku, Sōryū, Implacable), in her own
   metres. On a carrier put them more than `carrier.tol` under her flight
   deck (else they come up with the model's deck) and, outside her island
   box, more than 0.35 m under (else carved off her runway); a plate standing
   alone wants a `floaters.keep` box.
 - Hull sections whose bottoms don't meet (light through the seams):
   `loftBottom` (build/loft-bottom.mjs) as `reshape`, `hull` a regex or an
-  array of node numbers (Yubari, Tenryu, Kitakami, Mutsu).
+  array of node numbers (Yubari, Tenryu, Kitakami).
 - A full rebuild of an older ship often moves her guns (the script has
   drifted since she was checked): compare `GUNS`/`MOUNTS` with git and put
   the checked ones back where nothing about her guns was asked for.
 - krissShip's armour deck and barbette feet now sit under the deck the
   surface reports (`topAt`), so the bluish armour sheet no longer stands
   above a lower deck (the Napoli's and Warspite's "deck plates").
-- The KGV's and Lion's 5.25-inch: the model draws no barrels, so the Dido's
+- The Lion's 5.25-inch: the model draws no barrels, so the Dido's
   twin 5.25-inch is borrowed (`borrowGuns(..., { retrain: false })` keeps
-  the model's rests). The KGV has no Bofors now (owner's asking).
-- Taller hulls (Lorraine +2.0 m, Großer Kurfürst +1.5 m, owner's asking):
+  the model's rests). The KGV has no Bofors (owner's asking).
+- Taller hulls (Lorraine +2.0 m, owner's asking):
   `raised(cfg, { by, deck })` (build/raise-freeboard.mjs) stretches her side
   between the waterline and `deck` and lifts everything above it whole; her
   draught stays. It maps every `y` in her config, so boxes still fit. Her
@@ -1966,10 +2118,6 @@ before picking, and take only your own side's:
   Shōkaku's No.1 and No.3; her gallery bulkheads go just inside the well
   beside them). Shinano's deckhead 12.5, Hornet's gallery bulkheads to
   FD - 0.3 (both lay on seams), Graf Zeppelin's deckhead 15.0.
-- Ōyodo's No.2 is drawn as her No.1 (`drawAs: { 1: 0 }`, `rests: [0, 0]`):
-  its own barrels are pieces with a gap before their chases and its cut stood
-  trained aft. A mounting box's `not` box may carry `nodes` to leave out only
-  those nodes' runs (her forecastle's cable reels under No.1's barrels).
 - The Yamato's and Satsuma's skins laid a lid ~0.7 m over each superstructure
   25 mm tub; `build/skin-drop-lids.mjs` takes those faces off (skin data only).
 - `posts: [{ x, z, y: [a, b], r }]` (kriss-hull): an upright round post the
@@ -1990,27 +2138,11 @@ before picking, and take only your own side's:
   - Pensacola and Frithjof: `noWires: {}`, with lead-ins taken by
     `removeFaces`. The Frithjof's rigging is `upright: true` with `not` boxes
     round her mast poles.
-  - Großer Kurfürst (18 Dec 2026): rebuilt off the owner's new upload,
-    KojfDiscord's "Grosser Kurfürst Battleship (World of Warships)"
-    (`assets/models/GrosserKurfurst.glb`; the old Hhikj789 model and its
-    stern loft are gone). The model's nodes are merged by material, so each
-    kind of gun is found by node (`auto` with `nodes`, `byNode: false`: main
-    60/61/75, 15 cm 87, 12.8 cm 100-102, 5.5 cm 51-53, 3.7 cm 73-74,
-    Vierlinge 55-56, single 2 cm 39, screws 15/89). None of its pictures
-    are used; it carries no flag or game decals. Raised 1.5 m; her deck is
-    given by `deckRuns` (deckY was missing at many stations, and those
-    faces went grey across her teak). 15 cm, 12.8 cm and 5.5 cm turn on
-    their drums (`pivots`, the survey's fcx/fcz) with `rests` pinned; her
-    after-beam 12.8 cm pair are drawn as mounting 0 (their own barrel split
-    fails).
   - Muzzle reaches brought to the models ("a shell leaves the muzzle"):
-    KGV 14-inch 20.1, Lion 16-inch 17.2, both ships' borrowed 5.25-inch
+    Lion 16-inch 17.2, her borrowed 5.25-inch
     6.42; the Yamato's 46 cm 19.62 and the Musashi's 19.1 (their turrets
     moved onto their barbettes), the Soyuz's 16-inch 19.3; the Fusō's after four 15.2 cm take the
     battery's 4.92.
-  - KGV Oerlikons: arcs, lifts and masks surveyed (`ONLY=aa IDX=a-b SAVE=`
-    in chunks, then `FROM=`). The pair on her bridge platform at (±4, 5)
-    take a 6 deg floor at ±70 deg, where the layer's sight is blocked.
   - Still failing before this pass, not looked into: the old sculpt's
     Scharnhorst armour test, and "cutting a ship's plating up" (`Image is
     not defined` under node).
@@ -2029,18 +2161,14 @@ before picking, and take only your own side's:
   - `render/bottomHold.js`: insides held inside her bottom plating, so they
     don't poke out through a fine bow or a flat bottom (Hornet, Soyuz via
     `heldShellAt`; krissShip's `holdBottom: true`, on the San Martín).
-  - Illustrious and Implacable now carry the Renown's 4.5-inch Mk III BD
+  - The Implacable now carries the Renown's 4.5-inch Mk III BD
     twins (`sec`, reach 4.64), not the Dido's 5.25-inch as first done.
-  - Hood: node 114 (A's and Y's muzzles) is in their `also`, so no barrel is
-    left levitating when they train. CdG: her six deck tractors are off.
+  - CdG: her six deck tractors are off.
   - Ford: `build/deck-clean.mjs` (`cleanDeck`) takes what lay over her
     flight deck picture, so her runway lines show; her greys map as the
     Nimitz's (`fordAs`).
-  - Balao and Gato: their tube doors and bores sit inside her bow and stern
+  - Balao and Gato: their tube doors and bores sit inside their bows and sterns
     (`my`, `bores`, `lie`, `muzzle` on her tube mounts in ships.js).
-  - KGV: B's barbette rim is raised 0.2 m to meet his gunhouse (reshape,
-    `y >= 9.6`); his seat is pinned (`MOUNTS.main[1].y = 10.163`), as
-    raising the barbette raised it.
   - Revenge rework: `loftBottom` with `hull: [3, 4, 13], aft: -76, fore: 88,
     fineBow: 14` (new options: `fore` stops the skin short of her stem and
     overlaps her own plating a metre; `fineBow` eases it back to her own
@@ -2096,19 +2224,6 @@ before picking, and take only your own side's:
   tennessee.js. `build/glb-flatten.mjs` is the ship reader again (the SBD
   remodel had overwritten it, breaking every ship build); the planes'
   reader is `build/plane-flatten.mjs`.
-- Hannover (19 Dec 2026, owner's asking): made 2.6 m taller above her
-  waterline (`raised`, deck 3.9; her weather deck amidships 6.55 m, the
-  Großer Kurfürst's), her main battery is eight 50.8 cm (20-inch; stats
-  only, the model's gunhouses are kept). Her 12.8 cm and 3.7 cm boxes are
-  `tight: 0.15` (kriss-hull: only runs joined to the mounting's biggest
-  run are hers; loose deck fittings go back to her hull): stowed, rings,
-  grilles and rail ends had stood out over the sea beside her secondaries.
-  `weldHalves` closes her quarter's hairline seams, and `faceOut: [box]`
-  (kriss-hull: side plating in the box that looks inboard is turned to look
-  out) a sliver on her port quarter orient() had wound inside out (a dark
-  slit). Seats and muzzle heights in ships.js follow the build log; her
-  Arado's catapult (seaplaneFits.js), `run` height, funnels and armour deck
-  went up with her.
 - krissShip's armour strip stays at 30 stations: at 60, one landed on the
   Fuso's quarter where her lines are fuller than her plating.
 - Second part (18 Dec 2026): `removeFaces` takes `facing: 'x'|'y'|'z'`
@@ -2116,68 +2231,19 @@ before picking, and take only your own side's:
   wholly inside it in the model as loaded: a big face the deck carve cuts up
   later is taken by `node` (the Ryūjō's grey plate over her forward lift).
   Carriers: `carrier.outline(z, side)` is asked per side; `insideInset:
-  [[z0, z1, m]]` on carrier() holds her insides m metres further in (the
-  Illustrious's bow, where her anchors made her plating read wide).
-  Illustrious and Implacable: the model's 4.5-inch are ~1,000-face blocks,
-  so they carry the Renown's 4.5-inch twins (borrowed, repainted; the
-  Dido's 5.25-inch were tried first). Ryūjō and Sōryū: the Mogami's Type 89 twin (the Suzuya's stood
-  up through the Sōryū's deck edge aft; her after-port one `sinks` 0.35).
-  KGV: B's barbette was the Lion's, wider than her twin's gunhouse; a
-  `reshape` draws it in to 4.9 m (only above y 6.0, under that her deck).
+  [[z0, z1, m]]` on carrier() holds her insides m metres further in (where
+  hung anchors make her plating read wide).
+  Implacable: the model's 4.5-inch are ~1,000-face blocks,
+  so she carries the Renown's 4.5-inch twins (borrowed, repainted; the
+  Dido's 5.25-inch were tried first).
   Repulse: `noWires` as the Renown (her tripod legs and mainmast topmast
-  kept). Tosa: a centreline plate closes her stern walk's passage.
+  kept).
   `build/shot.html` takes `bg=rrggbb`: a loud background shows gaps.
-  Sōryū's island (bare blocks in the model) is dressed in code,
-  `render/soryuIsland.js` through carrier()'s `dress(g, { M })` hook (run
-  before `mergeStatic`): bridge windows and visor, scuttles, binoculars,
-  binnacle, rangefinder, pole mast with platform and yard, signal lamps,
-  ladders, canvas hood. Her 12.7 cm arcs are cut where the gunhouse or its
-  level barrels would meet her (a sweep of each mounting's drawn faces
-  against her hull, 1 deg steps); her after starboard one sinks 0.55 m so
-  its roof clears the strake under her deck edge.
   Renown: her node 26 (taken off with the War Thunder skeleton) is her
   waterline plating, her counter's too; without it her port quarter was
   pinched in a metre and open underneath (black in the yard). Kept now; her
   stock flag (node 20) is off. Check a ship's waterline with side rays
   (inward at y just above and below 0): a step of a metre is a gap.
-
-Aki's finer model (19 Dec 2026, owner's upload): she is cut from
-`assets/models/Aki-balanced-compressed.glb`, the same Sketchfab model as
-before (same nodes and node numbers, so the script carried over) at 654k
-faces for 524k; the old `japan_hybrid_warship_dewa-maximum-compressed.glb`
-is gone. Held to 150k at `hullError` 0.004 the finer model thinned to 112k
-a metre off her, so she is `hullTris: 180000, hullError: 0.0015` (180k at
-0.33 m). Seats and `gun.reach` (18.88, was 21.01, 2 m past her muzzles)
-copied from the build log into ships.js. A sweep of ~1M rays from inside
-her (scratch script, not in the suite) found no holes: the only escapes are
-up out of her open stern well (a recess open to the sky, floor 1.95 m, the
-model's own) and a few 1 cm deck-edge slivers from the data's centimetre
-positions; the old build let 123 rays out through real gaps aft.
-The aerial over her 15.5 cm turret (post, yard, four wires to her bow
-stays, four lead-ins to her bridge, insulators) is off at the owner's
-asking (`removeFaces` in her script; her bow stays stay).
-
-Aki redo (19 Dec 2026, owner's asking twice; still DONOTREDO otherwise):
-her model is four hull sections (nodes 26 stern, 95 and 39 midbody, 4 bow)
-whose bottoms stand at different depths (keel -10.50, -10.11, -9.01,
-stepping at z -60.14 and 38.9, the steps never drawn: open slots) and are
-lopsided under water. Under her waterline she is one skin lofted through
-her own sections (`loftBottom` as her `reshape`, z -84 to 82). loft-bottom.mjs
-gained `keelEase` (her keel faired over 30 m either side, brought back to her
-own depth at the ends) and `deepen` (the skin carries a section's bottom
-breadth down where the eased keel runs under it); the defaults leave other
-ships as they were. Earlier tries, `mirrorBox` with `cx` and `stepSeal`
-(kriss-hull, both kept as options), closed the gaps but left ledges the
-owner rejected. Also `pinUnder` with `pinBelow: 4.5` (kriss-hull: nothing
-under that height is thinned), `weldHalves`, and `stationSeal` (faces beside
-an underwater station cut are split to meet it). krissShip's belt takes
-`rows`, `stations` and `hug` (metres: reads her lines round each point and
-keeps the narrowest); defaults leave every other ship as it was. Her model
-has no catapults (the deck-edge lattice girders are cranes), so a pair is
-drawn by seaplaneFits.js (`aki`, Suisei on each car); `runSide` is gone so
-the two alternate. Tests: no sight line meets her insides before her
-plating; her keel never jumps; a sweep of 338,400 rays from inside her
-(not in the suite, 7 min) found none getting out.
 
 Tillman and Oregon bottoms (19 Dec 2026, owner's asking, the Aki's fix;
 still DONOTREDO otherwise): both models (by 全斗焕) are four hull sections
@@ -2244,12 +2310,7 @@ is drawn by code, so a gun the model doesn't carry is taken off her class
 cut free (`pivot`, `face`, and `faceTest` in kriss-hull's gun spec takes
 barrels drawn as one piece with their gunhouse, face by face); only her
 derrick and Besson are code.
-The Agincourt's model draws fourteen 6-inch (node 61), not her twenty, so
-her class has fourteen. The model leaves her midbody's bottom open;
-`build/agincourt-reshape.mjs` plates it in her forebody's section (flat
-across, turning up only near her bilge; a straight keel-to-bilge line stood
-proud of the forebody's flat bottom, a step along her bottom), mirrors her
-port plating off her starboard and takes off the aerial spar.
+The Agincourt is the game's own model now (`build/ships/agincourt.py`).
 
 Check the whole length of her boot topping, her run aft above all:
 `bootcheck` (a scan of her hull data for faces on her side in the band
@@ -2317,7 +2378,7 @@ The recipe, per ship:
   for stays standing near upright, `faces: 64` for long aerials;
   `RIGDUMP=1` lists every candidate run's `across` and `skin/len`, and
   `TUBEDUMP=1` every tube's radius.
-- Rigging drawn as flat strips (the Fiji's node 35): `remove` boxes with
+- Rigging drawn as flat strips: `remove` boxes with
   `nodes`, `minSize` (long runs) and `minRise` (runs that climb: stays,
   shrouds, lead-ins) take them, leaving the level yards; `wires: true` takes
   what the rigging pass had already claimed as wires in the box.
@@ -2368,9 +2429,9 @@ The recipe, per ship:
   skins' hull groups are the old ones (`main`/`sec` skin groups spliced
   in). Then (12 Dec 2026) every other ship a scan found rim faces on (35:
   Ajax, Akizuki, Aoba, Arkhangelsk, Borgia, Brooklyn, Burke, County,
-  Dunkerque, Essex, G3, Guangzhou, Hagen, Indianapolis, Iowa, Montana,
-  Kongō, Leviathan, Lexington, Maryland, Musashi, N3, Nagato, Oregon,
-  Renown, Repulse, Richelieu, Roma, Scheer, Sovremenny, Surcouf,
+  Dunkerque, Essex, Guangzhou, Hagen, Indianapolis, Iowa, Montana,
+  Kongō, Lexington, Maryland, Musashi, Nagato, Oregon,
+  Richelieu, Roma, Scheer, Sovremenny, Surcouf,
   Ticonderoga, Tillman, Warspite; Essex and Indianapolis given `bagsUp`)
   was rebuilt the same way, guns only, and each kind looked at raised 30
   deg beside the old. `bagRims: false` on a gun spec turns the rule off
@@ -2398,9 +2459,9 @@ The recipe, per ship:
   sides are as long as barrels (the Pensacola's).
 - Torpedo tube banks: kriss-hull puts each tube's mouth at the fore end of
   the longest run along its lane; `mouth: 'fore'` on a tubes gun spec takes
-  the bank's fore end instead (the Takao's tubes are drawn in lengths and
+  the bank's fore end instead (the old Takao's tubes were drawn in lengths and
   the run ended mid-tube). A bank whose mouths differ from her battery's
-  `reach` carries its own (the Takao's after banks, inside her hull, 3.0).
+  `reach` carries its own (the old Takao's after banks, inside her hull, 3.0).
 - `heightmap(..., { minWidth: 0.25 })` in kriss-hull: kept whole, aerials
   had light guns seated on them in the sky.
 - Standards (and any ship with bulges): her deck was read off the top of her
@@ -2427,7 +2488,7 @@ The recipe, per ship:
   Their lowered radio masts, boats in side recesses and the struts under a
   flight deck's overhang read as floaters (the model's deck is taken off for
   carrier.js's): `floaters: { keep }`. Guns the model draws as sticks (the
-  Akagi's and Sōryū's) stay the Suzuya's, repainted (`borrowGuns(..., { paint })`).
+  Akagi's and Sōryū's) are another ship's, repainted (`borrowGuns(..., { paint })`).
   The second floaters pass (after the model's flight deck is taken up)
   counts a run whose foot is within `near` of her deck, inside its outline,
   as standing on carrier.js's deck (`onFlightDeck` in kriss-hull). What
@@ -2496,6 +2557,14 @@ The recipe, per ship:
   copy seats into ships.js, survey arcs, hitboxes.
 - `hangar.open: true` (carrier.js) cuts the hangar's deckhead away under the lifts, so
   they are seen going right down. Other carriers keep their lid.
+- 24 Dec 2026, the owner's "interior sticking out" at the Casablanca's front: both ships' shells came out of
+  Blender wound inside out (`faceOut` in `build/cve/prepare.mjs` turns them), and hairlines ran along every
+  Blender ship's waterline and station cuts (`edgeSeal` in both `prepare.mjs`, only up to 3.5 m: over the
+  whole of her it takes minutes). `hangar.under` keeps bulkheads below a deck lower than the hangar's
+  floor, and lift trunks stop under the flight deck (`TRUNK_HEAD`, `hangar.trunkHead`): level with it they flickered through.
+- The Nevada's stern crane is stowed out over her quarter (`stern_crane` in nevada.py): laid forward its jib
+  went through her scout's tail. After giving a ship made in Blender a crane or a catapult run `catapult-audit.mjs`.
+- `prepare-hitboxes.mjs` writes one file: give it every ship in one run, never two runs at once.
 - `build/brand.mjs` marks a model as the game's own **in its files only** (the
   owner: never to be seen on her): .glb metadata, hull data header, `BRAND` export and
   tail bytes, `userData.brand`. `brand: true` in a kriss-hull config does it for the
@@ -2506,14 +2575,14 @@ The recipe, per ship:
 ## Catapults (21 Dec 2026, owner's asking)
 
 - Every catapult the game draws (`fitSeaplanes`, render/seaplaneFit.js) is
-  the Kongō model's own (oiopu's "IJN Kongo"): girder, turntable and car,
-  ripped by `node build/prepare-catapult.mjs` into
+  the game's own Kure Type 2 No.5 (`build/ships/catapult.py`: girder, turntable
+  and car), filed by `node build/prepare-catapult.mjs` into
   `render/catapultModel.data.js`, fitted by `render/catapultModel.js`
   (girder stretched to the fit's `back`/`front`, squashed by `deep` to clear
   the deck; turntable on the pivot, a pedestal down to the deck under it).
   Fits with `draw: false` keep the model's own girder (they were good) and
-  only take the Kongō car. The Satsuma and Satsuma2 (donotredo) keep the
-  old box girder (`legacy: true`).
+  only take its car. The Satsuma and Satsuma2 (donotredo) keep the
+  old box girder (`legacy: true`). Until 26 Dec 2026 it was the old Kongō model's.
 - `deep` is baked into each fit (reading it at load cost seconds): after
   moving a fit, read it again with `girderDepth` (exported) and write it in.
 - The plane is seated by contact: `restOnCar` drops her onto the car's top
@@ -2533,14 +2602,13 @@ The recipe, per ship:
   on them was put back to the live game's (their classes, hulls, arcs and hit
   shapes); it is in the history before `1f6171ce`. A note below about one of them
   tells of that work: look at the ship before trusting it.
-- The Yumihari's 26 single 25 mm stand on her deck (they were sunk 0.3 m in it).
 - Tools, in order: `heal-hull` (cracks), `patch-hull` (what a scan saw
   through), `restick`, `strays`, `barrels-left`, `round-wires`/`slim-wires`,
   `afloat`, `seat-fittings`; for guns `regun`/`reaim` (their jobs are kept in
   `build/regun-jobs.json`, `build/reaim-jobs.json`), `mend-gun`, `reseat`,
   `lift-cut`, `close-gap`, `settle-feet`, `muzzle-ends`, `thin-barrels`,
   `knit-seams` (a plate torn between gun and hull goes whole to one),
-  `implacable-guns`; then `class-sync` (ships.js follows the model's seats and
+  then `class-sync` (ships.js follows the model's seats and
   barrel counts), `muzzle-reach`, `tube-class`, `hide-insides`
   (`render/insideGaps.js`) and `prepare-hitboxes`. Each says how at its head.
 - Checks: `node build/deepscan.mjs <dir> [k/n] [ship]` (`in` her insides seen
@@ -2595,11 +2663,9 @@ The recipe, per ship:
   over its teak. One lift a plate now; the backs lying on planking are out of
   her data, every other plate is back at 2 cm. Her bulges' missing top plates
   are in her data and the `lining` that hid them is gone from tennessee.js.
-- Scharnhorst (23 Dec 2026, owner's asking): rigged. The thick beams, crumpled
-  yards and loose ends the model's rigging had left are out of her data, and
-  `build/rig-ship.mjs` strung her own stays as 2.5 cm round wires, each end on
-  steel. Its lines come from a build of her with `wireTubes` for `noWires`
-  and TUBEDUMP=1. This replaces the 13 Dec "no rigging" on her.
+- Scharnhorst (23 Dec 2026, owner's asking): rigged, which replaces the 13 Dec
+  "no rigging" on her. Her own model (25 Dec) carries its rigging. `build/rig-ship.mjs`
+  strings a ship's stays as 2.5 cm round wires, each end on steel.
 - `restore-lost` leaves out dense specks (`DENSE`: insulators, chain links).
 - `add-post` stands a post the model leaves out: the King George V's and the
   Lion's lower mainmasts (their topmasts hung in the air), the Nagato's.
@@ -2608,8 +2674,7 @@ The recipe, per ship:
   Fourteen ships' banks fired from their breeches until they were turned.
   A turned bank lies stowed (`rest`) as the model has it, often outside its arc.
 - Barrel counts follow the model. Guns borrowed where the model draws none:
-  Vanguard (Dido 5.25-inch), Fiji and Warspite (Hood 4-inch), Repulse (H-class
-  .50), Mogami and Yodo (B-65), Frithjof and Hagen (Hildebrand's quad), Beowulf
+  Mogami and Yodo (B-65), Frithjof and Hagen (Hildebrand's quad), Beowulf
   (Hipper's 3.7 cm twin). Things taken for guns (searchlights, directors,
   rafts, the Kitakami's telescopes) were given back to the hull.
 - Railings, nets and gratings a model paints on see-through strips were built
@@ -2629,10 +2694,6 @@ The recipe, per ship:
   Hannover's decks stopped a hand short of her deckhouses all round.
 - The Implacable's hangar floor is at 7.65: at 8.0 her stowed aircraft's
   airscrews stood up through her runway.
-- The Mutsu's `deepscan` shows sky through her bottom: a fault of the software
-  renderer (rays all meet plating). Her waist casemates have a backing plate.
-- The Illustrious's two port pom-pom tubs had lost their bulwarks in the
-  model's own compression; they are built again round the platform's edge.
 - Guns, second pass: `off-centre` (barrels to one side of the pivot),
   `left-housing` (a dome or foot left in the hull), `roof-audit` (fittings that
   must turn with their turret), `barbette-round`/`round-drum` (a crushed ring
@@ -2642,7 +2703,7 @@ The recipe, per ship:
   across a tub; `LOOSE=1` by the number of the gun, look after). After a seat
   moves: copy her data first, then `SINCE=<dir> node build/reseat.mjs`.
 - Crushed barrels, tubs and gun blocks on the Enterprise, Iowa, Montana,
-  Tillman, Oregon, G3 and N3 are in their `maximum`/`balanced-compressed`
+  Tillman and Oregon are in their `maximum`/`balanced-compressed`
   uploads, not our thinning; a `high-quality-compressed` export would give them
   back. Borrowed meanwhile: the Tillman's and Oregon's Bofors are the Alaska's
   quads, the Iowa's and Montana's 5"/38 tubes the Tillman's, the Aoba's tubes the
@@ -2657,7 +2718,7 @@ The recipe, per ship:
   welds had joined the County's and Implacable's rudders to the hull (parted
   again in their data) and brought the Pensacola's and Scharnhorst's old blades
   back beside the new screws.
-- The game's grey aeroplanes and flags the models carried are off (the Fiji's,
+- The game's grey aeroplanes and flags the models carried are off (the
   Nevada's, Missouri's drones, Lion, Warspite, California); the Nagato keeps her
   own grey seaplane.
 - Carriers: `ends` and `lap` in carrier.js close a flight deck's round-downs on
@@ -2689,7 +2750,7 @@ The recipe, per ship:
   The Kitakami's two twin 25 mm, beside her fore funnel, are that (the Aoba's cut,
   in her own tubs); what she had for guns before were telescopes.
 - The San Martín's "twin Oerlikons" were gun directors; she has Bofors only.
-- The Implacable, Lexington, Ryūjō, Sōryū and Wasp stand 0.3-0.9 m off their
+- The Implacable, Lexington and Sōryū stand 0.3-0.9 m off their
   centreline, hull, deck and guns together. Left so.
 - A turret starts a battle at its `rest` (it started at the middle of its arc).
 - krissShip's cards are cloned per ship: shared, one ship's hits cut the other's.
@@ -2702,7 +2763,7 @@ The recipe, per ship:
 
 - 79 ships fly scouts off a catapult: every ship whose model draws one. None on the model, so none
   given: the County, Leviathan, Dido, Atlanta, Yubari, Tenryu, Kitakami, Ticonderoga, Chapayev, Conde,
-  Trento, Renown, Hood, G3, Rodney, Revenge, Vanguard, Iron Duke, Agincourt, Andrea Doria, Arkhangelsk,
+  Trento, Hood, Rodney, Revenge, Vanguard, Agincourt, Andrea Doria, Arkhangelsk,
   Ushakov, Nakhimov, Stalingrad, Amagi, Tosa, Maine, Missouri and Oregon (and destroyers and smaller).
 - A fit goes in `seaplaneFits.js` (all keys are told at the head of `seaplaneFit.js`), her aircraft and
   `run` in `FITTED_SCOUTS` (shared/ships.js) unless her class has `planes` of its own. It stands on **the
@@ -2730,66 +2791,16 @@ The recipe, per ship:
 ## Models
 
 Most ship and aircraft models are the owner's Creative Commons (attribution)
-models, credited on the Credits screen. Add a credit there for any new one. All
-seven heavy bombers are drawn from the owner's models (`assets/models/*.glb`,
-turned into game data by `build/heavy-source.mjs`, `b29`/`b52` sources); the
-procedural lofts in `client/js/render/planekit.js` stand in until a model has
-loaded. Airmen come from the owner's Russian pilot model (`render/airman.js`).
+models, credited on the Credits screen. Add a credit there for any new one. Every
+aeroplane is the game's own (`build/airkit/`, `build/suisei/`); the
+procedural lofts in `client/js/render/planekit.js` stand in until a heavy has
+loaded. People and coast guns are the game's own too; Monster One is not, and is credited.
 The G4M Betty (made with Meshy) is out of the game for now, in `ToBeAdded/`.
-The Ise and the battlecarrier Hyuga (`HyugaBattleCarrier.glb`, kriss50's
-"Ise-class battleship") wear the Satsuma's colours (`SATSUMA_PAINTS` in
-`build/kriss-paints.mjs`, matched to her in-game shade) and look at full
-strength (`weathered: true`, `lift: false` in krissShip), and carry the
-Satsuma's own textured 25 mm triples (`render/yamatoGuns.js`, cut from the
-Yamato skin by `build/prepare-yamato-guns.mjs`, which only reads it); their
-12.7 cm are their own model's. Both are cut with `decimate: false`: thinned,
-their superstructures broke into slivers. Stray poles and ribbons in the
-model are taken off with `removeFaces` (`node:`, `minLen:`, `minY:`,
-`upright:`, `thin:`); `MARK=n,m`, `RUNS=metres`, `FACES=n` and `PROBE=box` on a
-prepare script help find them. The Ise's model drew her 14 cm battery as an
-open trench (forecastle deck short of her side, no side above her upper
-deck); `iseLines.js` (CASEMATES) and `ise.js` build her casemates: deck out to
-the side, side up to it with a port per gun (`ports()`, from each gun's arc),
-rail and lip; the model's old edge rail, waterway bar and forward side plate
-are removed in `prepare-ise-hull.mjs`. Abaft the battery the model's
-forecastle deck ends on a slant over open space; `CASEMATES.well` closes that
-edge down to the upper deck as far as the inner wall (`z0`), and from there
-the casemate deck and side follow the slant out to her side (`edgeAt`), as the
-Hyuga's does; the after two 14 cm a side fire aft through ports in it. The
-model's ladder, rail and lip on that edge are removed. No.3's barbette was
-open on its forward port quarter; `BARBETTE3` in ise.js plates it. The Hyuga's model draws her forecastle as a deckhouse in from her side, her upper deck
-running on outside it as a ledge down her side; `FLUSH` in `hyugaLines.js` and
-`flushSide()` in hyuga.js carry her side up flush to her forecastle deck from the
-break (a slant out to her side, as the Ise's) to where the model's wall flares
-out over her bow, deck it over, and run her rail along the new edge.
-`prepare-hyuga-hull.mjs` takes off the model's rail and its wall and lip in that
-band (`lipBoxes`) and paints the ledge grey under it. The Owari is the Ise made over, cut from the same model by
-`prepare-owari-hull.mjs` (the Ise's description is in `build/ise-config.mjs`):
-the Ise's funnel, boats and boat crane go (`goes()`), the trunked funnel cut
-out of the owner's `KiiOwariSuperstructure` model (`build/owari-funnel.mjs`)
-stands in their place (its cut's holes closed flat by `closeHoles`/`earClip`,
-a plated casing up its back, `AFT_CASING`) on a plain deckhouse (`BASE`)
-whose sides slant in from the boat deck's to the funnel's after leg, replacing
-the boat deck's after end and the Ise's slanted plates. Forward of it stands the Kii model's deckhouse with its two
-25 mm tubs (`owariTower`: its port half, mirrored, as the model's tubs aren't
-symmetric), a triple in each tub (`tubSeat`). No.2 gets a round barbette
-(`BARBETTE2`): the model left her turret's plate open underneath. Her added
-12.7 cm (`ha2`, four twins: abreast the mainmast and outside the funnel's
-deckhouse, `AFT_TWINS`) and twenty-four 25 mm triples (`aa`) are planted with
-`plantGuns`; the forecastle pair stands clear of No.1's guns. Her radar is the Yamato's Type 21
-aerials cut from yamatoSkin (read only) by `prepare-owari-radar.mjs`; her
-casemates are the Ise's (`render/iseDress.js`, shared so she doesn't load the
-Ise's hull data). Where a model's
+Where a model's
 hull sections butt without meeting, `render/seams.js` closes the slit with a
 bulkhead at the station.
-The Kongo is oiopu's "IJN Kongo" (`ijn_kongo-balanced-compressed.glb`, cut by
-`build/prepare-kongo-hull.mjs`, `decimate: false`) in the Satsuma's paints and
-look; its broken-ship pieces, flags and catapult are dropped at build time and
-a training catapult drawn instead (`seaplaneFits.js`). Her 15.2 cm look out
-through ports (`PORTS` in `render/kongo.js`, `userData.casemate`) so the arc
-survey and the gun sight see through the model's embrasures. The old
-`assets/models/kongo-*.glb` are no longer used.
-The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada and the Wichita are the game's own models (`build/ships/`).
+The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
+North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Amagi, the Yumihari, the Tosa, the Ise, the Hyuga, the Owari, the Aki, the B-65, the Agano, the Yūgumo, the Shimakaze, the Fubuki, the Samidare, the Kitakami, the Tenryū, the Yūbari, the Hōshō, the Sōryū, the Shōkaku, the Taihō, the Massachusetts, the Alaska, the Cleveland, the Brooklyn, the Des Moines, the Indianapolis, the Maryland, the California, the Pennsylvania, the New Mexico, the Texas, the Maine, the Gato, the Hornet, the Essex, the Lexington, the Midway, the Evarts, the Higgins, the LCM, the PT boat, the Liberty Ship, the Victory Ship, the Tillman, the Oregon, the Missouri, the Ticonderoga, the Arleigh Burke, the Nimitz, the Gerald R. Ford, the Admiral Graf Spee, the Admiral Scheer, the Admiral Hipper, the Beowulf, the Frithjof, the Graf Zeppelin, the Hagen, the Hildebrand, the Z1, the Z-57, the Type VIIC, the Type VIIC/41, the Agincourt, the Revenge, the Implacable, the County, the Ajax, the Dido, the Tribal, the H-class, the U-class III, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk and the Kuznetsov are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
@@ -2808,8 +2819,138 @@ her forecastle asks `UD` for its deck and what stands abaft the break asks `MD`.
 The Wichita (`wichita.py`) has the Brooklyns' hull, lofted off the Phoenix's booklet of plans; no plan
 of her own upperworks is to be had, so they stand by her photographs of 1940 to 1944 (its docstring
 says which), and she carries both her sorts of 5-inch in `sec` (`s38e` shut in, `s38o` open).
+The North Carolina (`northcarolina.py`) is off the Navy's 1937 profile of her class and the yard's
+photographs of September 1944; no body plan of her is to be had, so her sections are the Montana's
+taken in to her own keel, belt and deck. Her fifteenth quad stands on No.3's roof and goes round with it.
+The Enterprise (`enterprise.py`) is drawn where she stands in the game, her middle that of her flight
+deck: `asMade` keeps her there. `carrier.js` lays her planking over the outline of her `Flight_Deck`
+piece alone (`carrier.deck`), and a lift with `well: true` runs in a well through her deck though it
+stands off her centreline (her middle one). Her island's places are feet from its own middle line (`I`).
+The Wasp (`wasp.py`) is drawn the same way; her two sides differ (`L.on(sg)`, `W(sg, f)`), so nothing
+of hers may be mirrored blindly. `ends.lap` carries the planking on under a deck's rolled-down ends.
+The Ranger (`ranger.py`) has three lifts in wells, the two amidships hard against her hangar's side (`hangar.inset`); her
+funnels stand up through steps in her flight deck's edge, and all of her outboard of her walls hangs off `W(sg, f)`.
+The Balao (`balao.py`) is a submarine: `balao_lines.py` writes her side out as a function of height and place, her casing over her
+round hull. Her sides are in the Satsuma's greys and her deck near black (`mats` in `prepare.mjs` gives a material a paint of its
+own); `edgeSeal` stops at y 1.2, short of her planking, or cutting her takes minutes. Her periscopes rise out of her two shears.
+The Algérie (`algerie.py`, the French guns and directors in `marine.py`) is off the US Navy's recognition plate of October 1942
+and her published sizes; no body plan of her is to be had, so `algerie_lines.py` fills out her sections to her displacement. Frames
+there are metres. Her tubes stand on her main deck under the gallery her after 100 mm stand on.
+The Béarn (`bearn.py`) is measured off the photograph of her at Le Havre in July 1928 and her side in 1935, by her published
+sizes; her flight deck is level amidships and slopes 4.5 degrees down to each end (`FDY(z)`, and `carrier.profile` in
+`prepare-bearn-hull.mjs`: keep the two the same). Her side is carried up over her upper deck by `W(z)`, and her island stands out
+to starboard on the chamber `cham(f, y)`. She carries eight 155 mm, as she did; the model she had before had six.
+The Nagato (`nagato.py`, her guns and gear in `ijn.py`) is measured off the US Navy's plate of her class: her shell stops at the
+ledge over her bulge (`Broken`), her two rows of casemates stand inboard of it along `W1` and `W2`, one bay to a gun, and the decks
+over them (`D1E`, `D2E`) reach out over each gun's drum. Every platform of her tower is a `flat()`. What is told of the old model
+of her elsewhere in this file is history.
+The Fuso (`fuso.py`) is built the same way, with one row of casemates.
+The Musashi (`musashi.py`) has openings cut in her sides aft for her boats (`recess_cut`), boxed in behind.
+The Yamato's class still takes what it doesn't name from hers in `shared/ships.js`: change the Musashi's there and check the Yamato's and the two Satsumas' come out the same.
+The Tiger (`tiger.py`, the Royal Navy's guns in `rnguns.py`) is a ship that might have been: HMS Tiger kept in 1932 and rebuilt
+as the Warspite was, one long funnel, twelve 6-inch in casemates (26 Dec 2026, a new ship at the owner's asking). Her bridge is laid
+out on measurements of the game's old Warspite (KojfDiscord's, since replaced by her own) (no credit for it, owner's asking, 27 Dec 2026); the owner found a round, smooth first one "cartoonish",
+so she is built of flat plates with hard edges (`facet`, `slat`, `faced`) and her side of lapped strakes. Her hard bulge ledge is
+`knots` on `Broken` in `hullform.py`. Her 6-inch are laid out as TZoli's drawing of her has them (the owner's): `BAYS` in `tiger_lines.py` is
+where her side is cut a deck high for each (`bays_cut`), the gun lying along her; `swell` is how far her deck stands out over them, `U6` the sixth of a side. Her
+cross-deck catapult (`CZ`) is built into her, with one Walrus. Her forecastle deck ends in a long blunt point before X turret, off the same
+drawing: `AFT` is its outline, `WALL` the bulkhead under it, `U(x, z)` the deck a thing stands on there and `Q` her upper deck beside it. Her `scuttle` lies flat on her side; the other
+ships' copy of it turns the wrong way fore and aft. Her after superstructure is `after()`: one tall wedge with a round end (`AH`, decks `Y1` to `Y3`), laid out off that drawing and
+fitted as the Warspite's. Every `push` in a ship's script wants its `pop` (use `put`): one left on threw her roof gear into the sky. Survey her 6-inch with `INNER=1.9`; `sectrain` in her SHEET holds their stops. The Tiger in `ToBeAdded/` is another model and stays there.
+The Bismarck is the game's own model too (`build/ships/bismarck.py`, her guns and fittings in
+`kriegsmarine.py`): her eight 10.5 cm are all one sort of mounting (`dp105`; the owner's word)
+and her middle 15 cm turrets have rangefinder arms the others lack (`s15c28r`), one battery with
+them in `SHEET`. Her Arados' wings clear her hangars and cranes by a hand (`seaplaneFits.js`): run
+`build/catapult-audit.mjs bismarck` if any of the three moves.
+Since 30 Dec 2026 her model is `build/ships/bismarck41.py`: bismarck.py's hull, decks and guns under new
+upperworks (`build/ships/may41/`, drawn in Blender's axes, +Y her bow), laid out off pictures the owner
+supplied, at the owner's asking. Write her sheet with `sheet.py bismarck:bismarck41`. Her bridge tower's heights and
+outlines (`AB`, `MB`, `TB` in `may41/specs.py`, `bridge_tower.py`) were measured by solving the camera of the owner's
+picture of 30 Dec against known stations: change one, then re-seat her lamps (`lampSeats.js`, `seatfix.txt`) and light flak.
+The Tirpitz (`build/ships/tirpitz43.py`, `render/tirpitz.js`) stands under the same upperworks since the same day: `hers()`
+there sets what differs (`SISTER`, her cut-back waist, her foretop's radar cabin in `radar_stack`), and her tubes, cranes, guns and
+mainmast are her own, off `tirpitz.py`, which it still imports. A change to bismarck.py or to `may41/` is a change to
+both (run both). `sheet.py tirpitz:tirpitz43`; two of her fourfold 2 cm ride on Bruno's and Caesar's roofs (`on` in her SHEET).
+The Scharnhorst (`build/ships/scharnhorst.py`, lines in `scharnhorst_lines.py`, `render/scharnhorst.js` on
+`scharnhorstHull.data.js`) borrows bismarck.py's helpers for walls, screens and platforms and sets `bk.on` to
+her own deck. Her catapult's girder is the game's (it trains); her model carries the turntable.
+The S-100 (`build/ships/sboat.py`, `render/sboat.js`): her hull is lofted in the script; her 3.7 cm (`m37s`) and
+2 cm twin (`aa20z`) are in `kriegsmarine.py`; her diesels are still built in `sboat.js`.
+The Großer Kurfürst (`build/ships/kurfurst.py`, lines in `kurfurst_lines.py`, `render/kurfurst.js`): an H-41 on
+the 1939 design's upperworks, with bismarck.py's helpers. Her triple 42 cm, twin 12.8 cm and twin 5.5 cm are in
+`kriegsmarine.py`. Her deck edge abreast the second 12.8 cm and the boats' places are set by what those guns sweep.
+The Hannover (`build/ships/hannover.py`, lines in `hannover_lines.py`, `render/hannover.js`) is the navy's third
+draft for the H class: one funnel, her mainmast on a trunk aft. Her sides, forecastle and funnel are drawn by
+kurfurst.py's functions, set to her hull by `hers()`: a change to those is a change to both (run both). Her
+50.8 cm (`t508`) is the 38 cm turret carried up a seventh.
+The Hood (`build/ships/hood.py`, lines in `hood_lines.py`, `render/hood.js`) is the first of the Royal Navy's. The
+navy's guns are in `royalnavy.py`: the 15-inch Mk II twin (`bl15`, and `bl15u` with the UP's platform on its
+roof), the twin 4-inch Mk XIX, the eight-barrelled pom-pom and the UP. Her hull has a break (`hullform.Broken`),
+so the deck helpers' own `MD` is set to hers.
+The King George V (`build/ships/kgv.py`, lines in `kgv_lines.py`, `render/kgv.js`) is as in 1943, off the yard's plans.
+Her 14-inch quadruple and twin (`bl14q`, `bl14`) are one function, her 5.25-inch twin is `qf525`; her directors are
+`dct` and `hacs4` in her own file. The ledge over her belt is a fold in her sections (`hullform.Form(knots=)`).
+The Rodney (`build/ships/rodney.py`, lines in `rodney_lines.py`, `render/rodney.js`) is as in 1942, off the yard's profile
+and a wartime plate of all her sides. Her 16-inch triples are `bl16` (A and X) and `bl16t` (B, with a pom-pom's seat on its
+roof), her 6-inch twin `bl6`, her open 4.7-inch `ha47`. Her bow tubes stay on her sheet, under the water: no model of them.
+The Fiji (`build/ships/fiji.py`, lines in `fiji_lines.py`, `render/fiji.js`) is as in the spring of 1941, off the yard's
+plans of every deck. Her triple 6-inch are `bl6t` and `bl6x` (X, with the control cabinet on its roof), her triple tubes
+`tt3b`. Her tubes stand on her upper deck under the overhang of her forecastle deck: `on()` in her file is the higher
+deck, `UP()` the lower.
 Every shell, bomb and missile is the game's own (see Shells, bombs and missiles made in
 Blender); the owner's aerial bomb (`assets/models/AerialBomb-balanced-compressed.glb`) is no longer drawn.
+
+The Illustrious (`build/ships/illustrious.py`, lines in `illustrious_lines.py`, `render/illustrious.js`) is as she was built,
+1940, off the Admiralty's drawings of November 1936, and put together by carrier.js. `S(sg, u, h)` in her file is the point of
+her side at a height over her hangar deck, `OPEN` what is cut out of it, `E(sg, a)` the edge of her flight deck, `a` always
+feet abaft her fore perpendicular and heights feet over her keel. Her 4.5-inch (`qf45`) is cut as `dp`, carrier.js's kind for a
+carrier's turrets.
+
+The Iron Duke (`build/ships/ironduke.py`, lines in `ironduke_lines.py`, `render/ironduke.js`) is as at the end of the Great War,
+off her yard's plans as fitted. `a` in her files is feet abaft her fore perpendicular, `h` feet over her keel. Her hull goes up
+to her upper deck and is cut off at her main deck abaft `STEP` (`trim()`), where a narrower quarterdeck stands on it; her
+forecastle's side with the five ports a side is `forward()`, `fc()` her forecastle deck, `qd()` her upper deck. Her 13.5-inch
+twin is `bl135`, her 6-inch `bl6c`, her 3-inch `ha3`. She is not on her model's own middle: `asMade` in her cut keeps her frame.
+
+The Renown (`build/ships/renown.py`, lines in `renown_lines.py`, `render/renown.js`) is as in 1942, off ONI 201's scaled side
+view and plan and her rig drawing of October 1939. `S` is her shelter deck, `BD` her boat deck, `SG` her signal deck, `CP`
+her compass platform; `RL.FIN` is her after deadwood, a blade under a body that rises early. Her turret is the Mark I the
+navy's other 15-inch ships carry, `bl15m`, and `bl15mu` with the thirty-foot rangefinder (the Hood alone has `bl15`). Her
+4.5-inch are `qf45`, the Illustrious's: `as: { qf45: 'sec' }` in her cut makes them her secondary guns.
+
+The Repulse (`build/ships/repulse.py`, `render/repulse.js`) is as in December 1941, off her own profile as fitted (1936) and a plan
+of 1941. She takes her hull's lines, her forecastle's gear, her barbettes and what is below her water from her sister
+(`renown_lines.py`, `renown.py`): change those and rebuild both. `S` is her shelter deck, `D2` the deck over it, `P3`, `P5` and
+`P6` her bridge's platforms, `BD` her boat deck, `R1` and `R2` the roofs of her after superstructure. New guns in `royalnavy.py`:
+`tri4` (the triple 4-inch), `ha4` (the single high-angle 4-inch) and `vick05` (the quadruple half-inch, that trains; `quad05` is fixed).
+
+The Leviathan (`build/ships/leviathan.py`, `render/leviathan.js`) is invented, on her navy's practice of the forties. Her lines are made up
+(`leviathan_lines.py`: the Lion's sections on a cruiser's keel and deck). Her tower, directors, masts, funnels and cranes are the Vanguard's, drawn at
+that ship's levels and moved (`Q_`, `DT`, `DU`, `DY`). Her 8-inch turret is `turret6t` with `quad` set, scaled by `K8`; her 6-inch the 5.25-inch scaled by `K6`.
+
+The N3 (`build/ships/n3.py`, `render/n3.js`) is a might-have-been off a drawing of her modernised: `n3_lines.py` has her outline and deck off it,
+her sections the Lion's and the G3's. Her tower is the King George V's, her funnel and tripods the Rodney's, moved in one piece (`Q_`, `KT`).
+Her 18-inch (`bl18`) is the Rodney's 16-inch turret scaled by `K18`; X's (`bl18x`) carries the turntable of the game's catapult on its roof
+(`on: 2` in `seaplaneFits.js`), so nothing else may stand there.
+
+The G3 (`build/ships/g3.py`, `render/g3.js`) is a might-have-been of 1944 off the Admiralty's armour sheet of 1921: `g3_lines.py` has her
+outline and deck off it, her sections the Lion's fitted between (change `lion_lines.py` and rebuild both). Her guns are the Rodney's. Her
+conning tower, tower, directors, funnels, mast and after director are drawn at the Rodney's own places and levels and moved in one piece
+(`Q_(name, dz, dy)`: `DT`, `DY`), the tower shortened aft so X turret trains clear, so a z or y inside those parts is not the ship's own.
+
+The Lion (`build/ships/lion.py`, `render/lion.js`) is as laid down in 1939, off the Admiralty's sheer drawing of 1938: `lion_lines.py` is that
+body plan, its fore sections the King George V's corrected (change `kgv_lines.py` and rebuild both). What the design kept of the King
+George V is drawn at that ship's places and moved in one piece (`Q_(name, dz)`: `FWD`, `AFT`, `QD`), so a z inside those parts is not
+the ship's own. Her triple is `bl16l` in `royalnavy.py`; X, with the emergency director on it, is `bl16x`.
+
+The Vanguard (`build/ships/vanguard.py`, `render/vanguard.js`) is as completed in 1946, off three views of her with her body plan. She brought
+`bof6` (the sextuple Bofors), `staag` (the self-aiming twin) and `bof1` (the power-worked single) to `royalnavy.py`; her B turret is `bl15v`, the
+15-inch house with the stand for the twin. `S1` to `S3` are her superstructure's decks, `B1` and `B2` her bridge tower's galleries, `OB` her open bridge.
+
+The Warspite (`build/ships/warspite.py`, `render/warspite.js`) is as in 1943, off ONI 201 and a 1:350 kit's plans of her. No body plan
+of her turned up, so `warspite_lines.py` opens out the Iron Duke's sections to her size and lays her bulge over them: change
+`ironduke_lines.py` and rebuild both. `S` is her shelter deck, `BD1` the deck round her hangar, `PF` her fore pom-poms' platforms, `BK` her
+boat deck, `HP`, `AB` and `CP` her bridge's platforms, `AD` the roof of her after house. Every gun of hers is another ship's kind.
 
 There are no naval mines: they were taken out and the S-100 is a torpedo boat.
 
@@ -2906,6 +3047,12 @@ untouched.
   (bulkheads), and in full ones `lg` (entries ever made) and `hu` (cost by
   source, tenths of a percent). `client/js/hitbook.js` keeps the books and
   asks for a whole one (`dlog`, own side only) when its own is short.
+- **No panel ever builds a ship** (29 Dec 2026, the owner's iPad crashed as the board was opened: a whole second ship built from her packed
+  data, +447 MB of heap for a moment, 114 MB kept, 4.7 million triangles a frame). The damage board and the arsenal's draw `render/boardhull.js`
+  (`hologram`): a light copy read off the ship already in the battle, corners welded in cubes of `cubeOf`, one buffer, two draws. The captain's own is made behind the
+  loading screen (`readyBoard` in game.js), another ship's 3 ms a frame. The Targeting panel's is `lightModel` (targetview.js), copied off her as she is built (`wantModel`,
+  `offerModel`); brought in close it borrows her own plates (`comeClose`), and with the panel down it is off the card (`rest`). Iowa, before and after:
+  opening 496 ms -> 1, heap peak +447 MB -> +58, on the card 50 MB -> 3, 1,604 draws -> 36; Targeting +160 MB -> +52, 51 MB -> 19. Both draw 30 a second, every frame while turned.
 - The board (`render/damageboard.js`): she is glass (depth first, then one
   layer of plating; a wire frame was a solid slug), so bulkheads and water
   show inside her. Every hit is a ring on the nearest plate to where it struck
@@ -2942,6 +3089,81 @@ untouched.
   Sketchfab, looked at only): `fitout.py` hangs pipes, cables, hoses, lamps, lockers, seams, deck beams
   and bridge instruments wherever a wall is bare and can be seen; a ship asks for it with `FIT`.
   Every remade ship has it, and every later one must. README there.
+- **Second pass, "every single bit"** (26 Dec 2026, owner's asking; the builds were "too simplified, round
+  and boxy"): a written specification by sub-assemblies first (`build/ships/SHINANO-SPEC.md` is the pattern),
+  then the ship drawn to it with `fine.py` and `ijn_fine.py`, her counts checked (`count_shinano.py`). The Shinano
+  is first; no other ship until the owner has seen her. Mounts stay plain solid shapes inside. Shields are plates bent one way with square corners (`fine.Bent` and its straps, steps and ports), never domes.
+  Keep a hull near 900,000 faces: `stud`/`strap`/`web` for boxes on walls, `budgets` in her prepare script.
+- `render/lod.js` makes copies of anything over 800 faces now (light guns were drawn in full at any range).
 - The Iowa (24 Dec 2026) is the first battleship: `usn_battleship.py` holds the 16-inch turret, main
   battery director, towers and funnel caps her sisters share. A mounting on a turret's roof has
   `turret: 'No.3'` on the datasheet (`SHEET['on']`). `hullform.fair` smooths a plan's sections.
+- **Twenty-four Japanese ships** (26 Dec 2026, owner's list in `build/ships/PROGRESS.md`): "I want their superstructure
+  and bridge especially detailed ... you simplify complicated realistic bridge shapes into boxes and circles". Every
+  bridge is its own file, its plates bent as the real ones were (`Skin` in `takao_bridge.py`), off photographs of the
+  ship and of detailed models of her. The old model files are looked at and never traced or cut into the new ones, so
+  each old model's credit goes with it. `sheet.py` first, then arcs, then shut the chinks a gun could fire through
+  between two walls of her own.
+  A pagoda is made with the kit in `mutsu_bridge.py` (`deckp` a platform's plate, `under` the holed knees below it,
+  `bulwark`, `hooded`, `shut_sight`, `legs`).
+- **Tosa, Yumihari, Owari, Aki and B-65 drawn again the same way** (1 Jan 2027, owner's asking). The Tosa has no side plates where the
+  owner ringed them. The Owari's tower is the Ise's own, taken whole out of `IJN-Ise-blender.glb` (`BORROW` in owari.py, `borrow` in
+  run.py), as the Ise's model is newer than `ise_bridge.py`: **after a change to the Ise, build the Owari again**. Her funnel is the
+  Yumihari's (`yumihari_funnel.py`). The Aki's and B-65's upperworks are `aki_up.py` and `b65_up.py`; the B-65's stern is off the owner's own picture of it (flush deck, two rudders): don't give her the Musashi's back. A battery's `reach` is the
+  model's own (the cut's log prints it): the Aki's was 3 m short of her muzzles.
+- **Musashi, Kongō and Fusō drawn again over the owner's pictures** (31 Dec 2026, owner's asking: "trace exact", heights
+  and scale first, weapons last). A picture's camera is worked out from points of known place, then anything seen in two
+  pictures can be measured. `musashi42.py` and `fuso42.py` (with `fuso_lines.py`) are the old scripts: **leave them**, the
+  Aki, B-65, Amagi, Ise, Kongō and Tosa are read out of them.
+  The Aki wears the new Musashi's funnel (`musashi_bridge.funnel`). To see what blocks a layer's sight on every
+  bearing without running the suite, lay each gun round as `layerLooksOut` in test/run.js does; where a staff stands in it the
+  mounting's mask is raised to 0.105 there by hand, **after** `sheet.py` has written the arcs.
+
+## Finer mountings, drawn off photographs (30 Dec 2026, owner's asking)
+
+- `build/ships/ijn_mounts.py` turns the weapons drawn in `build/ships/mounts/` into the ship kit's kinds: `g127h` (12.7 cm twin in
+  its closed gun house), `g25h` (25 mm triple in its), `rk28` (12 cm rockets). **The owner wants the first two on no ship until told;
+  `rk28` is on the Hyuga alone.** A ship takes one with `KINDS.update(ijn_mounts.KINDS)` and its name in her SEATS; how each is
+  cut is in `GUNS` (`prepare.mjs`). Outsides only; what is behind a plate is a plain solid.
+- More of them (1 Jan 2027, all on no ship until the owner names one): turrets `t46j` Yamato, `t41j` Nagato, `t36j` Ise, Fuso and Kongo, `t203c` Aoba,
+  `t203t` Takao, `t155j` Mogami's 15.5 cm; `s127c` the Kageros' 12.7 cm twin; tubes `tt61q` and `tt61t` (61 cm, four and three). Many-sided
+  houses share `mounts/jturret.py`, the cruisers' curved ones `hoodturret.py`. No close photograph of the 61 cm tubes was found: theirs
+  come off this game's own earlier mount (`tubes61` in `ijn.py`), so change them freely if one turns up.
+- `build/ships/usn_mounts.py` holds the American ones made the same way: `oer20` (20 mm Oerlikon, Mark 4 pedestal and shield), `bof40t`
+  (40 mm Bofors twin, Mark 1), `bof40q` (quadruple, Mark 2; both out of `mounts/bofors.py`), `dp538`
+  (5-inch/38 twin, Marks 28 and 32), `tt21h` and `tt21o` (21-inch quintuple tubes, Mark 15 with its blast hood
+  and the open Mark 14; `take(…, one=True)`, since nothing of them lifts), `hpn4`
+  (Harpoon, four canisters on the Mark 141 frame, fixed: pointed by its seat's yaw), `vls8` and `vls32`
+  (Mark 41, one module on a skirt and four in one coaming; lids shut, one lid's place each in `mouths`), `phx` and `phxb` (Phalanx as in
+  the eighties, and the later one with its camera and braced barrels). **On no ship until the owner names one.**
+  `t16m7` is the Iowa class's 16-inch/50 triple turret (`mounts/turret16mk7.py`), `t16m6` the 16-inch/45 triple of the South Dakotas and
+  North Carolinas (`turret16mk6.py`). Big turrets share `mounts/bigturret.py`: the house is one
+  shut body of flat plates with chamfered edges and its gun ports cut through, the canvas a still dome over each port (`BlastBag`, which trains
+  with the house) and a neck that lifts with the gun and passes through the dome, so no lift shows a gap. Look at one with
+  `SC=3.1 CY=1.5 CZ=2` or the camera stands inside it.
+- The rest of the American weapons (1 Jan 2027, all on no ship): turrets `t16m5` Maryland, `t14m4` Tennessee, `t14nm` New Mexico, `t14pa`
+  Pennsylvania, `t14tx` Texas, `t12m8` Alaska, `t8ba` Baltimore, `t8dm` Des Moines, `t6cl` Cleveland, `t6br` Brooklyn; gun houses `t8po`
+  Portland, `t8pt` Pensacola's twin; singles `s538e` (5-inch/38 closed), `s538o` (open), `s525` (5-inch/25), `s551` (5-inch/51); `q11` (1.1-inch
+  quad), `h76t` (3-inch/50 twin); tubes `tt21q` and `tt21t` (four and three of `tubes21.py`'s barrels). Flat-walled houses share
+  `mounts/flatturret.py`, the old battleships' curved ones `oldturret.py`, the cruisers' gear `cruiserkit.py`, open guns `smallguns.py`.
+  The 6-inch turrets stop at 50 degrees of lift (the ships' went to 60): past that the barrel cuts the roof's edge.
+- The German ones, `build/ships/kms_mounts.py` (1 Jan 2027, all on no ship): turrets `t38g` Bismarck, `t28g` Scharnhorst, `t20g` Hipper, `t15g3` the light
+  cruisers' triple, `t15g` the battleships' 15 cm twin, all five on `mounts/gerturret.py` (few flat plates, slots running into the roof, a curved shutter
+  behind each gun); `h105g` (10.5 cm twin), `m37t` (3.7 cm twin), `m20q` (2 cm Flakvierling behind its three plates), `s127g` (the destroyers' 12.7 cm);
+  tubes `tt53q` and `tt53t` (`mounts/tubes53.py`, the inner barrels set back 30 cm, so their `mouths` differ).
+- The British ones, `build/ships/rn_mounts.py` (1 Jan 2027, all on no ship): turrets `t15n` Queen Elizabeth, `t14q3` and `t14t2` King George V's quad and twin,
+  `t16n1` Nelson, `t8c` County, `t6r3` the Towns' and Colonies' triple, `d525` the 5.25-inch twin; open-backed `t47t` (Tribal's 4.7-inch twin), `t4t` (4-inch
+  Mark XIX), `pom8v` (eight barrels; `pom8` is an older, plainer one, `Barrel_Recoil_01` to `08`); tubes `tt21bq` and `tt21b5` (`mounts/rntubes.py`). Shared: `rnturret.py`, `rn14.py` (flat
+  plates), `rncruiser.py` (curved houses). A turret whose slots are open wants `cheeks()` (`gerturret.py`) behind the gaps beside its shutter, or the
+  eye looks through to the house's far side, whose faces show their backs and are not drawn. Four or five tubes in one piece: fewer bolts (`NB`).
+- The French ones, `build/ships/mn_mounts.py` (1 Jan 2027, all on no ship): turrets `f380q` Richelieu, `f330q` Dunkerque, `f203m` Suffren, `f152t` La Galissonniere;
+  guns `f138s`, `f100t`, `f37t`; `tt55t` the 550 mm triple tubes. The turrets share `mounts/frturret.py` (on `gerturret.py`'s Shell), the open-backed guns `mounts/frguns.py`
+  (`OpenShield`: a shield of flat plates off a few numbers). `tubes55.py` draws tubes53.py's barrel through its own copy of that module, so the German sizes stay as they are.
+  `marine.py` keeps the earlier, plainer guns that the French ships carry today.
+- `fine: true` in `GUNS` packs a mounting in millimetres (0x20000000 in its head, `packPieceCompact` and `decodePiece`): in the usual
+  centimetres rivets, window frames and 12 mm plates run into one another and show black. A piece holds 65535 points at
+  most once its hard edges are parted; the hooded tubes come to 61400. `mouths` gives muzzles that all but touch.
+- A finished ship is given new mountings with nothing else of her touched: `python build/ships/refit.py hyuga rk28 <her .glb>`, then
+  `brand.mjs`, then `node build/refit-data.mjs hyuga rocket` (GUNS and MOUNTS of that kind spliced into her data module), then
+  `prepare-hitboxes.mjs hyuga`. Used because the scripts on this branch are older than the Hyuga's model of 29 Dec: do not
+  rebuild her from `hyuga.py` here.

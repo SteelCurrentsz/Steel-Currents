@@ -23,6 +23,7 @@
 // the burst; a burst of another size (`k`) is the same thing scaled.
 import * as THREE from '../../../vendor/three.module.js';
 import { NUKE, nukeFront } from '../../../shared/nuke.js';
+import { away } from './seafft.js';
 
 const smooth = (a, b, x) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -783,10 +784,11 @@ export class NukeVolumes {
     const n = this.grade.cube;
     // A graphics context lost and given back has none of it any more.
     const card = () => renderer.properties?.get(this.cube.texture)?.__webglTexture || null;
+    if (away(renderer)) return;
     if (this.baked >= n) {
       if (card() === this.card) return;
       this.baked = 0;
-    }
+    } else if (this.baked && card() !== this.part) this.baked = 0;
     this.aside(renderer, () => {
       for (let i = 0; i < layers && this.baked < n; i++, this.baked++) {
         this.bakePass.u.uZ.value = (this.baked + 0.5) / n;
@@ -794,7 +796,8 @@ export class NukeVolumes {
         renderer.render(this.bakePass.scene, CAM);
       }
     });
-    if (this.baked >= n) this.card = card();
+    this.part = card();
+    if (this.baked >= n) this.card = this.part;
   }
 
   /** Compile what the clouds are drawn with, in the background. */

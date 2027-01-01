@@ -30,7 +30,7 @@
 //   * her 28 cm triple turret, barrels along -X, standing on its ring;
 //   * her 15 cm single in its shield on its pedestal, barrel along -X.
 //
-// Each superstructure keeps its own frame: build/prepare-scharnhorst-hull.mjs
+// Each superstructure keeps its own frame: build/prepare-scharnhorst-sculpt.mjs
 // puts it where it goes on her.
 //
 // Writes, into assets/models/:
@@ -65,7 +65,7 @@ if (!SEC_SRC) {
 }
 const given = (src) => src && src !== '-';
 
-/** Her paints, as build/prepare-scharnhorst-hull.mjs and the data file number them. */
+/** Her paints, as build/prepare-scharnhorst-sculpt.mjs and the data file number them. */
 export const PAINTS = ['grey', 'deck', 'steel deck', 'boot', 'red'];
 const GREY = 0, BOOT = 3, RED = 4;
 
@@ -73,7 +73,7 @@ const GREY = 0, BOOT = 3, RED = 4;
 // it was sculpted a sixth too full for its length -- 35 m across and 16.5 deep
 // at that scale, where she was 30 m across and 14.05 deep -- so her length is
 // taken at 123.7 m a unit and her sections, across and up, at 106 (see
-// build/prepare-scharnhorst-hull.mjs). Her keel is flat at -0.2330 and she is
+// build/prepare-scharnhorst-sculpt.mjs). Her keel is flat at -0.2330 and she is
 // floated at 9.1 m; her boot topping runs from nine tenths of a metre under
 // her waterline to nine tenths over it.
 export const LOA = 234.9;
@@ -242,7 +242,7 @@ if (given(HULL_SRC)) {
 // after face of Bruno's barbette (-0.105) to abaft her funnel (0.69), and no
 // further out than the edge of its deck: its conning tower, bridge, tower
 // mast and foretop, funnel and the platforms and boats round them. Its own
-// 15 cm and its light guns go with it here; build/prepare-scharnhorst-hull.mjs
+// 15 cm and its light guns go with it here; build/prepare-scharnhorst-sculpt.mjs
 // cuts them out where hers stand.
 export const FORE = { deck: -0.145, x0: -0.105, x1: 0.69 };
 if (given(FORE_SRC)) {

@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node server/index.js",
     "dev": "node server/index.js",
-    "test": "node --max-old-space-size=6144 test/run.js",
+    "postinstall": "node -e \"const f=require('fs'),c=require('child_process');if(f.existsSync('server/data-files.txt'))for(const x of ['fetch-data','tags'])c.execFileSync(process.execPath,['server/'+x+'.js'],{stdio:'inherit'})\"",
+    "test": "node --max-old-space-size=12288 test/run.js",
     "build:world": "node build/genworld.mjs",
     "build": "node build/standalone.mjs --split --www",
     "build:offline": "node build/standalone.mjs",
@@ -21,7 +22,7 @@
   "license": "MIT",
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",
-    "@capacitor-community/admob": "^8.5.1",
+    "@capacitor-community/admob": "8.2.1",
     "@capacitor/android": "^8.5.0",
     "@capacitor/cli": "^8.5.0",
     "@capacitor/core": "^8.5.0",

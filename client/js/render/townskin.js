@@ -14,6 +14,10 @@
 
 import * as THREE from '../../../vendor/three.module.js';
 import { LAYERS, OPENING } from './townLayers.js';
+import { Thrown } from './gore.js';
+
+/** The blood on the town's walls. */
+export const townThrown = new Thrown();
 
 export const LAYER = Object.fromEntries(LAYERS.map((k, i) => [k, i]));
 /** How a face is laid: see TOWN_FRAG. */
@@ -25,6 +29,7 @@ export const TILE = 3.2;
 const S = {
   uTownA: { value: null }, uTownB: { value: null },
   uOpen: { value: LAYERS.map((k) => new THREE.Vector4(...(OPENING[k] || [0, 0, 0, 0]))) },
+  uGlass: { value: null }, uGlassAt: { value: new THREE.Vector4(0, 0, 0, 0) },
   uTownNight: { value: 0 }, uTownWet: { value: 0 }, uTownSnow: { value: 0 },
 };
 const town = { ready: false, loading: null };
@@ -40,6 +45,18 @@ function standIn() {
   };
   S.uTownA.value = one([170, 166, 158, 190]);
   S.uTownB.value = one([128, 128, 56, 230]);
+  S.uGlass.value = new THREE.DataTexture(new Uint8Array([0]), 1, 1, THREE.RedFormat);
+  S.uGlass.value.needsUpdate = true;
+}
+
+/**
+ * Where the windows are out: a picture of the towns from overhead, `tex`, how much
+ * of the glass is gone at each place, `size` metres a side from (x, z). See shatter.js.
+ */
+export function townGlass(tex, x = 0, z = 0, size = 0) {
+  standIn();
+  if (tex) S.uGlass.value = tex;
+  S.uGlassAt.value.set(x, z, size > 0 ? 1 / size : 0, tex ? 1 : 0);
 }
 
 const decode = async (url, size) => {
@@ -112,6 +129,7 @@ varying vec3 vTint;
 varying vec3 vAlong;
 varying vec3 vUpward;
 varying float vSky;
+varying float vBroke;
 `;
 
 const TOWN_VERT = /* glsl */`
@@ -125,6 +143,8 @@ attribute vec3 iTint;
 attribute vec4 aTag;
 attribute vec3 aTint;
 #endif
+uniform sampler2D uGlass;
+uniform vec4 uGlassAt;
 void townVertex() {
   vec3 N = normal, P = position;
   #ifdef USE_INSTANCING
@@ -149,6 +169,11 @@ void townVertex() {
     T = im * T; B = im * B; up = im * N;
   #endif
   vSky = up.y;
+  vec4 stands = vec4(position, 1.0);
+  #ifdef USE_INSTANCING
+    stands = instanceMatrix * stands;
+  #endif
+  vBroke = uGlassAt.w > 0.5 ? textureLod(uGlass, ((modelMatrix * stands).xz - uGlassAt.xy) * uGlassAt.z, 0.0).r : 0.0;
   vAlong = normalMatrix * T;
   vUpward = normalMatrix * B;
 }
@@ -282,9 +307,13 @@ vec3 townColour() {
       c *= 1.0 - 0.90 * soot * (0.75 + 0.35 * w1) * hot;
     }
     if (gGlass > 0.0) {
-      float pane = townHash(floor((q - cell) * vec2(9.0, 9.0)) + cell * 3.0 + seed);
+      vec2 lights = (q - cell) * 9.0;
+      float pane = townHash(floor(lights) + cell * 3.0 + seed);
+      // A pane that has been blown in leaves its splinters round the frame.
+      vec2 edge = abs(fract(lights) - 0.5);
+      bool left = far < 160.0 && max(edge.x, edge.y) + 0.45 * min(edge.x, edge.y) > 0.36 + 0.42 * townHash(floor(lights) + sign(fract(lights) - 0.5) * 0.25 + seed) + 0.12 * townWear(lights * 0.6);
       // Broken, and black behind; or somebody at home.
-      if (pane < dmg * 1.5) { c = mix(c, vec3(0.004), gGlass); gGlass = 0.0; }
+      if (pane < max(dmg * 1.5, vBroke) && !left) { c = mix(c, vec3(0.004), gGlass); gGlass = 0.0; }
       else if ((flags & ${FLAG.lived}) != 0 && uTownNight > 0.5 && townHash(cell + seed + 3.0) < 0.36) {
         float t = townHash(cell + seed + 5.0);
         gTownLit = mix(vec3(1.0, 0.62, 0.26), vec3(1.0, 0.78, 0.48), t) * gGlass * (0.30 + 0.45 * t) * (0.55 + 0.45 * smoothstep(R.z, R.w, f.y));
@@ -335,7 +364,7 @@ export function townMaterial({ cut = false, grade = 'mid', ...rest } = {}) {
         {
           // The sky in the glass.
           vec3 e = normalize(vViewPosition), g = normalize(normal + (vec3(townHash(floor(vLaid * 2.0)), townHash(floor(vLaid * 2.0) + 9.0), 0.5) - 0.5) * 0.05);
-          float seen = 0.07 + 0.70 * pow(1.0 - clamp(dot(e, g), 0.0, 1.0), 4.0);
+          float seen = 0.16 + 0.70 * pow(1.0 - clamp(dot(e, g), 0.0, 1.0), 4.0);
           vec3 r = inverseTransformDirection(reflect(-e, g), viewMatrix);
           vec3 sky = vec3(0.35);
           #ifdef USE_FOG
@@ -346,6 +375,7 @@ export function townMaterial({ cut = false, grade = 'mid', ...rest } = {}) {
         #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => `town-${JSON.stringify(m.defines)}`;
+  townThrown.paint(m);
   mats.add(m);
   return m;
 }

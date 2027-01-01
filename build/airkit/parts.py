@@ -7,6 +7,7 @@ Moving parts are told to `move`, which make.py hands to the game."""
 from geom import *
 
 class Plane:
+    clear = False
     def __init__(s, lod=False): s.lod, s.hi = lod, not lod; s.H, s.W = Soup(), Soup(); s.moves = {}; s.meta = {}; s.wells_ = []; s.meet = False; s.late = []; s.seatTag = 21
     def put(s, S, T, tag, seg, mode, a=38, U=None):
         if len(T): S.add(T, soup_normals(T, a), 1 if tag >= 20 and mode != 'none' else tag, seg, mode, U)       # 20 and over are drawn without her picture
@@ -37,7 +38,7 @@ class Plane:
         s.H.add(P[keep], N[keep], 0, sg[keep], chart, U[keep])
         if tail and s.hi:
             C = B.at(np.full(len(qs), tail), qs); o = A([0, float(B.f(tail)[3]), tail]); C = o+(C-o)*.95
-            for dz, sgn, pc in ((.006, -1, seg), (-.006, 1, 'tail')): s.h(facing(fan(o, C), (0, 0, sgn))+[0, 0, dz], None, pc, tag=22)
+            for dz, sgn, pc in ((.006, -1, seg), (-.006, 1, 'tail')): s.h(facing(fan(o, C), (0, 0, sgn))+[0, 0, dz], None, 'plug' if s.clear else pc, tag=22)
         if cap:
             for z, sgn in ((z1, 1),): C = B.at(np.full(len(qs), z), qs); o = A([0, float(B.f(z)[3]), z]); s.h(facing(fan(o, C), (0, 0, sgn)), None, seg, tag=22)
         return B
@@ -95,13 +96,33 @@ class Plane:
         hz = table(hinge); m = m or (max(3, int((x1-x0)/.30)) if s.hi else 1); X = np.linspace(x0, x1, m+1); end = back if callable(back) else (lambda x: W.te(x)+back); R = []
         ks = (0, .5, 1) if s.hi else (0, 1)
         P = lambda off0, off1: A([[(x, float(W.at(x, hz(x)+(end(x)-hz(x))*k, side))+side*(off0+(off1-off0)*k), hz(x)+(end(x)-hz(x))*k) for x in X] for k in ks], float)
-        lo, up = P(lip+thick, lip+thick*.45), P(lip, lip); To, Tu = sheet(lo), sheet(up); To = facing(To, (0, side, 0)); Tu = facing(Tu, (0, -side, 0)); uv = lambda T: np.stack([T[..., 0], -T[..., 2]], -1)
+        lo, up = P(lip+thick, lip+thick*.45), P(lip, lip); To, Tu = sheet(lo), sheet(up)
+        if holes and s.hi:       # (rows, radius): bored through with round holes, as a Dauntless's are
+            nr, rr = holes; nc = max(1, int(round((x1-x0)/(float(hz((x0+x1)/2)-end((x0+x1)/2))/nr)))); an = np.arange(13)*PI/6+PI/12; sq = np.stack([np.cos(an), np.sin(an)], -1); sq = sq/np.abs(sq).max(1, keepdims=True); To, Tu, In = [], [], []
+            for i in range(nc):
+                for j in range(nr):
+                    xc, kc = x0+(i+.5)*(x1-x0)/nc, .04+(j+.5)*.96/nr; L = float(hz(xc)-end(xc)); X_ = lambda R, off0, off1, f=1: A([[(x, float(W.at(x, hz(x)+(end(x)-hz(x))*k, side))+side*(off0+(off1-off0)*k), hz(x)+(end(x)-hz(x))*k) for x, k in ((xc+q[0], kc+q[1]) for q in R)]])[0]
+                    outq = sq*[(x1-x0)/nc/2, .48/nr]; inq = np.stack([np.cos(an)*rr, np.sin(an)*rr/L], -1)
+                    if j == 0: outq = np.where(outq[:, 1:] < -.47/nr, outq-[0, .04], outq)
+                    a0, a1, b0, b1 = X_(outq, lip+thick, lip+thick*.45), X_(inq, lip+thick, lip+thick*.45), X_(outq, lip, lip), X_(inq, lip, lip); To.append(sheet(A([a0, a1]))); Tu.append(sheet(A([b0, b1]))); In.append(facing(sheet(A([a1, b1])), lambda m, c=a1.mean(0): (c-m)*[1, 0, 1]))
+            To, Tu = np.concatenate(To), np.concatenate(Tu); s.h(np.concatenate(In), 'flapedge', name)
+        To = facing(To, (0, side, 0)); Tu = facing(Tu, (0, -side, 0)); uv = lambda T: np.stack([T[..., 0], -T[..., 2]], -1)
         s.H.add(To, soup_normals(To, 38), 0, name, chart+'O', uv(To)); s.H.add(Tu, soup_normals(Tu, 38), 0, name, chart+'I', uv(Tu))
         ring = lambda G: np.concatenate([G[0], G[1:, -1], G[-1, ::-1][1:], G[1:-1, 0][::-1], G[:1, 0]]); rl, ru = ring(lo), ring(up); T = sheet(A([rl, ru])); c = lo.mean((0, 1)); s.h(each(T, lambda mm: (mm-c)*[1, 0, 1]), 'flapedge', name)
         if s.hi:
             for x in np.linspace(x0+.08, x1-.08, ribs):       # ribs on its hidden face, and the jacks that push it
                 a, b = W.pt(x, hz(x)-.02, side, side*lip*.5), W.pt(x, float(hz(x)+(end(x)-hz(x))*.86), side, side*lip*.5); s.h(beam(a, b, (0, -side, 0), .016, .003), 'flapin', name)
         p0, p1 = W.pt(x0, float(hz(x0)), side, side*lip), W.pt(x1, float(hz(x1)), side, side*lip); d = unit(p1-p0); s.move(name, pair=True, kind='brake', at=((p0+p1)/2).tolist(), axis=d.tolist(), open=open, seg=seg, body=True)
+    def slat(s, W, name, x0, x1, z, drop, chord, seg, open=-1.45, brackets=(.12, .5, .88), slots=1, thick=.022):
+        """A dive brake that is a bar slung under her wing on brackets: flat to the air shut, square to it open."""
+        P = lambda x: W.pt(x, z, -1, -drop); a, b = P(x0), P(x1); d = unit(b-a); n = 2 if slots else 1; w = chord/n*(.86 if slots else 1)
+        for i in range(n):
+            o = (i-(n-1)/2)*chord/n; s.h(beam(a+[0, 0, o], b+[0, 0, o], unit(np.cross(d, (0, 0, 1))*[1, 1, 1]), w, thick), 'slat', name)
+        if s.hi:
+            for t in np.linspace(.04, .96, 6): q = a+(b-a)*t; s.h(box(q, (.030, thick*1.5, chord)), 'slat', name)
+            for t in brackets:
+                q = a+(b-a)*t; T = W.pt(q[0], z, -1, .02); s.h(beam(q+[0, .012, 0], T, (1, 0, 0), .075, .018), 'slat', seg); s.h(tube([q-d*.035, q+d*.035], .022, 8), 'metal', seg, tag=7)
+        s.move(name, pair=True, kind='brake', at=((a+b)/2).tolist(), axis=d.tolist(), open=open, seg=seg, body=True)
     def hinges(s, W, xs, hinge, segf, sw, side=-1, r=.030, long=.24):
         """The fairings over her flaps' and ailerons' hinges."""
         if s.lod: return
@@ -339,10 +360,16 @@ class Plane:
             for sx in (-1, 1): f(box((sx*h, 0, (z0+z1)/2), (.022, 2*h*.72, z0-z1)), 'wood', 38)
             for sy in (-1, 1): f(box((0, sy*h*.78, (z0+z1)/2-.03), (2*h, .022, (z0-z1)*.72)), 'wood', 38)
         s.move(name, kind='store', at=c.tolist(), level=True, len=long, r=r, load=load, loads=loads, tilt=incl)
-    def bomb(s, at, long, r, name='store', load=None, loads=None, pair=False, incl=0.):
+    def bomb(s, at, long, r, name='store', load=None, loads=None, pair=False, incl=0., wing=False, seg=None, swing=None):
         """A bomb: a stand-in the game's own of her navy (bombModel.js) is fitted to, its fat end the finned one."""
         c = A(at, float); L = long/2; S = s.H if pair else s.W; k = 12; s.put(S, lathe([(0, L), (r*.16, L), (r*.42, L*.81), (r*.79, L*.49), (r, L*.11), (r, -L*.49), (r*.79, -L*.78), (r*.42, -L*.94), (0, -L)], c, 'z', k), 12, name+('R' if pair else ''), 'misc:bomb', 60)
-        s.move(name+('R' if pair else ''), kind='store', bomb=True, at=c.tolist(), level=True, len=long, r=r, load=load, loads=loads, pair=pair)
+        s.move(name+('R' if pair else ''), kind='store', bomb=True, at=c.tolist(), level=True, len=long, r=r, load=load, loads=loads, pair=pair, wing=wing or None, seg=seg)
+        if swing: s.moves[name].update(at=list(swing[0]), axis=[1., 0, 0], open=swing[1])
+    def trapeze(s, hinge, at, r, open=-.7, name='trapeze'):
+        """The yoke that throws a bomb clear of her airscrew: two arms from `hinge` to the bomb's trunnions. Give the bomb `swing=(hinge, open)`."""
+        h, c = A(hinge, float), A(at, float); s.w(tube([h-[r*.75, 0, 0], h+[r*.75, 0, 0]], .020, 10 if s.hi else 5), 'metal', name, tag=7)
+        for x in (-1, 1): s.w(tube([h+[x*r*.75, 0, 0], h*.75+c*.25+[x*(r+.035), 0, 0], c+[x*(r+.035), 0, 0], c+[x*r*.94, 0, 0]], .017, 8 if s.hi else 4), 'metal', name, tag=7)
+        s.move(name, kind='door', at=h.tolist(), axis=[1., 0, 0], open=open)
     def rack(s, at, w=.10, h=.10, long=.55, arms=(.16, -.16), r=.19, seg='body', half=False, sw='metal'):
         """The crutch a store hangs from: at its top, the store's back `h` below."""
         c = A(at, float); f = s.h if half else s.w; f(box(c+[0, -h*.25, 0], (w, h*.5, long)), sw, seg, tag=7)

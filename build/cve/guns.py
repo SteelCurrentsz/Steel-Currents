@@ -96,8 +96,8 @@ def bofors2(b, g):
     return ty, tz
 
 
-def oerlikon(b, g):
-    """20 mm Oerlikon on the Mk 4 pedestal: raising column, split shield, sixty-round drum."""
+def oerlikon(b, g, shield=True):
+    """20 mm Oerlikon on the Mk 4 pedestal: raising column, split shield, sixty-round drum. A submarine's has no shield."""
     ty, tz = 1.38, 0.0
     b.lathe([(0, 0), (.42, 0), (.42, .05), (.3, .09), (.2, .3), (.17, .75), (.21, .8), (.21, .92), (.13, .95), (.13, 1.12), (0, 1.12)], ax='y', seg=14, mat='grey')
     b.bolts(8, .36, 0, .05, 0, r=.024)
@@ -105,6 +105,7 @@ def oerlikon(b, g):
     for q in (-1, 1):
         b.beam((q*.06, 1.08, 0), (q*.15, 1.2, 0), .06, .1, 'grey'); b.beam((q*.15, 1.18, 0), (q*.15, ty+.06, 0), .05, .1, 'grey')
         # the shield's halves, laid back a little, on their stays
+        if not shield: continue
         b.plate([(q*.12, -.62), (q*.62, -.62), (q*.7, -.3), (q*.7, .28), (q*.42, .5), (q*.12, .5)][::q], .012, m=T(0, ty-.02, .42) @ RX(-.12), c=0, mat='grey')
         b.rod((q*.15, 1.24, .02), (q*.3, 1.1, .42), .02, 4, 'grey'); b.rod((q*.15, 1.3, .02), (q*.3, 1.62, .38), .02, 4, 'grey')
     g.box(.13, .16, .95, 0, ty, -.1, .015, 'gun'); g.cyl(.055, .55, 0, ty, .6, 'z', 10, .01, 'gun')

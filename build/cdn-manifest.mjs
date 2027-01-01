@@ -31,6 +31,8 @@ for (const f of fs.readdirSync(SPLIT).filter((n) => /\.data\.js$/.test(n)).sort(
     bin: has,
     // The tag its module asks for its packed bytes by (pack-data.mjs,
     // binTag), so the offline store keeps them under it.
+    // What each weighs, for the loading screen to count by.
+    n: [fs.statSync(path.join(SPLIT, f)).size, has ? fs.statSync(bin).size : 0],
     ...(has ? { h: binTag(fs.readFileSync(bin)) } : {}),
   };
 }

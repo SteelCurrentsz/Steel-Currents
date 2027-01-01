@@ -1,20 +1,12 @@
-// DONOTREDO: the Samidare is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// IJN Samidare, drawn from the owner's model of her.
+// IJN Samidare of the Shiratsuyu class: two 12.7 cm twins and two banks of four 61 cm tubes with a reload
+// for each. Torpedoed off Palau in August 1944.
 //
-// A Shiratsuyu: a hundred and eleven metres, two twin 12.7 cm gunhouses, and
-// eight Long Lances in two quadruple banks on her centreline with a reload
-// for every tube -- the first Japanese destroyers built to fire their
-// torpedoes and fire them again.
-//
-// Her hull, her upperworks and her mountings are the model -- "Samidare
-// destroyer" by everlasting17th (https://skfb.ly/6sIsW), under Creative
-// Commons Attribution 4.0 -- cut by build/prepare-samidare-hull.mjs (see
-// build/kriss-hull.mjs), and put together by krissShip.js with her depth
-// charge gear, her armour and her insides.
+// Her hull, her upperworks and every gun of hers were modelled in Blender (build/ships/samidare.py,
+// special.py, dd_fine.py), cut for the game by build/prepare-samidare-hull.mjs, and are put together by
+// krissShip.js with her insides.
 import * as D from './samidareHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -23,10 +15,11 @@ const SHIP = krissShip({
   id: 'samidare', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
-  // Her depth charges are her model's own: nothing drawn over them.
+  armour: { citadel: [-22, 20], deck: 1.1, foot: -2.2, inset: 0.3 },
+  // Her deadwood thins under her where her bottom rises aft: her insides are held inside her plating.
+  holdBottom: true,
+  // Her racks and throwers are the model's own, where her datasheet stands them.
   gear: { model: true },
-  // Splinter plating round her machinery.
-  armour: { citadel: [-20, 20], deck: 2.4, foot: -1.0, inset: 0.3 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;
