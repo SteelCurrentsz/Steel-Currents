@@ -3127,6 +3127,10 @@ untouched.
   (Harpoon, four canisters on the Mark 141 frame, fixed: pointed by its seat's yaw), `vls8` and `vls32`
   (Mark 41, one module on a skirt and four in one coaming; lids shut, one lid's place each in `mouths`), `phx` and `phxb` (Phalanx as in
   the eighties, and the later one with its camera and braced barrels). **On no ship until the owner names one.**
+  `t16m7` is the Iowa class's 16-inch/50 triple turret (`mounts/turret16mk7.py`). Big turrets share `mounts/bigturret.py`: the house is one
+  shut body of flat plates with chamfered edges and its gun ports cut through, the canvas a still dome over each port (`BlastBag`, which trains
+  with the house) and a neck that lifts with the gun and passes through the dome, so no lift shows a gap. Look at one with
+  `SC=3.1 CY=1.5 CZ=2` or the camera stands inside it.
 - `fine: true` in `GUNS` packs a mounting in millimetres (0x20000000 in its head, `packPieceCompact` and `decodePiece`): in the usual
   centimetres rivets, window frames and 12 mm plates run into one another and show black. A piece holds 65535 points at
   most once its hard edges are parted; the hooded tubes come to 61400. `mouths` gives muzzles that all but touch.
