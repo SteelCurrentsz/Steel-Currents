@@ -22,6 +22,7 @@ const GUNS = {
   t203p2: { as: 'main', guns: 2, tris: 6500, barrelTris: 2000 }, t203p3: { as: 'main', guns: 3, tris: 7200, barrelTris: 2300 },
   aa11: { as: 'quad', guns: 4, tris: 2700, barrelTris: 2000 }, aa4: { as: 'quad', guns: 4, tris: 2700, barrelTris: 2000 },
   aa1: { as: 'oer', guns: 1, tris: 1500, barrelTris: 1400 },
+  t120i: { as: 'main', guns: 2, tris: 12000, barrelTris: 3000 }, tt3: { as: 'tubes', tubes: 3, tris: 16000 }, aa20i: { as: 'aa20', guns: 2, tris: 2600, barrelTris: 1400 }, mg13i: { as: 'mg', guns: 2, tris: 2200, barrelTris: 1400 },
 };
 export const PAINTS = { ...SATSUMA_PAINTS, deck: 0x4b4d52, glass: 0x1d262d, canvas: 0x8a8678, gun: 0x2c2f33, black: 0x121417, brass: 0x9a7a3c, wood: 0x7d6a52, white: 0xb9bcbd, red: 0x7c2f28, yellow: 0xa8842f, blue: 0x2c3d5e };
 
