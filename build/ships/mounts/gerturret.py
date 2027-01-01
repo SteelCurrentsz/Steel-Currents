@@ -38,6 +38,17 @@ class Shell:
             if len(f) < 5: new.append(f); mats.append(mt); continue
             for t in tessellate_polygon([[h.v[i] for i in f]]): new.append(tuple(f[i] for i in t)); mats.append(mt)
         h.f[a:] = new; h.m[a:] = mats
+def cheeks(h, A, x, T, R, e1, rc):
+    """What the eye meets past the edges of a slot's shutter: a dark wall on either side, a floor under it and a lid over it."""
+    w = max(A.w+.003, rc+.03); P = [p for p in A.slot(0.0)]; n = len(P); k = (n-4)//2; yz = [(p.y, p.z) for p in P if p.x >= -1e-6]; lo = min(yz, key=lambda a: a[1]); hi_ = min((a for a in yz), key=lambda a: a[0]); top = (A.topp[0], A.topp[1]); I = lambda a, n_, d=.006: (a[0]-n_.y*d, a[1]-n_.z*d); yb = T.y+.02
+    L = I(lo, A.nf); M_ = I(top, A.nf, .008); H_ = I(hi_, A.nr); W_ = [L, M_, H_, (min(yb, H_[0])-.45, H_[1]), (min(yb, H_[0])-.45, L[1]-.30), (L[0], L[1]-.30)]
+    for e in (-1, 1): h.plate([V((x+e*w, y, z)) for y, z in W_], X*-e, .016, 'dark')
+    ye = T.y-e1[1]-.15; z0, z1 = L[1]-.30, H_[1]-.02; h.plate([V((x+a*(w+.12), ye, z)) for a, z in ((-1, z0), (1, z0), (1, z1), (-1, z1))], Y, .016, 'dark')
+    d = lambda z: T.y+math.sqrt(max(0, (R+.03)**2-(z-T.z)**2)); yf = min(L[0]-.01, d(L[1])); g_ = math.atan2(L[1]-T.z, yf-T.y); D_ = [L, (yf, L[1])]+[(T.y+(R+.03)*math.cos(g_-.07*i), T.z+(R+.03)*math.sin(g_-.07*i)) for i in range(1, 5)]; h.bar([V((x, y, z)) for y, z in D_], lambda i: (0, 0, -1) if i < 2 else (0, T.y-D_[i][0], T.z-D_[i][1]) , 2*w, .012, 'dark')
+    e = math.radians(e1[0]); u = (-math.cos(e), -math.sin(e)); p = H_; q = 0                                     # the back of the slot: leaned with the gun at its steepest, then on behind the shutter
+    while q < 1.5 and math.hypot(p[0]-T.y, p[1]-T.z) > R+.10: q += .02; p = (H_[0]+u[0]*q, H_[1]+u[1]*q)
+    r = math.hypot(p[0]-T.y, p[1]-T.z); g0 = math.atan2(p[1]-T.z, p[0]-T.y); B = [H_, p]+[(T.y+r*math.cos(g0+.10*i), T.z+r*math.sin(g0+.10*i)) for i in range(1, 6)]; B = B[:2]+([a for a in B[2:] if a[1] < H_[1]-.01] if r > R+.05 else [])
+    h.bar([V((x, y, z)) for y, z in B], lambda i: (0, -u[1], u[0]) if i < 2 else (0, B[i][0]-T.y, B[i][1]-T.z), 2*w, .012, 'dark')
 def shutter(g, T, x, R, w, a0, a1, mat='bloomer'):
     """The curved plate that lifts with the gun and keeps its slot dark."""
     k = 22 if not U.LOD else 9; A = [math.radians(lerp(a0, a1, i/k)) for i in range(k+1)]; VS = [T+V((x+q*w, r*math.cos(a), r*math.sin(a))) for r in (R, R-.10) for a in A for q in (-1, 1)]; m = 2*(k+1); F = []
@@ -73,7 +84,7 @@ def german(S, A, GX, prof, bore, hoops, O, seed=1):
     base.lathe([(rr-.6, 0), (rr+.10, 0), (rr+.10, .05), (rr+.03, .06), (rr+.03, zr-.14), (rr+.07, zr-.13), (rr+.07, zr-.05), (rr-.02, zr-.045), (rr-.02, zr-.012), (rr-.6, zr-.012)], (0, 0, 0), Z, sg(96)); hi and bolts(base, (0, 0, .05), Z, rr+.065, 56, .018, .018)
     A.solid(h, O.get('chamfer', .03)); h.lathe([(rr-.6, zr), (rr+.05, zr), (rr+.05, zr+.05), (rr, zr+.06), (rr, zr+.09), (rr-.6, zr+.09)], (0, 0, 0), Z, sg(96)); dz = math.degrees
     for x in GX:
-        o = T0+X*x; R, a0, a1 = O['drum']; shutter(g, T0, x, R, W-.025, a0, a1); s0, s1, rc = O['cuff']; g.lathe([(rc-.06, s0), (rc+.10, s0), (rc+.05, s0+.12), (rc+.012, s0+.30), (rc, s1-.10), (rc+.012, s1-.09), (rc+.012, s1-.03), (rc-.008, s1), (rc-.06, s1)], o, Y, sg(44), 'bloomer'); hi and [g.lathe([(rc-.01, s), (rc+.016, s+.012), (rc+.016, s+.030), (rc-.01, s+.042)], o, Y, 40, 'dark') for s in (s1-.16,)]
+        o = T0+X*x; R, a0, a1 = O['drum']; shutter(g, T0, x, R, W-.025, a0, a1); s0, s1, rc = O['cuff']; cheeks(h, A, x, T0, R, (S['elev'][1], S['recoil']), rc+.10); g.lathe([(rc-.06, s0), (rc+.10, s0), (rc+.05, s0+.12), (rc+.012, s0+.30), (rc, s1-.10), (rc+.012, s1-.09), (rc+.012, s1-.03), (rc-.008, s1), (rc-.06, s1)], o, Y, sg(44), 'bloomer'); hi and [g.lathe([(rc-.01, s), (rc+.016, s+.012), (rc+.016, s+.030), (rc-.01, s+.042)], o, Y, 40, 'dark') for s in (s1-.16,)]
         L = A.slot(x, W+.035); L = [p+(A.nf if i < len(L)//2+1 else A.nr)*.008 for i, p in enumerate(L)]; hi and h.tube(L, .018, 5, closed=True)
     for q in (-1, 1):
         for x, z, w, t in O['boxes']: sightbox(h, F_(A.face(q*x, z), A.nf, Z) @ Matrix.Scale(1, 4), w, t)

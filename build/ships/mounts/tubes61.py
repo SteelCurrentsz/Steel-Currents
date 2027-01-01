@@ -12,12 +12,13 @@ def spoon(h, x):
     keep = T.HT, T.R, T.YC, T.YM
     try: T.HT, T.R, T.YC, T.YM = HT, R, YC, YM; T.spoon(h, x)
     finally: T.HT, T.R, T.YC, T.YM = keep
+NB = [14]                                                                                                   # bolts to a joint; fewer on the quadruple set, whose piece would be too big for the game's packing
 def tube(h, g, x):
     hi = not U.LOD; sg = U.sg; o = V((x, 0, HT)); top = HT+R; h.lathe([(0, YB+.07), (R, YB+.07), (R, YC), (R-.018, YC), (R-.018, YC-.02)], o, Y, sg(24)); h.lathe([(R-.018, YC-.02), (R-.018, 3.0), (0, 3.0)], o, Y, sg(24), 'dark'); spoon(h, x)
     # flanged joints with their bolts, the bands between
     for y in ((-3.62, 2.72, YC) if hi else (2.72, YC)):
-        h.lathe([(R-.004, y-.034), (R+.045, y-.034), (R+.045, y-.003), (R-.004, y-.003)], o, Y, sg(24)); bolts(h, o+Y*(y-.034), -Y, R+.024, 14, .012, .012)
-        if y != YC: h.lathe([(R-.004, y+.003), (R+.045, y+.003), (R+.045, y+.034), (R-.004, y+.034)], o, Y, sg(24)); bolts(h, o+Y*(y+.034), Y, R+.024, 14, .012, .012)
+        h.lathe([(R-.004, y-.034), (R+.045, y-.034), (R+.045, y-.003), (R-.004, y-.003)], o, Y, sg(24)); bolts(h, o+Y*(y-.034), -Y, R+.024, NB[0], .012, .012)
+        if y != YC: h.lathe([(R-.004, y+.003), (R+.045, y+.003), (R+.045, y+.034), (R-.004, y+.034)], o, Y, sg(24)); bolts(h, o+Y*(y+.034), Y, R+.024, NB[0], .012, .012)
     for y in ((2.16, 3.16) if hi else ()): h.lathe([(R-.004, y-.03), (R+.016, y-.024), (R+.016, y+.024), (R-.004, y+.03)], o, Y, 24)
     # the breech: its thick ring, the dished door, the clamps round it, the hand wheel, the hinge
     h.lathe([(R, YB+.30), (R+.016, YB+.29), (R+.038, YB+.13), (R+.038, YB+.06), (R+.014, YB+.045), (R-.03, YB+.045)], o, Y, sg(24)); h.lathe([(0, YB-.075), (.10, YB-.070), (.21, YB-.045), (.29, YB-.010), (.315, YB+.012), (R+.006, YB+.014), (R+.006, YB+.05), (0, YB+.05)], o, Y, sg(24))
@@ -42,7 +43,7 @@ def outline(W, z, i, rf=.55, rr=.32):
     """Her shield's plan at z, drawn in by i: round corners ahead, tighter ones behind."""
     k = 7 if not U.LOD else 3; yf = front(z)-i; yr = YR+i+max(0, z-ZK)*.10; w = W-i-max(0, z-ZK)*.06; rf -= i; rr -= i*.8; C = ((w-rf, yf-rf, rf, 0), (-w+rf, yf-rf, rf, pi/2), (-w+rr, yr+rr, rr, pi), (w-rr, yr+rr, rr, 1.5*pi)); return [V((cx+r*math.cos(t), cy+r*math.sin(t), z)) for cx, cy, r, a in C for t in [a+pi/2*j/k for j in range(k+1)]]
 def mount(n, S):
-    hi = not U.LOD; sg = U.sg; T0 = V(S['trunnion']); base = Part('Base_Static'); h = Part('Housing_Static'); g = Part('Elev_Group', T0); LN = [(i-(n-1)/2)*D for i in range(n)]; xo = LN[-1]; W = xo+.655; q_ = 60 if hi else 24
+    hi = not U.LOD; NB[0] = 14 if n < 4 else 6; sg = U.sg; T0 = V(S['trunnion']); base = Part('Base_Static'); h = Part('Housing_Static'); g = Part('Elev_Group', T0); LN = [(i-(n-1)/2)*D for i in range(n)]; xo = LN[-1]; W = xo+.655; q_ = 60 if hi else 24
     # --- the ring on deck, the turntable, the two girders under the tubes, the saddles athwart
     rb = min(1.50, W-.14); base.lathe([(rb-.50, 0), (rb, 0), (rb, .035), (rb-.03, .045), (rb-.10, .050), (rb-.13, .09), (rb-.14, .20), (rb-.10, .215), (rb-.10, .25), (rb-.50, .25)], (0, 0, 0), Z, q_); hi and bolts(base, (0, 0, .045), Z, rb-.055, 28, .018, .018)
     h.lathe([(rb-.55, .258), (rb-.06, .258), (rb-.06, .305), (rb-.09, .315), (rb-.16, .32), (rb-.16, .40), (rb-.55, .40)], (0, 0, 0), Z, q_); teeth(h, (0, 0, .262), Z, rb-.045, .036, 90, .016)
@@ -62,7 +63,7 @@ def mount(n, S):
         kn = [p+(Z*.004) for p in outline(W+.006, ZK+.004, 0)]; h.tube(kn, .014, 5, closed=True)
     # collars where the tubes come through her front and her rear
     for x in LN:
-        for y, s in ((YF, 1), (YR, -1)): h.lathe([(R-.004, 0), (R+.052, 0), (R+.044, .020), (R+.020, .024), (R+.014, .060), (R-.004, .062)], (x, y-.002*s, HT), Y*s, sg(28)); bolts(h, V((x, y+.020*s, HT)), Y*s, R+.034, 16, .009, .008)
+        for y, s in ((YF, 1), (YR, -1)): h.lathe([(R-.004, 0), (R+.052, 0), (R+.044, .020), (R+.020, .024), (R+.014, .060), (R-.004, .062)], (x, y-.002*s, HT), Y*s, sg(28)); bolts(h, V((x, y+.020*s, HT)), Y*s, R+.034, NB[0]+2, .009, .008)
     # the three men's ports in the slope under their brows: frame, glass, the lid on its hinge thrown up
     for x, w in ((0, .40), (-.62, .36), (.62, .36)):
         z = 1.93; F = F0(x, z); h.box((w, .30, .055), F, c=.014 if hi else 0); h.box((w*.72, .17, .008), F @ Matrix.Translation(V((0, -.01, .054))), 'glass'); h.box((w+.07, .03, .17), F @ Matrix.Translation(V((0, .17, -.01))), c=.006 if hi else 0); h.lathe([(0, -w*.4), (.013, -w*.4), (.013, w*.4), (0, w*.4)], F @ V((0, .145, .068)), X, sg(8), 'dark'); hi and [hexb(h, F @ V((a*w*.43, b*.125, .055)), face, .010, .008, False) for a in (-1, 0, 1) for b in (-1, 1)]

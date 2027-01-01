@@ -3,9 +3,9 @@ thin plate stood off it against the sun, its rivets, ladders, hoods, doors and t
 from jturret import *
 class Hood:
     """W: half width; foot, knee: (y, z) of the face's toe and of where it starts to bend; top: (y, H) where the roof goes level; taper: (y where the flanks start to draw in, y and x of the after corner), YR: the rear's middle."""
-    def __init__(s, W, foot, knee, top, taper, YR, GX, w, T, elev, r, H0=.10, soft=.58):
-        s.W, s.H0, s.H, s.taper, s.YR, s.GX, s.w, s.T = W, H0, top[1], taper, YR, GX, w, T; a, b, c = V((0, *foot)), V((0, *knee)), V((0, *top)); u = (b-a).normalized(); d = (c-b).length*soft; p1, p2 = b+u*d, c+Y*d
-        hi = not U.LOD; n1, n2 = (5, 15) if hi else (3, 6); Q = [a.lerp(b, i/n1) for i in range(n1)]+[b*(1-t)**3+p1*3*t*(1-t)**2+p2*3*t*t*(1-t)+c*t**3 for t in [i/n2 for i in range(n2+1)]]; lo, up_ = math.radians(elev[0]), math.radians(elev[1]); R = resample(Q, n=160)
+    def __init__(s, W, foot, knee, top, taper, YR, GX, w, T, elev, r, H0=.10, soft=.58, soft2=None, Qs=None):
+        s.W, s.H0, s.H, s.taper, s.YR, s.GX, s.w, s.T = W, H0, top[1], taper, YR, GX, w, T; a, b, c = V((0, *foot)), V((0, *knee)), V((0, *top)); u = (b-a).normalized(); d = (c-b).length*soft; p1, p2 = b+u*d, c+Y*(c-b).length*(soft if soft2 is None else soft2)
+        hi = not U.LOD; n1, n2 = (5, 15) if hi else (3, 6); Q = [a.lerp(b, i/n1) for i in range(n1)]+[b*(1-t)**3+p1*3*t*(1-t)**2+p2*3*t*t*(1-t)+c*t**3 for t in [i/n2 for i in range(n2+1)]]; Q = Q if Qs is None else [V((0, *Qs[0]))]+[V((0, *a)).lerp(V((0, *b)), (i+1)/k) for a, b in zip(Qs, Qs[1:]) for k in [max(1, round((V((0, *b))-V((0, *a))).length/(.16 if hi else .6)))] for i in range(k)]; lo, up_ = math.radians(elev[0]), math.radians(elev[1]); R = resample(Q, n=160)
         ok = [p for p in R if (lambda v: lo-math.asin(min(1, (r+.05)/v.length)) <= math.atan2(v.z, v.y) <= up_+math.asin(min(1, (r+.10)/v.length)))(p-V((0, T[1], T[2])))]; A, B = ok[0], ok[-1]
         def put(p):
             """Let the outline have a point exactly there."""

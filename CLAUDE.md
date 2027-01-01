@@ -3151,6 +3151,11 @@ untouched.
   cruisers' triple, `t15g` the battleships' 15 cm twin, all five on `mounts/gerturret.py` (few flat plates, slots running into the roof, a curved shutter
   behind each gun); `h105g` (10.5 cm twin), `m37t` (3.7 cm twin), `m20q` (2 cm Flakvierling behind its three plates), `s127g` (the destroyers' 12.7 cm);
   tubes `tt53q` and `tt53t` (`mounts/tubes53.py`, the inner barrels set back 30 cm, so their `mouths` differ).
+- The British ones, `build/ships/rn_mounts.py` (1 Jan 2027, all on no ship): turrets `t15n` Queen Elizabeth, `t14q3` and `t14t2` King George V's quad and twin,
+  `t16n1` Nelson, `t8c` County, `t6r3` the Towns' and Colonies' triple, `d525` the 5.25-inch twin; open-backed `t47t` (Tribal's 4.7-inch twin), `t4t` (4-inch
+  Mark XIX), `pom8` (eight barrels, `Barrel_Recoil_01` to `08`); tubes `tt21bq` and `tt21b5` (`mounts/rntubes.py`). Shared: `rnturret.py`, `rn14.py` (flat
+  plates), `rncruiser.py` (curved houses). A turret whose slots are open wants `cheeks()` (`gerturret.py`) behind the gaps beside its shutter, or the
+  eye looks through to the house's far side, whose faces show their backs and are not drawn. Four or five tubes in one piece: fewer bolts (`NB`).
 - `fine: true` in `GUNS` packs a mounting in millimetres (0x20000000 in its head, `packPieceCompact` and `decodePiece`): in the usual
   centimetres rivets, window frames and 12 mm plates run into one another and show black. A piece holds 65535 points at
   most once its hard edges are parted; the hooded tubes come to 61400. `mouths` gives muzzles that all but touch.

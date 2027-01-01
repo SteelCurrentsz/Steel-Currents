@@ -74,5 +74,5 @@ def bags(c, g, W, S, GX, B, seed, mat='canvas'):
     w, h0, h1, out, ln, s0, r0, s1, r1 = B; T0 = V(S['trunnion'])
     for i, x in enumerate(GX): bag(c, W.M(x), w, h0, h1, out, ln, seed=i+seed, mat=mat); o = T0+X*x; sock(g, o, s0, r0, s1, r1, seed=i+seed, mat=mat); collar(g, o, s1+.03, r1-.035)
 def finish(S, base, h, c, g, GX, prof, bore, hoops, band):
-    T0 = V(S['trunnion']); L = S['muzzle']; n = 'LCR' if len(GX) == 3 else 'LR'; bars = [gun('Barrel_Recoil_'+n[i], T0+X*x, prof, bore, hoops=hoops, band=band) for i, x in enumerate(GX)]; return dict(apart=1, fold=1, parts=[base, h, c, g]+bars, spec=S, trunnion=T0, muzzles=[T0+V((x, L, 0)) for x in GX], soot=(L*.92, L-.05))
+    T0 = V(S['trunnion']); L = S['muzzle']; n = {3: 'LCR', 2: 'LR'}.get(len(GX)) or ['0%d' % (i+1) for i in range(len(GX))]; bars = [gun('Barrel_Recoil_'+n[i], T0+X*x, prof, bore, hoops=hoops, band=band) for i, x in enumerate(GX)]; return dict(apart=1, fold=1, parts=[base, h, c, g]+bars, spec=S, trunnion=T0, muzzles=[T0+V((x, L, 0)) for x in GX], soot=(L*.92, L-.05))
 def start(S): return not U.LOD, V(S['trunnion']), Part('Base_Static'), Part('Housing_Static'), Part('BlastBag'), Part('Elev_Group', V(S['trunnion']))
