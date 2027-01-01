@@ -199,6 +199,7 @@ The owner's list of 28 December 2026.
 - [x] Lorraine (1 Jan 2027; `lorraine.py`, `lorraine_lines.py`, `lorraine_up.py`, `lorraine_guns.py`)
 - [x] Condé (1 Jan 2027; `conde.py`, `conde_lines.py`, `conde_up.py`, `conde_guns.py`)
 - [x] Admiral Nakhimov (1 Jan 2027; `nakhimov.py`, `nakhimov_lines.py`, `nakhimov_up.py`, `nakhimov_guns.py`)
+- [x] Admiral Ushakov (1 Jan 2027; `ushakov.py`, `ushakov_lines.py`, `ushakov_up.py`, `ushakov_guns.py`)
 - [x] Stalingrad (1 Jan 2027; `stalingrad.py`, `stalingrad_lines.py`, `stalingrad_up.py`, `stalingrad_guns.py`)
 - [x] Slava (1 Jan 2027; `slava.py`, `slava_lines.py`, `slava_up.py`, `slava_guns.py`)
 - [x] Sovremenny (1 Jan 2027; `sovremenny.py`, `sovremenny_lines.py`, `sovremenny_up.py`, `sovremenny_guns.py`)

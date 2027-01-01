@@ -1,5 +1,5 @@
 """Steel Currents: Naval Battles. The Nakhimov's 100 mm AK-100, off her owner's pictures: a closed house with everything rounded off, and its one barrel."""
-from stalingrad_guns import *
+from ushakov_guns import *
 import kuzguns
 S2 = (1, -1)
 

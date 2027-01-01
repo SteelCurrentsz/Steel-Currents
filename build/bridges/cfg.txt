@@ -98,7 +98,7 @@ tillman F 15.27 Z 45.35 o D 6
 tirpitz F 16.1 Z 35.3 o D 5
 tone o D 5.5
 tribal F 9.92 Z 20.25 o D 6
-ushakov o D 5
+ushakov D 5
 vanguard F 22.5 Z 33.4 o D 4.4
 victory F 12.29 Z 5.75 o D 6
 wasp o D 6
