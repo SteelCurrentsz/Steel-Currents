@@ -28,7 +28,7 @@ def build():
     hi, _t, base, h, c, g = start(SPEC); h.dome = base.dome = 4; sg = U.sg
     S = Shield(Q, 2.97, .03, (-2.60, -4.95, 2.55), .0, .38, F0, GX, (.37, .16, .10)); S.OFF = .07; S.solid(h); S.skin(h, hi, (.92,), (.35, -1.45, -3.2), side=(1.50, .30, -1.15, -2.60))
     R = 2.97; base.lathe([(R-.5, 0), (R+.26, 0), (R+.26, .03), (R+.05, .05), (R+.05, .24), (R-.5, .24)], (0, 0, 0), Z, sg(110)); h.lathe([(R-.5, .255), (R+.0, .255), (R+.0, F0+.01), (R-.5, F0+.01)], (0, 0, 0), Z, sg(110)); hi and bolts(base, (0, 0, .032), Z, R+.16, 60, .018, .014)
-    for i, x in enumerate(GX): sack(c, S, x, T0, 2.30, .36, hi, seed=i+11, sag=.20); sleeve(g, T0+X*x, 1.45, .33, 2.95, .215, hi, seed=i+11); hoops(h, S, hi, x)
+    for i, x in enumerate(GX): sack(c, S, x, T0, 2.05, .36, hi, seed=i+11, sag=.20, deep=1.4); sleeve(g, T0+X*x, 1.45, .33, 2.95, .215, hi, seed=i+11); hoops(h, S, hi, x)
     va = S.v_of(F0+.92); vb = S.D[-1]
     for x in (-2.44, 2.44): S.window(h, hi, x, va+(vb-va)*.40, w=.50, t=.56)
     for x in (-.775, .775): S.window(h, hi, x, va+(vb-va)*.40, w=.40, t=.50)
