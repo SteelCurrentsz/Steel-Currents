@@ -153,7 +153,7 @@ def forecastle(out):
         for x, z, r, h in ((.9, 91.4, .26, .62), (2.2, 82.4, .3, .7), (4.1, 73.8, .3, .7), (4.6, 67.6, .32, .75), (2.8, 66.2, .3, .7), (5.9, 62.6, .32, .75), (6.6, 52.8, .32, .75), (4.9, 52.2, .32, .75), (6.9, 43.2, .32, .75)): fungo(F, sg*x, U(x, z), z, r, h)
         for x, z, w, l in ((3.8, 71.2, .85, 1.2), (5.6, 64.2, .85, 1.2), (6.5, 50.6, .9, 1.3), (7.2, 38.6, .85, 1.2)): hatch(F, sg*x, U(x, z), z, w, l)
         for x, z, a in ((4.5, 76.8, .3), (7.0, 41.0, pi/2)): hosereel(F, sg*x, U(x, z), z, sg*a, .38, .6)
-        cable_drum(F, sg*5.6, U(5.6, 43.0), 42.6, sg*.3, .5, .8); us.paravane(F, sg*6.9, U(6.9, 47.4)+.42, 47.6, pi)
+        cable_drum(F, sg*5.6, U(5.6, 43.0), 42.6, sg*.3, .5, .8); us.paravane(F, sg*6.9, U(6.9, 47.6), 47.6, pi)
         q = side([(6.3, 65.0), (4.2, 66.6), (1.9, 67.9), (.02, 68.4)], sg); hh = .62; F.wall(q, lambda a, b: U(a, b)-.05, lambda a, b: U(a, b)+hh, .05); F.tube([(a, U(a, b)+hh, b) for a, b in q], .04, 6, 'grey')                              # her breakwater, its knees behind
         for (a, b), (c, d) in zip(q, q[1:]):
             for t in (.18, .5, .82): x, z = lerp(a, c, t), lerp(b, d, t); F.push(T(x, U(x, z), z-.03)); F.side([(0, 0), (0, hh-.05), (-.08, hh-.05), (-.56, .05), (-.56, 0)], .035, 0, mat='grey'); F.pop()

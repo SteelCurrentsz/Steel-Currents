@@ -28,7 +28,14 @@ fr = lambda z: F0-z; hf = lambda v: (v+T0)/FT; FC = L.upper_y; FM = L.main_y
 def U(x, z): return L.deck(x, z)
 def Q(x, z): return L.deck(x, z, True)
 bind = lambda f: types.FunctionType(f.__code__, globals(), f.__name__, f.__defaults__)
-scuttle, strake, one_anchor, solid, round_, sight, storey, louvre, winch, slit, pipe_rail, lip, loop = map(bind, (ro.scuttle, ro.strake, ro.one_anchor, ro.solid, ro.round_, ro.sight, do.storey, ki.louvre, ki.winch, so.slit, so.pipe_rail, so.lip, so.loop))
+scuttle, strake, one_anchor, solid, round_, sight, storey, louvre, winch, slit, pipe_rail, lip = map(bind, (ro.scuttle, ro.strake, ro.one_anchor, ro.solid, ro.round_, ro.sight, do.storey, ki.louvre, ki.winch, so.slit, so.pipe_rail, so.lip))
+def loop(A, x, y, z, R=.62, h=.7):
+    """A direction finder's crossed hoops on their post."""
+    A.lathe([(.2, 0), (.2, .05), (.11, .1), (.1, h), (.17, h+.05), (.17, h+.16), (0, h+.16)], x, y, z, 'y', 14, 'grey'); n = 30
+    for k in (0, 1): A.tube([(x+R*math.cos(2*pi*i/n)*(1-k), y+h+.1+R+R*math.sin(2*pi*i/n), z+R*math.cos(2*pi*i/n)*k) for i in range(n)], .035, 6, 'grey', closed=True)
+
+
+
 HR = 8.6                                                                                    # the roof of her long house
 BZ, B1, B2, B3 = 24.6, 12.15, 14.6, 16.6                                                     # her bridge: its middle, its two walks, the deck her conning director stands on
 WG, UP = 12.6, 14.95                                                                        # her lower wing's planking, her upper bridge's
@@ -339,7 +346,7 @@ def tower(out):
         A.box(1.6, 1.1, 1.15, s*2.35, 29.28, 15.95, .05, 'grey'); A.box(1.0, .7, 1.0, s*1.95, 28.4, 15.95, .05, 'grey'); [A.cube(.05, .7, .03, s*(2.15+.12*k), 29.28, 16.54, 'black') for k in (0, 1)]; A.cyl(.17, .06, s*2.85, 29.33, 16.54, 'z', 14, .01, 'grey'); A.cyl(.12, .03, s*2.85, 29.33, 16.58, 'z', 12, 0, 'glass'); A.cube(.03, .8, .8, s*3.16, 29.28, 15.95, 'grey')
         A.push(T(s*1.75, 0, 17.35) @ RY(s*pi/2)); A.rungs(0, y0+.15, y1-.2, 0, 'z+', .5, .36, .09); A.port(-.6, 29.65, 0, 'z+', .13); A.pop(); A.push(T(s*1.1, 29.65, 18.55) @ RY(s*.62)); A.port(0, 0, .03, 'z+', .13); A.pop(); A.door(s*.7, y0+.14, 14.99, 'z-', .5, 1.5)
     M_ = 19.55; g = lambda x, y: (x, y, M_+.12*((y-29.3)/1.3)); [A.rod(g(-2.55, y), g(2.55, y), .022, 4, 'rail') for y in [27.95+.33*k for k in range(9)]]; [A.rod(g(x, 27.95), g(x, 30.6), .018, 4, 'rail') for x in [-2.55+.34*k for k in range(16)]]; A.tube([g(-2.55, 27.95), g(2.55, 27.95), g(2.55, 30.6), g(-2.55, 30.6)], .04, 5, 'grey', closed=True)
-    for y in (28.28, 29.1, 29.93): [A.rod((x, y, M_+.02), (x, y, M_+.3), .016, 4, 'rail') for x in [-2.38+.68*k for k in range(8)]]; [A.rod((x-.26, y, M_+.3), (x+.26, y, M_+.3), .018, 4, 'rail') for x in [-2.38+.68*k for k in range(8)]]
+    for y in (28.28, 29.1, 29.93): [A.rod((x, y, M_-.16), (x, y, M_+.3), .016, 4, 'rail') for x in [-2.38+.68*k for k in range(8)]]; [A.rod((x-.26, y, M_+.3), (x+.26, y, M_+.3), .018, 4, 'rail') for x in [-2.38+.68*k for k in range(8)]]
     for x, y in ((-1.2, 28.5), (1.2, 28.5), (-1.2, 29.7), (1.2, 29.7)): A.rod((x, y, 18.1), (x*1.1, y, M_), .045, 6, 'grey')
     A.lathe([(.28, 0), (.28, .14), (.2, .2), (0, .22)], .5, y1-.02, 16.4, 'y', 16, 'grey'); A.box(.6, .1, .6, -.6, y1, 16.6, .03, 'grey')
 
@@ -398,7 +405,7 @@ def after_tower(out):
         x, v, zz, _ = A20[3]; o = ring_of(s*x, zz, 1.5, n=32); B.prism(o, v-.15, v-.02, 'grey', top=False); B.prism(o, v-.02, v-.018, 'deck', bottom=False); shield(B, o, v-.1, v+.85, closed=True, every=1.1)
         for e in (-.5, .5): B.tube([(s*.72, v-.12, MM-.1), (s*(x+e), v-.12, zz+.9)], .09, 8, 'grey'); B.tube([(s*.86, 14.9, MM-.05), (s*(x+e), v-.18, zz+.3)], .07, 8, 'grey')
     B.tube([(-3.4, 17.12, -44.0), (3.4, 17.12, -44.0)], .09, 8, 'grey'); [B.rod((-.9+.04*k, 11+2.6*k, MM), (.9-.04*k, 11+2.6*k, MM), .07, 6, 'grey') for k in range(5)]
-    o = ring_of(0, MM-.3, 1.15, n=24); B.prism(o, 28.0, 28.1, 'grey', top=False); B.prism(o, 28.1, 28.102, 'deck', bottom=False); pipe_rail(B, ring_of(0, MM-.3, 1.1, n=14)+[ring_of(0, MM-.3, 1.1, n=14)[0]], 28.1, every=.8); yard_on(B, 27.9, MM+.3, 4.0, .07); yard_on(B, 33.5, at(33.5).z+.2, 2.8, .05, (.5, .75)); B.tube([(0, 30.6, MM-.6), (0, 33.6, MM-4.2)], .05, 8, 'grey'); B.lathe([(.06, 0), (.06, .3), (.12, .34), (0, .44)], 0, 39.85, -41.5, 'y', 10, 'grey'); B.push(T(0, 0, MM-.1)); B.rungs(0, 28.6, 37.5, .22, 'z+', .3, .36, .05); B.pop()
+    o = ring_of(0, MM-.3, 1.15, n=24); B.prism(o, 28.0, 28.1, 'grey', top=False); B.prism(o, 28.1, 28.102, 'deck', bottom=False); pipe_rail(B, ring_of(0, MM-.3, 1.1, n=14)+[ring_of(0, MM-.3, 1.1, n=14)[0]], 28.1, every=.8); yard_on(B, 27.9, MM+.3, 4.0, .07); yard_on(B, 33.5, at(33.5).z+.2, 2.8, .05, (.5, .75)); B.tube([(0, 30.6, MM-.6), (0, 33.6, MM-4.2)], .05, 8, 'grey'); B.lathe([(.06, 0), (.06, .3), (.12, .34), (0, .44)], 0, 39.85, -41.5, 'y', 10, 'grey'); B.push(T(0, 21.6, MM-.1) @ RX(math.atan((-41.5-MM+.1)/18.3))); B.rungs(0, 7.0, 15.9, .17, 'z+', .3, .36, .05); B.pop()
 
 
 # ---- along her waist, her quarterdeck ------------------------------------------------------------------------------------------------------------------------------
