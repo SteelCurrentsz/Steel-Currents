@@ -2846,6 +2846,15 @@ over them (`D1E`, `D2E`) reach out over each gun's drum. Every platform of her t
 of her elsewhere in this file is history.
 The Fuso (`fuso.py`) is built the same way, with one row of casemates.
 The Musashi (`musashi.py`) has openings cut in her sides aft for her boats (`recess_cut`), boxed in behind.
+The Admiral Nakhimov (1 Jan 2027) is drawn over the owner's four pictures, her plating bare like the Stalingrad's. Her hatches
+(`nakhimov` in hatches.js) cut her own lids: **move a lid in `nakhimov_up.py` (`GRAN`, `S300`) and its tube in her class moves**. `NAKH_LID` is a
+Granit lid's outline. Her lowest point is her sonar's bulb (`draught: 10.5` in her prepare script), not her keel (9.1).
+The Slava (1 Jan 2027) goes the same way: **move a tube, drum or Osa well in `slava_up.py` and its row in her class and in hatches.js moves**.
+The Sovremenny (1 Jan 2027) too: her Moskit mouths, Uragan arms (`RZ`, `ARMS` in hatches.js) and waist tubes (`FISH`) are in `sovremenny_up.py`; `draught: 8.25` is her sonar's bulb. All four of her AK-630s bear dead ahead (the after pair
+stand out at her side), so "a ship brings less to bear ahead...", which failed on the Burke before, now stops at her first.
+The Stalingrad (1 Jan 2027) is drawn over the owner's three pictures. **Her plating is bare, at the owner's word** ("remove the extra
+crevices and added texture"): no `FIT`, no seams, pipes or stiffeners the pictures do not show, and `weathered: false`. Ships after her go the same way.
+`WEAR=.15` with `MOOD=2` shows a model that clean in Blender.
 The Richelieu, the Dunkerque, the Lorraine and the Condé (1 Jan 2027; the Condé has twelve 240 mm) are drawn over the owner's pictures (the Lorraine 252 x 35 m with nine 340 mm, and a catapult for the picture's helicopter deck, his word). A bridge must be hollow: a loft with its caps on filled
 the room, and nothing of `fitBridge` could stand in it. `own` in a catapult's fit takes the model's own girder off her hull and
 trains it. `sheet.py` run without the surveys (as `cut` does) drops her arcs from `shared/ships.js`: run the survey after every cut.
