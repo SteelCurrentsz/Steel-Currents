@@ -15,6 +15,7 @@ and names one in her SEATS.
   phxb    the later one, Block 1B: its camera, its braced long barrels        on no ship yet
   t16m7   16-inch/50 triple turret of the Iowa class, Mark 7 guns             on no ship yet
   t16m6   16-inch/45 triple of the North Carolinas and South Dakotas, Mark 6  on no ship yet
+  t16m5   16-inch/45 twin turret of the Maryland's class                      on no ship yet
 
 Pictures of the outside only: gun, drum and pedestal are plain solids."""
 from ijn_mounts import take
@@ -24,4 +25,5 @@ KINDS = {'oer20': (take('oerlikon20'), 1), 'bof40t': (take('bofors2'), 2), 'bof4
          'vls8': (take('vls8', one=True), 0), 'vls32': (take('vls32', one=True), 0),
          'phx': (take('phalanx'), 1), 'phxb': (take('phalanx1b'), 1),
          't16m7': (take('turret16mk7'), 3),
-         't16m6': (take('turret16mk6'), 3)}
+         't16m6': (take('turret16mk6'), 3),
+         't16m5': (take('turret16mk5'), 2)}
