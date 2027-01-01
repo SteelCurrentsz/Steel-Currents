@@ -21,7 +21,7 @@ class Shell:
     def half(s, y): return pl(s.R, y)[0].x
     def wing(s):
         """The starboard plate that falls back from the nose: a point of it and its facing."""
-        xc, yt, zt, yf = s.nose; a, b, c = V((xc, yf, s.toe[1])), V((xc, yt, zt)), s.F[-1]; return a, (c-a).cross(b-a).normalized()
+        xc, yt, zt, yf = s.nose; a, b, c = V((xc, yf, s.toe[1])), V((xc, yt, zt)), s.F[-1]; n = (c-a).cross(b-a).normalized(); return a, n if n.y > 0 else -n
     def face(s, x, z, o=0): return V((x, s.fy(z), z))+s.nf*o
     def slot(s, g, w=None, out=0):
         """Round a slot: from its starboard lip at the face's top edge down, under, and up over the roof."""
@@ -62,9 +62,9 @@ def shutter(g, T, x, R, w, a0, a1, mat='bloomer'):
     k = 22 if not U.LOD else 9; A = [math.radians(lerp(a0, a1, i/k)) for i in range(k+1)]; VS = [T+V((x+q*w, r*math.cos(a), r*math.sin(a))) for r in (R, R-.10) for a in A for q in (-1, 1)]; m = 2*(k+1); F = []
     for i in range(k): a = 2*i; F += [(a, a+1, a+3, a+2), (m+a+1, m+a, m+a+2, m+a+3), (a+1, m+a+1, m+a+3, a+3), (m+a, a, a+2, m+a+2)]
     g.add(VS, F+[(0, m, m+1, 1), (m-2, m-1, 2*m-1, 2*m-2)], mat)
-def sightbox(h, F, w=.44, t=.50):
+def sightbox(h, F, w=.44, t=.50, shut=False):
     """A layer's port in its frame: the sliding lid half across it, a hinge bar with two lugs above and below."""
-    hi = not U.LOD; M = lambda x, y, z: F @ Matrix.Translation(V((x, y, z))); [h.box((.045, t, .085), M(q*(w/2-.022), 0, 0), c=.008 if hi else 0) for q in (-1, 1)]; h.box((w-.08, t, .020), M(0, 0, 0), 'bore', c=0); h.box((w*.46, t*.96, .035), M(w*.20, 0, .025), c=.008 if hi else 0)
+    hi = not U.LOD; M = lambda x, y, z: F @ Matrix.Translation(V((x, y, z))); [h.box((.045, t, .085), M(q*(w/2-.022), 0, 0), c=.008 if hi else 0) for q in (-1, 1)]; h.box((w-.08, t, .020), M(0, 0, 0), 'bore', c=0); h.box((w*(.90 if shut else .46), t*.96, .035), M(0 if shut else w*.20, 0, .025), c=.008 if hi else 0)
     for q in (-1, 1):
         h.box((w+.05, .070, .105), M(0, q*(t/2+.02), 0), c=.012 if hi else 0)
         for e in (-1, 1): h.box((.10, .10, .125), M(e*w*.34, q*(t/2+.03), 0), c=.014 if hi else 0); h.lathe([(0, -.075), (.024, -.075), (.024, .075), (0, .075)], F @ V((e*w*.34, q*(t/2+.03), .125)), F.to_3x3() @ X, 10 if hi else 5)

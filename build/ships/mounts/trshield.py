@@ -115,7 +115,9 @@ def crossfinder(h, S, hi, y, z, half, a=.20, b=.155, head=(.58, .92, .64), legs=
     k = 5 if hi else 2; hx, hy, hz = head; top = z+b; loft(h, [rsec(x, y, z, a, b, b*.75, k) for x in (-half+hx*.5, half-hx*.5)]); zt = S.top(0, 0).z
     for q in (-1, 1):
         zc = top+.02-hz/2; xa, xb = half-hx, half; loft(h, [rsec(q*x, y+.04, zc, hy/2*e, hz/2*e, .09, k) for x, e in ((xa, .93), (xa+.05, 1), (xb-.05, 1), (xb, .94))]); yf = y+.04+hy/2; w, t, r = .20, .21, .07; C = [(-w+r, -t), (w-r, -t), (w, -t+r), (w, t-r), (w-r, t), (-w+r, t), (-w, t-r), (-w, -t+r)]; xc = q*(xa+xb)/2
-        if lens:                                                                       # a round light with its cover swung down on the hinge
+        if lens == 'end':                                                              # a round port in the box's outer end, its cover swung down aft on the hinge, as the Aoba's were found in 1945
+            m_ = U.sg(30); o_ = V((q*xb, y+.10, zc+.06)); h.lathe([(0, .012), (.20, .012), (.20, .05), (.245, .05), (.245, 0)], o_, X*q, m_); disc(h, o_+X*q*.016, X*q, .19, m_, 'glass'); o_ = V((q*(xb+.10), y-.22, zc-.34)); ax = V((q, 0, .12)).normalized(); h.lathe([(0, 0), (.235, 0), (.245, .012), (.245, .035), (.21, .045), (0, .045)], o_, ax, m_); h.box((.10, .22, .04), F_(V((q*(xb+.05), y-.07, zc-.15)), X*q, V((0, .55, 1)).normalized()), c=.008 if hi else 0)
+        if lens is True:                                                               # a round light with its cover swung down on the hinge
             m_ = U.sg(30); o_ = V((xc, yf, zc+.10)); h.lathe([(0, .012), (.20, .012), (.20, .05), (.245, .05), (.245, 0)], o_, Y, m_); disc(h, o_+Y*.016, Y, .19, m_, 'glass'); o_ = V((xc+q*.05, yf+.10, zc-.36)); ax = V((0, 1, .25)).normalized(); h.lathe([(0, 0), (.235, 0), (.245, .012), (.245, .035), (.21, .045), (0, .045)], o_, ax, m_); h.box((.10, .16, .04), F_(V((xc, yf+.05, zc-.13)), Y, Z), c=.008 if hi else 0)
         else:
             h.tube([V((xc+u, yf+.012, zc+v)) for u, v in C], .026, 8 if hi else 4, closed=True); flat(h, [V((xc+u, yf+.006, zc+v)) for u, v in C], Y, 'dark'); flat(h, [V((xc+u*.72, yf+.010, zc+v*.72)) for u, v in C], Y, 'glass')
@@ -123,7 +125,7 @@ def crossfinder(h, S, hi, y, z, half, a=.20, b=.155, head=(.58, .92, .64), legs=
         if hi:
             for x in (legs[0]-.25, legs[1]+.25, half-hx-.10): h.tube(rsec(q*x, y, z, a+.008, b+.008, b*.75, 4), .014, 5, closed=True)
             h.rivets([V((q*(xb+.001), y+.04+u, zc+v)) for u, v in ((-hy/2+.10, hz/2-.10), (hy/2-.10, hz/2-.10), (hy/2-.10, -hz/2+.10), (-hy/2+.10, -hz/2+.10))], X*q, .13, .013, closed=True)
-            [h.tube([V((q*xb, y+.1, zc+v)), V((q*(xb+.09), y+.1, zc+v)), V((q*(xb+.09), y-.16, zc+v)), V((q*xb, y-.16, zc+v))], .011, 5, 'rail') for v in (-.16, .06)]
+            lens != 'end' and [h.tube([V((q*xb, y+.1, zc+v)), V((q*(xb+.09), y+.1, zc+v)), V((q*(xb+.09), y-.16, zc+v)), V((q*xb, y-.16, zc+v))], .011, 5, 'rail') for v in (-.16, .06)]
     h.box((.62, 2*a+.10, .10), F_(V((0, y, z+b-.03)), Z, Y), c=.02 if hi else 0); hi and [h.box((.22, .03, .09), F_(V((x, y+a-.005, z+.02)), Y, Z), c=.005) for x in (-.9, .9)]
 
 def trunkfinder(h, S, hi, y0, y1, y2, zb, zl, zh, half, w=.95):

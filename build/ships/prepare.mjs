@@ -205,6 +205,8 @@ const GUNS = {
   c20: { as: 'main', guns: 1, tris: 7000, barrelTris: 1500 },
   h120t: { as: 'dp', guns: 2, tris: 7000, barrelTris: 2200 },
   // The Richelieu's (richelieu_guns.py), and her countrywomen's.
+  sm305: { as: 'main', fine: true, guns: 3, tris: 26000, barrelTris: 14000 }, sm305r: { as: 'main', fine: true, guns: 3, tris: 32000, barrelTris: 14000 }, bl130: { as: 'sec', fine: true, guns: 4, tris: 12000, barrelTris: 6000 }, bl130d: { as: 'sec', fine: true, guns: 4, tris: 13000, barrelTris: 6000 },
+  sm45: { as: 'forty', fine: true, guns: 4, tris: 7000, barrelTris: 8000 }, bl25: { as: 'light', fine: true, guns: 4, tris: 3500, barrelTris: 5000 },
   q240: { as: 'main', fine: true, guns: 4, tris: 30000, barrelTris: 9000 }, t130c: { as: 'sec', fine: true, guns: 2, tris: 12000, barrelTris: 2800 }, t100c: { as: 'dp', fine: true, guns: 2, tris: 7000, barrelTris: 1900 },
   t340: { as: 'main', fine: true, guns: 3, tris: 30000, barrelTris: 6500 }, t138: { as: 'sec', fine: true, guns: 3, tris: 12000, barrelTris: 3600 },
   t100l: { as: 'dp', fine: true, guns: 2, tris: 7000, barrelTris: 1900 }, t57: { as: 'aa37', fine: true, guns: 2, tris: 7000, barrelTris: 1900 }, s20l: { as: 'oer', fine: true, guns: 1, tris: 3000, barrelTris: 1900 },
@@ -254,7 +256,9 @@ const GUNS = {
   aa1n: { as: 'oer', guns: 1, tris: 1500, barrelTris: 1800 }, aa2n: { as: 'oer2', guns: 2, tris: 2600, barrelTris: 2600 },
   mg12r: { as: 'mg', guns: 4, tris: 1900, barrelTris: 1100 },
   // The Russian navy's, on her carrier (kuzguns.py): each trained whole.
-  ak630k: { as: 'ak630', guns: 1, tris: 2600, barrelTris: 700 }, kashtk: { as: 'kashtan', guns: 2, tris: 2800, barrelTris: 2100 }, rbu12k: { as: 'rbu', guns: 10, tris: 1600, barrelTris: 4600 },
+  ak130s: { as: 'main', fine: true, guns: 2, tris: 9000, barrelTris: 4000 }, ak630s: { as: 'ak630', guns: 1, tris: 2600, barrelTris: 700 }, rbu1000: { as: 'rbu', guns: 1, tris: 2600, barrelTris: 3600 },
+  ak130: { as: 'main', fine: true, guns: 2, tris: 9000, barrelTris: 4000 }, rbu6k: { as: 'rbu', guns: 1, tris: 2600, barrelTris: 3600 },
+  ak100: { as: 'main', fine: true, guns: 1, tris: 7000, barrelTris: 2500 }, ak630k: { as: 'ak630', guns: 1, tris: 2600, barrelTris: 700 }, kashtk: { as: 'kashtan', guns: 2, tris: 2800, barrelTris: 2100 }, rbu12k: { as: 'rbu', guns: 10, tris: 1600, barrelTris: 4600 },
   // The German navy's (kriegsmarine.py).
   t305: { as: 'main', guns: 4, tris: 30000, barrelTris: 9000 }, aa37m: { as: 'aa37', guns: 2, tris: 7000, barrelTris: 2600 },
   t38c34f: { as: 'main', guns: 2, tris: 24000, barrelTris: 5200 },
