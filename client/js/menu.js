@@ -18,7 +18,7 @@
 // the moment they land.
 
 import * as THREE from '../../vendor/three.module.js';
-import { Ocean, OCEAN_PRESETS } from './render/ocean.js';
+import { Ocean } from './render/ocean.js';
 import { loadShips } from './render/ships.js';
 import { Effects } from './render/effects.js';
 import { ExplosionSystem, filmScale } from './render/explosion.js';
@@ -36,7 +36,6 @@ import { SunShadow, shadowGrade } from './render/sunshadow.js';
 import { UltraFX } from './render/ultrafx.js';
 import { Strike, LOOP, essexReady } from './render/strike.js';
 import { currentQuality, getSettings } from './settings.js';
-import { EVENT } from './storesafe.js';
 
 /** Which way the sun is: an afternoon sun, low enough to light the smoke from the side. */
 const SUN = new THREE.Vector3(0.62, 0.42, -0.66).normalize();
@@ -90,12 +89,6 @@ const SCENARIOS = {
     light: 0xfff3e0, sky: 0xc9d8e4, ground: 0x34485a,
     overcast: 0.15, wind: { x: 3, z: 4 },
   },
-};
-
-/** Any of them by moonlight under a clear sky (the event's site alone; see js/newyear/). */
-const NIGHT = {
-  hour: 'night', cloud: 'sunny', overcast: 0, sun: new THREE.Vector3(0.35, 0.42, -1).normalize(),
-  top: 0x0b1626, haze: 0x0b1a2b, fog: 0.00005, light: 0x9fb4d8, sky: 0x44597a, ground: 0x111a26,
 };
 
 /** Which battle the title screen plays: the captain's choice, or Ten-Go. */
@@ -267,8 +260,7 @@ export class TitleScene {
     if (!SCENARIOS[id]) id = 'tengo';
     if (id === this.scenarioId) return;
     this.scenarioId = id;
-    // The New Year event's title is at night, for its fireworks.
-    const sc = EVENT ? { ...SCENARIOS[id], ...NIGHT } : SCENARIOS[id];
+    const sc = SCENARIOS[id];
     const token = (this.token = (this.token || 0) + 1);
     this.strike?.dispose();
     this.strike = null;
@@ -285,7 +277,6 @@ export class TitleScene {
 
   /** The sky, the sea and the light for a battle. */
   weather(sc) {
-    const hour = sc.hour || 'day';
     {
       const u = this.sky.material.uniforms;
       u.top.value.set(sc.top);
@@ -293,7 +284,7 @@ export class TitleScene {
       u.haze.value.set(sc.haze);
       this.clouds?.dispose();
       const { mat, clouds } = dressSky(this.sky, {
-        preset: hour, weather: sc.cloud, lightDir: sc.sun, overcast: sc.overcast, grade: skyGrade(this.quality),
+        preset: 'day', weather: sc.cloud, lightDir: sc.sun, overcast: sc.overcast, grade: skyGrade(this.quality),
       });
       this.skyMat = mat;
       this.clouds = clouds;
@@ -310,23 +301,18 @@ export class TitleScene {
     o.uZenith.value.set(sc.top).multiplyScalar(0.8);
     o.uFogDensity.value = sc.fog;
     this.ocean.setGlare(sc.sun.x * 5200, sc.sun.z * 5200, 3600);
-    if (sc.hour) {
-      const p = OCEAN_PRESETS[hour];
-      o.uDeep.value.set(p.deep); o.uShallow.value.set(p.shallow); o.uSkyTint.value.set(p.sky); o.uLightColor.value.set(p.light);
-    }
-    filmLight(this.sun, this.hemi, hour);
     this.sun.color.set(sc.light);
     // Under cloud the light is the sky's, not the sun's.
-    this.sun.intensity = HOURS[hour].sun * (1 - 0.72 * sc.overcast);
+    this.sun.intensity = HOURS.day.sun * (1 - 0.72 * sc.overcast);
     this.sun.position.copy(sc.sun).multiplyScalar(4000);
     this.hemi.color.set(sc.sky);
     this.hemi.groundColor.set(sc.ground);
-    this.hemi.intensity = HOURS[hour].fill;
+    this.hemi.intensity = HOURS.day.fill;
     this.skyLight.set({
       sky: this.skyMat, clouds: this.clouds, haze: o.uFogColor.value,
-      sea: o.uDeep.value.clone().lerp(o.uSkyTint.value, 0.16), strength: HOURS[hour].env * (1 + 0.35 * sc.overcast),
+      sea: o.uDeep.value.clone().lerp(o.uSkyTint.value, 0.16), strength: HOURS.day.env * (1 + 0.35 * sc.overcast),
     });
-    const atm = { preset: hour, overcast: sc.overcast, sunDir: sc.sun };
+    const atm = { preset: 'day', overcast: sc.overcast, sunDir: sc.sun };
     this.effects.splashes.setAtmosphere(atm);
     this.effects.blasts.setAtmosphere({ ...atm, wind: sc.wind });
     this.effects.wind = this.bursts.wind = { x: sc.wind.x, z: sc.wind.z };

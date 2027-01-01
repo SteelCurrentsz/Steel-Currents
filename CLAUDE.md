@@ -14,8 +14,6 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
   server needs, in step with it on every push. Once the owner has set it in the dashboard (Settings >
   Build & Deploy > Branch) Render deploys from `render-live`. Never push to `render-live` by hand; go on pushing
   to the branch above. A new top folder the server reads goes in `KEEP` in the script.
-  The Christmas service has the same: `christmas-live`, kept in step with `christmas-event` by
-  `christmas-render-branch.yml` on that branch.
   Render builds with the `Dockerfile`, so it and `.dockerignore` must be in `KEEP` too.
   Both services' slim branches (`render-live`, `christmas-live`) still timed out at 760 MB (28 Dec 2026), so they leave the
   ships' data off and are 3 MB: `*.data.js` goes on `<branch>-data`, listed with its git names in `server/data-files.txt`
@@ -89,10 +87,8 @@ PRIVACY_POLICY.md); read the relevant one before changing that part.
 - `server/tags.js` also zips every `.data.js` to a `.gz` beside it as the image is built; the server streams that.
 - Look (owner's asking): no logo, a small bar of brush strokes, a shell flying at the head of the fill, Stardos Stencil
   lettering, over an original oil painting made from the game's ships (`build/loading-art/`).
-- The Christmas site is the branch `christmas-event` (its own Render service). Since 31 Dec 2026 it is the New Year event (owner's asking), open to
-  2 Jan 2027 00:00 Manila: fireworks and ships dressed in flags and lamps are in `client/js/newyear/`, laid over the scenes from outside; the
-  lines are measured off each model, so **a ship given a new model wants `node build/newyear-rigs.mjs <id>` there**. Since
-  26 Dec it is the live game plus the event's own pieces (`server/event.js`, `client/event/`, `client/js/newyear/`, `storesafe.js`): to bring it
+- The Christmas site is the branch `christmas-event` (its own Render service), open to 29 Dec 2026 00:00 Manila. Since
+  26 Dec it is the live game plus the event's own pieces (`server/event.js`, `client/event/`, `storesafe.js`): to bring it
   up to date merge the live branch into it, and `git diff <live> christmas-event` should show nothing but those. Its ship
   data must be the live game's byte for byte, or Render sends it instead of Pages. It has the offline worker too, and
   `/sw.js` becomes one that clears the store once the event is over.

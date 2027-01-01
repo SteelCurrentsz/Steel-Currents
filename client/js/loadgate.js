@@ -7,7 +7,7 @@
 //  * the offline worker (client/sw.js) keeps every file in its own store, and
 //    is asked a few times a second how much it has. After a deploy only what
 //    changed is fetched, so a captain coming back is through at once;
-//  * with no worker (the New Year event, a private window) the server's list,
+//  * with no worker (the Christmas event, a private window) the server's list,
 //    /load.json, is fetched file by file into the browser's own cache, and the
 //    version noted, so it is done once.
 //

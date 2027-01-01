@@ -7,7 +7,6 @@
 // it is opened only when this screen is. See server/mp.js for the modes.
 
 import { Net } from './net.js';
-import { STORE_SAFE, EVENT } from './storesafe.js';
 import { MAP_PRESETS, TIMES, WEATHERS, WEATHER } from '../../shared/world.js';
 import { SHIP_CLASSES } from '../../shared/ships.js';
 
@@ -202,7 +201,7 @@ export class Multiplayer {
       e.preventDefault();
       const text = el.value.trim();
       el.value = '';
-      if (text && !STORE_SAFE) this.send({ t: 'chat', msg: text });
+      if (text) this.send({ t: 'chat', msg: text });
       if (el === input) el.blur();
     };
     $('mp-chat-form').addEventListener('submit', submit(input));
@@ -211,7 +210,7 @@ export class Multiplayer {
     $('mp-chat-open').onclick = () => this.openChat();
     $('mp-chat-log').onclick = () => { if (!$('mp-chat').classList.contains('typing')) this.openChat(); };
     window.addEventListener('keydown', (e) => {
-      if (STORE_SAFE || !this.battle || !this.inBattle() || e.key !== 'Enter') return;
+      if (!this.battle || !this.inBattle() || e.key !== 'Enter') return;
       const el = document.activeElement;
       if (/^(INPUT|SELECT|TEXTAREA)$/.test(el?.tagName) && el.offsetParent !== null) return;
       e.preventDefault();
@@ -228,7 +227,6 @@ export class Multiplayer {
   }
 
   openChat() {
-    if (STORE_SAFE) return;
     const input = document.getElementById('mp-chat-input');
     try { document.exitPointerLock?.(); } catch { /* not locked */ }
     document.getElementById('mp-chat').classList.add('typing');
@@ -250,7 +248,7 @@ export class Multiplayer {
    */
   host() {
     this.link();
-    if (this.send({ t: 'mpHost', name: this.name(), settings: { time: EVENT ? 'night' : 'day', weather: 'sunny' } })) {
+    if (this.send({ t: 'mpHost', name: this.name(), settings: { time: 'day', weather: 'sunny' } })) {
       this.toast('Opening a lobby…');
     }
   }
@@ -423,8 +421,6 @@ export class Multiplayer {
   // ---------------------------------------------------------------- chat --
 
   onChat(m) {
-    // Without chat, only the service's own notices are shown.
-    if (STORE_SAFE && !m.sys) return;
     this.chatLog.push({ from: m.from, msg: m.msg, team: m.team, sys: !!m.sys, at: Date.now() });
     if (this.chatLog.length > 60) this.chatLog.shift();
     this.renderChat();

@@ -12,7 +12,6 @@ import {
 } from '../../shared/world.js';
 import { silhouette, turret, bomber } from './silhouette.js';
 import { getSettings } from './settings.js';
-import { EVENT } from './storesafe.js';
 import { drawWorld } from './worldmap.js';
 import { designsFor } from './designs.js';
 
@@ -77,7 +76,7 @@ export class Briefing {
       // 3 (a flight of three, a Kette) or 1 (a single aeroplane).
       allyBomberN: [],
       enemyBomberN: [],
-      time: EVENT ? 'night' : 'dawn',   // the event's fireworks are over a night battle
+      time: 'dawn',
       weather: 'sunny',
       // A fog bank over the whole battlefield, on top of whatever the sky is
       // doing: it is not a weather of its own, because a fog at night in a
