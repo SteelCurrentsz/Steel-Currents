@@ -14,7 +14,7 @@ function* felt(t) { const m = Math.max(1, Math.min(400, Math.ceil(Math.max(Math.
 const areaOf = (t) => { const u = [t[3] - t[0], t[4] - t[1], t[5] - t[2]], w = [t[6] - t[0], t[7] - t[1], t[8] - t[2]]; return Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) / 2; };
 const near = (set, t, d = 1) => { for (const k of felt(t)) for (let x = -d; x <= d; x++) for (let y = -d; y <= d; y++) for (let z = -d; z <= d; z++) if (set.has(k + (x * 8192 + y) * 8192 + z)) return true; return false; };
 for (const name of names) {
-  if (/^(yamato|satsuma2?|soyuz|higgins)Hull$/.test(name) && FIX) // (The last two draw every gun of a kind as one piece.)
+  if (/^(yamato|satsuma2?|higgins)Hull$/.test(name) && FIX) // (The last draws every gun of a kind as one piece.)
     { console.log(name, 'left alone'); continue; }
   const file = new URL(`${name}.data.js`, DIR); let src = fs.readFileSync(file, 'utf8'); const take = (n) => { const m = new RegExp(`export const ${n} = (.*?);\\n`, 's').exec(src); try { return m && JSON.parse(m[1]); } catch { return null; } };
   const G = take('GUNS'), M = take('MOUNTS'), hm = /(HULL_B64 = ["'`])([A-Za-z0-9+/=]+)/.exec(src), H = hm && readHull(hm[2]); if (!G || !M || !H) { console.log(name, 'no guns or hull to read'); continue; }

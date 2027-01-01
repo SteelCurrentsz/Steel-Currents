@@ -353,7 +353,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const { buildShip, loadShips } = await import('../client/js/render/ships.js');
   const { SEAPLANE_FITS } = await import('../client/js/render/seaplaneFits.js');
   const { SHIP_CLASSES } = await import('../shared/ships.js');
-  const ids = process.argv.slice(2).length ? process.argv.slice(2) : [...Object.keys(SEAPLANE_FITS), 'soyuz'];
+  const ids = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(SEAPLANE_FITS);
   for (const id of ids) {
     await loadShips([id]);
     const cls = SHIP_CLASSES[id];

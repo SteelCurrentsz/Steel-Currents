@@ -32,7 +32,7 @@ import { composeDesign, donorsOf } from './composite.js';
  * before a battle is joined.
  */
 let buildMonsterOne;
-let buildSoyuz, buildMissouri,
+let buildMissouri,
   buildHornet, buildNimitz, buildFord, buildCdg, buildKuznetsov, buildHiggins, buildLcm;
 /**
  * The ships put together by krissShip.js off the owner's whole-ship models,
@@ -55,7 +55,7 @@ const SCULPTED = {
   takao: () => import('./takao.js').then((m) => { KRISS.takao = m.buildTakao; }),
   maya: () => import('./maya.js').then((m) => { KRISS.maya = m.buildMaya; }),
   kgv: () => import('./kgv.js').then((m) => { KRISS.kgv = m.buildKgv; }),
-  soyuz: () => import('./soyuz.js').then((m) => { buildSoyuz = m.buildSoyuz; }),
+  soyuz: () => import('./soyuz.js').then((m) => { KRISS.soyuz = m.buildSoyuz; }),
   hagen: () => import('./hagen.js').then((m) => { KRISS.hagen = m.buildHagen; }),
   morosini: () => import('./morosini.js').then((m) => { KRISS.morosini = m.buildMorosini; }),
   tillman: () => import('./tillman.js').then((m) => { KRISS.tillman = m.buildTillman; }),
@@ -1094,21 +1094,6 @@ function buildModel(classId) {
   // her Phalanx and her box launchers.
   if (cls.id === 'missouri') {
     const built = buildMissouri();
-    Object.assign(built.group.userData, {
-      classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
-    });
-    return {
-      group: built.group, turrets: built.turrets,
-      length: built.length, beam: built.beam, deckY: built.deckY,
-      secMounts: built.secMounts || [], aaMounts: orderLightMounts(cls, built.aaMounts),
-      torpMounts: [],
-    };
-  }
-
-  // And the Sovetsky Soyuz: the owner's model of her hull, her
-  // superstructure and every gun she carried.
-  if (cls.id === 'soyuz') {
-    const built = buildSoyuz();
     Object.assign(built.group.userData, {
       classId: cls.id, length: built.length, beam: built.beam, deckY: built.deckY,
     });

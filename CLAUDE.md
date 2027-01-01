@@ -2800,7 +2800,7 @@ Where a model's
 hull sections butt without meeting, `render/seams.js` closes the slit with a
 bulkhead at the station.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Amagi, the Yumihari, the Tosa, the Ise, the Hyuga, the Owari, the Aki, the B-65, the Agano, the Yūgumo, the Shimakaze, the Fubuki, the Samidare, the Kitakami, the Tenryū, the Yūbari, the Hōshō, the Sōryū, the Shōkaku, the Taihō, the Massachusetts, the Alaska, the Cleveland, the Brooklyn, the Des Moines, the Indianapolis, the Maryland, the California, the Pennsylvania, the New Mexico, the Texas, the Maine, the Gato, the Hornet, the Essex, the Lexington, the Midway, the Evarts, the Higgins, the LCM, the PT boat, the Liberty Ship, the Victory Ship, the Tillman, the Oregon, the Missouri, the Ticonderoga, the Arleigh Burke, the Nimitz, the Gerald R. Ford, the Admiral Graf Spee, the Admiral Scheer, the Admiral Hipper, the Beowulf, the Frithjof, the Graf Zeppelin, the Hagen, the Hildebrand, the Z1, the Z-57, the Type VIIC, the Type VIIC/41, the Agincourt, the Revenge, the Implacable, the County, the Ajax, the Dido, the Tribal, the H-class, the U-class III, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk, the Kuznetsov, the Soldati, the Kirov and the Surcouf are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Amagi, the Yumihari, the Tosa, the Ise, the Hyuga, the Owari, the Aki, the B-65, the Agano, the Yūgumo, the Shimakaze, the Fubuki, the Samidare, the Kitakami, the Tenryū, the Yūbari, the Hōshō, the Sōryū, the Shōkaku, the Taihō, the Massachusetts, the Alaska, the Cleveland, the Brooklyn, the Des Moines, the Indianapolis, the Maryland, the California, the Pennsylvania, the New Mexico, the Texas, the Maine, the Gato, the Hornet, the Essex, the Lexington, the Midway, the Evarts, the Higgins, the LCM, the PT boat, the Liberty Ship, the Victory Ship, the Tillman, the Oregon, the Missouri, the Ticonderoga, the Arleigh Burke, the Nimitz, the Gerald R. Ford, the Admiral Graf Spee, the Admiral Scheer, the Admiral Hipper, the Beowulf, the Frithjof, the Graf Zeppelin, the Hagen, the Hildebrand, the Z1, the Z-57, the Type VIIC, the Type VIIC/41, the Agincourt, the Revenge, the Implacable, the County, the Ajax, the Dido, the Tribal, the H-class, the U-class III, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Napoli, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk, the Kuznetsov, the Soldati, the Kirov, the Surcouf and the Sovetsky Soyuz are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
@@ -2973,6 +2973,15 @@ The Kirov (`kirov.py`, `kirov_lines.py`, `kirov_guns.py`) and the Surcouf (`surc
 pictures (1 Jan 2027). The Kirov has no catapult and no scouts: the pictures show none. The Surcouf's `BRIDGE_FACE_Z`, periscopes
 (`SCOPES`) and bridge (`fix.txt`) go with her model; look at her turret's nose from ahead and low after any change (the owner
 found a hole there).
+
+The Sovetsky Soyuz (`soyuz.py`, `soyuz_lines.py`, `soyuz_guns.py`) is laid out the same way, over the owner's three pictures (1 Jan
+2027); she is built by krissShip like the others now. Her bridge is `soyuz_bridge.py` and her funnels, after tower, mast, cranes and boats
+`soyuz_after.py`: every corner in them was measured off three pictures at once (owner: "no rounding, cubing or simplifying"), so don't move one by eye. A `push` left on in a part's script sends all drawn after it into the air: her
+first looks had pieces of her after house floating so.
+
+The Napoli (`napoli.py`, `napoli_lines.py`, `napoli_guns.py`) is laid out the same way, over the owner's pictures (1 Jan 2027). Her
+side turrets are triple 152 mm, she has two banks of four tubes on her quarterdeck, and her twenties are sixfold, as the pictures
+have them. Her catapults lie along her long house's wall: nothing may stand between it and her rail from z -12 to 6.
 
 There are no naval mines: they were taken out and the S-100 is a torpedo boat.
 
@@ -3198,6 +3207,10 @@ untouched.
   houses and canvases; the Pennsylvania and Texas stay in `oldturret.py` with a curved `Hull`. Each script's head names its photograph. Every turret needs something in `Elev_Group` or its export fails and the old file is used again. The Takao's house (`turret203e.py`) rests on two photographs at once, the Takao from ahead (1932) and the Chokai from the
   side (1938): off the front one alone its length was a guess and came out 1.5 m short. The Aoba's (`turret203.py`) had the same fault, about 1 m, and is fixed off the 1945 photograph with a side one. The German houses are in `gerturret.py`: Bismarck, Gneisenau, Prinz Eugen, the Königsberg's 15 cm triple and the 15 cm twin, each off one to three photographs. Get a side photograph before calling a
   turret traced.
+- Traced British turrets (1 Jan 2027): `mounts/mk1.py` is the crowned-roof house of the 15-inch (`rn15`) and the Nelson 16-inch (`rn16`); `rn14.kgv()` makes both 14-inch
+  turrets; `rncruiser` the County 8-inch (`rn8`); `rn6t` the Town/Colony 6-inch. Each was fitted to two to four photographs at once. On no ship until Samantha names one.
+- Traced French turrets (1 Jan 2027): `frturret.quad()` is the plated house of the 330 mm (`fr33`) and 380 mm (`fr38`) quadruples, the 203 mm twin (`fr8`) and the 152 mm triple (`fr6`): each slot is a dark well closed by stepped plates fixed on the roof.
+  Each script's head names its photographs. On no ship until Samantha names one.
 - `fine: true` in `GUNS` packs a mounting in millimetres (0x20000000 in its head, `packPieceCompact` and `decodePiece`): in the usual
   centimetres rivets, window frames and 12 mm plates run into one another and show black. A piece holds 65535 points at
   most once its hard edges are parted; the hooded tubes come to 61400. `mouths` gives muzzles that all but touch.

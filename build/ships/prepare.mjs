@@ -235,6 +235,10 @@ const GUNS = {
   t180k: { as: 'main', guns: 3, tris: 12000, barrelTris: 3000 }, s100b: { as: 'sec', guns: 1, tris: 8000, barrelTris: 2400 },
   s100s: { as: 'sec', guns: 2, tris: 7000, barrelTris: 1700 },
   aa37v: { as: 'aa2', guns: 2, tris: 2600, barrelTris: 900 },
+  // The Napoli's (napoli_guns.py).
+  t254n: { as: 'main', guns: 3, tris: 15000, barrelTris: 5200 }, t152n: { as: 'sec', guns: 3, tris: 9000, barrelTris: 2800 }, aa37h: { as: 'aa2', guns: 2, tris: 3600, barrelTris: 1000 },
+  // The Sovetsky Soyuz's (soyuz_guns.py).
+  t406s: { as: 'main', guns: 3, tris: 21000, barrelTris: 7200 }, s152z: { as: 'sec', guns: 2, tris: 8000, barrelTris: 2000 }, d100z: { as: 'dp', guns: 2, tris: 7600, barrelTris: 2000 }, q37r: { as: 'aa2', guns: 4, tris: 4200, barrelTris: 2300 },
   t305s: { as: 'main', guns: 3, tris: 16700, barrelTris: 4800 },
   s152k: { as: 'sec', guns: 2, tris: 7000, barrelTris: 1800 },
   d100k: { as: 'dp', guns: 2, tris: 5600, barrelTris: 1800 },
