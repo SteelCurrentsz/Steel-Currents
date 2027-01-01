@@ -3,7 +3,7 @@
 //
 // IJN Kongō, the last capital ship built for Japan abroad, as she was in December 1941 after her
 // two rebuildings: eight 36 cm in four twins, fourteen 15.2 cm in casemates, four twin 12.7 cm and
-// ten twin 25 mm, two funnels, a tall tower bridge, and a catapult on the raised deck between her
+// twelve twin 25 mm, two funnels, a tall tower bridge, and a catapult on the raised deck between her
 // after turrets.
 //
 // Her hull, her upperworks and every gun of hers were modelled in Blender off photographs of her

@@ -28,8 +28,8 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `algerie_lines.py`, `algerie.py`, `marine.py` | The Algérie as she steamed in 1941: off the US Navy's recognition plate of her (ONI 203, October 1942) and her published sizes, her photographs of 1935 and 1941 looked at for shapes. In metres; no body plan of her is to be had, so her sections are filled out to her displacement. `marine.py` holds the French Navy's guns, tubes, directors and derrick |
 | `bearn_lines.py`, `bearn.py` | Béarn in the winter of 1939-40: off the photograph taken of her starboard side at Le Havre in July 1928, her whole side in 1935, a view of her deck and port side from the air, and her published sizes. In metres; no body plan of her is to be had, so her sections are filled out to her displacement. Her island stands on the chamber that cooled her smoke. Her guns are in `marine.py` |
 | `nagato_lines.py`, `nagato.py`, `ijn.py` | The Nagato as she fought in 1944: off the US Navy's recognition plate of her class (ONI 41-42, October 1942) and her published sizes, her photographs of 1941 to 1946 looked at for shapes. In metres; no body plan of her is to be had, so her sections are filled out to her displacement. `ijn.py` holds the Imperial Navy's guns, directors, radar aerials, crane and the platforms of a pagoda, for every Japanese ship |
-| `fuso_lines.py`, `fuso.py` | The Fusō as she was in 1944: off the US Navy's recognition plate of her class (ONI 41-42), its intelligence drawing of 1938 and her published sizes, her photographs of 1933 and 1938 looked at for shapes. In metres; her sections are filled out to her displacement |
-| `musashi_lines.py`, `musashi.py` | The Musashi as she joined the fleet in 1942: her plans were burnt, so what stands where is worked out from two photographs of the Yamato on trials in October 1941, the slant of each allowed for, with her own photographs of 1942 and the class's published sizes. In metres |
+| `fuso44_lines.py`, `fuso_bridge.py`, `fuso_upper.py`, `fuso.py` | The Fusō as she was in 1944: her pagoda, level by level, is `fuso_bridge.py`; her funnel, searchlight towers, after tower, mast and boats `fuso_upper.py`; both drawn over two pictures of her given by the owner, whose cameras were worked out so that a height could be read off them (the models in them were never opened). Her published sizes give her hull. `fuso42.py` and `fuso_lines.py` are her as she was drawn first, kept because the Amagi, Ise, Kongō and Tosa read their navy's common gear out of them |
+| `musashi_lines.py`, `musashi_bridge.py`, `musashi_guns.py`, `musashi.py` | The Musashi, her tower, funnel and upperworks drawn over the owner's pictures of her in the same way, with the class's published sizes. `musashi42.py` is her as she was drawn first, kept because the Aki and the B-65 are read out of it |
 | `yukikaze_lines.py`, `yukikaze.py` | The Yukikaze as she came through 1945, off the US Army's photographs of her at her berth in 1947 and the navy's of her sister Shiranui in dry dock in 1942. Her data file is `yukikaze2Hull.data.js`: `yukikazeHull.*` is an older sculpt whose twin the Satsuma carries. |
 | `akizuki_lines.py`, `akizuki.py` | The Akizuki as she was fitted out by the autumn of 1944, off the US Navy's 1943 plate of her class and photographs of her sisters Harutsuki and Hanazuki in 1945 and 1947. |
 | `matsu_lines.py`, `matsu.py` | The Matsu as she was in the summer of 1944, off photographs of her sisters Take, Maki and Momo under way that autumn and of Sugi in dock. |
@@ -41,15 +41,19 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `takao_lines.py`, `takao_bridge.py`, `takao.py` | The Takao in 1944, off drawings of her of that year, photographs of her and the Atago and pictures of detailed models; her bridge, deck by deck, is a file of its own; what her hull shares with the Suzuya is read out of `suzuya.py`. |
 | `maya_bridge.py`, `maya.py` | The Maya in 1944, an anti-aircraft cruiser, off photographs of her in 1938 and May 1944 and pictures of detailed models; the tall bridge she was built with; what she shares with the Takao is read out of `takao.py` and `takao_bridge.py` with her own numbers put in. |
 | `mutsu_lines.py`, `mutsu_bridge.py`, `mutsu.py` | The Mutsu in 1933, with two funnels, the fore one swept back, off photographs of the Nagatos between 1924 and 1934 and pictures of detailed models; her pagoda, platform by platform, is a file of its own; what she shares with the rebuilt Nagato is read out of `nagato.py`. |
-| `kongo_lines.py`, `kongo_bridge.py`, `kongo.py` | The Kongō of December 1941: two funnels with her mainmast between them, off photographs of 1936 to 1944 and pictures of detailed models; her tower bridge, storey by storey, is a file of its own; what battleships of her navy had alike is read out of `fuso.py`. |
+| `kongo_lines.py`, `kongo_bridge.py`, `kongo.py` | The Kongō of December 1941: two funnels with her mainmast between them, off photographs of 1936 to 1944 and pictures of detailed models; her tower bridge, storey by storey, is a file of its own; what battleships of her navy had alike is read out of `fuso42.py`. Her tower and upperworks were drawn again over two pictures given by the owner |
 | `amagi_lines.py`, `amagi_bridge.py`, `amagi.py` | The Amagi as she might have been finished and rebuilt: her design's figures, her sister the Akagi's hull, a pagoda of her own built on the face of a thick mast; the after tower and mainmast read out of `mutsu.py` and `nagato.py`. |
-| `yumihari_lines.py`, `yumihari.py` | The Yumihari, a battlecruiser of the game's own: `amagi.py` read with her places put in, a trunked funnel on two uptakes, an open aircraft deck, and the light guns laid out as Patrick set them. |
-| `tosa_lines.py`, `tosa_bridge.py`, `tosa.py` | The Tosa as she would have been finished: `fuso.py` read with her places put in for the gear all battleships of her navy had, her own casemates on two decks, funnel, after control and mainmast, and her fore mast on seven legs. |
-| `ise_lines.py`, `ise_bridge.py`, `ise.py` | The Ise as she was from 1937 to 1942: `fuso.py` read with her places put in, her pagoda deck by deck of her own, her casemates, funnel and after control. |
+| `yumihari_lines.py`, `yumihari_bridge.py`, `yumihari_funnel.py`, `yumihari.py` | The Yumihari, a battlecruiser of the game's own: `amagi.py` read with her places put in; her tower, after tower and trunked funnel drawn over two pictures of her given by the owner, through cameras worked out from points of known place. |
+| `tosa_lines.py`, `tosa_bridge.py`, `tosa.py` | The Tosa as she would have been finished: `fuso42.py` read with her places put in for the gear all battleships of her navy had; her bridge, fore mast, funnel and mainmast drawn over the owner's picture of her, less the side plates the owner ringed. |
+| `ise_lines.py`, `ise_bridge.py`, `ise.py` | The Ise as she was from 1937 to 1942: `fuso42.py` read with her places put in, her pagoda deck by deck of her own, her casemates, funnel and after control. |
 | `hyuga_bridge.py`, `hyuga.py` | The Hyuga as rebuilt in 1943: `ise.py` read with her quarter changed for a hangar and a flight deck, their galleries, rocket launchers and catapult columns, and her pagoda with its radar. |
-| `owari.py` | The Owari, a battleship of the game's own: `ise.py` read with six twin 41 cm, two uptakes trunked into one stack, a long house before it and forty light guns. |
-| `aki_bridge.py`, `aki.py` | The Aki, a hybrid battleship of the game's own: `musashi.py` read without her after turret, a closed tower of her own deck by deck, and the Hyuga's hangar and flight deck stood on her quarter. |
-| `b65_lines.py`, `b65_bridge.py`, `b65.py` | The B-65, the super cruiser of 1941 that was never laid down: the Musashi's form and weather deck brought to her published size, nine 31 cm of her own, a closed tower varied from the Aki's, one raked funnel, a catapult amidships. |
+| `owari.py` | The Owari, a battleship of the game's own: `ise.py` read with six twin 41 cm; her tower is the Ise's own, taken whole out of the Ise's .glb (`BORROW` in run.py), her funnel the Yumihari's. |
+| `aki_up.py`, `aki_bridge.py`, `aki.py` | The Aki, a hybrid battleship of the game's own: `musashi42.py` read without her after turret; all that stands on her between her turrets is `aki_up.py`, drawn over the owner's two pictures of her; the Hyuga's hangar and flight deck stand on her quarter. `aki_bridge.py` is her first tower, kept for the small makers other ships take out of it. |
+| `b65_lines.py`, `b65_up.py`, `b65.py` | The B-65, the super cruiser of 1941 that was never laid down: the Musashi's form and weather deck brought to her published size, nine 31 cm of her own; her long house, tower, funnel, masts, boats and after tower are `b65_up.py`, drawn over the owner's two pictures of her. |
+| `richelieu_lines.py`, `richelieu_up.py`, `richelieu_guns.py`, `richelieu.py` | The Richelieu, drawn over the owner's pictures of her: her form with its two steps (`Stepped` in `hullform.py`), her tower, her mack and her after houses, her own 380, 152 and 100 mm. |
+| `dunkerque_lines.py`, `dunkerque_up.py`, `dunkerque_guns.py`, `dunkerque.py` | The Dunkerque of 1939 in the same way: her square tower with three directors one over another, the bridge wrapped round her conning tower, her hooded funnel, hangar, crane and catapult, her own 330 and 130 mm. |
+| `lorraine_lines.py`, `lorraine_up.py`, `lorraine_guns.py`, `lorraine.py` | The Lorraine as the owner's three pictures show her, a great rebuilt ship of 252 by 35 m: her round tower with its stepped galleries, the mack abaft it, domed directors and triple 138.6 mm, her own 340 and 100 mm. Where the pictures have a helicopter deck she has a catapult and a Loire 130, the owner's word. |
+| `conde_lines.py`, `conde_up.py`, `conde_guns.py`, `conde.py` | The Condé over the owner's three pictures, a camera solved for each: her long flush hull of 228 by 22 m, the closed bridge and conning tower, the slab-sided tower, two flat funnels thrown apart off one trunk, her own 240 mm quadruples, 130 and 100 mm twins. Her torpedo tubes are shown and not fired. |
 | `agano_lines.py`, `agano_bridge.py`, `agano.py` | The Agano as her class was in 1944: the Ōyodo's hull brought to her size and her weather decks read out of `oyodo.py`; her bridge tier by tier, her two high-angle twins, her aircraft deck over the fore tubes with its pierced side walls, her masts and her catapult of her own. |
 | `dd_fine.py`, `yugumo.py` | The Yūgumo: the hull and the weather decks of `yukikaze.py`, with what the big destroyers of 1942 to 1944 share drawn in `dd_fine.py`: the closed bridge that spreads as it rises, the tripod foremast, the bow-tie platforms, the cutters' cradles. |
 | `shimakaze.py` | The Shimakaze: `yukikaze.py` read at her own scale, her bridge with the comb of vanes under its windows, her forecastle deck carried aft over openings in her side, her long after house. |
@@ -121,8 +125,13 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `ryujo_lines.py`, `ryujo.py` | The Ryujo as she sailed for the Eastern Solomons, off the United States Navy's drawing of her of 1935 and photographs of 1933 to 1938: a cruiser's hull with two hangars stood on it, her bridge a band of windows under the fore lip of her flight deck, two funnels bent aft and down over the water, her 12.7 cm on tapering trunks. |
 | `shinano_lines.py`, `shinano.py`, `shinano_island.py` | The Shinano as she commissioned, off her trials photograph and Shizuo Fukui's side view; drawn a second time on 26 Dec 2026, part by part, to `SHINANO-SPEC.md` (written first). Her island, funnel and mast are in their own file; `count_shinano.py` counts what is on her against the specification |
 | `fine.py`, `ijn_fine.py` | the finer making the second pass works with: framed windows, splinter skirts, hooded inlets, flanged pipes, lattice masts, cupolas, tubs with their ribs and lockers, lapstrake boats with all in them, davits, blocks and hooks, aerials with their eggs; the Imperial Navy's 12.7 cm twins (open-backed and under a smoke hood), 25 mm mounts and rocket racks drawn piece by piece on their outsides |
-| `mounts/`, `ijn_mounts.py`, `refit.py` | three of the Imperial Navy's mountings drawn rivet by rivet off photographs and arrangement drawings: the 12.7 cm twin and the 25 mm triple in their closed gun houses (on no ship yet) and the 12 cm rocket launcher (the Hyuga's); `refit.py` puts one into a finished ship's `.glb` and leaves the rest of her as it was |
-| `usn_mounts.py` | the United States Navy's, made the same way: the 20 mm Oerlikon on its Mark 4 pedestal and the twin and quadruple 40 mm Bofors with their platforms, the twin 5-inch/38 gun house, the 21-inch quintuple torpedo tubes hooded and open (on no ship yet) |
+| `mounts/`, `ijn_mounts.py`, `refit.py` | the Imperial Navy's mountings drawn rivet by rivet off photographs and arrangement drawings: the 12.7 cm twin and the 25 mm triple in their closed gun houses (on no ship yet) and the 12 cm rocket launcher (the Hyuga's); the 46, 41, 36, 20.3 and 15.5 cm turrets, the Kageros' 12.7 cm twin and the 61 cm torpedo tubes (on no ship yet); `refit.py` puts one into a finished ship's `.glb` and leaves the rest of her as it was |
+| `kms_mounts.py` | the Kriegsmarine's, the same way: the 38, 28, 20.3 and 15 cm turrets, the 10.5 cm and 3.7 cm twins, the 2 cm Flakvierling, the destroyers' 12.7 cm gun and the 53.3 cm torpedo tubes (all on no ship yet) |
+| `rn_mounts.py` | the Royal Navy's, the same way: the 15, 14, 16, 8, 6 and 5.25-inch turrets, the 4.7 and 4-inch twins, the eight-barrelled pom-pom and the 21-inch torpedo tubes (all on no ship yet) |
+| `mn_mounts.py` | the Marine Nationale's, the same way: the 380, 330, 203 and 152 mm turrets, the 138.6, 100 and 37 mm guns and the 550 mm torpedo tubes (all on no ship yet) |
+| `rm_mounts.py` | the Regia Marina's, the same way: the 381, 320, 203 and 152 mm turrets, the 120, 100, 90, 37 and 20 mm guns and the 533 mm torpedo tubes (all on no ship yet) |
+| `vmf_mounts.py` | the Soviet fleet's, the same way: the 305, 180 and 152 mm turrets, the 130, 100, 85, 45 and 37 mm guns and the 533 mm torpedo tubes (all on no ship yet) |
+| `usn_mounts.py` | the United States Navy's, made the same way: the 20 mm Oerlikon on its Mark 4 pedestal and the twin and quadruple 40 mm Bofors with their platforms, the twin 5-inch/38 gun house, the 21-inch quintuple torpedo tubes hooded and open, the four-canister Harpoon launcher, the Mark 41's lids by eight and by thirty-two, the Phalanx early and late, the battleship, large cruiser and cruiser turrets from the Iowa's 16-inch to the Brooklyn's 6-inch, the 5-inch singles (/38 closed and open, /25, /51), the quadruple 1.1-inch, the twin 3-inch/50, the triple and quadruple torpedo tubes (on no ship yet) |
 | `roma_lines.py`, `regia.py`, `roma.py` | RN Roma as she joined the fleet in June 1942: her lines off the US Navy's recognition plate of her class; `regia.py` is the Italian navy's guns, shared by the Italian ships |
 | `trento_lines.py`, `trento.py` | RN Trento as she fought in 1940 and 1941, off the US Navy's recognition plate of her sister the Trieste and photographs of the two; her guns are in `regia.py` |
 | `doria_lines.py`, `doria.py` | RN Andrea Doria: the US Navy's recognition plate of her class of 1943 (ONI 202), photographs of her at Malta in September 1943 and of the Caio Duilio |
@@ -131,6 +140,9 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `morosini_lines.py`, `morosini.py` | the battleship Francesco Morosini, finished and rebuilt as she never was, on the Caracciolos' published sizes |
 | `sanmartin_lines.py`, `sanmartin.py` | ARA San Martín, never built: the Fargo's hull grown to 200 m, upperworks laid out for the game with two funnels |
 | `chapayev_lines.py`, `chapayev.py`, `soviet.py` | the Chapayev: her lines between her published figures and photographs of her sisters; the Soviet cruisers' 152 mm triple, 100 mm twin, 37 mm twin and directors |
+| `soldati_lines.py`, `soldati.py`, `regia_dd.py` | the Soldati: laid out over the owner's pictures of her; the Italian destroyers' 120 mm twin, triple tubes, 20 mm and 13.2 mm twins |
+| `kirov_lines.py`, `kirov.py`, `kirov_guns.py` | the Kirov as rebuilt by 1953: laid out over the owner's two pictures of her; the Soviet 180 mm triple and single 100 mm, her director |
+| `surcouf.py` | the Surcouf, hull and all: laid out over the owner's two pictures of her; her 203 mm turret and her 13.2 mm guns |
 | `sevastopol_lines.py`, `sevastopol.py`, `soviet_big.py` | the Sevastopol of Project 69, never launched: off a small published copy of the design's drawing; the 305 mm triple, the 152 mm and 100 mm twins, the 37 mm quadruple |
 | `arkhangelsk_lines.py`, `arkhangelsk.py`, `rsov.py` | the Arkhangelsk (HMS Royal Sovereign as lent in 1944), off the plan of her in Warships To-day (1936) and a wartime photograph from the air; her guns |
 | `kuznetsov_lines.py`, `kuznetsov.py`, `kuzguns.py`, `kuznetsov_deck.py` | the Admiral Kuznetsov: no plans of her are public, so her lines, deck edge and ramp were solved from five photographs of her at once (where each camera stood, then every point seen in two of them); `kuznetsov_deck.py` paints her flight deck and makes her lifts |
@@ -619,7 +631,8 @@ Her searchlights are the game's own.
 The Amagi was never finished and the Yumihari never existed, so neither can be measured. *Off published figures*: the Amagi's length,
 beam, draught, guns and armour. *Off photographs*: the run of the hull, from the Akagi. *Off pictures of models others have made of the
 Amagi*: the two funnels, the shut fighting bridge with its two rows of windows, the shape of the pagoda. *The game's own*: the make-up of
-every platform, the after tower's place, the light guns, and all of the Yumihari but her guns' sizes.
+every platform, the after tower's place and the light guns. The Yumihari's tower, funnel and after tower are off the owner's two
+pictures of her.
 
 Their searchlights and the Yumihari's catapult girder are the game's own shared pieces.
 
@@ -627,7 +640,8 @@ Their searchlights and the Yumihari's catapult girder are the game's own shared 
 
 She was launched and never finished. *Off published figures*: her length, beam, draught, guns, armour. *Off photographs*: her hull under
 tow in 1922 and 1925; the Nagato and the Mutsu as new, for the seven-legged mast. *Off pictures of models of the Kaga class*: her one
-funnel, her two closed bridges, where her casemates stand. *Worked out*: her boats, the make-up of her decks between the guns, the
+funnel, her two closed bridges, where her casemates stand. *Off the owner's picture of her*: her bridge, mast, funnel and
+mainmast. *Worked out*: her boats, the make-up of her decks between the guns, the
 quarterdeck's gear.
 
 ## IJN Ise, Hyuga and Owari
@@ -637,19 +651,28 @@ pictures of detailed models of the class. One pagoda, `ise_bridge.py`, stands on
 seven decks are each their own outline with their own windows, brackets, shut sights and glasses, and the
 Hyuga's and the Owari's carry their aerials. The Hyuga's flight deck stands 11.95 m up over her hangar,
 its galleries under its edge, her six rocket launchers aft. The Owari was never laid down: her figures are
-the game's, and the shape of her trunked stack is after the navy's cruisers and the Nagato's first years.
+the game's, her tower is the Ise's and her trunked stack the Yumihari's.
 
 ## IJN Aki
 
-Never laid down: her figures are the game's, on the Musashi's hull. Her tower (`aki_bridge.py`) is after pictures of
-detailed models of such a ship and photographs of the Yamato and the Musashi; her hangar and flight deck are put together
+Never laid down: her figures are the game's, on the Musashi's hull. Her upperworks (`aki_up.py`) are drawn over
+the owner's two pictures of her, every height and place read through a camera worked out for each; her hangar and flight deck are put together
 the way the Hyuga's are.
 
 ## IJN B-65
 
 Never laid down. Her length, breadth, draught and guns are the design's published figures; the rest is worked out from the
-Yamato's class, drawn by the same office in the same years, and from pictures of detailed models of such a ship. Her catapult
-stands on her long house between funnel and mainmast, and the crane's jib is stowed topped up clear of the floatplanes.
+Yamato's class, drawn by the same office in the same years. Her upperworks (`b65_up.py`) are drawn over the owner's two pictures of her:
+her catapult stands on a drum between her boats, her crane lies along the deck to port. Her after end is off a third picture of the owner's:
+one flush deck to a raked stern (the Musashi's stepped quarterdeck is gone), planked to z -95 and steel abaft it, eight-sided
+tubs, two hooded vents, a balanced rudder behind a small one on the end of her fin, inner screws abaft the outer ones, and
+three openings a side with what is stowed in them (`afterdeck`, `ledge`, `recesses`, `underwater` in `b65.py`).
+
+## FS Richelieu, FS Dunkerque
+
+Each off three pictures of the owner's, a camera solved for each, and every height and place read through two of them at least; her
+length, breadth and draught are the published ones. The Richelieu has no catapult, as the pictures show none. The Dunkerque's girder is
+built here and trains in the game: `own` in her fit (`seaplaneFits.js`) is the box it is lifted out of, and nothing else may stand in it.
 
 ## IJN Agano
 
@@ -845,6 +868,32 @@ they stood. The older models of them in the game, and pictures of others, were l
 *Worked out*: every one's sections, from her length, breadth, draught and what she weighed; what is on the walls of her houses; the backs of
 mountings that no picture shows. *Off published plans, figures and photographs*: where her guns, funnels, masts and houses stand, and the year
 she is drawn as. The older models of them in the game, and pictures of others, were looked at for arrangement; nothing of theirs is in these files.
+
+## RN Soldati (January 2027)
+
+Laid out over two pictures of a model of her that the owner supplied: the cameras behind them were worked out from points of
+known place (her stem, her masts' heads, her yards' ends), then her bridge, funnel, masts and guns were put where both pictures
+agree they are, and her edges laid back over the pictures to check. Every face is drawn new in the script, in her own plain
+greys; no mesh of anybody's was opened. Her size is the published one (106.7 m, 10.15 m, 3.6 m). Below her water, and whatever
+neither picture shows, is worked out.
+
+## Kirov
+
+Laid out over two pictures the owner supplied. Each picture's camera was worked out from points of known place (her
+length and beam as published, what is alike to port and starboard), then everything seen in both was measured. Her
+bridge, her round top on its four legs and her funnels' slanted mouths are within a few centimetres of the pictures.
+Her tower's rooms behind the plate, her sides below the water and what the pictures hide are worked out. They show no
+catapult, so she flies no scouts now. Her waist wall is set back and her rails left open abreast her tubes, so that
+they train.
+
+## Surcouf
+
+Laid out the same way; the two pictures gave her published 7.25 m of draught by themselves. Her open bridge (`NOSE` its
+plan, `HEAD` how high its plating stands along her), the rangefinder across its front, the gun deck and the turret are
+read off them; what stands inside her bridge, and the door and ladder under it, are worked out. Her turret parts from
+the drum behind it on a circle about its own pivot (`rj`), so it trains without meeting it. Her nose must be closed
+under the guns (`tidy` over each ring's foot in `turret203c`): left open it was a black hole from ahead. Her derrick and
+Besson are `surcouf.js`'s.
 
 ## Plating that faces the wrong way
 

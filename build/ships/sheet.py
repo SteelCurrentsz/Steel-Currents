@@ -34,6 +34,7 @@ def mount(kind, tag, s, pad, head=''):
     if tag == 'turret' and kind in ship.SHEET.get('pieces', {}): ex += f", piece: '{ship.SHEET['pieces'][kind]}', reach: {ship.SHEET['reach'][kind]:g}"  # a mounting that is not her others' sort
     elif tag == 'turret' and ship.SHEET.get('piece'): ex += f", piece: '{ship.SHEET['piece']}'"         # a carrier's main battery that is not her dual-purpose guns
     if tag == 'sec' and kind in ship.SHEET.get('secpieces', {}): ex += f", piece: '{ship.SHEET['secpieces'][kind]}'"          # a second sort of mounting for the same gun
+    if tag == 'sec' and kind in ship.SHEET.get('secreach', {}): ex += f", reach: {ship.SHEET['secreach'][kind]:g}"            # and where its muzzles are, if not where the others' are
     if nm in ship.SHEET.get('on', {}): ex += f", turret: '{ship.SHEET['on'][nm]}'"        # one that rides on a turret's roof
     if m:
         for k in ('lift', 'mask'): ex += f",\n{pad}  {k}: {rows(m[k])}" if m.get(k) else ''

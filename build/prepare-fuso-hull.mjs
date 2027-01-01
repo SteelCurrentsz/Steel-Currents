@@ -9,5 +9,5 @@ import { cutShip } from './ships/prepare.mjs';
 
 await cutShip({
   name: 'Fuso', id: 'fuso', src: 'assets/models/IJN-Fuso-blender.glb',
-  credit: 'IJN Fusō, made for Steel Currents', loa: 212.75, draught: 9.69, deckFallback: 6.4, deckFromAbove: true,
+  credit: 'IJN Fusō, made for Steel Currents', loa: 212.75, draught: 9.69, deckFallback: 6.4, deckFromAbove: true, mats: { lino: 'strip' },
 });

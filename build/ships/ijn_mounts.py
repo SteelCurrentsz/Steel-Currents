@@ -1,10 +1,19 @@
-"""Steel Currents: Naval Battles. Three mountings of the Imperial Navy's drawn for the game off photographs and wartime
+"""Steel Currents: Naval Battles. Mountings of the Imperial Navy's drawn for the game off photographs and wartime
 arrangement drawings, rivet by rivet, ready for any ship to take: her file says `KINDS.update(ijn_mounts.KINDS)` and names
 one in her SEATS.
 
   g127h   12.7 cm twin Type 89 in its closed gun house            on no ship yet
   g25h    25 mm triple Type 96 in its closed gun house            on no ship yet
   rk28    12 cm 28-tube rocket launcher, its two men behind shields    the Hyuga
+  t46j    46 cm triple turret of the Yamatos                                  on no ship yet
+  t41j    41 cm twin turret of the Nagatos as rebuilt                         on no ship yet
+  t36j    36 cm twin turret of the Ises, Fusos and Kongos                     on no ship yet
+  t203c   20.3 cm twin turret, Model C, the Aobas'                            on no ship yet
+  t203t   20.3 cm twin turret, Model E, the Takaos'                           on no ship yet
+  t155j   15.5 cm triple turret, the Mogamis' first and the Yamatos'          on no ship yet
+  s127c   12.7 cm twin, Model C, of the Kageros and their sisters             on no ship yet
+  tt61q   61 cm quadruple torpedo tubes, Type 92, in their shield             on no ship yet
+  tt61t   61 cm triple, Type 90, the same a tube narrower                     on no ship yet
 
 They are drawn in `mounts/` in metres with x to starboard, y ahead and z up; here they are turned into the game's frame and
 given its paints. Pictures of the outside only: whatever is behind a plate is a plain solid."""
@@ -15,13 +24,13 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.geometry import tessellate_polygon
 
-PAINT = {'paint': 'grey', 'hoop': 'grey', 'slat': 'grey', 'rail': 'rail', 'gun': 'gun', 'bore': 'black', 'glass': 'glass', 'dark': 'dark', 'brass': 'brass', 'canvas': 'canvas', 'wood': 'wood'}
+PAINT = {'paint': 'grey', 'hoop': 'grey', 'slat': 'grey', 'rail': 'rail', 'gun': 'gun', 'bore': 'black', 'glass': 'glass', 'dark': 'dark', 'brass': 'brass', 'canvas': 'canvas', 'wood': 'wood', 'cover': 'canvas', 'tread': 'deck', 'red': 'red', 'white': 'white', 'bloomer': 'black'}
 MADE = {}; BACKS = [0]
 
 
 def drawn(name):
     """What `name` builds, once, every face of it turned to the side it can be seen from."""
-    if name not in MADE: MADE[name] = W = __import__(name).build(); seen_side(W['parts'])
+    if name not in MADE: MADE[name] = W = __import__(name).build(); mountkit.settle(W['parts']); seen_side(W['parts'])
     return MADE[name]
 
 
@@ -88,7 +97,7 @@ def take(name, one=False):
         """What trains goes to b, what lifts to g."""
         W = drawn(name)
         for p in W['parts']:
-            to = b if one or p.name in ('Base_Static', 'Housing_Static') else g; fr = lambda V: [(-v[0], v[2], v[1]) for v in V]
+            to = b if one or p.name in ('Base_Static', 'Housing_Static', 'BlastBag') else g; fr = lambda V: [(-v[0], v[2], v[1]) for v in V]
             for i, m in enumerate(p.mats): to_faces(to, fr(p.v), [f for f, k in zip(p.f, p.m) if k == i], PAINT[m])
             if p.riv: v, f = mountkit.rivet_geo(p.riv, getattr(p, 'dome', 5)); to_faces(to, fr(v), f, 'grey')
         b.sided = g.sided = True; t = W['trunnion']; return round(t[2], 4), round(t[1], 4)
@@ -101,4 +110,12 @@ def to_faces(to, V, F, mat):
     if F: to.add([V[i] for i in use], [tuple(at[i] for i in f) for f in F], mat)
 
 
-KINDS = {'g127h': (take('gunhouse127'), 2), 'g25h': (take('gunhouse25'), 3), 'rk28': (take('rockets12'), 28)}
+KINDS = {'g127h': (take('gunhouse127'), 2), 'g25h': (take('gunhouse25'), 3), 'rk28': (take('rockets12'), 28),
+         't46j': (take('turret46'), 3),
+         't41j': (take('turret41'), 2),
+         't36j': (take('turret36'), 2),
+         't203c': (take('turret203'), 2),
+         't203t': (take('turret203e'), 2),
+         't155j': (take('turret155'), 3),
+         's127c': (take('gun127c'), 2),
+         'tt61q': (take('tubes61', one=True), 4), 'tt61t': (take('tubes61t', one=True), 3)}

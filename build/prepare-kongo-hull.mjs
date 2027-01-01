@@ -9,7 +9,7 @@ import { cutShip } from './ships/prepare.mjs';
 
 await cutShip({
   name: 'Kongo', id: 'kongo', src: 'assets/models/IJN-Kongo-blender.glb',
-  credit: 'IJN Kongō, made for Steel Currents', loa: 222.05, draught: 9.7, deckFallback: 6.4, deckFromAbove: true,
+  credit: 'IJN Kongō, made for Steel Currents', loa: 222.05, draught: 9.7, deckFallback: 6.4, deckFromAbove: true, mats: { lino: 'strip' },
   // Her high-angle guns are the finer ones first drawn for the Shinano, in their riveted shields.
   budgets: { ha: { tris: 13000, barrelTris: 3600 } },
 });

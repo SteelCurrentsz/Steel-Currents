@@ -9,6 +9,9 @@ import { SATSUMA_PAINTS, BOOT } from '../kriss-paints.mjs';
 /** The mouths of the finer 12 cm launcher's twenty-eight tubes, off its trunnion: shelves of six, six, six, five and five. */
 const RACK = [6, 6, 6, 5, 5].flatMap((n, r) => [...Array(n)].map((_, k) => [+(0.155 * (2.5 - k)).toFixed(4), +(0.205 * (2 - r) + 0.02).toFixed(3)]));
 // The five mouths of the 21-inch quintuple tubes (tubes21.py).
+const CANS141 = [[0.35, 3.785, 1.859], [-0.35, 3.785, 1.859], [0.35, 3.212, 2.261], [-0.35, 3.212, 2.261]];      // the Harpoon's four covers (usn_mounts.py)
+/** The middles of a Mark 41's lids: `nx` by `ny` modules of eight (usn_mounts.py), `y` the lids' tops. */
+const cells41 = (nx, ny, y) => Array.from({ length: nx * ny * 8 }, (_, k) => { const c = k % 4, i = Math.floor(k / 4) % nx, r = Math.floor(k / (4 * nx)); return [(i - (nx - 1) / 2) * 3.43 + (c - 1.5) * 0.8, y, (Math.floor(r / 2) - (ny - 1) / 2) * 2.06 + (r % 2 ? 0.49 : -0.49)].map((v) => +v.toFixed(3)); });
 const LANES21 = [-1.4, -0.7, 0, 0.7, 1.4].map((x) => [x, 1.06, 4.35]);
 
 /** How each kind of mounting is cut: what the game's sheet calls its piece, its barrels, how many faces it may keep. */
@@ -53,6 +56,7 @@ const GUNS = {
   t203p2: { as: 'main', guns: 2, tris: 6500, barrelTris: 2000 }, t203p3: { as: 'main', guns: 3, tris: 7200, barrelTris: 2300 },
   aa11: { as: 'quad', guns: 4, tris: 2700, barrelTris: 2000 }, aa4: { as: 'quad', guns: 4, tris: 2700, barrelTris: 2000 },
   aa1: { as: 'oer', guns: 1, tris: 1500, barrelTris: 1400 },
+  t120i: { as: 'main', guns: 2, tris: 12000, barrelTris: 3000 }, tt3i: { as: 'tubes', tubes: 3, tris: 16000, mouths: [[-0.71, 0.62, 3.75], [0, 0.62, 3.75], [0.71, 0.62, 3.75]] }, aa20d: { as: 'aa20', guns: 2, tris: 2600, barrelTris: 1400 }, mg13i: { as: 'mg', guns: 2, tris: 2200, barrelTris: 1400 },
   // The French navy's (marine.py).
   t203f: { as: 'main', guns: 2, tris: 9000, barrelTris: 2300 }, t203fr: { as: 'main', guns: 2, tris: 9600, barrelTris: 2300 },
   s100f: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2600 }, tt3f: { as: 'tubes', tubes: 3, tris: 16000 },
@@ -76,6 +80,88 @@ const GUNS = {
   oer20: { as: 'oer', fine: true, guns: 1, tris: 7000, barrelTris: 10000 }, bof40t: { as: 'twin', fine: true, guns: 2, tris: 22000, barrelTris: 17000 }, bof40q: { as: 'quad', fine: true, guns: 4, tris: 29000, barrelTris: 30000 },
   dp538: { as: 'sec', fine: true, guns: 2, tris: 20000, barrelTris: 5000 },
   tt21h: { as: 'tubes', fine: true, tubes: 5, tris: 50000, mouths: LANES21 }, tt21o: { as: 'tubes', fine: true, tubes: 5, tris: 47000, mouths: LANES21 },
+  tt61q: { as: 'tubes', fine: true, tubes: 4, tris: 46000, mouths: [-1.185, -0.395, 0.395, 1.185].map((x) => [x, 1.02, 4.62]) }, tt61t: { as: 'tubes', fine: true, tubes: 3, tris: 38000, mouths: [-0.79, 0, 0.79].map((x) => [x, 1.02, 4.62]) },
+  tt21q: { as: 'tubes', fine: true, tubes: 4, tris: 38000, mouths: [-1.05, -0.35, 0.35, 1.05].map((x) => [x, 1.06, 4.35]) }, tt21t: { as: 'tubes', fine: true, tubes: 3, tris: 30000, mouths: LANES21.slice(1, 4) },
+  hpn4: { as: 'hpn', fine: true, whole: true, tris: 33000, error: 0.001, mouths: CANS141 },
+  phx: { as: 'ciws', fine: true, guns: 1, tris: 16000, barrelTris: 15000 }, phxb: { as: 'ciws', fine: true, guns: 1, tris: 16000, barrelTris: 18000 },
+  t16m7: { as: 'main', fine: true, guns: 3, tris: 30000, barrelTris: 17000 },
+  t16m6: { as: 'main', fine: true, guns: 3, tris: 32000, barrelTris: 16000 },
+  t16m5: { as: 'main', fine: true, guns: 2, tris: 26000, barrelTris: 11000 },
+  t14m4: { as: 'main', fine: true, guns: 3, tris: 28000, barrelTris: 14000 },
+  t14nm: { as: 'main', fine: true, guns: 3, tris: 24000, barrelTris: 14000 },
+  t14pa: { as: 'main', fine: true, guns: 3, tris: 24000, barrelTris: 14000 },
+  t14tx: { as: 'main', fine: true, guns: 2, tris: 24000, barrelTris: 10000 },
+  t12m8: { as: 'main', fine: true, guns: 3, tris: 27000, barrelTris: 12000 },
+  t8ba: { as: 'main', fine: true, guns: 3, tris: 27000, barrelTris: 12000 },
+  t8dm: { as: 'main', fine: true, guns: 3, tris: 30000, barrelTris: 12000 },
+  t6cl: { as: 'main', fine: true, guns: 3, tris: 26000, barrelTris: 12000 },
+  t6br: { as: 'main', fine: true, guns: 3, tris: 26000, barrelTris: 12000 },
+  t8po: { as: 'main', fine: true, guns: 3, tris: 24000, barrelTris: 13000 },
+  t8pt: { as: 'main', fine: true, guns: 2, tris: 24000, barrelTris: 9000 },
+  s538e: { as: 'sec', fine: true, guns: 1, tris: 15000, barrelTris: 3000 },
+  s538o: { as: 'sec', fine: true, guns: 1, tris: 17000, barrelTris: 3000 },
+  s525: { as: 'sec', fine: true, guns: 1, tris: 17000, barrelTris: 2600 },
+  s551: { as: 'sec', fine: true, guns: 1, tris: 11500, barrelTris: 4600 },
+  q11: { as: 'aa', fine: true, guns: 4, tris: 15000, barrelTris: 1500 },
+  h76t: { as: 'ha', fine: true, guns: 2, tris: 25000, barrelTris: 4200 },
+  t46j: { as: 'main', fine: true, guns: 3, tris: 46000, barrelTris: 7800 },
+  t41j: { as: 'main', fine: true, guns: 2, tris: 36000, barrelTris: 5800 },
+  t36j: { as: 'main', fine: true, guns: 2, tris: 36000, barrelTris: 5800 },
+  t203c: { as: 'main', fine: true, guns: 2, tris: 32000, barrelTris: 4800 },
+  t203t: { as: 'main', fine: true, guns: 2, tris: 32000, barrelTris: 4800 },
+  t155j: { as: 'main', fine: true, guns: 3, tris: 38000, barrelTris: 7200 },
+  s127c: { as: 'main', fine: true, guns: 2, tris: 22000, barrelTris: 4700 },
+  t38g: { as: 'main', fine: true, guns: 2, tris: 34000, barrelTris: 6500 },
+  t28g: { as: 'main', fine: true, guns: 3, tris: 34000, barrelTris: 6000 },
+  t20g: { as: 'main', fine: true, guns: 2, tris: 32000, barrelTris: 5500 },
+  t15g3: { as: 'main', fine: true, guns: 3, tris: 32000, barrelTris: 5000 },
+  t15g: { as: 'sec', fine: true, guns: 2, tris: 26000, barrelTris: 5000 },
+  h105g: { as: 'ha', fine: true, guns: 2, tris: 34000, barrelTris: 5000 },
+  m37t: { as: 'twin', fine: true, guns: 2, tris: 26000, barrelTris: 2000 },
+  m20q: { as: 'quad', fine: true, guns: 4, tris: 20000, barrelTris: 4000 },
+  s127g: { as: 'sec', fine: true, guns: 1, tris: 20000, barrelTris: 2500 },
+  tt53q: { as: 'tubes', fine: true, tubes: 4, tris: 40000, mouths: [-0.99, -0.33, 0.33, 0.99].map((x, i) => [x, 1.14, i % 3 ? 5.06 : 5.36]) }, tt53t: { as: 'tubes', fine: true, tubes: 3, tris: 32000, mouths: [-0.66, 0, 0.66].map((x) => [x, 1.14, x ? 5.36 : 5.06]) },
+  t15n: { as: 'main', fine: true, guns: 2, tris: 40000, barrelTris: 5500 },
+  t14q3: { as: 'main', fine: true, guns: 4, tris: 42000, barrelTris: 11000 },
+  t14t2: { as: 'main', fine: true, guns: 2, tris: 30000, barrelTris: 5600 },
+  t16n1: { as: 'main', fine: true, guns: 3, tris: 42000, barrelTris: 8500 },
+  t8c: { as: 'main', fine: true, guns: 2, tris: 24000, barrelTris: 3800 },
+  t6r3: { as: 'main', fine: true, guns: 3, tris: 25000, barrelTris: 5800 },
+  d525: { as: 'sec', fine: true, guns: 2, tris: 26000, barrelTris: 4400 },
+  t47t: { as: 'main', fine: true, guns: 2, tris: 26000, barrelTris: 3800 },
+  t4t: { as: 'dp', fine: true, guns: 2, tris: 24000, barrelTris: 3000 },
+  pom8v: { as: 'pompom', fine: true, guns: 8, tris: 30000, barrelTris: 6400 },
+  tt21bq: { as: 'tubes', fine: true, tubes: 4, tris: 40000, mouths: [-1.11, -0.37, 0.37, 1.11].map((x) => [x, 1.10, 4.55]) }, tt21b5: { as: 'tubes', fine: true, tubes: 5, tris: 46000, mouths: [-1.48, -0.74, 0, 0.74, 1.48].map((x) => [x, 1.10, 4.55]) },
+  f380q: { as: 'main', fine: true, guns: 4, tris: 42000, barrelTris: 10000 },
+  f330q: { as: 'main', fine: true, guns: 4, tris: 40000, barrelTris: 10000 },
+  f203m: { as: 'main', fine: true, guns: 2, tris: 26000, barrelTris: 5200 },
+  f152t: { as: 'main', fine: true, guns: 3, tris: 30000, barrelTris: 7600 },
+  f138s: { as: 'main', fine: true, guns: 1, tris: 20000, barrelTris: 2500 },
+  f100t: { as: 'dp', fine: true, guns: 2, tris: 22000, barrelTris: 2600 },
+  f37t: { as: 'twin', fine: true, guns: 2, tris: 16000, barrelTris: 1600 },
+  tt55t: { as: 'tubes', fine: true, tubes: 3, tris: 42000, mouths: [-0.74, 0, 0.74].map((x) => [x, 1.12, 4.42]) },
+  t381v: { as: 'main', fine: true, guns: 3, tris: 42000, barrelTris: 8500 },
+  t320v: { as: 'main', fine: true, guns: 3, tris: 40000, barrelTris: 8000 },
+  t320u: { as: 'main', fine: true, guns: 2, tris: 36000, barrelTris: 5600 },
+  t203v: { as: 'main', fine: true, guns: 2, tris: 30000, barrelTris: 4800 },
+  t152v: { as: 'main', fine: true, guns: 3, tris: 36000, barrelTris: 7000 },
+  d120i: { as: 'main', fine: true, guns: 2, tris: 23000, barrelTris: 2800 },
+  d100i: { as: 'dp', fine: true, guns: 2, tris: 23000, barrelTris: 2600 },
+  h90s: { as: 'dp', fine: true, guns: 1, tris: 18000, barrelTris: 1300 },
+  aa37b: { as: 'twin', fine: true, guns: 2, tris: 19000, barrelTris: 5000 },
+  aa20b: { as: 'aa2', fine: true, guns: 2, tris: 12000, barrelTris: 3200 },
+  tt533i: { as: 'tubes', fine: true, tubes: 3, tris: 40000, mouths: [-0.70, 0, 0.70].map((x) => [x, 1.06, 4.10]) },
+  t305g: { as: 'main', fine: true, guns: 3, tris: 42000, barrelTris: 7500 },
+  t180k: { as: 'main', fine: true, guns: 3, tris: 38000, barrelTris: 7000 },
+  t152k: { as: 'main', fine: true, guns: 3, tris: 36000, barrelTris: 7000 },
+  d130s: { as: 'main', fine: true, guns: 1, tris: 19000, barrelTris: 2000 },
+  d100s: { as: 'dp', fine: true, guns: 1, tris: 18000, barrelTris: 1500 },
+  d85s: { as: 'dp', fine: true, guns: 1, tris: 17000, barrelTris: 1400 },
+  aa37n: { as: 'twin', fine: true, guns: 2, tris: 17000, barrelTris: 1800 },
+  aa37o: { as: 'aa2', fine: true, guns: 1, tris: 12000, barrelTris: 3000 },
+  aa45s: { as: 'aa2', fine: true, guns: 1, tris: 8000, barrelTris: 1200 },
+  tt533s: { as: 'tubes', fine: true, tubes: 3, tris: 40000, mouths: [-0.72, 0, 0.72].map((x) => [x, 1.08, 4.20]) },
+  vls8: { as: 'vls', fine: true, whole: true, tris: 12000, error: 0.001, mouths: cells41(1, 1, 0.52) }, vls32: { as: 'vls', fine: true, whole: true, tris: 40000, error: 0.001, mouths: cells41(2, 2, 0.72) },
   t36: { as: 'main', guns: 2, tris: 17000, barrelTris: 3200 },
   t36a: { as: 'main', guns: 2, tris: 19000, barrelTris: 3200 },
   c15: { as: 'sec', guns: 1, tris: 4000, barrelTris: 1100 },
@@ -118,6 +204,13 @@ const GUNS = {
   aa13d: { as: 'aa13d', guns: 2, tris: 3000, barrelTris: 2000 },
   c20: { as: 'main', guns: 1, tris: 7000, barrelTris: 1500 },
   h120t: { as: 'dp', guns: 2, tris: 7000, barrelTris: 2200 },
+  // The Richelieu's (richelieu_guns.py), and her countrywomen's.
+  q240: { as: 'main', fine: true, guns: 4, tris: 30000, barrelTris: 9000 }, t130c: { as: 'sec', fine: true, guns: 2, tris: 12000, barrelTris: 2800 }, t100c: { as: 'dp', fine: true, guns: 2, tris: 7000, barrelTris: 1900 },
+  t340: { as: 'main', fine: true, guns: 3, tris: 30000, barrelTris: 6500 }, t138: { as: 'sec', fine: true, guns: 3, tris: 12000, barrelTris: 3600 },
+  t100l: { as: 'dp', fine: true, guns: 2, tris: 7000, barrelTris: 1900 }, t57: { as: 'aa37', fine: true, guns: 2, tris: 7000, barrelTris: 1900 }, s20l: { as: 'oer', fine: true, guns: 1, tris: 3000, barrelTris: 1900 },
+  q330: { as: 'main', fine: true, guns: 4, tris: 30000, barrelTris: 9000 }, q130: { as: 'sec', fine: true, guns: 4, tris: 20000, barrelTris: 5600 }, t130d: { as: 'sec', fine: true, guns: 2, tris: 14000, barrelTris: 2800 },
+  q380: { as: 'main', fine: true, guns: 4, tris: 30000, barrelTris: 9000 }, q380b: { as: 'main', fine: true, guns: 4, tris: 34000, barrelTris: 9000 },
+  t152f: { as: 'sec', fine: true, guns: 3, tris: 16000, barrelTris: 4200 }, t152ft: { as: 'sec', fine: true, guns: 3, tris: 18000, barrelTris: 4200 }, s100b: { as: 'dp', fine: true, guns: 2, tris: 12000, barrelTris: 3600 },
   // The Italian navy's (regia.py).
   t381f: { as: 'main', guns: 3, tris: 22000, barrelTris: 5200 },
   t381t: { as: 'main', guns: 3, tris: 24000, barrelTris: 5200 },
@@ -136,12 +229,16 @@ const GUNS = {
   t152c2: { as: 'main', guns: 2, tris: 8000, barrelTris: 1800 },
   aa1t: { as: 'oer2', guns: 2, tris: 2400, barrelTris: 2000 },
   t152s: { as: 'main', guns: 3, tris: 9000, barrelTris: 2300 },
+  t180k: { as: 'main', guns: 3, tris: 12000, barrelTris: 3000 }, s100b: { as: 'sec', guns: 1, tris: 8000, barrelTris: 2400 },
   s100s: { as: 'sec', guns: 2, tris: 7000, barrelTris: 1700 },
   aa37v: { as: 'aa2', guns: 2, tris: 2600, barrelTris: 900 },
   t305s: { as: 'main', guns: 3, tris: 16700, barrelTris: 4800 },
   s152k: { as: 'sec', guns: 2, tris: 7000, barrelTris: 1800 },
   d100k: { as: 'dp', guns: 2, tris: 5600, barrelTris: 1800 },
   q37k: { as: 'aa2', guns: 4, tris: 3400, barrelTris: 1800 },
+  // The Surcouf's: her 203 mm in their shut turret, her 13.2 mm Hotchkiss on their stands.
+  t203cs: { as: 'main', fine: true, guns: 2, tris: 14000, barrelTris: 5000, mouths: [[-1.05, 0, 7.55], [1.05, 0, 7.55]] },
+  mg13c: { as: 'aa13', fine: true, guns: 1, tris: 2000, barrelTris: 3200 },
   mg12s: { as: 'mg', guns: 1, tris: 600, barrelTris: 600 },
   t381r: { as: 'main', guns: 2, tris: 15000, barrelTris: 3600 },
   c152r: { as: 'sec', guns: 1, tris: 4200, barrelTris: 1100 },
@@ -198,7 +295,7 @@ const GUNS = {
   c15gz: { as: 'main', guns: 2, tris: 9000, barrelTris: 2400 },
   aa37d: { as: 'aa37', guns: 2, tris: 4500, barrelTris: 2500 }, aa20: { as: 'aa1', guns: 1, tris: 2600, barrelTris: 1800 }, aa20q: { as: 'aa20q', guns: 4, tris: 5600, barrelTris: 4400 },
 };
-export const PAINTS = { ...SATSUMA_PAINTS, deck: 0x4b4d52, glass: 0x1d262d, canvas: 0x8a8678, gun: 0x2c2f33, black: 0x121417, brass: 0x9a7a3c, wood: 0x7d6a52, white: 0xb9bcbd, red: 0x7c2f28, yellow: 0xa8842f, blue: 0x2c3d5e, lino: 0x5f4b41 };
+export const PAINTS = { ...SATSUMA_PAINTS, deck: 0x4b4d52, glass: 0x1d262d, canvas: 0x8a8678, gun: 0x2c2f33, black: 0x121417, brass: 0x9a7a3c, wood: 0x7d6a52, white: 0xb9bcbd, red: 0x7c2f28, yellow: 0xa8842f, blue: 0x2c3d5e, lino: 0x5f4b41, strip: 0x6f4a3e, lit: 0x8b9192 };
 
 export async function cutShip({ name, id, src, loa, draught, credit, deckFallback, asMade = false, carrier = null, mats = {}, budgets = {}, as = {}, ...more }) {
   const buf = readFileSync(fileURLToPath(new URL(`../../${src}`, import.meta.url)));
@@ -220,7 +317,7 @@ export async function cutShip({ name, id, src, loa, draught, credit, deckFallbac
       gun: { ...gun, ...at, ...(gun.tubes || gun.whole ? {} : { ...one, lifts: { nodes: list.map((m) => m.up), trunnion: list.map((m) => m.trunnion), pitch: 0 } }) },
     };
   }
-  const PAINT = { dark: 'dark', deck: 'deck', wood: 'wood', canvas: 'canvas', glass: 'glass', gun: 'gun', black: 'black', brass: 'brass', white: 'white', red: 'red', yellow: 'yellow', blue: 'blue', lino: 'lino', ...mats };      // `mats`: a material of hers in a paint of its own
+  const PAINT = { dark: 'dark', deck: 'deck', wood: 'wood', canvas: 'canvas', glass: 'glass', gun: 'gun', black: 'black', brass: 'brass', white: 'white', red: 'red', yellow: 'yellow', blue: 'blue', lino: 'lino', lit: 'lit', strip: 'strip', ...mats };      // `mats`: a material of hers in a paint of its own
   await prepare({
     name, script: `build/prepare-${id}-hull.mjs`, src, out: `client/js/render/${id}Hull.data.js`, credit, brand: true,
     loa, draught, bow: '+z', reshape: (m) => { trueSize(m, j, loa, draught, asMade); faceOut(m); },

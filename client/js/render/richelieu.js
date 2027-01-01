@@ -1,23 +1,10 @@
-// DONOTREDO: the Richelieu is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// DONOTREDO: the Richelieu is the game's own model (build/ships/). Leave her and this file as they are.
 //
-// FS Richelieu, drawn from the owner's model of her.
-//
-// The French answer to the Littorios: two quadruple 380 mm turrets, both
-// forward, on a thirty-two knot hull, three triple 152 mm aft, and her
-// funnel and mainmast in one -- the mack -- raked aft over her after
-// superstructure. Escaped unfinished from Brest in June 1940, shot at by the
-// British at Dakar, and refitted in New York in 1943 with American radar and
-// American light guns: fifty-six Bofors in quadruple mounts and fifty
-// Oerlikons.
-//
-// Her hull, her tower, her mack, her after superstructure and her boats, and
-// every gun of hers, are the model -- "Richelieu" by SB-129
-// (https://skfb.ly/oEK7F), under Creative Commons Attribution 4.0 -- cut by
-// build/prepare-richelieu-hull.mjs (see build/kriss-hull.mjs), and put
-// together by krissShip.js with her armour and her insides.
+// FS Richelieu, the French answer to the Littorios: two quadruple 380 mm
+// turrets, both forward, three triple 152 mm aft, and her funnel and mainmast
+// in one, the mack, raked aft over her after superstructure. As she came out
+// of New York in 1943. Made in Blender by build/ships/richelieu.py and its
+// richelieu_*.py, cut by build/prepare-richelieu-hull.mjs.
 import * as D from './richelieuHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';

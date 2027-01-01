@@ -244,6 +244,21 @@ class Broken(Form):
 
 
 
+class Stepped(Form):
+    """A Form whose deck goes up or down in a step: her lines are faired under `over`, a smooth height ((frame, ft) points, her deck's
+    own at her ends) that runs on past each step, and each length of her is cut off at the deck she has there."""
+    def __init__(s, sections, over, **k):
+        s.v = table(over); super().__init__(sections, **k)
+        for f, pts in sections.items(): a = s.k(f); q = [(s.to(f, h, a), b) for h, b in pts]; s.sec[f] = table(q+([(1.0, q[-1][1])] if q[-1][0] < .999 else []))
+    def to(s, f, h, foot): return (h-foot)/(s.v(f)-foot)
+    def b(s, f, t):
+        (a, _), (e, _) = s.ends(t)
+        if f <= a: return s.bar*(.6+.4*t)
+        if f >= e: return 0.0
+        k = s.foot(f); v = s.line(round(min(1, max(0, s.to(f, k+t*(s.d(f)-k), k))), 3))(min(f, s.last))
+        return max(0.0, v*s.plan(e-f)/s.plan(e-s.last) if f > s.last else v)
+
+
 def lopsided(port, starboard, **k):
     """A hull broader on one side than on the other: two sets of sections on one keel, her port one the form
     everything else asks, `L.on(-1)` her starboard one."""

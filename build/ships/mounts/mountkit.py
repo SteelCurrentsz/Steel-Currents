@@ -92,6 +92,27 @@ def frame(o, z, up=(0, 0, 1)):
     """Matrix whose z looks along z, y as near `up` as it can."""
     z = V(z).normalized(); u = V(up); y = u-z*u.dot(z); y = y.normalized() if y.length > 1e-4 else z.orthogonal().normalized(); x = y.cross(z); return Matrix(((x.x, y.x, z.x, o[0]), (x.y, y.y, z.y, o[1]), (x.z, y.z, z.z, o[2]), (0, 0, 0, 1)))
 RV = {'hi': 1, 'none': 0}
+def settle(parts):
+    """Every rivet onto the skin it is for: one that hangs over a plate laid at a slant, or is sunk in it, is moved along its own axis; one with nothing
+    under it goes. Parts that stand still are one body; a part that moves looks only at itself."""
+    from mathutils.bvhtree import BVHTree
+    def body(ps):
+        v, f = [], []
+        for p in ps: n = len(v); v += [V(q) for q in p.v]; f += [[n+i for i in t] for t in p.f]
+        return BVHTree.FromPolygons(v, f) if f else None
+    still = [p for p in parts if p.name in ('Base_Static', 'Housing_Static', 'BlastBag')]; T0 = body(still)
+    for p in parts:
+        if not p.riv: continue
+        T = T0 if p in still else body([p]); out = []
+        for q, n, r in p.riv:
+            c, _m, _i, d = T.find_nearest(q)
+            if d > .006:
+                hit = T.ray_cast(q+n*.03, -n, .13)[0]
+                if hit is not None: q = hit
+                elif d < .03: q = c
+                else: continue
+            out.append((q, n, r))
+        p.riv = out
 def rivet_geo(rv, n=5):
     """All rivets as low domes: a ring and a raised smaller ring closed by a point."""
     vs, fs = [], []

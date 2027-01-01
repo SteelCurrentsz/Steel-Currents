@@ -2766,7 +2766,7 @@ The recipe, per ship:
 ### Every ship's catapult works, and nothing is in its way (24 Dec 2026, owner's asking)
 
 - 79 ships fly scouts off a catapult: every ship whose model draws one. None on the model, so none
-  given: the County, Leviathan, Dido, Atlanta, Yubari, Tenryu, Kitakami, Ticonderoga, Chapayev, Conde,
+  given: the County, Kirov, Leviathan, Dido, Atlanta, Yubari, Tenryu, Kitakami, Ticonderoga, Chapayev, Conde,
   Trento, Hood, Rodney, Revenge, Vanguard, Agincourt, Andrea Doria, Arkhangelsk,
   Ushakov, Nakhimov, Stalingrad, Amagi, Tosa, Maine, Missouri and Oregon (and destroyers and smaller).
 - A fit goes in `seaplaneFits.js` (all keys are told at the head of `seaplaneFit.js`), her aircraft and
@@ -2804,7 +2804,7 @@ Where a model's
 hull sections butt without meeting, `render/seams.js` closes the slit with a
 bulkhead at the station.
 The Iowa, the Montana, the Louisiana, the Puerto Rico, the Nevada, the Wichita, the
-North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Amagi, the Yumihari, the Tosa, the Ise, the Hyuga, the Owari, the Aki, the B-65, the Agano, the Yūgumo, the Shimakaze, the Fubuki, the Samidare, the Kitakami, the Tenryū, the Yūbari, the Hōshō, the Sōryū, the Shōkaku, the Taihō, the Massachusetts, the Alaska, the Cleveland, the Brooklyn, the Des Moines, the Indianapolis, the Maryland, the California, the Pennsylvania, the New Mexico, the Texas, the Maine, the Gato, the Hornet, the Essex, the Lexington, the Midway, the Evarts, the Higgins, the LCM, the PT boat, the Liberty Ship, the Victory Ship, the Tillman, the Oregon, the Missouri, the Ticonderoga, the Arleigh Burke, the Nimitz, the Gerald R. Ford, the Admiral Graf Spee, the Admiral Scheer, the Admiral Hipper, the Beowulf, the Frithjof, the Graf Zeppelin, the Hagen, the Hildebrand, the Z1, the Z-57, the Type VIIC, the Type VIIC/41, the Agincourt, the Revenge, the Implacable, the County, the Ajax, the Dido, the Tribal, the H-class, the U-class III, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk and the Kuznetsov are the game's own models (`build/ships/`).
+North Carolina, the Enterprise, the Wasp, the Ranger, the Balao, the Algérie, the Béarn, the Nagato, the Fuso, the Musashi, the Yukikaze, the Akizuki, the Matsu, the Furutaka, the Aoba, the Tone, the Suzuya, the Mogami, the Yodo, the Takao, the Maya, the Mutsu, the Kongo, the Amagi, the Yumihari, the Tosa, the Ise, the Hyuga, the Owari, the Aki, the B-65, the Agano, the Yūgumo, the Shimakaze, the Fubuki, the Samidare, the Kitakami, the Tenryū, the Yūbari, the Hōshō, the Sōryū, the Shōkaku, the Taihō, the Massachusetts, the Alaska, the Cleveland, the Brooklyn, the Des Moines, the Indianapolis, the Maryland, the California, the Pennsylvania, the New Mexico, the Texas, the Maine, the Gato, the Hornet, the Essex, the Lexington, the Midway, the Evarts, the Higgins, the LCM, the PT boat, the Liberty Ship, the Victory Ship, the Tillman, the Oregon, the Missouri, the Ticonderoga, the Arleigh Burke, the Nimitz, the Gerald R. Ford, the Admiral Graf Spee, the Admiral Scheer, the Admiral Hipper, the Beowulf, the Frithjof, the Graf Zeppelin, the Hagen, the Hildebrand, the Z1, the Z-57, the Type VIIC, the Type VIIC/41, the Agincourt, the Revenge, the Implacable, the County, the Ajax, the Dido, the Tribal, the H-class, the U-class III, the Ōyodo, the Akagi, the Ryujo, the Shinano, the Roma, the Trento, the Andrea Doria, the Cesare Borgia, the Aquila, the Morosini, the San Martín, the Chapayev, the Sevastopol, the Arkhangelsk, the Kuznetsov, the Soldati, the Kirov and the Surcouf are the game's own models (`build/ships/`).
 The Montana is off the Navy's 1941 general arrangement of her class: her side leans in to
 the foot of her belt over a blister, both folds held sharp end to end by `knots` in
 `hullform.py`'s `Form`; her main-deck quads stand where that sheet pencils them; her
@@ -2850,6 +2850,9 @@ over them (`D1E`, `D2E`) reach out over each gun's drum. Every platform of her t
 of her elsewhere in this file is history.
 The Fuso (`fuso.py`) is built the same way, with one row of casemates.
 The Musashi (`musashi.py`) has openings cut in her sides aft for her boats (`recess_cut`), boxed in behind.
+The Richelieu, the Dunkerque, the Lorraine and the Condé (1 Jan 2027; the Condé has twelve 240 mm) are drawn over the owner's pictures (the Lorraine 252 x 35 m with nine 340 mm, and a catapult for the picture's helicopter deck, his word). A bridge must be hollow: a loft with its caps on filled
+the room, and nothing of `fitBridge` could stand in it. `own` in a catapult's fit takes the model's own girder off her hull and
+trains it. `sheet.py` run without the surveys (as `cut` does) drops her arcs from `shared/ships.js`: run the survey after every cut.
 The Yamato's class still takes what it doesn't name from hers in `shared/ships.js`: change the Musashi's there and check the Yamato's and the two Satsumas' come out the same.
 The Tiger (`tiger.py`, the Royal Navy's guns in `rnguns.py`) is a ship that might have been: HMS Tiger kept in 1932 and rebuilt
 as the Warspite was, one long funnel, twelve 6-inch in casemates (26 Dec 2026, a new ship at the owner's asking). Her bridge is laid
@@ -2955,6 +2958,15 @@ The Warspite (`build/ships/warspite.py`, `render/warspite.js`) is as in 1943, of
 of her turned up, so `warspite_lines.py` opens out the Iron Duke's sections to her size and lays her bulge over them: change
 `ironduke_lines.py` and rebuild both. `S` is her shelter deck, `BD1` the deck round her hangar, `PF` her fore pom-poms' platforms, `BK` her
 boat deck, `HP`, `AB` and `CP` her bridge's platforms, `AD` the roof of her after house. Every gun of hers is another ship's kind.
+
+The Soldati (`soldati.py`, `soldati_lines.py`, her guns and fittings in `regia_dd.py`) is laid out over two pictures the owner supplied
+(1 Jan 2027, "copy EXACTLY", her bridge above all). Her mainmast's forward stay is set clear of her after tubes' circle: move it and
+they can't train. Her tubes' `mouths` are at the spoons' ends, as the fish is longer than the barrels.
+
+The Kirov (`kirov.py`, `kirov_lines.py`, `kirov_guns.py`) and the Surcouf (`surcouf.py`) are laid out the same way, over the owner's
+pictures (1 Jan 2027). The Kirov has no catapult and no scouts: the pictures show none. The Surcouf's `BRIDGE_FACE_Z`, periscopes
+(`SCOPES`) and bridge (`fix.txt`) go with her model; look at her turret's nose from ahead and low after any change (the owner
+found a hole there).
 
 There are no naval mines: they were taken out and the S-100 is a torpedo boat.
 
@@ -3110,6 +3122,18 @@ untouched.
   between two walls of her own.
   A pagoda is made with the kit in `mutsu_bridge.py` (`deckp` a platform's plate, `under` the holed knees below it,
   `bulwark`, `hooded`, `shut_sight`, `legs`).
+- **Tosa, Yumihari, Owari, Aki and B-65 drawn again the same way** (1 Jan 2027, owner's asking). The Tosa has no side plates where the
+  owner ringed them. The Owari's tower is the Ise's own, taken whole out of `IJN-Ise-blender.glb` (`BORROW` in owari.py, `borrow` in
+  run.py), as the Ise's model is newer than `ise_bridge.py`: **after a change to the Ise, build the Owari again**. Her funnel is the
+  Yumihari's (`yumihari_funnel.py`). The Aki's and B-65's upperworks are `aki_up.py` and `b65_up.py`; the B-65's stern is off the owner's own picture of it (flush deck, two rudders): don't give her the Musashi's back. A battery's `reach` is the
+  model's own (the cut's log prints it): the Aki's was 3 m short of her muzzles.
+- **Musashi, Kongō and Fusō drawn again over the owner's pictures** (31 Dec 2026, owner's asking: "trace exact", heights
+  and scale first, weapons last). A picture's camera is worked out from points of known place, then anything seen in two
+  pictures can be measured. `musashi42.py` and `fuso42.py` (with `fuso_lines.py`) are the old scripts: **leave them**, the
+  Aki, B-65, Amagi, Ise, Kongō and Tosa are read out of them.
+  The Aki wears the new Musashi's funnel (`musashi_bridge.funnel`). To see what blocks a layer's sight on every
+  bearing without running the suite, lay each gun round as `layerLooksOut` in test/run.js does; where a staff stands in it the
+  mounting's mask is raised to 0.105 there by hand, **after** `sheet.py` has written the arcs.
 
 ## Finer mountings, drawn off photographs (30 Dec 2026, owner's asking)
 
@@ -3117,10 +3141,52 @@ untouched.
   its closed gun house), `g25h` (25 mm triple in its), `rk28` (12 cm rockets). **The owner wants the first two on no ship until told;
   `rk28` is on the Hyuga alone.** A ship takes one with `KINDS.update(ijn_mounts.KINDS)` and its name in her SEATS; how each is
   cut is in `GUNS` (`prepare.mjs`). Outsides only; what is behind a plate is a plain solid.
+- More of them (1 Jan 2027, all on no ship until the owner names one): turrets `t46j` Yamato, `t41j` Nagato, `t36j` Ise, Fuso and Kongo, `t203c` Aoba,
+  `t203t` Takao, `t155j` Mogami's 15.5 cm; `s127c` the Kageros' 12.7 cm twin; tubes `tt61q` and `tt61t` (61 cm, four and three). Many-sided
+  houses share `mounts/jturret.py`, the cruisers' curved ones `hoodturret.py`. No close photograph of the 61 cm tubes was found: theirs
+  come off this game's own earlier mount (`tubes61` in `ijn.py`), so change them freely if one turns up.
 - `build/ships/usn_mounts.py` holds the American ones made the same way: `oer20` (20 mm Oerlikon, Mark 4 pedestal and shield), `bof40t`
   (40 mm Bofors twin, Mark 1), `bof40q` (quadruple, Mark 2; both out of `mounts/bofors.py`), `dp538`
   (5-inch/38 twin, Marks 28 and 32), `tt21h` and `tt21o` (21-inch quintuple tubes, Mark 15 with its blast hood
-  and the open Mark 14; `take(…, one=True)`, since nothing of them lifts). **On no ship until the owner names one.**
+  and the open Mark 14; `take(…, one=True)`, since nothing of them lifts), `hpn4`
+  (Harpoon, four canisters on the Mark 141 frame, fixed: pointed by its seat's yaw), `vls8` and `vls32`
+  (Mark 41, one module on a skirt and four in one coaming; lids shut, one lid's place each in `mouths`), `phx` and `phxb` (Phalanx as in
+  the eighties, and the later one with its camera and braced barrels). **On no ship until the owner names one.**
+  `t16m7` is the Iowa class's 16-inch/50 triple turret (`mounts/turret16mk7.py`), `t16m6` the 16-inch/45 triple of the South Dakotas and
+  North Carolinas (`turret16mk6.py`). Big turrets share `mounts/bigturret.py`: the house is one
+  shut body of flat plates with chamfered edges and its gun ports cut through, the canvas a still dome over each port (`BlastBag`, which trains
+  with the house) and a neck that lifts with the gun and passes through the dome, so no lift shows a gap. Look at one with
+  `SC=3.1 CY=1.5 CZ=2` or the camera stands inside it.
+- The rest of the American weapons (1 Jan 2027, all on no ship): turrets `t16m5` Maryland, `t14m4` Tennessee, `t14nm` New Mexico, `t14pa`
+  Pennsylvania, `t14tx` Texas, `t12m8` Alaska, `t8ba` Baltimore, `t8dm` Des Moines, `t6cl` Cleveland, `t6br` Brooklyn; gun houses `t8po`
+  Portland, `t8pt` Pensacola's twin; singles `s538e` (5-inch/38 closed), `s538o` (open), `s525` (5-inch/25), `s551` (5-inch/51); `q11` (1.1-inch
+  quad), `h76t` (3-inch/50 twin); tubes `tt21q` and `tt21t` (four and three of `tubes21.py`'s barrels). Flat-walled houses share
+  `mounts/flatturret.py`, the old battleships' curved ones `oldturret.py`, the cruisers' gear `cruiserkit.py`, open guns `smallguns.py`.
+  The 6-inch turrets stop at 50 degrees of lift (the ships' went to 60): past that the barrel cuts the roof's edge.
+- The German ones, `build/ships/kms_mounts.py` (1 Jan 2027, all on no ship): turrets `t38g` Bismarck, `t28g` Scharnhorst, `t20g` Hipper, `t15g3` the light
+  cruisers' triple, `t15g` the battleships' 15 cm twin, all five on `mounts/gerturret.py` (few flat plates, slots running into the roof, a curved shutter
+  behind each gun); `h105g` (10.5 cm twin), `m37t` (3.7 cm twin), `m20q` (2 cm Flakvierling behind its three plates), `s127g` (the destroyers' 12.7 cm);
+  tubes `tt53q` and `tt53t` (`mounts/tubes53.py`, the inner barrels set back 30 cm, so their `mouths` differ).
+- The British ones, `build/ships/rn_mounts.py` (1 Jan 2027, all on no ship): turrets `t15n` Queen Elizabeth, `t14q3` and `t14t2` King George V's quad and twin,
+  `t16n1` Nelson, `t8c` County, `t6r3` the Towns' and Colonies' triple, `d525` the 5.25-inch twin; open-backed `t47t` (Tribal's 4.7-inch twin), `t4t` (4-inch
+  Mark XIX), `pom8v` (eight barrels; `pom8` is an older, plainer one, `Barrel_Recoil_01` to `08`); tubes `tt21bq` and `tt21b5` (`mounts/rntubes.py`). Shared: `rnturret.py`, `rn14.py` (flat
+  plates), `rncruiser.py` (curved houses). A turret whose slots are open wants `cheeks()` (`gerturret.py`) behind the gaps beside its shutter, or the
+  eye looks through to the house's far side, whose faces show their backs and are not drawn. Four or five tubes in one piece: fewer bolts (`NB`).
+- The French ones, `build/ships/mn_mounts.py` (1 Jan 2027, all on no ship): turrets `f380q` Richelieu, `f330q` Dunkerque, `f203m` Suffren, `f152t` La Galissonniere;
+  guns `f138s`, `f100t`, `f37t`; `tt55t` the 550 mm triple tubes. The turrets share `mounts/frturret.py` (on `gerturret.py`'s Shell), the open-backed guns `mounts/frguns.py`
+  (`OpenShield`: a shield of flat plates off a few numbers). `tubes55.py` draws tubes53.py's barrel through its own copy of that module, so the German sizes stay as they are.
+  `marine.py` keeps the earlier, plainer guns that the French ships carry today.
+- The Italian ones, `build/ships/rm_mounts.py` (1 Jan 2027, all on no ship): turrets `t381v` Littorio, `t320v` and `t320u` the rebuilt Cavours and Dorias, `t203v` Zara, `t152v` Garibaldi;
+  guns `d120i`, `d100i`, `h90s`, `aa37b`, `aa20b`; `tt533i` the 533 mm triple tubes. The turrets share `mounts/itturret.py` (`Raked`: a house whose face, knee and roof are laid off a few stations).
+  `regia.py` keeps the earlier, plainer guns that the Italian ships carry today.
+- The Soviet ones, `build/ships/vmf_mounts.py` (1 Jan 2027, all on no ship): turrets `t305g` Gangut, `t180k` Kirov, `t152k` Chapayev; guns `d130s` (B-13), `d100s` (B-34),
+  `d85s` (90-K), `aa37n` (V-11 twin), `aa37o` (70-K), `aa45s` (21-K); `tt533s` the 533 mm triple tubes with their closed cab (drawn without a photograph of the mount). The 180 and 152 mm share
+  `mounts/sovturret.py`, the 130 mm's rolled shield is `mounts/rollshield.py`. `soviet.py` keeps the earlier, plainer guns that the Soviet ships carry today.
+- The big Japanese turrets were redrawn finer on 1 Jan 2027 at Samantha's word: `mounts/jdetail.py` (bolted thick plates, pierced port hoods, pleated canvas, rangefinder heads, backs) for the 46, 41 and 36 cm,
+  `mounts/jcruiser.py` on top of it for the curved-face 20.3 and 15.5 cm. `hoodturret.py` still gives those their face curve and slots.
+- Traced turrets (1 Jan 2027, Samantha: "TRACE OUT EXACT PHOTOS"): `mounts/traced.py` holds the houses laid off a photograph. The camera is solved from marks on the picture together with the
+  corners of the house (least squares, scaled by the guns' spacing), then the model is drawn through that camera over the photo and corrected. `turret36.py` (her photo of a Fuso turret), `turret41.py`
+  (Nagato). `plates41.py` keeps the flat-plate helpers the Soviet 305 mm and the British turrets borrow. `mountkit.settle` lays every rivet on the skin under it and drops one that has none.
 - `fine: true` in `GUNS` packs a mounting in millimetres (0x20000000 in its head, `packPieceCompact` and `decodePiece`): in the usual
   centimetres rivets, window frames and 12 mm plates run into one another and show black. A piece holds 65535 points at
   most once its hard edges are parted; the hooded tubes come to 61400. `mouths` gives muzzles that all but touch.

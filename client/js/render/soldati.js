@@ -1,19 +1,13 @@
-// DONOTREDO: the Soldati is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// RN Soldati, drawn from the owner's model of a Soldati-class destroyer.
+// RN Soldati, the Regia Marina's fleet destroyer of 1937 to 1942: three twin 120 mm, two
+// triple banks of 533 mm tubes, Breda 20 mm and 13.2 mm, and thirty-eight knots under a
+// single funnel.
 //
-// The Regia Marina's fleet destroyer of 1937-42: three twin 120 mm, two triple
-// banks of 533 mm tubes, Breda 20 mm and 13.2 mm, and thirty-eight knots under
-// a single funnel.
-//
-// Her hull, bridge, funnel, masts and deckhouses, her three twins, her two
-// banks and her light guns are the model -- "Soldati Destroyer" by kriss50
-// (https://skfb.ly/ptBxW), under Creative Commons Attribution 4.0 -- cut by
-// build/prepare-soldati-hull.mjs (see build/kriss-hull.mjs) and put together
-// by krissShip.js with her splinter plating and her insides.
+// Her hull, her bridge, her funnel and every gun of hers were modelled in Blender
+// (build/ships/soldati.py), cut for the game by build/prepare-soldati-hull.mjs, and are put
+// together by krissShip.js with her splinter plating and her insides.
 import * as D from './soldatiHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -23,7 +17,7 @@ const SHIP = krissShip({
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
   armour: { citadel: [-22, 18], deck: 1.5, foot: -2.2, inset: 0.3 },
-  // Her depth charge gear, where she has any, is the model's own.
+  // Her rails, thrower and charges are modelled on her.
   gear: { model: true },
 });
 

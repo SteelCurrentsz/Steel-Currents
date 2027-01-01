@@ -6,7 +6,7 @@
 // dive bombers thrown off a catapult at either side of its fore end.
 //
 // Her hull, her upperworks and every gun of hers were modelled in Blender (build/ships/aki.py,
-// aki_bridge.py), cut for the game by build/prepare-aki-hull.mjs, and are put together by
+// aki_up.py), cut for the game by build/prepare-aki-hull.mjs, and are put together by
 // krissShip.js with her armour and her insides.
 import * as D from './akiHull.data.js';
 import { krissShip } from './krissShip.js';
