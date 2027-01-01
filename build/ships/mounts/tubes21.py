@@ -80,7 +80,7 @@ def mount(hood=True):
     for q in (-1, 1): h.plate([V((q*x, YA+.10, z)) for x, z in ((1.02, .52), (xo+.10, HT-R-.12), (xo+.10, HT-R-.145), (1.02, .485))], -Y, 0.001) if False else h.bar([V((q*1.00, -.15, .487)), V((q*(xo+.10), -.15, HT-R-.146))], (q*.45, 0, -.9), YR-YA-.10, .014)
     h.plate([V((x, y, .455)) for x, y in ((-.95, YA+.05), (.95, YA+.05), (.95, YR-.05), (-.95, YR-.05))], Z, .02)
     # ties between the barrels at each flange, bolted ears
-    for i in range(4):
+    for i in range(len(LANES)-1):
         x = (LANES[i]+LANES[i+1])/2; g0 = D/2-R+.012
         for y, z0, z1 in ((YA, -.10, .15), (YR, -.02, .17), (YC-.015, -.16, .16)): h.plate([V((x+a, y+.016, HT+z)) for a, z in ((-g0-.02, z1), (g0+.02, z1), (g0, z0), (-g0, z0))], Y, .032); hi and [bolt(h, V((x+a, y+.016, HT+z)), Y, .012, .010) for a in (-.032, .032) for z in (z0+.05, z1-.045)]
         h.bar([V((x, -3.38, HT+.05)), V((x, -3.26, HT+.05))], Z, 2*g0, .02)
@@ -94,7 +94,7 @@ def mount(hood=True):
     # --- the power drive hung under the port barrel, abaft the stand: gear box, ribbed motor, the little pump box behind; hand brake cable
     x = -xo+.02; cub(h, (x-.24, -1.62, .36), (x+.22, -1.02, HT-R-.06), c=.025); [h.plate([V((x+a+.02, y, z)) for y, z in ((-1.16+b, HT-R-.07), (-1.02+b, HT-R-.07), (-1.0+b, HT-R*.72), (-1.18+b, HT-R*.72))], X, .04) for a in (-.17, .13) for b in (0, -.40)]
     m = V((x, -1.62, .56)); h.lathe([(0, 0), (.17, 0), (.17, .03), (.135, .036), (.135, .36), (.155, .366), (.155, .40), (.10, .43), (0, .435)], m, -Y, sg(20)); hi and [h.lathe([(.134, a), (.158, a+.004), (.158, a+.014), (.134, a+.018)], m, -Y, 20, 'gun') for a in [.06+.034*k for k in range(9)]]; cub(h, (x-.10, -2.32, .42), (x+.11, -2.05, .70), c=.015); h.lathe([(0, 0), (.04, 0), (.04, .07), (.025, .08), (0, .08)], (x, -2.19, .42), -Z, sg(12))
-    hi and [bolt(h, V((x-.24, y, z)), -X, .013, .012) for y in (-1.57, -1.32, -1.07) for z in (.41, .66)]; pipe(h, [(x+.1, -2.1, .68), (x+.30, -1.9, .70), (x+.45, -1.4, .66), (x+.6, -.95, .56)], .018)
+    hi and [bolt(h, V((x-.24, y, z)), -X, .013, .012) for y in (-1.57, -1.32, -1.07) for z in (.41, .66)]; True and pipe(h, [(x+.1, -2.1, .68), (x+.30, -1.9, .70), (x+.45, -1.4, .66), (x+.6, -.95, .56)], .018)
     # --- across the barrels: the shafts that set all five torpedoes at once, a geared box on each barrel
     for y, z, r in ((-.93, .085, .016), (-3.02, .075, .014)): h.lathe([(0, -xo-.16), (r, -xo-.16), (r, xo+.16), (0, xo+.16)], (0, y, top+z), X, 8 if hi else 4, 'gun')
     for x in LANES:

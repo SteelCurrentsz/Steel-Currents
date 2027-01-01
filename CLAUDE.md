@@ -3120,6 +3120,10 @@ untouched.
   its closed gun house), `g25h` (25 mm triple in its), `rk28` (12 cm rockets). **The owner wants the first two on no ship until told;
   `rk28` is on the Hyuga alone.** A ship takes one with `KINDS.update(ijn_mounts.KINDS)` and its name in her SEATS; how each is
   cut is in `GUNS` (`prepare.mjs`). Outsides only; what is behind a plate is a plain solid.
+- More of them (1 Jan 2027, all on no ship until the owner names one): turrets `t46j` Yamato, `t41j` Nagato, `t36j` Ise, Fuso and Kongo, `t203c` Aoba,
+  `t203t` Takao, `t155j` Mogami's 15.5 cm; `s127c` the Kageros' 12.7 cm twin; tubes `tt61q` and `tt61t` (61 cm, four and three). Many-sided
+  houses share `mounts/jturret.py`, the cruisers' curved ones `hoodturret.py`. No close photograph of the 61 cm tubes was found: theirs
+  come off this game's own earlier mount (`tubes61` in `ijn.py`), so change them freely if one turns up.
 - `build/ships/usn_mounts.py` holds the American ones made the same way: `oer20` (20 mm Oerlikon, Mark 4 pedestal and shield), `bof40t`
   (40 mm Bofors twin, Mark 1), `bof40q` (quadruple, Mark 2; both out of `mounts/bofors.py`), `dp538`
   (5-inch/38 twin, Marks 28 and 32), `tt21h` and `tt21o` (21-inch quintuple tubes, Mark 15 with its blast hood
@@ -3132,6 +3136,16 @@ untouched.
   shut body of flat plates with chamfered edges and its gun ports cut through, the canvas a still dome over each port (`BlastBag`, which trains
   with the house) and a neck that lifts with the gun and passes through the dome, so no lift shows a gap. Look at one with
   `SC=3.1 CY=1.5 CZ=2` or the camera stands inside it.
+- The rest of the American weapons (1 Jan 2027, all on no ship): turrets `t16m5` Maryland, `t14m4` Tennessee, `t14nm` New Mexico, `t14pa`
+  Pennsylvania, `t14tx` Texas, `t12m8` Alaska, `t8ba` Baltimore, `t8dm` Des Moines, `t6cl` Cleveland, `t6br` Brooklyn; gun houses `t8po`
+  Portland, `t8pt` Pensacola's twin; singles `s538e` (5-inch/38 closed), `s538o` (open), `s525` (5-inch/25), `s551` (5-inch/51); `q11` (1.1-inch
+  quad), `h76t` (3-inch/50 twin); tubes `tt21q` and `tt21t` (four and three of `tubes21.py`'s barrels). Flat-walled houses share
+  `mounts/flatturret.py`, the old battleships' curved ones `oldturret.py`, the cruisers' gear `cruiserkit.py`, open guns `smallguns.py`.
+  The 6-inch turrets stop at 50 degrees of lift (the ships' went to 60): past that the barrel cuts the roof's edge.
+- The German ones, `build/ships/kms_mounts.py` (1 Jan 2027, all on no ship): turrets `t38g` Bismarck, `t28g` Scharnhorst, `t20g` Hipper, `t15g3` the light
+  cruisers' triple, `t15g` the battleships' 15 cm twin, all five on `mounts/gerturret.py` (few flat plates, slots running into the roof, a curved shutter
+  behind each gun); `h105g` (10.5 cm twin), `m37t` (3.7 cm twin), `m20q` (2 cm Flakvierling behind its three plates), `s127g` (the destroyers' 12.7 cm);
+  tubes `tt53q` and `tt53t` (`mounts/tubes53.py`, the inner barrels set back 30 cm, so their `mouths` differ).
 - `fine: true` in `GUNS` packs a mounting in millimetres (0x20000000 in its head, `packPieceCompact` and `decodePiece`): in the usual
   centimetres rivets, window frames and 12 mm plates run into one another and show black. A piece holds 65535 points at
   most once its hard edges are parted; the hooded tubes come to 61400. `mouths` gives muzzles that all but touch.

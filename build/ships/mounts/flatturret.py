@@ -11,17 +11,21 @@ def lean(a, b, inn, H):
 class Walls:
     """fore, mid, aft: (x, y) of its three corners on the ground, starboard; df, dr: how far the fore and after plates lean in; roof: (YT, ZT) the face's head, (YB, H) where the
     roof goes level; tip: how far the back comes to a point."""
-    def __init__(s, fore, mid, aft, df, dr, roof, H0=.12, tip=0):
-        (YT, ZT), (YB, H) = roof; s.H0, s.H, s.YT, s.ZT, s.YB, s.YR, s.tip = H0, H, YT, ZT, YB, aft[1], tip; g = lambda p: V((*p, H0)); F, K, R = g(fore), g(mid), g(aft); s.YF = fore[1]
+    def __init__(s, fore, mid, aft, df, dr, roof, H0=.12, tip=0, under=None):
+        (YT, ZT), (YB, H) = roof; s.H0, s.H, s.YT, s.ZT, s.YB, s.YR, s.tip, s.under = H0, H, YT, ZT, YB, aft[1], tip, under; g = lambda p: V((*p, H0)); F, K, R = g(fore), g(mid), g(aft); s.YF = fore[1]
         s.up = V((0, YT-s.YF, ZT-H0)).normalized(); s.nf = V((0, s.up.z, -s.up.y)); s.slant = math.hypot(YT-s.YF, ZT-H0); face = plane(F, s.nf); s.fs, s.rs = lean(F, K, df, H-H0), lean(K, R, dr, H-H0)
         s.ra = (Z, H); s.rf = plane((0, YT, ZT), V((0, H-ZT, YT-YB))); back = plane(R, V((tip, -aft[0], 0)) if tip else -Y); s.back = back
-        f, k, p, r = meet(face, s.fs, s.rf), meet(s.fs, s.rs, s.rf), meet(s.rs, s.rf, s.ra), meet(s.rs, back, s.ra); s.P = dict(F=F, K=K, R=R, f=f, k=k, p=p, r=r); s.plan = [(fore[0], fore[1]), mid, aft, (-aft[0], aft[1]), (-mid[0], mid[1]), (-fore[0], fore[1])]
+        f, k, p, r = meet(face, s.fs, s.rf), meet(s.fs, s.rs, s.rf), meet(s.rs, s.rf, s.ra), meet(s.rs, back, s.ra); R1 = meet(s.rs, back, (Z, H0+under[1])) if under else R; s.P = dict(F=F, K=K, R=R1, f=f, k=k, p=p, r=r); s.U = meet(s.rs, plane((0, under[0], 0), Y), (Z, H0)) if under else None; s.plan = [(fore[0], fore[1]), mid, aft, (-aft[0], aft[1]), (-mid[0], mid[1]), (-fore[0], fore[1])]
     def solid(s, h, ports, chamfer=.04, depth=.20):
         """ports: [(x, outline)], the outline measured along and up the face."""
         N = list(s.P); VS = [s.P[n] for n in N]+[V((-s.P[n].x, s.P[n].y, s.P[n].z)) for n in N]; i = {n: N.index(n) for n in N}; j = {n: i[n]+len(N) for n in N}; rf = [i['r'], j['r']]; fl = [i['R'], j['R']]; bk = [(i['R'], i['r'], j['r'], j['R'])]
-        if s.tip: y = -abs(meet(s.back, plane((0, 0, 0), X), s.ra).y); a = len(VS); VS += [V((0, y, s.H0)), V((0, y, s.H))]; bk = [(i['R'], i['r'], a+1, a), (a, a+1, j['r'], j['R'])]; rf = [i['r'], a+1, j['r']]; fl = [i['R'], a, j['R']]
-        FS = [(i['F'], j['F'], j['f'], i['f'])]+[tuple(m[c] for c in 'FKkf') for m in (i, j)]+[tuple(m[c] for c in 'KRrpk') for m in (i, j)]+bk+[(i['f'], i['k'], i['p'], j['p'], j['k'], j['f']), (i['p'], *rf, j['p']), (i['F'], i['K'], *fl, j['K'], j['F'])]
+        ku = [], []; mid = []; lo = [i['R'], j['R']]
+        if s.under: u = len(VS); VS += [s.U, V((-s.U.x, s.U.y, s.U.z))]; ku = [u], [u+1]
+        if s.tip: a = len(VS); VS += [V((0, s.cen(s.P['R'].z), s.P['R'].z)), V((0, s.cen(s.H), s.H))]; bk = [(i['R'], i['r'], a+1, a), (a, a+1, j['r'], j['R'])]; rf = [i['r'], a+1, j['r']]; lo = [i['R'], a, j['R']]
+        fl = [[i['F'], i['K'], *(ku[0] or lo[:1]), *([] if s.under else lo[1:-1]), *(ku[1] or lo[-1:]), j['K'], j['F']]]+([[*ku[0], *lo, *ku[1]]] if s.under else [])
+        FS = [(i['F'], j['F'], j['f'], i['f'])]+[tuple(m[c] for c in 'FKkf') for m in (i, j)]+[(m['K'], *e, m['R'], m['r'], m['p'], m['k']) for m, e in ((i, ku[0]), (j, ku[1]))]+bk+[(i['f'], i['k'], i['p'], j['p'], j['k'], j['f']), (i['p'], *rf, j['p'])]+[tuple(f) for f in fl]
         house(h, VS, FS, chamfer, [(0, s.M(x), o) for x, o in ports], depth=depth)
+    def cen(s, z): n, d = s.back; return (d-n.z*z)/n.y
     def face(s, x, v): return V((x, s.YF, s.H0))+s.up*v
     def M(s, x): u, n, o = s.up, s.nf, s.face(x, 0); return Matrix(((1, 0, 0, o.x), (0, u.y, n.y, o.y), (0, u.z, n.z, o.z), (0, 0, 0, 1)))
     def side(s, w, q, y, z):
@@ -75,9 +79,9 @@ def floatr(h, F, w=2.15, t=1.12, r=.19):
     hi and [h.box((.07, 2*c-r*1.5, .030), F @ Matrix.Translation(V((x, 0, z-.095))), 'wood', c=.005) for x in (-.42, 0, .42)]
     for x in (-w*.24, w*.24):
         h.bar([F @ V((x, -t/2-.16, -.01)), F @ V((x, -t/2-.05, .02)), F @ V((x, -t/2-.035, z*1.1)), F @ V((x, -t/2+.06, 2*r+.10))], F.to_3x3() @ X, .016, .085); h.bar([F @ V((x, t/2+.14, -.01)), F @ V((x, t/2+.03, .05)), F @ V((x, t/2+.02, z)), F @ V((x, t/2-.16, 2*r+.09))], F.to_3x3() @ X, .012, .05, 'dark')
-def arm(h, W, q, y, z, out=1.75, r=.30, head=(.62, .74, .70)):
+def arm(h, W, q, y, z, out=1.75, r=.30, head=(.62, .74, .70), fl=1.02):
     """The rangefinder's end: a stout tube out of the after plate through a bolted square flange, then its squared head with the window looking ahead."""
-    hi = not U.LOD; p, n = W.side('rs', q, y, z); F = W.frame('rs', q, y, z); h.box((1.02, 1.02, .07), F, c=.02 if hi else 0); hi and [hexb(h, F @ V((a*.44, b*.44, .07)), n, .024, .022, False) for a in (-1, -.33, .33, 1) for b in (-1, -.33, .33, 1) if max(abs(a), abs(b)) == 1]
+    hi = not U.LOD; p, n = W.side('rs', q, y, z); F = W.frame('rs', q, y, z); h.box((fl, fl, .07), F, c=.02 if hi else 0); hi and [hexb(h, F @ V((a*(fl/2-.07), b*(fl/2-.07), .07)), n, .024, .022, False) for a in (-1, -.33, .33, 1) for b in (-1, -.33, .33, 1) if max(abs(a), abs(b)) == 1]
     ax = X*q; o = V((0, y, z)); x0 = abs(p.x)-.4; x1 = abs(p.x)+out; h.lathe([(0, x0), (r+.08, x0), (r+.08, x0+.62), (r+.03, x0+.66), (r, x0+.70), (r, x1-.12), (r+.05, x1-.10), (r+.05, x1), (0, x1)], o, ax, U.sg(36)); a, b, c = head
     G = F_((q*(x1+a/2-.02), y+.02, z), Y, Z); M = G @ Matrix.Translation(V((0, 0, -b/2))); h.box((a, c, b), M, c=.05 if hi else .03)
     h.box((a*.78, c*.60, .030), G @ Matrix.Translation(V((0, 0, b/2))), c=.008 if hi else 0); h.box((a*.60, c*.42, .010), G @ Matrix.Translation(V((0, 0, b/2+.028))), 'glass'); hi and [hexb(h, G @ V((a*.35*i, c*.26*j, b/2+.030)), Y, .012, .011, False) for i in (-1, 1) for j in (-1, 0, 1)]
