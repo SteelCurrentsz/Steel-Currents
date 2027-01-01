@@ -2781,7 +2781,7 @@ export const SHIP_CLASSES = {
     hull: {
       // Where her funnel comes out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0, -10.9, 17.9]],
+      funnels: [[0, -10.9, 17.3]],
       length: 156.5, beam: 17.3, draft: 6.0, superstructure: 1.15,
     },
     hp: 22000,
