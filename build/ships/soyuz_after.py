@@ -42,7 +42,7 @@ class Stack:
 
 
 def funnels(out):
-    A = P('Funnels'); out.append(A); A.crease = 34; S = Stack(A, 3.85, FZ+.25, FZ-.35, TK, 22.58, .76)
+    A = P('Funnels'); out.append(A); A.crease = 34; S = Stack(A, 3.85, FZ+.25, FZ-.05, TK, 22.58, .76)
     for s in SX:
         # two exhausts up her fore quarter, bent in under the cap; the inner one jogs across the corner of the trunk and goes on down to the deck below
         S.pipe([(s*.7, 21.55, -.1), (s*.68, 21.3, .09), (s*.68, 20.7, .12), (s*.72, 17.8, .12), (s*.755, 16.35, .12)], .115); S.pipe([(s*.83, 21.55, -.1), (s*.81, 21.3, .09), (s*.81, 20.7, .12), (s*.85, 17.8, .12), (s*.89, 15.3, .12)], .115)
@@ -70,7 +70,7 @@ def funnels(out):
         # the low house beside the neck, the step from her boat deck up to it
         o = [(s*1.7, .9), (s*5.25, .9), (s*5.1, -2.0), (s*4.82, -4.1), (s*4.6, -6.15), (s*1.7, -6.1)]; A.prism(o, U(5, -3)-.3, 12.2, 'grey', bottom=False); A.tube([(x, 12.2, z) for x, z in o[1:5]], .035, 5, 'grey')
         A.push(at_([(4.82, -4.1), (4.6, -6.15)], 4.75, 0, -5.55, s)); A.rungs(0, BD+.35, 12.1, 0, 'z+', .34, .4, .12); A.pop(); [A.tube([(s*(4.2+.02*i), 12.2, -5.2-.45*i), (s*(4.2+.02*i), 12.32, -5.2-.45*i), (s*(4.5+.02*i), 12.32, -5.2-.45*i), (s*(4.5+.02*i), 12.2, -5.2-.45*i)], .03, 5, 'dark') for i in (0, 1)]
-    B = Stack(A, 2.6, AZ+.3, AZ-.05, AW-.1, 22.55, .5)
+    B = Stack(A, 2.6, AZ+.3, AZ+.25, AW-.1, 22.55, .5)
     for s in SX:
         B.grab(s*.5, s*1.3, 21.77); B.grab(s*1.45, s*2.2, 21.77); B.grab(s*1.5, s*2.6, 20.75); B.ladder(s*2.45, AW+.2, 20.9, .34)
         B.pipe([(s*2.02, 21.5, -.1), (s*2.0, 21.25, .09), (s*2.0, AW, .09)], .1); [B.clip(s*2.0, y, .1) for y in (20.6, 17.2)]; B.pipe([(s*2.72, 21.5, -.1), (s*2.7, 21.25, .09), (s*2.7, AW, .09)], .12, 'dark'); [B.clip(s*2.7, y, .12) for y in (20.2, 16.6)]
