@@ -45,11 +45,11 @@ def door(h, s, q, y, z, w, t):
     """A hinged door in the flank, its clips and handle."""
     hi = not U.LOD; p, n = s.side(q, y, z); F = F_(p, n, Z); e = 1 if (F.to_3x3() @ X).y > 0 else -1; h.box((w, t, .020), F, c=.006 if hi else 0); hi and [h.lathe([(0, -.06), (.016, -.06), (.016, .06), (0, .06)], F @ V((e*(w/2+.015), v*t*.34, .016)), Z, 8) for v in (-1, 1)]; [h.box((.035, .11, .022), F @ Matrix.Translation(V((-e*(w/2-.02), v*t*.36, .018))), c=.005 if hi else 0) for v in (-1, 0, 1)]; grab(h, F @ Matrix.Translation(V((-e*w*.28, .03, .020))) @ Matrix.Rotation(pi/2, 4, 'Z'), .16, .045, .009)
 def treads(h, s, q, y, z0, z1, w=.30): hi = not U.LOD; m = max(2, round((z1-z0)/.33)); [grab(h, F_(*s.side(q, y, lerp(z0, z1, i/m)), Z), w, .07, .011) for i in range(m+1)]
-def carriage(h, T, xb, zf, fl, out=.22, hub=.10):
+def carriage(h, T, xb, zf, fl, out=.22, hub=.10, glass=True):
     """The two brackets the gun hangs between, the gear cases, the layer's and trainer's wheels, telescopes and seats on either side. xb: the bracket's place; zf: its foot; fl: the floor; out: how far the stations stand off."""
     hi = not U.LOD; sg = U.sg
     for q in (-1, 1):
         p = lambda x, y, z: V((q*x, y, z)); d = T.z-zf; C = [(T.y+.38, zf), (T.y+.24, T.z-.20), (T.y+.13, T.z+.09), (T.y-.13, T.z+.09), (T.y-.24, T.z-.20), (T.y-.42, zf)]; h.plate([p(xb, a, b) for a, b in C], X*q, .035); h.bar([p(xb-.015, a, b) for a, b in C[:3]], lambda i: (0, .9, .3), .07, .012); h.bar([p(xb-.015, a, b) for a, b in C[3:]], lambda i: (0, -.9, .3), .07, .012); h.lathe([(0, -.03), (hub, -.03), (hub, .02), (hub*.75, .03), (0, .03)], V((q*xb, T.y, T.z)), X*q, sg(20)); hi and bolts(h, V((q*xb, T.y, T.z))+X*q*.020, X*q, hub*.87, 8, .008, .008)
         x = xb+out; a_, b_ = sorted((q*(x-.10), q*(x+.12))); case(h, (a_, T.y+.16, fl), (b_, T.y+.50, fl+.62), c=.02, bolted=(0, -1, 0)); h.bar([p(xb, T.y+.30, zf+.25), p(x, T.y+.32, fl+.50)], Z, .09, .08); case(h, (a_, T.y+.24, fl+.62), (b_, T.y+.44, fl+.92), c=.02, bolted=(0, -1, 0)); wheel(h, p(x, T.y+.10, fl+.42), -Y, .15, 4); wheel(h, p(xb+.07, T.y+.30, fl+.50), X*q, .13, 4)
-        zs = T.z+.10; h.tube([p(x, T.y+.34, fl+.92), p(x, T.y+.36, zs)], .024, sg(10)); scope(h, p(x, T.y+.40, zs+.03), l=.36, r=.032); pad(h, p(x+.02, T.y-.34, fl+.46), post=fl, a=.17, rest=.26)
+        zs = T.z+.10; glass and (h.tube([p(x, T.y+.34, fl+.92), p(x, T.y+.36, zs)], .024, sg(10)), scope(h, p(x, T.y+.40, zs+.03), l=.36, r=.032)); pad(h, p(x+.02, T.y-.34, fl+.46), post=fl, a=.17, rest=.26)
 def locker(h, q, x, y, z, w, d, t): hi = not U.LOD; a, b = sorted((q*(x-w/2), q*(x+w/2))); case(h, (a, y-d/2, z), (b, y+d/2, z+t), c=.02, bolted=(0, -1, 0)); hi and grab(h, F_((q*x, y-d/2, z+t*.6), -Y, Z), .14, .04, .008)
