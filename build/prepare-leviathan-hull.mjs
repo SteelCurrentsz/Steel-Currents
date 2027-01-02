@@ -9,5 +9,5 @@ import { cutShip } from './ships/prepare.mjs';
 
 await cutShip({
   name: 'Leviathan', id: 'leviathan', src: 'assets/models/HMS-Leviathan-blender.glb',
-  credit: 'HMS Leviathan, made for Steel Currents', loa: 210, draught: 7.7, deckFallback: 6.3, deckFromAbove: true, asMade: true,
+  credit: 'HMS Leviathan, made for Steel Currents', loa: 210, draught: 7.4, deckFallback: 6.3, deckFromAbove: true, asMade: true,
 });

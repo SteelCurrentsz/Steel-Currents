@@ -72,25 +72,37 @@ def build():
 # ---- below her waterline: two shafts, one rudder -----------------------------------------------------------------------------
 def underwater(out):
     K = P('Keel'); K.crease = 40; out.append(K); m = FEET
-    K_.screws(K, [(5.2*m, FR(-72.0), 3.1*m, 5.2*m, FR(-99.6), 2.75*m, ((FR(-96.6), 2.6*m, 5.2*m),), 11.0)])
-    rudder(K, [(-7.95, -101.1), (-5.0, -100.75), (-3.0, -101.6)], [(-8.05, -106.6), (-5.0, -107.1), (-1.9, -107.4)], .95, x=0); K.lathe([(.5, -3.6), (.5, -1.4)], 0, 0, -102.9, 'y', 20, 'hull')
-    bilge_keel(K, L, -46, 41, y=lambda z: -8.55+.0009*abs(z)**1.75, d=1.0)
+    K_.screws(K, [(4.9*m, FR(-71.5), 3.1*m, 5.0*m, FR(-97.6), 2.95*m, ((FR(-95.0), 1.5*m, 4.7*m),), 11.0)])
+    for s in S2_: K.lathe([(.28, 2.4), (.5, 1.7), (.64, .5), (.64, -1.2), (.52, -2.3)], s*5.0, -6.8, -95.0, 'z', 26, 'hull'); K.lathe([(.5, -8.9), (.66, -7), (.84, -4), (.86, -1), (.68, 3), (.34, 6.5), (.05, 8.5)][::-1], s*4.93, -6.74, -78.5, 'z', 26, 'hull')
+    rudder(K, [(-8.5, -103.05), (-8.3, -102.85), (-4.9, -102.45), (-4.6, -102.55), (-3.05, -106.9)], [(-8.5, -108.3), (-8.3, -108.5), (-4.9, -108.72), (-4.6, -108.75), (-3.05, -108.7)], .8, x=0, n=30); K.lathe([(.42, -4.3), (.42, -2.6)], 0, 0, -104.9, 'y', 20, 'hull')
+    bilge_keel(K, L, -43.5, 41.5, y=lambda z: -8.3+(.0033 if z > 0 else .0019)*abs(z)**1.75, d=1.15)
 
 
 # ---- on her side ---------------------------------------------------------------------------------------------------------
+def margin(F, zz, w=.5, ME=ME, on=on):
+    "the steel margin of her deck, bare along each edge of the planking"
+    for s in S2_:
+        V = [(s*x, on(x, z)+.02, z) for z in zz for x in (max(0, ME(z)-w), ME(z))]; F.add(V, [(2*i, 2*i+1, 2*i+3, 2*i+2) if s < 0 else (2*i+2, 2*i+3, 2*i+1, 2*i) for i in range(len(zz)-1)], 'deck')
+def tucked(F, x, v, z, L, k, tilt=-.3):
+    "a stockless anchor hove up into the round pocket of its pipe, its crown below, its flukes laid back up the plate (port quarter)"
+    oc = ((-1, -.7), (-.8, -1), (.8, -1), (1, -.7), (1, .7), (.8, 1), (-.8, 1), (-1, .7))
+    with F.at(T(x-.03, v, z) @ RY(pi/2+math.atan2(L.half(z+.6, v)-L.half(z-.6, v), 1.2)) @ RX(math.atan2(L.half(z, v+.5)-L.half(z, v-.5), 1.0)) @ Matrix.Scale(k, 4) @ RZ(tilt)):
+        F.lathe([(.8, -.04), (.86, .06), (.78, .12), (.7, .05), (.7, .0), (0, .0)], 0, .05, 0, 'z', 30, 'grey'); F.lathe([(.34, .01), (.34, .04), (0, .04)], 0, .12, 0, 'z', 20, 'black'); F.beam((0, -.45, .12), (0, .3, .1), .17, .16, 'dark')
+        F.loft([[(a*w, c+.06*(a*a), .13+b*h) for a, b in oc] for c, w, h in ((-.72, .45, .1), (-.62, .62, .17), (-.4, .62, .17), (-.3, .48, .1))], 'dark', caps=True)
+        for q in S2_: F.loft([[(q*x_+a*w, y_, .15+b*h) for a, b in oc] for x_, y_, w, h in ((.5, -.5, .17, .13), (.66, -.1, .18, .1), (.74, .35, .13, .07), (.78, .74, .03, .03))], 'dark', caps=True)
 def sides(out):
-    F = P('Hull_Fittings'); out.append(F); zz = [lerp(-118.5, 118.3, i/150) for i in range(151)]
+    F = P('Hull_Fittings'); out.append(F); zz = [lerp(-118.0, 118.3, i/150) for i in range(151)]; margin(F, zz)
     for s in S2_:
         F.tube([(s*(ME(z)+.015), L.sheer(z)+.012, z) for z in zz], .06, 6, 'grey')
-        q = [(s*(L.half(z, v)+.02), v, z) for z, v in [(z, 2.0+.0000125*max(0, abs(z+6)-20)**2.55*(1 if z > 0 else .55)) for z in [lerp(-86, 77, i/90) for i in range(91)]]]; F.tube(q, 1, mat='grey', sq=(.17, .09))                      # the head of her belt
-        q = [(s*(L.half(z, 4.15+(z-52)*.018)+.05), 4.15+(z-52)*.018, z) for z in [lerp(52, 74.5, i/12) for i in range(13)]]; F.tube(q, .13, 9, 'grey')
+        q = [(s*(L.half(z, v)+.02), v, z) for z, v in [(z, lerp(2.0, 3.0, ((z+20)/90)**1.5) if z > -20 else lerp(2.0, 2.35, ((-20-z)/57.5)**2)) for z in [lerp(-77.5, 69.8, i/90) for i in range(91)]]]; F.tube(q, 1, mat='grey', sq=(.17, .09))                      # the head of her belt
+        q = [(s*(L.half(z, 4.15+(z-52)*.018)+.05), 4.15+(z-52)*.018, z) for z in [lerp(58.2, 70, i/8) for i in range(9)]]; F.tube(q, .13, 9, 'grey')
         for z0, z1, n, v, w in ((-112, 101, 62, 1.35, .17), (-113, -76, 14, 3.5, .17), (71, 101, 9, 4.1, .17)):
             for i in range(n):
                 z = lerp(z0, z1, i/(n-1))+.35*math.sin(i*2.3)
                 if L.sheer(z)-v > .5: side_port(F, L, s, z, L.sheer(z)-v, w)
-        for z in (73.0, -87.5): [F.tube([(s*(L.half(z, v)-.02), v, z-.2), (s*(L.half(z, v)+.11), v, z-.2), (s*(L.half(z, v)+.11), v, z+.2), (s*(L.half(z, v)-.02), v, z+.2)], .018, 4, 'rail') for v in [4.0+.3*i for i in range(4)]]
+        for z in (70.4, -105.5): [F.tube([(s*(L.half(z, v)-.02), v, z-.2), (s*(L.half(z, v)+.11), v, z-.2), (s*(L.half(z, v)+.11), v, z+.2), (s*(L.half(z, v)-.02), v, z+.2)], .018, 4, 'rail') for v in [4.0+.3*i for i in range(4)]]
         # the boom housed along her quarter
-        q = [(s*(L.half(z, v)+.26), v, z) for z, v in [(lerp(-87.0, -105.5, i/8), 4.0) for i in range(9)]]; F.tube(q, .14, 10, 'grey'); [F.cube(.5, .13, .17, a-s*.16, b-.18, c, 'grey') for a, b, c in q[::2]]
+        q = [(s*(L.half(z, v)+.26), v, z) for z, v in [(lerp(-93.3, -105.0, i/8), 3.85) for i in range(9)]]; F.tube(q, .14, 10, 'grey'); [F.cube(.5, .13, .17, a-s*.16, b-.18, c, 'grey') for a, b, c in q[::2]]
         # her anchor in its tray in the deck's edge, a fat lip under its crown
         dz = -15.6; E_ = Vector((ME(125.0+dz), L.sheer(125.0+dz), 125.0+dz)); v = E_.y; c = Vector((3.3, v, 119.9+dz)); yaw = math.atan2(s*(c.x-E_.x), c.z-E_.z); n_, m_ = 30, 14; R = []
         for i in range(n_+1):
@@ -107,9 +119,10 @@ def sides(out):
     y = 5.6; z = L.z(L.stem((y+DRT)*FEET))
     with F.at(T(0, y, z) @ Matrix.Scale(.78, 4)):
         F.loft([[(a*w, b*h, c) for a, b in oc] for c, w, h in ((.7, .6, .33), (.54, .76, .46), (.1, .76, .46), (-.1, .6, .37))], 'grey', caps=True); F.beam((0, 0, .3), (0, .95, .15), .24, .24, 'grey')
+        for q in S2_: F.push(T(q*.95, .06, .42) @ RZ(q*.16) @ Matrix.Diagonal((1.25, 1, 1, 1))); F.lathe([(0, -.14), (.42, -.1), (.52, 0), (.42, .1), (0, .14)], 0, 0, 0, 'z', 26, 'grey'); F.pop()
         for q in S2_: F.loft([[(q*x_+a*w, y_+b*h, c) for a, b in oc] for x_, y_, c, w, h in ((.72, 0, .3, .16, .34), (.9, -.04, -.5, .13, .27), (1.02, -.1, -1.3, .1, .17), (1.06, -.16, -2.0, .03, .05))], 'grey', caps=True)
-    z = -114.0; v = L.sheer(z)-1.5; x = L.half(z, v)
-    with F.at(T(x+.1, v, z) @ RY(pi/2+math.atan2(L.half(z+.6, v)-L.half(z-.6, v), 1.2))): F.beam((-1.4, 0, .16), (1.0, .2, .16), .2, .22, 'grey'); F.tube([(.75, .9, .16), (1.1, .55, .18), (1.15, .1, .18), (1.0, -.4, .18), (.55, -.75, .16)], .17, 9, 'grey'); F.lathe([(.42, -.05), (.52, .05), (.42, .14), (.3, .1), (0, .05)], -1.5, 0, 0, 'z', 22, 'grey')
+    z = -115.0; v = L.sheer(z)-1.9; x = L.half(z, v)
+    tucked(F, x, v, z, L, 1.35)
 
 
 # ---- her forecastle ---------------------------------------------------------------------------------------------------------
@@ -147,7 +160,7 @@ def forecastle(out):
         floats(F, s*2.9, on(3, 50.4), 50.2, 2) if False else None
     hn.scuttle(F, 0, 95.5, 1.0, 1.1); hn.scuttle(F, 0, 78.9, 1.3, 1.5); chain(F, (0, 0, 115.2), (0, 0, 110.3))
     # her breakwater: two straight wings, knees abaft them
-    q = [(ME(73.2)-.9, 73.2), (7.2, 74.6), (3.6, 75.9), (0, 77.2)]; q = q+[(-a, b) for a, b in q[:-1][::-1]]; top = lambda a, b: on(a, b)+1.1-.035*abs(a); F.wall(q, lambda a, b: on(a, b)-.05, top, .07); F.tube([(a, top(a, b), b) for a, b in q], .055, 6, 'grey'); F.tube([(a, on(a, b)+.03, b) for a, b in q], .05, 5, 'dark')
+    q = [(ME(74.0)-.3, 74.0), (7.0, 75.3), (3.5, 76.9), (0, 78.5)]; q = q+[(-a, b) for a, b in q[:-1][::-1]]; top = lambda a, b: on(a, b)+1.1-.035*abs(a); F.wall(q, lambda a, b: on(a, b)-.05, top, .07); F.tube([(a, top(a, b), b) for a, b in q], .055, 6, 'grey'); F.tube([(a, on(a, b)+.03, b) for a, b in q], .05, 5, 'dark')
     for (a, b), (c, d) in zip(q, q[1:]):
         for t in (.14, .38, .62, .86): x, z = lerp(a, c, t), lerp(b, d, t); F.side([(z-.05, on(x, z)), (z-.05, on(x, z)+.9), (z-.85, on(x, z))], .05, x, mat='grey')
     # the jackstaff on its stay, the towing fairlead in her stem's head
@@ -199,7 +212,7 @@ def quarterdeck(out):
     # the stern anchor's windlass: a dark low box, its wheel, a chain aft to the pipe
     z = -111.0; v = on(0, z); F.box(.95, .6, 2.1, 0, v+.28, z, .06, 'dark'); F.ring(.4, .04, 0, v+1.15, z+.7, 'y', 26, 6, 'dark'); F.rod((0, v+.5, z+.7), (0, v+1.15, z+.7), .05, 7, 'dark'); [F.rod((0, v+1.15, z+.7), (.4*math.cos(t), v+1.15, z+.7+.4*math.sin(t)), .025, 4, 'dark') for t in (0, pi/2, pi, 3*pi/2)]; F.cable([(.12*i, on(1, z)+.13, z-1.2-i*.42) for i in range(8)], .12); F.box(.5, .25, 1.9, 1.0, on(1, -115.0)+.1, -114.8, .08, 'grey')
     a = -117.2; y = on(0, a); F.tube([(0, y, a), (0, 12.55, -120.75)], .085, 9, 'grey'); [F.rod((s*1.3, on(1.0, a), a+2.9), (0, y+3.9, a-1.95), .05, 7, 'grey') for s in S2_]; F.lathe([(.11, 0), (.11, .1), (0, .16)], 0, 12.55, -120.75, 'y', 10, 'grey')
-    o = [(ME(z)-.12, z) for z in (-116.8, -117.9, -118.5)]; lines_on(F, o+[(0, -118.85)]+[(-x, z) for x, z in o[::-1]], lambda x, z: on(x, z)-.01, every=1.6)
+    o = [(ME(z)-.12, z) for z in (-116.4, -117.5, -118.05)]; lines_on(F, o+[(0, -118.3)]+[(-x, z) for x, z in o[::-1]], lambda x, z: on(x, z)-.01, every=1.6)
 def house_2(F, x, z, w, l, h=.95):
     "a low companion: upright sides, its lid hipped to a flat, its fore end cut back"
     v = on(abs(x), z); o = [(-w/2, -l/2), (w/2, -l/2), (w/2, l*.25), (w*.28, l/2), (-w*.28, l/2), (-w/2, l*.25)]; body_(F, [[(x+a, v-.03, z+b) for a, b in o], [(x+a, v+h*.72, z+b) for a, b in o], [(x+a*.55, v+h, z+b*.62) for a, b in o]]); F.cube(w*.34, .05, l*.3, x+w*.02, v+h+.02, z-l*.05, 'grey')

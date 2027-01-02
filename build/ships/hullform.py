@@ -64,9 +64,9 @@ class Form:
     knots: [(share of the way up her side, its height along her)], lines her side is folded
     along (the foot of an armour belt over a blister): a level is measured from knot to knot,
     so that a fold stays one sharp line from end to end of her."""
-    def __init__(s, sections, keel, deck, stem, stern, plan, space, f0, base, k0, bar=.16, knots=()):
+    def __init__(s, sections, keel, deck, stem, stern, plan, space, f0, base, k0, bar=.16, knots=(), nose=None):
         s.space, s.f0, s.base = space, f0, base; s.k, s.d = table(keel), table(deck); s.stem, s.stern = table(stem), table(stern)
-        s.fr = sorted(sections); s.last = s.fr[-1]; s.plan = table(plan); s.k0 = k0; s.bar = bar
+        s.fr = sorted(sections); s.last = s.fr[-1]; s.plan = table(plan); s.k0 = k0; s.bar = bar; s.nose = table(nose) if nose else None
         s.sec = {}; s.knots = [(a, table(q)) for a, q in knots]
         for f, pts in sections.items():
             k, d = s.k(f), s.d(f); s.sec[f] = table([(s.share(f, h, k), b) for h, b in pts])
@@ -109,6 +109,7 @@ class Form:
         if f >= e: return 0.0
         v = s.line(t)(min(f, s.last))
         if f > s.last: v *= s.plan(e-f)/s.plan(e-s.last)
+        if s.nose and t > .6: v += s.nose(f-a)*((t-.6)/.4)**2                # a blunt head to her stem, drawn out over its first few frames
         return max(0.0, v)
 
     def half(s, z, y):

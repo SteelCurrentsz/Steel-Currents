@@ -416,8 +416,8 @@ def midships(out):
         w = (FH[2], FH[3]); [mesh(A, *w, t, 1.05, 11.75, 13.1, s) for t in (.72, .56, .4)]; rungs_on(A, *w, .22, H1+.1, H2, s); [eye(A, s*wallspot(*w, t)[0], 12.6, wallspot(*w, t)[1], s*wallspot(*w, t)[2]) for t in (.92, .1)]; door_on(A, *w, .84, H1+.1, s)
         # four tiers of raft drums hung on her side under the gun deck
         for i in range(8):
-            z = -3.86-1.285*i; [A.beam((s*11.5, 7.9, z+e), (s*12.25, 7.75, z+e), .06, .08, 'grey') for e in (-.45, .45)]; [A.rod((s*12.05, 7.8, z+e), (s*12.05, 4.35, z+e), .04, 6, 'grey') for e in (-.45, .45)]
-            for y in (7.45, 6.5, 5.55, 4.6): canister(A, s*12.42, y, z, 1.18, .33)
+            z = -3.86-1.285*i; [A.beam((s*11.2, 7.95, z+e), (s*11.9, 7.85, z+e), .06, .08, 'grey') for e in (-.45, .45)]; [A.rod((s*11.84, 7.9, z+e), (s*12.44, 4.35, z+e), .045, 6, 'grey') for e in (-.45, .45)]; [A.rod((s*11.35, 4.5, z+e), (s*12.42, 4.5, z+e), .04, 6, 'grey') for e in (-.45, .45)]
+            for y, x_o in ((7.45, 12.2), (6.5, 12.4), (5.55, 12.6), (4.6, 12.79)): canister(A, s*x_o, y, z, 1.18, .33)
         for z in (-4.6, -8.15, -11.75): goose(A, s*7.35, z, .5) if 0 else None
         # a drum abreast the mast's foot with a boxed stage round it, a dish director on the stage
         x, z = s*6.9, -15.1; A.lathe([(.55, HL-.02), (.55, 11.9)], s*5.75, 0, z, 'y', 36, 'grey')
