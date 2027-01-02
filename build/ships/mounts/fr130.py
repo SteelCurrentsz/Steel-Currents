@@ -1,12 +1,12 @@
 """130 mm/45 quadruple turret, Modele 1932, of the Dunkerque and the Strasbourg: off a photograph down the Strasbourg's deck that holds two of them (the broad face leaning back, narrower at its foot than at its head, with a cut corner either side; the two tall slots with a pair of guns in each, black inside with a white band up the middle; the plates that lie over the slots' ends; the long rangefinder on its housing). Pitch of the guns, lift and recoil are published figures. The outside only."""
 from frturret import *
-def spec(name, n, hw, **kw): return dict(dict(name=name, category='Secondary battery', caliber_mm=130, bore_length_m=5.85, barrel_count=n, spacing=.55, trunnion=(0, .55, 1.85), muzzle=4.75, recoil=.42, elev=(-10, 75), traverse=(-150, 150),
+def spec(name, n, hw, **kw): return dict(dict(name=name, category='Secondary battery', caliber_mm=130, bore_length_m=5.85, barrel_count=n, spacing=.55, trunnion=(0, .63, 1.85), muzzle=4.75, recoil=.42, elev=(-10, 75), traverse=(-150, 150),
             view=2.35, centre=(0, .7, 1.9), ortho=17, side=(0, .8, 1.5), hero=(-6.2, 7.4, 3.0), hero2=(5.9, 7.2, 3.3), rear=(-5.2, -7.4, 3.9), show=12, check_elev=True, clear_r=0, gap=.008, mz=1.9), **kw)
 SPEC = spec('130 mm/45 quadruple turret, Modele 1932 (Dunkerque class)', 4, 3.0)
 def shell(slots, hw, xf, yr):
     "the cut corner is one flat plate: where it meets flank and roof follows from its three set points"
     f, c0, c1 = V((hw, 1.28, .30)), V((xf, 2.48, .30)), V((hw-.32, 1.33, 2.74)); n = (f-c0).cross(c1-c0); at = lambda x, z: f.y-(n.x*(x-f.x)+n.z*(z-f.z))/n.y
-    return Shell([(yr, .30, hw-.22, 2.56, hw-.55, 2.98), (.20, .30, hw, 2.60, hw-.40, 3.02)], (1.28, .30, hw), (hw, 2.44, at(hw, 2.44)), (at(hw-.30, 2.72), 2.72, hw-.30), slots, .50, .60, .86, nose=(xf, 1.33, 2.74, 2.48, hw-.32))
+    return Shell([(yr, .30, hw-.22, 2.56, hw-.55, 2.98), (.20, .30, hw, 2.60, hw-.40, 3.02)], (1.28, .30, hw), (hw, 2.44, at(hw, 2.44)), (at(hw-.30, 2.72), 2.72, hw-.30), slots, .50, .60, 1.03, nose=(xf, 1.33, 2.74, 2.48, hw-.32))
 def turret(S, slots, hw, xf, yr, R, finder):
     hi = not U.LOD; sg = U.sg; kk = 7 if hi else 3; T0 = V(S['trunnion']); TY, TZ = T0.y, T0.z; L = S['muzzle']; base = Part('Base_Static'); h = Part('Housing_Static'); g = Part('Elev_Group', T0); bars = []; cb = .012 if hi else 0; A = shell(slots, hw, xf, yr); B = lambda n, u, p: F_(p, n, u)
     # the round platform it turns on: its lip, the dark track under, the coaming on the deck
@@ -23,12 +23,12 @@ def turret(S, slots, hw, xf, yr, R, finder):
                 for z in (1.0, 1.35, 1.70, 2.05, 2.40): p = A.face(x+e*(A.w+.10), z); h.lathe([(.030, -.01), (.030, .05), (0, .05)], p, A.nf, 9); h.tube([p+A.nf*.05, p+A.nf*.085+X*e*.05, p+A.nf*.07+X*e*.09], .013, 5)
                 for y in (1.05, .72): p = A.top(x+e*(A.w+.10), y); h.lathe([(.030, -.01), (.030, .04), (0, .04)], p, A.nr, 9)
         # the plates over the slot's upper end, one behind the other
-        y0 = A.topp[0]-.80
+        y0 = A.topp[0]-1.06
         for i, (a, d) in enumerate(((.02, .07), (-.30, .055), (-.60, .04))): p = A.top(x, y0+a-.05); n = A.rn(y0+a-.05); h.box((A.w*2+.26, .28, d), F_(p, n, Y), c=.014 if hi else 0); hi and [hexb(h, p+X*s*(A.w+.08)+Y*t*.09+n*d, n, .016, .013, False) for s in (-1, 1) for t in (-1, 1)]
         # the curved plate that lifts with the pair, the white band up the middle of it
         C = V((0, TY, TZ)); shutter(g, C, x, .92, A.w-.035, -128, 112, 'dark'); k = 26 if hi else 9; g.bar([C+V((x, .926*math.cos(a), .926*math.sin(a))) for a in [math.radians(lerp(14, 108, i/k)) for i in range(k+1)]], lambda i: (0, math.cos(math.radians(lerp(14, 108, i/k))), math.sin(math.radians(lerp(14, 108, i/k)))), .075, .012, 'white')
         for e in (-1, 1):
-            o = T0+X*(x+e*.275); g.lathe([(0, .55), (.215, .55), (.215, 1.04), (.200, 1.10), (.172, 1.12)], o, Y, sg(36), 'gun'); hi and g.lathe([(.213, .99), (.232, .995), (.232, 1.03), (.213, 1.035)], o, Y, 36, 'dark')
+            o = T0+X*(x+e*.275); g.lathe([(0, .55), (.190, .55), (.190, 1.04), (.182, 1.10), (.166, 1.12)], o, Y, sg(36), 'gun'); hi and g.lathe([(.188, .99), (.202, .995), (.202, 1.03), (.188, 1.035)], o, Y, 36, 'dark')
             r = [(.120, .50), (.158, .52), (.158, 2.05), (.150, 2.08), (.136, 3.0), (.112, L-.40), (.104, L-.22), (.104, L-.14), (.118, L-.10), (.118, L-.02), (.110, L)]
             bars.append(gun('Barrel_Recoil_'+('LLRR' if len(slots) == 2 else 'LR')[len(bars)]+(str(len(bars) % 2+1) if len(slots) == 2 else ''), o, r, .065, lip=.02)); hi and bars[-1].lathe([(.156, 2.00), (.166, 2.005), (.166, 2.04), (.152, 2.045)], o, Y, 36)
     # the face between: the sight's long hood, the rolled cloth on its brackets, the foot boards, the row of studs
