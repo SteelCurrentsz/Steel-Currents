@@ -62,7 +62,7 @@ export const LAMP_SEATS = {
   hornet: [['sl_us36',-7.99,26.78,6.14,1,'Her uptakes, port'],['sl_us36',-14.11,28.12,1.27,-1,'Her uptakes, starboard']],
   hosho: [['sl_jpn60',8.05,10.10,45.40,1,'Gallery port'],['sl_jpn60',-8.05,10.10,45.40,-1,'Gallery starboard']],
   hyuga: [['sl_jpn110',2.45,21.01,7.95,1,'Funnel forward, port'],['sl_jpn110',-2.45,21.01,7.95,-1,'Funnel forward, starboard'],['sl_jpn110',2.45,21.01,-2.30,1,'Funnel aft, port'],['sl_jpn110',-2.45,21.01,-2.30,-1,'Funnel aft, starboard'],['sl_jpn110',4.10,19.11,2.60,1,'Funnel side, port'],['sl_jpn110',-4.10,19.11,2.60,-1,'Funnel side, starboard'],['sl_jpn60',3.75,23.81,25.10,1,'Bridge, port'],['sl_jpn60',-3.75,23.81,25.10,-1,'Bridge, starboard']],
-  illustrious: [['sl_gb44',14.87,9.58,43.8,1,'Forward, port'],['sl_gb44',-14.87,9.58,44.62,-1,'Forward, starboard'],['sl_gb44',15.03,9.58,-51.36,1,'After, port'],['sl_gb44',-15.03,9.58,-51.36,-1,'After, starboard']],
+  illustrious: [['sl_gb44',9.90,10.02,99.30,1,'Bow, port'],['sl_gb44',-9.90,10.02,99.30,-1,'Bow, starboard'],['sl_gb44',14.30,10.00,-62.00,1,'After, port'],['sl_gb44',-14.30,10.00,-62.00,-1,'After, starboard']],
   implacable: [['sl_gb44',-11.7,13.86,39.6,-1,'Before her island'],['sl_gb44',-15.9,22.35,13.9,-1,'Abreast her funnel']],
   indianapolis: [['sl_us36',3.05,16.56,-15.35,1,'Before her after funnel port'],['sl_us36',-3.05,16.56,-15.35,-1,'Before her after funnel starboard']],
   iowa: [['sl_us36',6.71,16.73,-6.0,1,'Forward funnel, port'],['sl_us36',-6.71,16.73,-6.0,-1,'Forward funnel, starboard'],['sl_us36',3.54,22.06,-28.01,1,'After funnel, port'],['sl_us36',-3.54,22.06,-28.01,-1,'After funnel, starboard']],
