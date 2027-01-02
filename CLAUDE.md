@@ -2937,8 +2937,7 @@ Her upperworks are `renown_up.py` since 2 Jan 2027, laid out over the owner's fi
 where they were. Her turrets are `bl15m` (A), `bl15mu` (B, a pom-pom on its roof) and `bl15mw` (Y); B stands 0.6 m forward of where the pictures put it, to clear
 her tower. What is below her deck in `renown.py` (`sides`, `forecastle`, `barbettes`, `underwater`) is the Repulse's as well.
 `FACE_EACH` in a ship's script has `faceout.each` turn every open plate that is seen only from behind, and `outside(f)` in `rodney_up.py` does it for a mounting:
-a plate wound wrong is a hole in the game. Look with `FACE=1` (magenta) after any change. `remodeled: true` on a class
-marks a ship drawn afresh **in the files only** (owner's asking, 2 Jan 2027): nothing in the game may show it. On these two.
+a plate wound wrong is a hole in the game. Look with `FACE=1` (magenta) after any change.
 
 The Repulse (`build/ships/repulse.py`, `render/repulse.js`) is as in December 1941, off her own profile as fitted (1936) and a plan
 of 1941. She takes her hull's lines, her forecastle's gear, her barbettes and what is below her water from her sister

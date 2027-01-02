@@ -1,3 +1,4 @@
+# Rodney (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. HMS Rodney as in 1944: nine 16-inch in three triples, all of them forward of her bridge,
 twelve 6-inch in six twins, six single 4.7-inch, six eight-barrelled pom-poms and her single Oerlikons.
 
