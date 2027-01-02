@@ -2955,9 +2955,8 @@ The Graf Zeppelin (`grafzeppelin.py`, `grafzeppelin_up.py`; 2 Jan 2027) is laid 
 captain's bridge, three lifts at z 57, -20.4 and -88. Keep the lifts, `touchdown` and `runHeight` with her deck. Left off on purpose: the pictures' deck markings (the game lays its own planking) and the two
 folding davits over her catapult tracks, which stood in the take-off's way. Sixteen 3.7 cm, thirty-six 2 cm.
 
-The Leviathan (`build/ships/leviathan.py`, `render/leviathan.js`) is invented, on her navy's practice of the forties. Her lines are made up
-(`leviathan_lines.py`: the Lion's sections on a cruiser's keel and deck). Her tower, directors, masts, funnels and cranes are the Vanguard's, drawn at
-that ship's levels and moved (`Q_`, `DT`, `DU`, `DY`). Her 8-inch turret is `turret6t` with `quad` set, scaled by `K8`; her 6-inch the 5.25-inch scaled by `K6`.
+The Leviathan (`build/ships/leviathan.py`, `render/leviathan.js`) is invented, on her navy's practice of the forties. Since 2 Jan 2027 her hull and all that stands on it are traced
+off the owner's pictures (below). Her 8-inch turret is `turret6t` with `quad` set, scaled by `K8`; her 6-inch the 5.25-inch scaled by `K6`.
 
 The N3 (`build/ships/n3.py`, `render/n3.js`) is a might-have-been off a drawing of her modernised: `n3_lines.py` has her outline and deck off it,
 her sections the Lion's and the G3's. Her tower is the King George V's, her funnel and tripods the Rodney's, moved in one piece (`Q_`, `KT`).
@@ -3276,12 +3275,14 @@ untouched.
   `prepare-hitboxes.mjs hyuga`. Used because the scripts on this branch are older than the Hyuga's model of 29 Dec: do not
   rebuild her from `hyuga.py` here.
 
-## The eight ships drawn off the owner's sheets (Remodeled, 2 Jan 2027)
-G3, N3, Revenge, Iron Duke, Agincourt, Hannover, Hagen and Hildebrand were drawn afresh in Blender from five large pictures each of the owner's (port bow, bridge, midships, stern, profile). "(Remodeled)" stands in
+## The eleven ships drawn off the owner's sheets (Remodeled, 2 Jan 2027)
+G3, N3, Revenge, Iron Duke, Agincourt, Hannover, Hagen, Hildebrand, Beowulf, Frithjof and Leviathan were drawn afresh in Blender from five large pictures each of the owner's (port bow, bridge, midships, stern, profile). "(Remodeled)" stands in
 their files only, never in the game. The pictures are not in the repository and must not be: it is public.
 - How: one camera per picture was solved for, points seen in two pictures were set by crossing their rays, and the model was laid beside each picture and corrected. Measured places stand in `<ship>_up.py`
   (what is above her weather deck), `<ship>_lines.py` (her hull) and `<ship>.py` (her deck, sides, guns).
 - Shared: `traced.py` (walls with windows cut through), `raider_up.py` (what the Hagen and the Hildebrand carry alike), `hagen.py`'s and `hagen_up.py`'s functions. The Hildebrand's `build()` lends those
   her own hull and puts the Hagen's back after: change a shared one, then check both.
+- The Hagen's and the Hildebrand's scouts sit far out on their catapults, their fins just clear of the boat deck's edge, and the Beowulf's track trains (`own` in `seaplaneFits.js`): run
+  `build/catapult-audit.mjs` after any change near them. The Leviathan's tubes stand in hollows too (`POCKET` in `leviathan.py`), their mounts set by hand.
 - The Hagen's and the Hildebrand's tubes stand in hollows cut in their sides (`hagen.pierce`, `pockets`, `POCKET`). Their mounts in `shared/ships.js` are set by hand; `sheet.py` does not move them.
 - A hull that narrows and swells again below water is a fault in its `section()`: widths must grow all the way up to her water line abaft.

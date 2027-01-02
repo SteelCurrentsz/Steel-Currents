@@ -296,12 +296,13 @@ export const SEAPLANE_FITS = {
   scharnhorst: { deep: 0.55, aero: 'arado', at: [0, 15.25, -28.5], base: 0, out: 1.45, back: -7.0, front: 7.4, a: 0.5 },
   // On her hangar's roof (build/ships/frithjof.py), as the Scharnhorst's.
   frithjof: {
-    deep: 0.55, aero: 'arado', at: [0, 13.42, -30.9], base: 0, out: 1.45, back: -6.8, front: 7.0, a: 0.5,
+    deep: 0.55, aero: 'arado', at: [0, 14.14, -30.9], base: 0, out: 1.45, back: -6.0, front: 7.0, a: 0.5,
   },
   // On her turntable beside her boats (build/ships/beowulf.py), stowed fore and aft and trained out over her
   // port side to shoot.
   beowulf: {
-    deep: 0.55, aero: 'arado', at: [1.9, 12.5, -15.0], base: 0, out: 1.45, back: -7.4, front: 6.7, a: -3,
+    aero: 'arado', at: [1.9, 13.03, -15.0], base: 0, out: 1.45, back: -7.6, front: 6.9, a: -3, gauge: 1.24, draw: false,
+    own: [[1.0, 2.8, 12.15, 13.1, -22.8, -7.9]],
   },
   // On her stand abaft her hangar (`CAT` in build/ships/hipper_up.py), stowed along its roof and trained out
   // over her port side to shoot.
@@ -309,9 +310,9 @@ export const SEAPLANE_FITS = {
     deep: 0.55, aero: 'arado', at: [0, 14.2, -10.6], base: 0, out: 1.45, back: -5.5, front: 7.2, a: 0,
   },
   // Laid across her waist, low on her deck between her funnels (build/ships/hagen.py).
-  hagen: { aero: 'arado', cross: true, at: [0, 6.6, -19.7], gauge: 1.29, front: 11.7, a: 6.9, high: 0.6, draw: false },
+  hagen: { aero: 'arado', cross: true, at: [0, 6.45, -19.7], gauge: 1.9, front: 12.6, a: 10.1, high: 0.35, draw: false },
   // Laid across her waist, low on her deck between her funnels (build/ships/hildebrand.py).
-  hildebrand: { aero: 'arado', cross: true, at: [0, 6.05, -11.5], gauge: 1.29, front: 10.7, a: 6.9, high: 0.6, draw: false },
+  hildebrand: { aero: 'arado', cross: true, at: [0, 6.0, -11.5], gauge: 1.9, front: 13.1, a: 11.0, high: 0.52, draw: false },
   // On her turntable abaft Dora, where the design of 1939 has it (build/ships/kurfurst.py): athwart her, trained out to shoot.
   kurfurst: { deep: 0.55, aero: 'arado', at: [0, 8.40, -109], base: PI / 2, out: 0.2, back: -7.0, front: 7.4, a: 0.5 },
   // On the turntable on her quarterdeck, its girder stowed fore and aft and trained out over her
