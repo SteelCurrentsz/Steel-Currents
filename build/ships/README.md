@@ -445,6 +445,9 @@ on her decks. Her plating is left plain, as in them. The old functions in `kgv.p
 
 ## HMS Rodney
 
+**Drawn afresh, 2 January 2027**: her upperworks are `rodney_up.py`, laid out over five pictures of the Nelson the owner supplied (looked at and measured
+as pictures; no model opened). Late in the war: forty-one Oerlikons, six pom-poms. What follows tells of her first model; her hull is still that one's.
+
 As she was in 1942: nine 16-inch in three triples, all before her tower, twelve 6-inch in six twins, six open 4.7-inch,
 six eight-barrelled pom-poms, forty-three Oerlikons, two submerged 24.5-inch tubes in her bow.
 
@@ -502,6 +505,9 @@ Her two foremost 6-inch a side stand 0.5 and 1.2 m further inboard than on the p
 the ports. Her searchlights are the game's own, on the platforms the plans give them.
 
 ## HMS Renown
+
+**Drawn afresh, 2 January 2027**: her upperworks are `renown_up.py`, laid out over five pictures the owner supplied, the same way. Late in the war: four
+pom-poms, twenty-four twin Oerlikons and thirteen singles, no aircraft. What follows tells of her first model; her hull is still that one's.
 
 As she was in 1942: six 15-inch in three twins, twenty 4.5-inch in ten between-deck twins, three eight-barrelled pom-poms,
 twenty Oerlikons, eight fixed 21-inch tubes behind doors in her side.
