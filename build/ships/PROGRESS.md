@@ -30,7 +30,7 @@ say so in their first line. In the files only: never in the game.
 - [x] Wasp (25 Dec 2026)
 - [x] Ranger (25 Dec 2026)
 - [x] Balao (25 Dec 2026)
-- [x] Algérie (25 Dec 2026)
+- [x] Algérie (Remodeled) (2 Jan 2027, over the owner's five pictures; `algerie_up.py`)
 - [x] Béarn (25 Dec 2026)
 - [x] Nagato (25 Dec 2026)
 - [x] Fuso (Remodeled) (25 Dec 2026; her upperworks again 31 Dec 2026, over the owner's pictures)

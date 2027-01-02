@@ -49,7 +49,7 @@ def each(parts, y0, y1, z0, z1, w, step=.3, passes=2, ratio=4, tilts=(.05, .5, 1
         T = BVHTree.FromPolygons(V, F, epsilon=0); seen = collections.defaultdict(lambda: [0, 0]); C = Vector((0, (y0+y1)/2, (z0+z1)/2)); L = max(z1-z0, 2*w)/2+2; n = int(2*L/step)
         for i in range(ways):
             for e in tilts:
-                a = 2*math.pi*(i+.37*e)/ways; d = -Vector((math.sin(a)*math.cos(e), math.sin(e), math.cos(a)*math.cos(e))); r = d.cross(Vector((0, 1, 0))).normalized(); u = r.cross(d); m = int((y1-y0+4+L*e)/step)
+                a = 2*math.pi*(i+.37*e)/ways; d = -Vector((math.sin(a)*math.cos(e), math.sin(e), math.cos(a)*math.cos(e))); r = d.cross(Vector((0, 1, 0))).normalized(); u = r.cross(d); m = int((y1-y0+4+L*abs(e))/step)
                 for j in range(n):
                     for k in range(m):
                         h = T.ray_cast(C+r*((j+.5*(k % 2))*step-L)+u*((k+.31)*step-m*step/2)-d*200, d)
@@ -58,4 +58,30 @@ def each(parts, y0, y1, z0, z1, w, step=.3, passes=2, ratio=4, tilts=(.05, .5, 1
         for k in bad: p, q = own[k]; p.F[q] = tuple(p.F[q])[::-1]
         turned += len(bad)
         if not bad: break
+    return turned
+
+
+def backs(parts, reach=.45, mats=('glass', 'black')):
+    """A plate laid close on something (the glass in a scuttle, the lining of a funnel, a boat's ceiling) has its back to it: one with a wall just before its face
+    and none behind it is turned about. Returns how many it turned."""
+    V, F, own = [], [], []
+    for p in parts: o = len(V); V += [Vector(v) for v in p.V]; F += [[o+i for i in f] for f in p.F]
+    T = BVHTree.FromPolygons(V, F, epsilon=0); turned = 0
+    def clear(c, d, e=.004):
+        h = T.ray_cast(c+d*e, d, reach); return h[0] is None
+    for p in parts:
+        if getattr(p, 'solid', False) or p.name == 'Hull': continue
+        E = collections.defaultdict(set); R = runs(p); rep = {}; at = [rep.setdefault(tuple(round(c, 4) for c in v), i) for i, v in enumerate(p.V)]
+        for f, g in zip(p.F, R): E[g].update((at[a], at[b]) for a, b in zip(f, f[1:]+f[:1]) if at[a] != at[b])
+        shut = {g for g, e in E.items() if all((b, a) in e for a, b in e)}; n_ = []
+        for k, (f, g) in enumerate(zip(p.F, R)):
+            m_ = p.M[k]; m_ = m_ if isinstance(m_, str) else p.mats[m_]
+            if g in shut or m_ not in mats: continue
+            v = [Vector(p.V[i]) for i in f]; n = Vector()
+            for a, b in zip(v, v[1:]+v[:1]): n += a.cross(b)
+            if n.length < 1e-9: continue
+            n.normalize(); c = (v[0]+v[1]+v[2])/3
+            if clear(c, -n) and not clear(c, n): n_.append(k)
+        for k in n_: p.F[k] = tuple(p.F[k])[::-1]
+        turned += len(n_)
     return turned

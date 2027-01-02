@@ -71,3 +71,7 @@ grafzeppelin sl_ger150 16.5 11.37 54 1         # the deck's edge, port forward
 grafzeppelin sl_ger150 16.88 11.37 34.8 1         # the deck's edge, port
 grafzeppelin sl_ger150 -14.2 24.52 32.75 -1         # tower
 grafzeppelin sl_ger150 -11.2 23.32 12.35 1         # funnel, after
+algerie sl_eu75 0 22.07 30.05 0         # the stage on her tower
+algerie sl_eu120 3.1 14.59 -12.1 1         # lamp tower, port
+algerie sl_eu120 -3.1 14.59 -12.1 -1         # lamp tower, starboard
+algerie sl_eu120 0 17.02 -12.2 0         # lamp tower, top

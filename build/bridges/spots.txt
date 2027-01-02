@@ -4,7 +4,7 @@ richelieu 16.25 6.8 c
 dunkerque 16.25 12.0 c
 lorraine 16.4 9.4 c
 conde 11.65 32 c
-algerie 14.52 35.21 c
+algerie 12.05 35.3 c
 hood 18.1 37.6 c
 g3 22.3 22.5 c
 n3 22.4 10.4 c

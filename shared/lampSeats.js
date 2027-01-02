@@ -10,7 +10,7 @@ export const LAMP_SEATS = {
   aki: [['sl_jpn110',5.00,21.02,-15.60,1,'Funnel, port'],['sl_jpn110',-5.00,21.02,-15.60,-1,'Funnel, starboard'],['sl_jpn110',4.60,20.22,-42.00,1,'After tower, port'],['sl_jpn110',-4.60,20.22,-42.00,-1,'After tower, starboard']],
   akizuki: [['sl_jpn110',0.00,7.80,-16.40,0,'Lamp tower']],
   alaska: [['sl_us36',3.25,18.12,4.40,1,'Tower port'],['sl_us36',-3.25,18.12,4.40,-1,'Tower starboard'],['sl_us36',3.45,21.52,-18.65,1,'Funnel port'],['sl_us36',-3.45,21.52,-18.65,-1,'Funnel starboard']],
-  algerie: [['sl_eu75',2.45,24.42,30.35,1,'Tower, port'],['sl_eu75',-2.45,24.42,30.35,-1,'Tower, starboard'],['sl_eu120',3.55,17.02,-8.70,1,'After platform, port'],['sl_eu120',-3.55,17.02,-8.70,-1,'After platform, starboard'],['sl_eu120',0.00,19.12,-8.70,0,'After platform, top']],
+  algerie: [['sl_eu75',0.00,22.07,30.05,0,'Tower'],['sl_eu120',3.10,14.59,-12.10,1,'Lamp tower, port'],['sl_eu120',-3.10,14.59,-12.10,-1,'Lamp tower, starboard'],['sl_eu120',0.00,17.02,-12.20,0,'Lamp tower, top']],
   amagi: [['sl_jpn110',3.90,20.23,31.50,1,'Bridge, port'],['sl_jpn110',-3.90,20.23,31.50,-1,'Bridge, starboard'],['sl_jpn110',4.55,21.40,8.70,1,'Funnel, forward, port'],['sl_jpn110',-4.55,21.40,8.70,-1,'Funnel, forward, starboard'],['sl_jpn110',4.55,21.40,4.70,1,'Funnel, after, port'],['sl_jpn110',-4.55,21.40,4.70,-1,'Funnel, after, starboard']],
   aoba: [['sl_jpn110',4.45,10.96,-2.00,1,'Between her funnels, port'],['sl_jpn110',-4.45,10.96,-2.00,-1,'Between her funnels, starboard']],
   aquila: [['sl_eu120',-18.50,26.37,12.00,-1,'Island, forward'],['sl_eu120',-18.40,23.62,-14.40,-1,'Island, after']],

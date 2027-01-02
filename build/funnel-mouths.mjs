@@ -13,6 +13,7 @@
 // see the back of within a few metres of her rim.
 import * as THREE from '../vendor/three.module.js';
 import { writeFileSync, existsSync } from 'node:fs';
+import { fileMesh } from './file-mesh.mjs';
 import { buildShipModel, loadShips } from '../client/js/render/ships.js';
 import { SHIP_CLASSES } from '../shared/ships.js';
 
@@ -45,7 +46,7 @@ function crop(meshes, fx, fz, fy) {
     }
     if (!pos.length) continue;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    out.push(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: [].concat(m.material)[0].side })));
+    out.push(...fileMesh(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: [].concat(m.material)[0].side })), 1.5));
   }
   return out;
 }

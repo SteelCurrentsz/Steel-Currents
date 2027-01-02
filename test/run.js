@@ -5592,7 +5592,7 @@ check('the Wichita is the game\'s own model of 1944, nine 8-inch in three triple
   assert.deepEqual(forty.map((g) => g.mounts.reduce((n, m) => n + m.guns, 0)), [16, 8]);
   assert.equal(cls.aa.guns.find((g) => g.caliber === 20).mounts.length, 18);
 });
-check('the Algérie is the game\'s own model of 1941, eight 203 mm in four twins, twelve 100 mm in six and her tubes under her gallery', () => {
+check('the Algérie is the game\'s own model, eight 203 mm in four twins, twelve 100 mm in six and her tubes under her gallery', () => {
   const cls = SHIP_CLASSES.algerie;
   assert.equal(cls.hull.length, 186.2);
   assert.equal(cls.hull.beam, 20);
@@ -5605,8 +5605,10 @@ check('the Algérie is the game\'s own model of 1941, eight 203 mm in four twins
   assert.ok(cls.secondary.mounts.length === 6 && cls.secondary.mounts.every((m) => m.guns === 2), 'she does not carry six twin 100 mm');
   // Her tubes stand on her main deck, under the gallery her 100 mm stand on.
   for (const t of cls.torpedoes.mounts) assert.ok(!t.port && t.tubes === 3 && t.my < cls.secondary.mounts[0].my - 3, 'her tubes are not under her gallery');
-  assert.deepEqual(cls.aa.guns.map((g) => [g.caliber, g.mounts.reduce((n, m) => n + m.guns, 0)]), [[37, 8], [13.2, 16]]);
+  assert.deepEqual(cls.aa.guns.map((g) => [g.caliber, g.mounts.reduce((n, m) => n + m.guns, 0)]), [[37, 12], [37, 8]]);
 });
+check('every gun on the Algérie trains inside its stops and fires only where her fire clears her', () => surveyedArcsHold('algerie'));
+check('a layer standing at an Algérie gun looks out over it, round its arc and nowhere else', () => layerLooksOut('algerie'));
 check('the Béarn is the game\'s own model of 1939, eight 155 mm in drums at her corners, six 75 mm, and a flight deck sloping down at both ends', () => {
   const cls = SHIP_CLASSES.bearn;
   assert.equal(cls.hull.length, 182.6);

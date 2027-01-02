@@ -1,7 +1,7 @@
 agincourt F 20.37 Z 41.95 o D 6
 ajax F 14.0 Z 37.25 o D 6
 akizuki o D 3.4
-algerie o D 6
+algerie F 12.05 Z 35.3 D 4.5
 amagi F 19.25 Z 44.6 o D 8
 aoba o D 5.5
 aquila o D 4
