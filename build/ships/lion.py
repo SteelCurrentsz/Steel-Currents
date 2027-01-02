@@ -18,6 +18,8 @@ from kriegsmarine import *
 from royalnavy import *
 import guns as light
 import random
+import lion_up as up
+import vanguard_up as V_
 import royalnavy as rn
 import bismarck as bk
 from bismarck import fit, footband, knees, wall_at, capstan, ov
@@ -41,18 +43,18 @@ X_ = lambda s: 'x+' if s > 0 else 'x-'
 # ---- her mountings ------------------------------------------------------------------------------------------
 def turret16x(b, g):
     """X turret: the emergency director in its own armoured hood on the roof, looking the way her guns do."""
-    r = turret16l(b, g); b.lathe([(1.75, 3.0), (1.75, 3.5), (1.6, 3.55), (0, 3.55)], 0, 0, -3.5, 'y', 44, 'grey'); dct(b, 3.7, -3.5, 1, False); return r
+    r = turret16l(b, g); b.lathe([(1.5, 1.2), (1.5, 3.0), (1.6, 3.05), (1.6, 3.2), (0, 3.2)], -3.7, 0, -4.3, 'y', 44, 'grey'); b.push(T(-3.7, 0, -4.3)); up.ldct_(b, 3.22, 0, 1, False); b.pop(); return r
 
 
 KINDS = {**rn.KINDS, 'bl16x': (turret16x, 3)}
 TT = [(50.3, 7.75), (32.6, 11.25), (-64.8, 7.75)]
-S5 = [(12.9, -2.2, S, 0), (12.6, 7.1, None, 0), (12.8, -26.4, S, pi), (12.2, -39.2, None, pi)]
-PM = [(6.3, 7.5, HR+.3, 0), (5.5, .55, 15.2, 0)]; PA = (3.07, -50.1, BD+1.3)          # hers on her hangars at FWD, the pair on her after superstructure at AFT
+S5 = [(12.96, -1.94, up.S, 0), (12.62, 7.67, None, 0), (12.74, -26.33, up.S, pi), (12.02, -39.28, None, pi)]
+PM = [(5.9, 5.3, up.P1+.02, 0), (7.35, -2.1, up.P2+.02, 0)]; PA = (3.05, -53.6, up.PA_+.02)          # hers on her hangars at FWD, the pair on her after superstructure at AFT
 SEATS = [('bl16l', 'Turret_1', 0, TT[0][1], TT[0][0], 0), ('bl16l', 'Turret_2', 0, TT[1][1], TT[1][0], 0), ('bl16x', 'Turret_3', 0, TT[2][1], TT[2][0], pi)]
 for sg, s in ((1, 'P'), (-1, 'S')):
     for i, (x, z, y, a) in enumerate(S5): SEATS.append(('qf525', f'Five_{s}{i+1}', sg*x, y+.06 if y else MD(x, z)+.1, z, a))
-    for i, (x, z, y, a) in enumerate(PM): SEATS.append(('pom8', f'Pom_{s}{i+1}', sg*x, y, z+FWD, a))
-    SEATS.append(('pom8', f'Pom_{s}3', sg*PA[0], PA[2], PA[1]+AFT, pi))
+    for i, (x, z, y, a) in enumerate(PM): SEATS.append(('pom8', f'Pom_{s}{i+1}', sg*x, y, z, sg*pi/2))
+    SEATS.append(('pom8', f'Pom_{s}3', sg*PA[0], PA[2], PA[1], pi))
 SEATS.sort(key=lambda s: s[1])          # as Blender writes them out, so the sheet and the model stand in one order
 
 SHEET = {'main': ['bl16l', 'bl16x'], 'sec': ['qf525'], 'names': ['A', 'B', 'X'], 'aa': [
@@ -65,7 +67,8 @@ LAMPS = []
 
 def build():
     LAMPS.clear(); out = []; H = P('Hull'); H.crease = 40; out.append(H); L.shell(H, STATIONS, STERN, rows=44, across=12, camber=.02, paint=lambda z: 'wood' if z < 108 else 'deck')
-    underwater(out); sides(out); forecastle(out); barbettes(out); lower(out); hangar(out); tower(out); bridge(out); tops(out); foremast(out); funnels(out); catapult(out); after(out); boats(out); cranes(out); mainmast(out); quarterdeck(out); rigging(out)
+    up.MD, up.ME = MD, ME; V_.MD, V_.ME = MD, ME; import kgv_up as U_; U_.MD, U_.ME = MD, ME
+    underwater(out); sides(out); forecastle(out); barbettes(out); up.fore(out); up.cutter(out); up.bridge(out); up.tops(out); up.foremast(out); up.funnels(out, LAMPS); up.midships(out); up.catapult(out, cat_track); up.after(out); up.boats(out); up.cranes(out); up.mainmast(out); quarterdeck(out)
     return out, stand(out, SEATS, KINDS, crease_by={'bl16l': 28, 'bl16x': 28, 'qf525': 28, 'pom8': 30})
 
 
@@ -86,18 +89,7 @@ def sides(out):
     F.tube([(0, y, stem(y)+.02) for y in [lerp(-8.9, SH(118.6)-.1, i/24) for i in range(25)]], .1, 8, 'hull')
     for sg in (1, -1):
         F.tube([(sg*(ME(z)+.015), SH(z)+.012, z) for z in zz], .055, 6, 'grey'); F.tube([(sg*(ME(z)-.3), MD(ME(z)-.3, z)+.05, z) for z in zz[2:-2]], 1, mat='grey', sq=(.06, .1))
-        # her degaussing cable in its casing, up her side below her deck, and the butts of her belt
-        F.tube([(sg*(L.half(z, SH(z)-2.15)+.05), SH(z)-2.15, z) for z in zz[3:-3]], 1, mat='grey', sq=(.2, .1))
-        for z in range(-111, 114, 3): v = SH(z)-2.15; F.beam((sg*(L.half(z, v)+.06), v-.16, z), (sg*(L.half(z, v)+.06), v+.16, z), .1, .14, 'grey')
         for z0, z1, n, d in ((-114, -78, 17, 1.05), (-74, 55, 42, 1.05), (60, 106, 17, 1.1), (-112, -79, 15, 3.4), (61, 103, 15, 3.5)): [side_port(F, L, sg, z, SH(z)-d, .16) for z in [lerp(z0, z1, i/(n-1)) for i in range(n)]]
-        for z in (98, 61, 24, -18, -50, -92):                                                          # rungs up her side
-            v = .8
-            while v < SH(z)-.3: x = L.half(z, v); F.tube([(sg*(x-.02), v, z-.2), (sg*(x+.11), v, z-.2), (sg*(x+.11), v, z+.2), (sg*(x-.02), v, z+.2)], .017, 4, 'rail'); v += .36
-        for z in range(-104, 104, 12): F.tube([(sg*(L.half(z, 4.2)-.05), 4.2, z), (sg*(L.half(z, 4.2)+.12), 4.1, z), (sg*(L.half(z, 1.9)+.12), 1.9, z)], .05, 6, 'grey')
-        F.beam((sg*(L.half(27.8, 5.2)+.12), 5.3, 27.8), (sg*(L.half(27.8, .8)+.14), .6, 27.8), .3, .56, 'grey')
-        for z0, z1 in ((20.0, 11.8), (-61.4, -69.4)):                                                    # her accommodation ladders, down
-            v = SH(z0)-.1; F.stairs((sg*(L.half(z1, 1.2)+.62), 1.15, z1), (sg*(ME(z0)+.62), v, z0), .75); o = side([(ME(z0)-.02, z0-.1), (ME(z0)+1.1, z0-.1), (ME(z0)+1.1, z0+1.3), (ME(z0)-.02, z0+1.3)], sg); deck_plate(F, o, v+.03, .07); lines_on(F, [(sg*(ME(z0)+1.05), z0-.1), (sg*(ME(z0)+1.05), z0+1.25)], v+.03, h=.95, every=1.2)
-        F.tube([(sg*(L.half(z, 4.7)+.24), 4.7, z) for z in [lerp(56, 40, i/8) for i in range(9)]], .13, 10, 'wood'); [F.cube(.42, .12, .14, sg*(L.half(z, 4.7)+.1), 4.52, z, 'grey') for z in (54, 48, 42)]
         for z in ((110.4,) if sg > 0 else (110.4, 105.0)):                                                 # her anchors: two to starboard, one to port
             v = SH(z)-2.3; x = L.half(z, v); a = math.atan2(L.half(z-.6, v)-L.half(z+.6, v), 1.2); b = math.atan2(L.half(z, v+.5)-L.half(z, v-.8), 1.3)
             with F.at(T(sg*(x+.1), v, z) @ RY(sg*(pi/2-a)) @ RX(b)):
@@ -122,15 +114,15 @@ def forecastle(out):
         F.lathe([(1.0, -.02), (1.05, .1), (.85, .22), (.6, .22), (.55, .02), (0, .02)], sg*3.15, on(3.0, 109.2), 109.2, 'y', 28, 'grey')               # the hawsepipe's mouth in her deck
         for z in (104.6, 96.2): xx = lerp(h[0], w[0], (h[1]-z)/(h[1]-w[1])); F.box(.56, .36, 1.1, xx, on(2.6, z)+.2, z, .04, 'grey'); F.beam((xx, on(2.6, z)+.34, z), (xx, on(2.6, z)+.74, z-.44), .09, .09, 'dark')
         o = [(sg*(lerp(3.0, X, (108.6-z)/20)+e), on(2.6, z)+.02, z) for z, e in [(108.2, .75), (102, .75), (95, .75), (88.8, .9)]+[(88.8, -.8), (95, -.7), (102, -.7), (108.2, -.75)]]; F.add(o, [tuple(range(8)) if sg < 0 else tuple(range(8))[::-1]], 'deck')
-        for x, z, r, hh in ((1.0, 106.6, .28, .85), (2.6, 104.6, .28, .85), (5.0, 86.2, .4, .95), (6.6, 78.4, .42, 1.0), (3.2, 77.4, .36, .9), (5.0, 74.2, .45, 1.0), (8.6, 70.0, .4, .95), (6.3, 67.4, .4, .95), (9.0, 58.0, .36, .9), (10.4, 53.4, .4, .95), (11.6, 47.0, .4, .95), (9.6, 41.6, .4, .95), (12.8, 36.6, .36, .9), (10.2, 33.4, .4, .95)): z = G(z); mushroom(F, sg*x, on(x, z), z, r*.85, hh)
+        for x, z, r, hh in ((5.0, 86.2, .4, .95), (6.6, 74.4, .42, 1.0), (10.4, 47.4, .4, .95), (9.6, 36.6, .4, .95)): z = G(z); mushroom(F, sg*x, on(x, z), z, r*.85, hh)
         for x, z in ((3.6, 72.0), (6.4, 63.8), (9.6, 36.6), (8.4, 28.0)): z = G(z); hatch(F, sg*x, on(x, z), z, 1.0, 1.4)
-        for x, z, a in ((7.0, 74.4, 0), (4.4, 65.6, 0), (8.4, 55.4, sg*pi/2), (9.4, 44.0, sg*pi/2), (8.3, 40.4, 0), (11.2, 30.6, 0), (7.4, 26.6, sg*.4)): z = G(z); ready_box(F, sg*x, on(x, z), z, 1.2, .9, .55, a)
-        for x, z, a in ((7.3, 60.6, sg*.35), (9.2, 25.4, sg*.7)): cable_drum(F, sg*x, on(x, z), z, a, .6, .9)
+        for x, z, a in ((4.4, 65.6, 0),): z = G(z); ready_box(F, sg*x, on(x, z), z, 1.2, .9, .55, a)
+        for x, z, a in (): cable_drum(F, sg*x, on(x, z), z, a, .6, .9)
         x, z = sg*(ME(96.0)-.65), 96.0; v = on(5, z); F.lathe([(.2, 0), (.2, .08), (.12, .3), (.11, .9), (0, .9)], x, v, z, 'y', 14, 'grey'); F.tube([(x, v+.2, z), (x, v+2.3, z), (x+sg*.2, v+2.8, z), (x+sg*.8, v+3.0, z), (x+sg*1.3, v+2.9, z)], .08, 9, 'grey')
         # spare spars lashed either hand of A, her paravanes, the shelters on which her Oerlikons stand
         for k in range(4): z0, z1 = 43.9+.5*(k % 2), 54.6-.4*(k % 3); F.tube([(sg*(7.35+.32*k), on(8, z)+.3+.14*(k % 2), z) for z in (z0, z1)], .12, 9, 'wood')
         for z in (45.6, 49.2, 52.8): F.box(1.5, .2, .2, sg*7.85, on(8, z)+.1, z, .03, 'grey')
-        paravane_(F, sg*(ME(40)-1.6), on(12, 40)+.62, 40.0, 0.0); hosereel(F, sg*9.0, on(9.0, 60.6), 60.6, sg*pi/2, .34, .5)
+        hosereel(F, sg*9.0, on(9.0, 60.6), 60.6, sg*pi/2, .34, .5)
         breakwater(F, [(14.6, 29.4), (9.6, 33.3), (5.3, 36.4)], .95, sg); breakwater(F, [(10.2, 75.2), (4.0, 83.0), (0, 83.0)], 1.15, sg, 1.0)
     capstan(F, 0, 91.4, .7)
     for x, z, w, l in ((0, 98.0, 1.3, 1.7), (0, 79.4, 1.4, 1.8), (0, 103.4, .8, 1.1)):
@@ -149,15 +141,6 @@ def barbettes(out):
     A = P('Barbettes'); out.append(A)
     for (z, y1), R in zip(TT, (6.1, 6.1, 6.1)):
         b = on(0, z); y = y1-.17; A.lathe([(R, b-.4), (R, y-.1), (R+.04, y-.08), (R+.04, y-.02), (R-.1, y), (0, y)], 0, 0, z, 'y', 88, 'grey'); A.lathe([(R+.06, b-.3), (R+.06, b+.26), (R, b+.28)], 0, 0, z, 'y', 88, 'dark')
-        for k in range(8): a = 2*pi*(k+.5)/8; A.beam(((R+.004)*math.cos(a), b, z+(R+.004)*math.sin(a)), ((R+.004)*math.cos(a), y-.1, z+(R+.004)*math.sin(a)), .16, .02, 'grey')
-        with A.at(T(0, 0, z) @ RY(0 if z > 0 else pi)):
-            for s in (1, -1):
-                if y1-b > 3:
-                    for a in (.42, .8, 1.25, 1.9): trunk(A, R, b, y1-(.9 if a < 1 else 1.4), s*a, .62, .5)
-                    A.push(RY(s*1.6)); A.rungs(0, b+.3, y1-.5, R, 'z+', .42, .33, .11); A.pop(); A.push(RY(s*2.3)); A.door(0, b+.22, R-.02, 'z+', .68, 1.55); A.pop()
-                    A.ring(R+.02, .026, 0, lerp(b, y1, .55), 0, 'y', 80, 4, 'grey')
-                    for a in (.15, 1.02): A.push(RY(s*a)); A.raft(0, b+2.2, .28, .9, 1.7, .14, RX(pi/2)) if False else A.port(0, b+2.6, R, 'z+', .15); A.pop()
-                for a, h in ((.75, .8), (1.35, .75), (2.5, .8)): r = R+1.0; mushroom(A, s*r*math.sin(a), on(r*math.sin(a), z), r*math.cos(a), .26, h)
 
 
 # ---- the walls off her upper deck, her shelter deck's wings ---------------------------------------------------------------------
@@ -536,11 +519,11 @@ def mainmast(out):
 def quarterdeck(out):
     Q = Q_('Quarterdeck', QD); out.append(Q)
     for sg in (1, -1):
-        for x, z, r, h in ((12.6, -40.4, .34, .8), (10.8, -52.6, .36, .85), (9.6, -57.6, .4, .85), (11.8, -64.0, .36, .85), (8.0, -72.0, .4, .85), (6.4, -76.6, .36, .85), (8.0, -84.6, .36, .85), (4.6, -88.0, .34, .8), (3.2, -96.0, .3, .8), (5.0, -98.6, .3, .8), (2.4, -105.0, .28, .75)): mushroom(Q, sg*x, on(x, z), z, r*.85, h)
-        for x, z, a in ((8.3, -66.8, 0), (9.0, -74.4, 0), (6.6, -87.0, 0), (11.0, -48.6, sg*.7), (10.2, -39.4, sg*pi/2)): ready_box(Q, sg*x, on(x, z), z, 1.2, .9, .55, a)
-        for x, z in ((4.2, -82.6), (5.4, -93.4), (3.4, -72.8), (9.2, -60.8), (11.0, -56.0)): hatch(Q, sg*x, on(x, z), z, 1.0, 1.5)
+        for x, z, r, h in ((10.8, -49.6, .36, .85), (4.6, -88.0, .34, .8)): mushroom(Q, sg*x, on(x, z), z, r*.85, h)
+        for x, z, a in ((4.0, -84.0, 0),): ready_box(Q, sg*x, on(x, z), z, 1.2, .9, .55, a)
+        for x, z in ((5.4, -93.4), (10.4, -56.0)): hatch(Q, sg*x, on(x, z), z, 1.0, 1.5)
         x, z = sg*(me(-83)-.7), -83.0; v = on(7, z); Q.lathe([(.2, 0), (.2, .08), (.12, .3), (.11, .9), (0, .9)], x, v, z, 'y', 14, 'grey'); Q.tube([(x, v+.2, z), (x, v+2.6, z), (x+sg*.2, v+3.1, z), (x+sg*.9, v+3.3, z), (x+sg*1.4, v+3.2, z)], .085, 9, 'grey')
-        hosereel(Q, sg*9.6, on(9.4, -68), -68.0, sg*pi/2, .34, .5); cable_drum(Q, sg*6.2, on(5.2, -90), -90.0-.6, 0, .6, .9); paravane_(Q, sg*(me(-50)-1.7), on(12, -50)+.62, -50.0, 0.0)
+        pass
         # depth-charge like smoke floats in their racks right aft
         for i in range(3): Q.cyl(.3, 1.0, sg*2.2, on(2, -108)+.42, -107.0-.72*i, 'x', 16, .03, 'grey')
         Q.beam((sg*1.75, on(2, -108)+.08, -106.4), (sg*1.75, on(2, -108)+.08, -109.0), .1, .12, 'grey'); Q.beam((sg*2.65, on(2, -108)+.08, -106.4), (sg*2.65, on(2, -108)+.08, -109.0), .1, .12, 'grey')
