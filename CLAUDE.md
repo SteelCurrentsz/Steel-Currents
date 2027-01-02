@@ -2907,6 +2907,8 @@ Her 14-inch quadruple and twin (`bl14q`, `bl14`) are one function, her 5.25-inch
 The Rodney (`build/ships/rodney.py`, lines in `rodney_lines.py`, `render/rodney.js`) is as in 1942, off the yard's profile
 and a wartime plate of all her sides. Her 16-inch triples are `bl16` (A and X) and `bl16t` (B, with a pom-pom's seat on its
 roof), her 6-inch twin `bl6`, her open 4.7-inch `ha47`. Her bow tubes stay on her sheet, under the water: no model of them.
+Her upperworks are `rodney_up.py`, laid out over the owner's five pictures of the Nelson (2 Jan 2027; she stays the Rodney, no name on her): late in the war,
+forty-one Oerlikons, X turret's roof carrying five. `grown`, `lamp18` and `aerial` stay in `rodney.py` for the ships that import them.
 The Fiji (`build/ships/fiji.py`, lines in `fiji_lines.py`, `render/fiji.js`) is as in the spring of 1941, off the yard's
 plans of every deck. Her triple 6-inch are `bl6t` and `bl6x` (X, with the control cabinet on its roof), her triple tubes
 `tt3b`. Her tubes stand on her upper deck under the overhang of her forecastle deck: `on()` in her file is the higher
@@ -2931,13 +2933,16 @@ view and plan and her rig drawing of October 1939. `S` is her shelter deck, `BD`
 her compass platform; `RL.FIN` is her after deadwood, a blade under a body that rises early. Her turret is the Mark I the
 navy's other 15-inch ships carry, `bl15m`, and `bl15mu` with the thirty-foot rangefinder (the Hood alone has `bl15`). Her
 4.5-inch are `qf45`, the Illustrious's: `as: { qf45: 'sec' }` in her cut makes them her secondary guns.
+Her upperworks are `renown_up.py` since 2 Jan 2027, laid out over the owner's five pictures: late in the war, aircraft and catapult landed, boats and cranes
+where they were. Her turrets are `bl15m` (A), `bl15mu` (B, a pom-pom on its roof) and `bl15mw` (Y); B stands 0.6 m forward of where the pictures put it, to clear
+her tower. What is below her deck in `renown.py` (`sides`, `forecastle`, `barbettes`, `underwater`) is the Repulse's as well.
+`FACE_EACH` in a ship's script has `faceout.each` turn every open plate that is seen only from behind, and `outside(f)` in `rodney_up.py` does it for a mounting:
+a plate wound wrong is a hole in the game. Look with `FACE=1` (magenta) after any change.
 
 The Repulse (`repulse.py`, `repulse_up.py`, `repulse_lines.py`; 2 Jan 2027) is laid out over the owner's five pictures. Under her water she is still her
 sister's body (`renown_lines.py`): change that and rebuild both. Her rail stops short either side of the catapult for the Walruses' wings, and her shaft
 ends are where `sternGearFits.js` has her screws: further out they cut the rudder. `tri4`, `ha4` and `vick05` in `royalnavy.py` came with her. Her 4-inch
 triples are `role: 'dp'`: `sheet.py` writes `'aa'`, so put it back after every run.
-**"(Remodeled)" is a mark in a ship's files, never seen in the game** (2 Jan 2027, owner's asking: "for no confusion"): the first line of her `build/ships/<id>.py`, her prepare
-script and her render file, and the line over her class in `shared/ships.js`. Put it there when a ship is redrawn over the owner's pictures; `grep -rl "(Remodeled)"` lists them.
 
 The Leviathan (`build/ships/leviathan.py`, `render/leviathan.js`) is invented, on her navy's practice of the forties. Her lines are made up
 (`leviathan_lines.py`: the Lion's sections on a cruiser's keel and deck). Her tower, directors, masts, funnels and cranes are the Vanguard's, drawn at
@@ -3106,6 +3111,8 @@ untouched.
 
 ## Ships remade in Blender (24 Dec 2026, owner's asking)
 
+- **`(Remodeled)`** in the first line of a ship's `render/<id>.js` and `build/ships/<id>.py`, and after her name in `PROGRESS.md`: her final model is
+  done, over the owner's pictures. Leave her alone. Mark each one you finish so, in files only: never in her name, her class or anything the game shows.
 - The 66 ships off War Thunder / World of Warships models are to be drawn
   afresh for the game, DONOTREDO or not (Yamato, Shikishima and Satsuma left
   alone): `build/ships/PROGRESS.md` lists them, says which are done and who
@@ -3241,6 +3248,8 @@ untouched.
 - Japanese guns of 2 Jan 2027, on no ship either: `jpgun14.py` (the 14 cm pivot gun and its drum, `gun14()`), `jphouse.py` (shutters, wells, grabs and `Bent` section houses: `jp100`), `jpha.py` (`ha()`, the open
 - American guns of 2 Jan 2027, on no ship either: `turret8b.py` (Wichita's 8-inch house), `us16q.py` (the Iowa pattern drawn out: two, three or four guns, `us16d`, `us18d`, `us24q` ride on it), `us54.py` (plated 5-inch/54 house, single and twin), `usshell.py` (smooth moulded houses: Mark 45, Mark 71, Mark 75), `usopen.py` (pedestals, stations, slides of the open mounts: `us3`, `us4`, `us5w`, `us25`, `us20t`, `us50t`, `us30b`). Outside only, as all of them.
 - French guns of 2 Jan 2027, on no ship either: `fr13d.py` (`gun13()`, the 13.2 mm Hotchkiss, for `fr13s` and `fr13q` too), `fr20s` (Surcouf's 203 mm, `casing()` an arched shell with ports in it), `fr34t` (the Lorraine's 340 mm on
+- Italian guns of 2 Jan 2027, on no ship either: `it135t.py` (the Duilios' 135 mm triple off a photograph; `turret()` and `walls()` there also make `it135d`, the maker's drawing of the twin, and `it135s`, the Aquila's single), `it65` (the Aquila's 65 mm off a photograph, and with `HOUSE` the Borgia's roofed 75 mm, `it75`), `it37s`, `it13`, `it90t` (the 90 mm mount opened out for two), `it20s` (a six-barrelled 20 mm drawn for the game, no photograph reached), and two never built, `it457` on `it381` and `it254` on `it320`.
+- Dutch and Argentine guns of 2 Jan 2027, `build/ships/xn_mounts.py`, on no ship: `n15t.py` (De Ruyter's 150 mm twin off five photographs; `Square` a `Shell` with square-ended slots, `pit()` the dark behind one; `n15s` the single), `n40` (her 40 mm Bofors twin off the 1938 photograph), `n13` (her .50 twin, drawn for the game, no near photograph found), `arg152` (the San Martin's twin, the Brooklyn's triple made a gun narrower; her triple is `t6br`).
   `oldturret`'s `Hull`, whose `cr` now bends the roof), `fr130` (`turret()`, the Dunkerque's 130 mm in one or two slots: `fr130d`), `fr57` (Jean Bart's 57 mm gun house), `fr138t` (the Mogador's house a gun wider), `fr24q` (the 330 mm a size down), `fr155` (on `rncas`), `fr75`, `fr37s`.
   high-angle mountings: `jp89`, `jp76t`, `jp12s`, `jp12t`, `jp127s`, `jp8s`), `jp25.py` (the 25 mm Type 96 without its shield: `jp25t`, `jp25d`, `jp25s`, and the `jp13t`), `jp40v` (Mutsu's Vickers) and `jp40b` (the Type 5, two of `bof1`'s guns).
   Casemates `jp14c`, `jp15c`, `jp20c` use `rncas.casemate()`. `jp51` and `jp31` (off `turret46`), `jp203t` and `jp150t` (off `turret155`) were never built, `scaled.py` takes them a size up or down. `jp152t` and `jp14t` are plated houses on `trshield`. The Amagi's, Yumihari's, Tosa's and Owari's 41 cm is the Nagato's `t41j`, which was made for the Tosa.

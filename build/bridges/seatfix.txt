@@ -47,3 +47,9 @@ repulse sl_gb44 3.68 15.22 -40.05 1         # the lobe of her mainmast house
 repulse sl_gb44 -3.68 15.22 -40.05 -1         # the lobe of her mainmast house
 repulse sl_gb44 4.1 18.86 22.2 1         # the round tub on her bridge wing
 repulse sl_gb44 -4.1 18.86 22.2 -1         # the round tub on her bridge wing
+renown sl_gb44 3.15 17.95 7.55 1         # fore funnel
+renown sl_gb44 -3.15 17.95 7.55 -1         # fore funnel
+rodney sl_gb44 3.3 18.2 -48.7 1         # funnel
+rodney sl_gb44 -3.3 18.2 -48.7 -1         # funnel
+rodney sl_gb44 2.75 18.37 -72.2 1         # mainmast
+rodney sl_gb44 -2.75 18.37 -72.2 -1         # mainmast

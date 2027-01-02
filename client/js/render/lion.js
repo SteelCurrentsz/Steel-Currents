@@ -1,3 +1,4 @@
+// Lion (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 // Steel Currents: Naval Battles. This model was made for the game and is the game's own;
 // her files carry its mark (see build/brand.mjs).
 //
@@ -14,7 +15,7 @@ import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'lion', data: D,
-  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: false, lift: false,
   // Her bottom is cut up abaft her deadwood, over her rudder and her shafts: her insides
   // are held inside her plating.
   holdBottom: true,

@@ -1,3 +1,4 @@
+// Admiral Ushakov (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 // DONOTREDO: the Ushakov is the game's own model (build/ships/). Leave her and this file as they are.
 //
 // RF Admiral Ushakov: nine 406 mm in three triple turrets, eight quadruple 130 mm,

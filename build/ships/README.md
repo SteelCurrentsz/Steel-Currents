@@ -137,6 +137,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `rn_mounts.py` | the Royal Navy's, the same way: the 15, 14, 16, 8, 6 and 5.25-inch turrets, the 4.7 and 4-inch twins, the eight-barrelled pom-pom and the 21-inch torpedo tubes (all on no ship yet) |
 | `mn_mounts.py` | the Marine Nationale's, the same way: the 380, 330, 203 and 152 mm turrets, the 138.6, 100 and 37 mm guns and the 550 mm torpedo tubes (all on no ship yet) |
 | `rm_mounts.py` | the Regia Marina's, the same way: the 381, 320, 203 and 152 mm turrets, the 120, 100, 90, 37 and 20 mm guns and the 533 mm torpedo tubes (all on no ship yet) |
+| `xn_mounts.py` | the navies with a ship or two in the game, the same way: De Ruyter's 150 mm twin and single, her 40 mm Bofors and 12.7 mm twins, the San Martin's 152 mm twin |
 | `vmf_mounts.py` | the Soviet fleet's, the same way: the 305, 180 and 152 mm turrets, the 130, 100, 85, 45 and 37 mm guns and the 533 mm torpedo tubes (all on no ship yet) |
 | `usn_mounts.py` | the United States Navy's, made the same way: the 20 mm Oerlikon on its Mark 4 pedestal and the twin and quadruple 40 mm Bofors with their platforms, the twin 5-inch/38 gun house, the 21-inch quintuple torpedo tubes hooded and open, the four-canister Harpoon launcher, the Mark 41's lids by eight and by thirty-two, the Phalanx early and late, the battleship, large cruiser and cruiser turrets from the Iowa's 16-inch to the Brooklyn's 6-inch, the 5-inch singles (/38 closed and open, /25, /51), the quadruple 1.1-inch, the twin 3-inch/50, the triple and quadruple torpedo tubes (on no ship yet) |
 | `roma_lines.py`, `roma_up.py`, `roma_fc.py`, `regia.py`, `roma.py` | RN Littorio (`roma` in the files: she was the Roma in the game till 2 Jan 2027), over the owner's three pictures, a camera solved for each: the round bridge tower storey by storey, the directors, funnels, after tower, boats, the forecastle with its bands, anchors and cables, the quarterdeck with its catapult and crane, her screws and rudders. Her side leans in to a deck edge a metre or two narrower than her waterline. Nothing is hung on her walls that the pictures do not show (`skip` in `FIT`). The name and the eagle on her stern in the pictures are left off. `regia.py` is the Italian navy's guns, and other Italian ships take `scuttle`, `strake`, `sight`, `one_anchor`, `solid`, `round_` and `catapult_seat_low` from `roma.py`: keep those |
@@ -446,6 +447,9 @@ on her decks. Her plating is left plain, as in them. The old functions in `kgv.p
 
 ## HMS Rodney
 
+**Drawn afresh, 2 January 2027**: her upperworks are `rodney_up.py`, laid out over five pictures of the Nelson the owner supplied (looked at and measured
+as pictures; no model opened). Late in the war: forty-one Oerlikons, six pom-poms. What follows tells of her first model; her hull is still that one's.
+
 As she was in 1942: nine 16-inch in three triples, all before her tower, twelve 6-inch in six twins, six open 4.7-inch,
 six eight-barrelled pom-poms, forty-three Oerlikons, two submerged 24.5-inch tubes in her bow.
 
@@ -503,6 +507,9 @@ Her two foremost 6-inch a side stand 0.5 and 1.2 m further inboard than on the p
 the ports. Her searchlights are the game's own, on the platforms the plans give them.
 
 ## HMS Renown
+
+**Drawn afresh, 2 January 2027**: her upperworks are `renown_up.py`, laid out over five pictures the owner supplied, the same way. Late in the war: four
+pom-poms, twenty-four twin Oerlikons and thirteen singles, no aircraft. What follows tells of her first model; her hull is still that one's.
 
 As she was in 1942: six 15-inch in three twins, twenty 4.5-inch in ten between-deck twins, three eight-barrelled pom-poms,
 twenty Oerlikons, eight fixed 21-inch tubes behind doors in her side.
@@ -576,6 +583,10 @@ over* from the King George V, whose bridge, hangars and directors the design kep
 16-inch, from its outline on those two drawings and the King George V's own; the fittings of her walls.
 
 Her four 44-inch searchlights are the game's own, on her funnels.
+
+Her upperworks were drawn again on 2 Jan 2027 off the owner's five pictures of her (`lion_up.py`): a camera solved for each, places read through two or more.
+Tower, bridge, directors, funnels, stands, catapult tracks, after house, boats, cranes and masts are that file's; her hull is still `lion_lines.py`'s.
+Plain plate all through: no fit-out. *Left out*: her white flag and her camouflage.
 
 ## HMS G3
 

@@ -1,3 +1,4 @@
+# Scharnhorst (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. KMS Scharnhorst as she was in the autumn of 1943, the last of her:
 nine 28 cm in three triples, twelve 15 cm in four twins and four singles, fourteen 10.5 cm in seven,
 sixteen 3.7 cm in eight, two triple banks of 53.3 cm tubes, seven fourfold 2 cm and ten single.

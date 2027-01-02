@@ -1,3 +1,4 @@
+# Hood (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. HMS Hood as she sailed in May 1941: eight 15-inch in four twins, seven 4-inch twins, three
 eight-barrelled pom-poms, five rocket mountings, four fourfold half-inch.
 
