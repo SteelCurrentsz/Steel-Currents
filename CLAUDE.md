@@ -2901,6 +2901,7 @@ navy's guns are in `royalnavy.py`: the 15-inch Mk II twin (`bl15`, and `bl15u` w
 roof), the twin 4-inch Mk XIX, the eight-barrelled pom-pom and the UP. Her hull has a break (`hullform.Broken`),
 so the deck helpers' own `MD` is set to hers.
 The King George V (`build/ships/kgv.py`, lines in `kgv_lines.py`, `render/kgv.js`) is as in 1943, off the yard's plans.
+Her upperworks are `kgv_up.py`, traced off the owner's photographs (2 Jan 2027); the old ones in `kgv.py` stay for the ships that import them.
 Her 14-inch quadruple and twin (`bl14q`, `bl14`) are one function, her 5.25-inch twin is `qf525`; her directors are
 `dct` and `hacs4` in her own file. The ledge over her belt is a fold in her sections (`hullform.Form(knots=)`).
 The Rodney (`build/ships/rodney.py`, lines in `rodney_lines.py`, `render/rodney.js`) is as in 1942, off the yard's profile
@@ -2958,7 +2959,8 @@ the ship's own. Her triple is `bl16l` in `royalnavy.py`; X, with the emergency d
 
 The Vanguard (`build/ships/vanguard.py`, `render/vanguard.js`) is as completed in 1946, off three views of her with her body plan. She brought
 `bof6` (the sextuple Bofors), `staag` (the self-aiming twin) and `bof1` (the power-worked single) to `royalnavy.py`; her B turret is `bl15v`, the
-15-inch house with the stand for the twin. `S1` to `S3` are her superstructure's decks, `B1` and `B2` her bridge tower's galleries, `OB` her open bridge.
+15-inch house with the stand for the twin. Everything over her deck is `vanguard_up.py`, traced off the
+owner's six pictures (2 Jan 2027): `D1` to `D3`, `GA`, `BR`, `OB`, `RM` are her decks going up, `SIX` the seats of her sextuples.
 
 The Warspite (`build/ships/warspite.py`, `render/warspite.js`) is as in 1943, off ONI 201 and a 1:350 kit's plans of her. No body plan
 of her turned up, so `warspite_lines.py` opens out the Iron Duke's sections to her size and lays her bulge over them: change
@@ -2982,6 +2984,13 @@ first looks had pieces of her after house floating so.
 The Napoli (`napoli.py`, `napoli_lines.py`, `napoli_guns.py`) is laid out the same way, over the owner's pictures (1 Jan 2027). Her
 side turrets are triple 152 mm, she has two banks of four tubes on her quarterdeck, and her twenties are sixfold, as the pictures
 have them. Her catapults lie along her long house's wall: nothing may stand between it and her rail from z -12 to 6.
+
+The Littorio (`roma.py`, `roma_lines.py`, `roma_up.py`, `roma_fc.py`; 2 Jan 2027) was the Roma in the game till the owner renamed her: **her id stays `roma`**,
+as saved load outs know her by it. She is laid out over the owner's three pictures. Her red and white bands are her forecastle's own deck (`bare` in roma.py
+leaves the plain deck out under them): laid over it they flickered. A dozen other ships' scripts take `sight`, `scuttle`, `strake`, `one_anchor`, `solid`, `round_` and
+`catapult_seat_low` from `roma.py`. Her catapult's turntable is right aft (`CZ`) and its long end rides the curved rail: move it and her fit, `run` and arcs follow.
+The Guangzhou and the Charles de Gaulle (2 Jan 2027) are laid out the same way. The Charles de Gaulle has no tractors or cars on her deck (owner's word).
+A Sadral's six cells are `mistral` in `shared/launch.js`: a test measures them off her model.
 
 There are no naval mines: they were taken out and the S-100 is a torpedo boat.
 
@@ -3229,6 +3238,9 @@ untouched.
   `rno2` and `rnpom4` beside the older single Oerlikon and eight-barrelled pom-pom. `scaled.py` takes a finished weapon a size up or down for turrets that were never built (`rn18` off `rn16`, `rn8q` off `rn14`, `rn6v` off `rn525`). The G3 takes the Nelson's `rn16`.
   These kinds are on no ship until Samantha names one.
 - Japanese guns of 2 Jan 2027, on no ship either: `jpgun14.py` (the 14 cm pivot gun and its drum, `gun14()`), `jphouse.py` (shutters, wells, grabs and `Bent` section houses: `jp100`), `jpha.py` (`ha()`, the open
+- American guns of 2 Jan 2027, on no ship either: `turret8b.py` (Wichita's 8-inch house), `us16q.py` (the Iowa pattern drawn out: two, three or four guns, `us16d`, `us18d`, `us24q` ride on it), `us54.py` (plated 5-inch/54 house, single and twin), `usshell.py` (smooth moulded houses: Mark 45, Mark 71, Mark 75), `usopen.py` (pedestals, stations, slides of the open mounts: `us3`, `us4`, `us5w`, `us25`, `us20t`, `us50t`, `us30b`). Outside only, as all of them.
+- French guns of 2 Jan 2027, on no ship either: `fr13d.py` (`gun13()`, the 13.2 mm Hotchkiss, for `fr13s` and `fr13q` too), `fr20s` (Surcouf's 203 mm, `casing()` an arched shell with ports in it), `fr34t` (the Lorraine's 340 mm on
+  `oldturret`'s `Hull`, whose `cr` now bends the roof), `fr130` (`turret()`, the Dunkerque's 130 mm in one or two slots: `fr130d`), `fr57` (Jean Bart's 57 mm gun house), `fr138t` (the Mogador's house a gun wider), `fr24q` (the 330 mm a size down), `fr155` (on `rncas`), `fr75`, `fr37s`.
   high-angle mountings: `jp89`, `jp76t`, `jp12s`, `jp12t`, `jp127s`, `jp8s`), `jp25.py` (the 25 mm Type 96 without its shield: `jp25t`, `jp25d`, `jp25s`, and the `jp13t`), `jp40v` (Mutsu's Vickers) and `jp40b` (the Type 5, two of `bof1`'s guns).
   Casemates `jp14c`, `jp15c`, `jp20c` use `rncas.casemate()`. `jp51` and `jp31` (off `turret46`), `jp203t` and `jp150t` (off `turret155`) were never built, `scaled.py` takes them a size up or down. `jp152t` and `jp14t` are plated houses on `trshield`. The Amagi's, Yumihari's, Tosa's and Owari's 41 cm is the Nagato's `t41j`, which was made for the Tosa.
 - `fine: true` in `GUNS` packs a mounting in millimetres (0x20000000 in its head, `packPieceCompact` and `decodePiece`): in the usual

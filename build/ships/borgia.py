@@ -359,7 +359,7 @@ def quarterdeck(out):
     v = Q(0, -105.8); A.tube([(-.4, v, -105.6), (-.4, v+5.4, -106.7)], .046, 8, 'wood'); A.lathe([(.075, 0), (.075, .1), (0, .14)], -.4, v+5.4, -106.7, 'y', 10, 'brass'); [A.rod((-.4+q*.45, v, -104.7), (-.4, v+2.0, -106.0), .024, 5, 'grey') for q in (-1, 1)]
 
 
-catapult_seat = bind(ro.catapult_seat)
+catapult_seat = bind(ro.catapult_seat_low)
 def stern_crane(out):
     A = P('Stern_Crane'); out.append(A); x0, z0 = 1.6, -98.4; v = Q(x0, z0); A.lathe([(.85, v-.2), (.85, v+.1), (.62, v+.2), (.55, v+.8), (.62, v+.9), (.62, v+1.0), (0, v+1.0)], x0, 0, z0, 'y', 30, 'grey'); A.bolts(14, .74, x0, v+.1, z0, r=.026)
     A.lathe([(.38, v+1.0), (.32, v+3.2), (.22, v+6.6), (.27, v+6.7), (.27, v+6.95), (0, v+7.0)], x0, 0, z0, 'y', 22, 'grey'); a, b = Vector((x0, v+1.7, z0+.36)), Vector((x0-5.6, v+13.6, z0+3.6)); n = 14; u = (b-a).normalized(); s_ = u.cross(Vector((0, 1, 0))).normalized(); w_ = s_.cross(u); K = lambda t: (.12+.32*math.sin(pi*min(1, .12+t*.88)))*.84
