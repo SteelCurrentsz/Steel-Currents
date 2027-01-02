@@ -1464,7 +1464,7 @@ check("the Rodney's shell has no holes in it, and she is the same breadth both s
   assert.ok(lop.length <= tested / 100, `${lop.length} station(s) of her are wider one side: ${lop.slice(0, 3).join('; ')}`);
 });
 
-check('the Rodney carries the guns she had in 1942, each on its seat', () => {
+check('the Rodney carries the guns she has late in the war, each on its seat', () => {
   const cls = SHIP_CLASSES.rodney;
   // Three triples, all forward of her tower, B superfiring over A and X.
   assert.equal(cls.turrets.length, 3);
@@ -1480,8 +1480,8 @@ check('the Rodney carries the guns she had in 1942, each on its seat', () => {
   assert.equal(pom.mounts.length, 6, 'she carries six pom-poms');
   assert.ok(pom.mounts.every((m) => m.guns === 8), 'a pom-pom of hers is not eight-barrelled');
   assert.ok(pom.mounts.some((m) => m.turret === 'B'), 'her pom-pom on B does not go round with B');
-  assert.equal(oer.mounts.length, 43, 'she carries forty-three Oerlikons');
-  assert.equal(oer.mounts.filter((m) => m.turret === 'X').length, 2, 'two Oerlikons on X go round with X');
+  assert.equal(oer.mounts.length, 41, 'she carries forty-one Oerlikons');
+  assert.equal(oer.mounts.filter((m) => m.turret === 'X').length, 5, 'five Oerlikons on X go round with X');
   // Her bow tubes under the water, their mouths inside her plating.
   for (const m of cls.torpedoes.mounts) {
     assert.ok(m.my < -2, `the tube at ${m.x}, ${m.z} is not under the water`);
@@ -9566,9 +9566,8 @@ check('the King George V is commissioned after the Hood and before the Rodney, a
   assert.equal(cls.nation, 'gbr');
   assert.equal(cls.type, 'BB');
   // Two quadruple 14-inch and a twin; eight twin 5.25-inch, four a side;
-  // four to six octuple pom-poms; no Bofors (the pair once on her
-  // forecastle and then the pair on her quarterdeck taken off at the owner's
-  // asking); thirty-six Oerlikons.
+  // and, as in the owner's photographs of her, eight octuple pom-poms, no Bofors
+  // and twenty-three single Oerlikons, nine of them in round stands on her decks.
   assert.deepEqual(cls.turrets.map((t) => t.guns), [4, 2, 4], 'she does not carry A and Y quadruple and B twin');
   assert.equal(cls.secondary.mounts.length, 8, 'she does not carry eight 5.25-inch twins');
   assert.ok(cls.secondary.mounts.every((m) => m.guns === 2), 'a 5.25-inch is not a twin');
@@ -9576,8 +9575,8 @@ check('the King George V is commissioned after the Hood and before the Rodney, a
   assert.equal(cls.secondary.role, 'dp', 'her 5.25-inch are not dual-purpose');
   const [pp, oe] = cls.aa.guns;
   assert.equal(cls.aa.guns.length, 2, 'she carries light guns other than pom-poms and Oerlikons');
-  assert.ok(pp.mounts.length >= 4 && pp.mounts.length <= 6 && pp.mounts.every((m) => m.guns === 8), 'she does not carry four to six octuple pom-poms');
-  assert.equal(oe.mounts.reduce((n, m) => n + m.guns, 0), 36, 'she does not carry thirty-six Oerlikons');
+  assert.ok(pp.mounts.length === 8 && pp.mounts.every((m) => m.guns === 8), 'she does not carry eight octuple pom-poms');
+  assert.equal(oe.mounts.reduce((n, m) => n + m.guns, 0), 23, 'she does not carry twenty-three Oerlikons');
   assert.equal(cls.torpedoes, null, 'she carried no torpedo tubes');
   const built = buildShip('kgv');
   assert.equal(built.turrets.length, 3);
@@ -10556,13 +10555,13 @@ check('the King George V carries her guns where they can be trained from', () =>
     }
   }
   // Her Oerlikons all round her: on her forecastle and quarterdeck, up on her
-  // superstructure, and on the roofs of her turrets.
+  // superstructure, and on the roofs of A and Y: twenty-three, as in the owner's photographs of her.
   const oer = cls.aa.guns.find((q) => q.caliber === 20).mounts;
-  assert.equal(oer.length, 36, `she carries ${oer.length} Oerlikons`);
-  assert.equal(oer.filter((m) => m.turret).length, 8, 'she does not carry eight Oerlikons on her turrets');
+  assert.equal(oer.length, 23, `she carries ${oer.length} Oerlikons`);
+  assert.equal(oer.filter((m) => m.turret).length, 4, 'she does not carry four Oerlikons on her turrets');
   const up = oer.filter((m) => !m.turret && m.my > 11);
   assert.ok(up.length >= 8, `only ${up.length} of her Oerlikons are up on her superstructure`);
-  assert.ok(up.some((m) => m.z > 10) && up.some((m) => m.z < -20), 'her superstructure carries Oerlikons only at one end');
+  assert.ok(up.some((m) => m.z > 10) && up.some((m) => m.z < 0), 'her superstructure carries Oerlikons only forward of her fore funnel');
   for (const [lo, hi, where] of [[60, 120, 'forecastle'], [-120, -60, 'quarterdeck']]) {
     assert.ok(oer.filter((m) => !m.turret && m.my < 9 && m.z >= lo && m.z < hi).length >= 4, `she has hardly an Oerlikon on her ${where}`);
   }

@@ -8,6 +8,9 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 
 **Leave alone:** Yamato, Shikishima (`satsuma`), Satsuma (`satsuma2`).
 
+`(Remodeled)` after a name: her final model, over the owner's pictures (Jan 2027). Her `render/<id>.js` and `build/ships/<id>.py`
+say so in their first line. In the files only: never in the game.
+
 ## Done
 
 - [x] Fletcher (24 Dec 2026, approved by the owner)
@@ -30,8 +33,8 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Algérie (25 Dec 2026)
 - [x] Béarn (25 Dec 2026)
 - [x] Nagato (25 Dec 2026)
-- [x] Fuso (25 Dec 2026; her upperworks again 31 Dec 2026, over the owner's pictures)
-- [x] Musashi (25 Dec 2026; again 31 Dec 2026, over the owner's pictures)
+- [x] Fuso (Remodeled) (25 Dec 2026; her upperworks again 31 Dec 2026, over the owner's pictures)
+- [x] Musashi (Remodeled) (25 Dec 2026; again 31 Dec 2026, over the owner's pictures)
 - [x] Yukikaze (25 Dec 2026)
 - [x] Akizuki (25 Dec 2026)
 - [x] Matsu (25 Dec 2026)
@@ -58,21 +61,21 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Kuznetsov (25 Dec 2026)
 - [x] Bismarck (25 Dec 2026, her look approved by the owner)
 - [x] Tirpitz (25 Dec 2026)
-- [x] Scharnhorst (25 Dec 2026), upperworks traced again (2 Jan 2027)
+- [x] Scharnhorst (Remodeled) (25 Dec 2026), upperworks traced again (2 Jan 2027)
 - [x] S-100 (25 Dec 2026)
-- [x] Großer Kurfürst (25 Dec 2026), upperworks traced again (2 Jan 2027)
+- [x] Großer Kurfürst (Remodeled) (25 Dec 2026), upperworks traced again (2 Jan 2027)
 - [x] Hannover (25 Dec 2026)
-- [x] Hood (25 Dec 2026), upperworks traced again (2 Jan 2027)
-- [x] King George V (25 Dec 2026)
-- [x] Rodney (25 Dec 2026)
+- [x] Hood (Remodeled) (25 Dec 2026), upperworks traced again (2 Jan 2027)
+- [x] King George V (Remodeled) (25 Dec 2026; upperworks traced again 2 Jan 2027)
+- [x] Rodney (Remodeled) (25 Dec 2026; drawn afresh off the owner's pictures 2 Jan 2027)
 - [x] Fiji (25 Dec 2026)
 - [x] Illustrious (25 Dec 2026)
 - [x] Iron Duke (25 Dec 2026)
-- [x] Renown (25 Dec 2026)
-- [x] Repulse (25 Dec 2026)
-- [x] Warspite (25 Dec 2026), upperworks traced again (2 Jan 2027)
-- [x] Vanguard (25 Dec 2026)
-- [x] Lion (25 Dec 2026)
+- [x] Renown (Remodeled) (25 Dec 2026; drawn afresh off the owner's pictures 2 Jan 2027)
+- [x] Repulse (Remodeled) (25 Dec 2026; again 2 Jan 2027, over the owner's five pictures of her)
+- [x] Warspite (Remodeled) (25 Dec 2026), upperworks traced again (2 Jan 2027)
+- [x] Vanguard (Remodeled) (25 Dec 2026; her upperworks off the owner's pictures 2 Jan 2027)
+- [x] Lion (Remodeled) (25 Dec 2026; her upperworks off the owner's pictures 2 Jan 2027)
 - [x] G3 (25 Dec 2026)
 - [x] N3 (25 Dec 2026)
 - [x] Leviathan (25 Dec 2026)
@@ -107,15 +110,15 @@ real plate shapes off photographs of detailed models, no boxes and cylinders sta
 - [x] Takao (26 Dec 2026)
 - [x] Maya (26 Dec 2026), with the tall bridge she was built with (`maya_bridge.py`)
 - [x] Mutsu (26 Dec 2026), as in 1933 with her two funnels (`mutsu_bridge.py` is her pagoda)
-- [x] Kongō (26 Dec 2026; again 31 Dec 2026, over the owner's pictures), as in December 1941 (`kongo_bridge.py` is her tower)
+- [x] Kongō (Remodeled) (26 Dec 2026; again 31 Dec 2026, over the owner's pictures), as in December 1941 (`kongo_bridge.py` is her tower)
 - [x] Amagi (26 Dec 2026), as she might have been rebuilt (`amagi_bridge.py` is her tower)
-- [x] Yumihari (26 Dec 2026; her upperworks again 1 Jan 2027, over the owner's pictures), a battlecruiser of the game's own, off the Amagi's lines
-- [x] Tosa (26 Dec 2026; her upperworks again 1 Jan 2027, over the owner's picture), as she would have been finished (`tosa_bridge.py` is her fore mast)
+- [x] Yumihari (Remodeled) (26 Dec 2026; her upperworks again 1 Jan 2027, over the owner's pictures), a battlecruiser of the game's own, off the Amagi's lines
+- [x] Tosa (Remodeled) (26 Dec 2026; her upperworks again 1 Jan 2027, over the owner's picture), as she would have been finished (`tosa_bridge.py` is her fore mast)
 - [x] Ise (26 Dec 2026), as she was from 1937 to 1942 (`ise_bridge.py` is her pagoda)
 - [x] Hyuga (26 Dec 2026), the battlecarrier of 1943
-- [x] Owari (26 Dec 2026; again 1 Jan 2027, with the Ise's tower and the Yumihari's funnel), a battleship of the game's own on the Ise's lines
-- [x] Aki (26 Dec 2026; her upperworks again 1 Jan 2027, over the owner's pictures), a hybrid battleship of the game's own on the Musashi's hull (`aki_up.py` is her upperworks)
-- [x] B-65 (26 Dec 2026; her upperworks and stern again 1 Jan 2027, over the owner's pictures), the super cruiser drawn in 1941 and never laid down (`b65_up.py` is her upperworks)
+- [x] Owari (Remodeled) (26 Dec 2026; again 1 Jan 2027, with the Ise's tower and the Yumihari's funnel), a battleship of the game's own on the Ise's lines
+- [x] Aki (Remodeled) (26 Dec 2026; her upperworks again 1 Jan 2027, over the owner's pictures), a hybrid battleship of the game's own on the Musashi's hull (`aki_up.py` is her upperworks)
+- [x] B-65 (Remodeled) (26 Dec 2026; her upperworks and stern again 1 Jan 2027, over the owner's pictures), the super cruiser drawn in 1941 and never laid down (`b65_up.py` is her upperworks)
 - [x] Agano (26 Dec 2026), as her class was in 1944 (`agano_bridge.py` is her bridge)
 - [x] Yūgumo (26 Dec 2026), the Yukikaze's hull lengthened, a bridge and masts of her own (`dd_fine.py`)
 - [x] Shimakaze (26 Dec 2026), the Yukikaze drawn up to her size, three banks of five tubes
@@ -196,17 +199,17 @@ The owner's list of 28 December 2026.
 
 ## The last ships before release, over the owner's pictures (January 2027)
 
-- [x] Richelieu (1 Jan 2027; `richelieu.py`, `richelieu_lines.py`, `richelieu_up.py`, `richelieu_guns.py`)
-- [x] Dunkerque (1 Jan 2027; `dunkerque.py`, `dunkerque_lines.py`, `dunkerque_up.py`, `dunkerque_guns.py`)
-- [x] Lorraine (1 Jan 2027; `lorraine.py`, `lorraine_lines.py`, `lorraine_up.py`, `lorraine_guns.py`)
-- [x] Condé (1 Jan 2027; `conde.py`, `conde_lines.py`, `conde_up.py`, `conde_guns.py`)
-- [x] Admiral Nakhimov (1 Jan 2027; `nakhimov.py`, `nakhimov_lines.py`, `nakhimov_up.py`, `nakhimov_guns.py`)
-- [x] Admiral Ushakov (1 Jan 2027; `ushakov.py`, `ushakov_lines.py`, `ushakov_up.py`, `ushakov_guns.py`)
-- [x] Stalingrad (1 Jan 2027; `stalingrad.py`, `stalingrad_lines.py`, `stalingrad_up.py`, `stalingrad_guns.py`)
+- [x] Richelieu (Remodeled) (1 Jan 2027; `richelieu.py`, `richelieu_lines.py`, `richelieu_up.py`, `richelieu_guns.py`)
+- [x] Dunkerque (Remodeled) (1 Jan 2027; `dunkerque.py`, `dunkerque_lines.py`, `dunkerque_up.py`, `dunkerque_guns.py`)
+- [x] Lorraine (Remodeled) (1 Jan 2027; `lorraine.py`, `lorraine_lines.py`, `lorraine_up.py`, `lorraine_guns.py`)
+- [x] Condé (Remodeled) (1 Jan 2027; `conde.py`, `conde_lines.py`, `conde_up.py`, `conde_guns.py`)
+- [x] Admiral Nakhimov (Remodeled) (1 Jan 2027; `nakhimov.py`, `nakhimov_lines.py`, `nakhimov_up.py`, `nakhimov_guns.py`)
+- [x] Admiral Ushakov (Remodeled) (1 Jan 2027; `ushakov.py`, `ushakov_lines.py`, `ushakov_up.py`, `ushakov_guns.py`)
+- [x] Stalingrad (Remodeled) (1 Jan 2027; `stalingrad.py`, `stalingrad_lines.py`, `stalingrad_up.py`, `stalingrad_guns.py`)
 - [x] Guangzhou (2 Jan 2027; `guangzhou.py`, `guangzhou_lines.py`, `guangzhou_up.py`, `guangzhou_guns.py`)
 - [x] Charles de Gaulle (2 Jan 2027; `cdg.py`, `cdg_lines.py`, `cdg_up.py`, `cdg_deck.py`)
-- [x] Slava (1 Jan 2027; `slava.py`, `slava_lines.py`, `slava_up.py`, `slava_guns.py`)
-- [x] Sovremenny (1 Jan 2027; `sovremenny.py`, `sovremenny_lines.py`, `sovremenny_up.py`, `sovremenny_guns.py`)
+- [x] Slava (Remodeled) (1 Jan 2027; `slava.py`, `slava_lines.py`, `slava_up.py`, `slava_guns.py`)
+- [x] Sovremenny (Remodeled) (1 Jan 2027; `sovremenny.py`, `sovremenny_lines.py`, `sovremenny_up.py`, `sovremenny_guns.py`)
 
 ## Who borrows from the old models
 

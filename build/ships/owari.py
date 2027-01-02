@@ -1,3 +1,4 @@
+# Owari (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. The Owari, a battleship of the game's own: a ship on the Ise's lines, heavier and faster, with
 twelve 41 cm in six twins, sixteen 14 cm in casemates, eight twin 12.7 cm, twenty-four triple and six twin 25 mm; the
 Yumihari's tall funnel on a plain railed house. No such ship was ever laid down.

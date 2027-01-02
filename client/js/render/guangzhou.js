@@ -1,3 +1,4 @@
+// CNS Guangzhou (Remodeled)
 // DONOTREDO: the Guangzhou is the game's own model (build/ships/). Leave her and this file as they are.
 //
 // The PLA Navy destroyer Guangzhou: a twin AK-130 130 mm gun forward and another aft, a twin

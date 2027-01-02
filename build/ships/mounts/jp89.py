@@ -7,7 +7,7 @@ def sec(k=9): return [(1.55, ZB), (1.50, 1.20), (1.40, 1.75)]+[(.52+.84*math.cos
 BORE = .0635
 def PROF(L): return [(.160, .60), (.160, 1.10), (.150, 1.14), (.140, 1.85), (.134, 1.90), (.100, L-.26), (.098, L-.18), (.112, L-.11), (.114, L-.03), (.106, L)]
 SPEC = dict(name='12.7 cm/40 Type 89 twin, open shield (model A1)', category='Dual-purpose', caliber_mm=127, bore_length_m=5.284, barrel_count=2, spacing=.34, trunnion=tuple(T0), muzzle=L, recoil=.45, elev=(-8, 90), traverse=(-180, 180),
-            view=1.9, centre=(0, .5, 1.6), ortho=13, side=(0, .7, 1.4), hero=(-5.0, 5.8, 2.9), hero2=(5.0, 5.8, 2.9), rear=(-4.0, -5.6, 3.2), show=14, check_elev=True, clear_r=0, gap=.006, mz=1.6)
+            view=1.9, centre=(0, .5, 1.6), ortho=13, side=(0, .7, 1.4), hero=(-5.0, 5.8, 2.9), hero2=(5.0, 5.8, 2.9), rear=(-4.0, -5.6, 3.2), show=14, check_elev=True, clear_r=0, gap=.004, mz=1.6)
 def build():
     hi, _t, base, h, c, g = start(SPEC); sg = U.sg; h.dome = base.dome = 4; B = Bent(sec(9 if hi else 4)); kk = 7 if hi else 3; w = .215; W = 1.56; YB = -.70; E_ = B.D[-1]
     base.lathe([(.6, 0), (1.32, 0), (1.32, .035), (1.22, .05), (1.20, .12), (.6, .12)], (0, 0, 0), Z, sg(72)); hi and bolts(base, (0, 0, .036), Z, 1.27, 32, .016, .014); base.lathe([(0, .02), (.95, .02), (.95, .03), (0, .03)], (0, 0, 0), Z, sg(48), 'dark'); h.lathe([(.96, .13), (1.22, .13), (1.24, .16), (1.24, .30), (1.18, .33), (.96, .33), (.96, .13)], (0, 0, 0), Z, sg(72))
@@ -28,7 +28,7 @@ def build():
         h.box((.30, .34, .44), F_(V((q*1.12, .55, 1.06)), Z, Y), c=.02 if hi else 0); wheel(h, V((q*1.12, .33, 1.34)), -Y, .17, 4); scope(h, V((q*1.10, .72, 1.72)), l=.5, r=.035); h.bar([V((q*1.12, .58, 1.48)), V((q*1.12, .70, 1.66))], Y, .06, .04); pad(h, V((q*1.14, -.15, .98)), post=.60, a=.17, rest=.24)
         fl = [V((q*.66, -1.50, .36)), V((q*1.62, -1.35, .36)), V((q*1.66, .95, .36)), V((q*1.15, 1.25, .36)), V((q*.66, 1.1, .36))]; h.plate(fl, Z, .025, 'tread'); h.tube(fl, .016, kk, closed=True); [h.bar([V((q*.9, y, .28)), V((q*1.6, y, .30))], Z, .09, .05) for y in (-1.0, 0, .8)]
     # what lifts: the two guns in their sleeves, the curved plates in the slots, the cylinders, the breeches and the loading trays behind
-    g.lathe([(0, -.71), (.11, -.71), (.11, .71), (0, .71)], T0, X, sg(20))
+    g.lathe([(0, -.67), (.11, -.67), (.11, .67), (0, .67)], T0, X, sg(20))
     for i, x in enumerate(GX):
         o = T0+X*x; s_ = -1 if i == 0 else 1; shutter(g, T0, x, w-.012, .85, -62, 138); g.lathe([(.10, -.75), (.20, -.75), (.20, .58), (.17, .62), (.17, .92), (.10, .92)], o, Y, sg(34)); [capsule(g, o+V((e*.100, 0, .285)), -.90, 1.20, .082) for e in (-1, 1)]; g.box((.34, .30, .24), F_(o+V((0, -.48, .10)), Z, Y), c=.02 if hi else 0)
         tray(g, lambda a, y, z: o+V((a, y, z)), s_*.25, -1.22, -.70, .02, .07); g.bar([o+V((s_*.16, -.72, -.05)), o+V((s_*.30, -.80, -.07))], Z, .10, .04)

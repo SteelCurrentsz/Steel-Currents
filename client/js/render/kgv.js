@@ -1,9 +1,10 @@
+// King George V (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 // Steel Currents: Naval Battles. This model was made for the game and is the game's own;
 // her files carry its mark (see build/brand.mjs).
 //
 // HMS King George V as she was in 1943, the first of the five of her class and the Home
 // Fleet's flagship when it caught Bismarck: ten 14-inch in two quadruples and a twin,
-// eight 5.25-inch twins, four eight-barrelled pom-poms, thirty-six Oerlikons, and her
+// eight 5.25-inch twins, eight eight-barrelled pom-poms, single Oerlikons, and her
 // Walruses on the catapult between her funnels.
 //
 // Her hull, her upperworks and every gun of hers were modelled in Blender for the game
@@ -15,7 +16,7 @@ import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'kgv', data: D,
-  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: false, lift: false,
   // Her rudder and shafts stand down where her bottom rises aft: her insides are held
   // inside her plating.
   holdBottom: true,

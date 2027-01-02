@@ -1,3 +1,4 @@
+// CNS Guangzhou (Remodeled)
 // Steel Currents: Naval Battles. The model is the game's own, and carries its mark (build/brand.mjs).
 //
 // The Guangzhou, made for the game in Blender (build/ships/), cut for it.

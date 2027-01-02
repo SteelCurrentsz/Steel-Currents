@@ -1,0 +1,4 @@
+"""155 mm/50 Modele 1920 in the casemates of the Bearn: off two photographs of the ship, the tall half-round shields standing out of her sides two and two, each with its one gun; what the plate carries is off the Royal Navy's rolled shields of the same pattern (rncas.py), for want of a nearer picture. The outside only."""
+from rncas import *
+L = 6.45; SPEC = spec('155 mm/50 Modele 1920, casemate (Bearn)', 155, L, 7.75, (-5, 40), view=2.0, centre=(0, 1.0, 1.5), trunnion=(0, .30, 1.48))
+def build(): return casemate(SPEC, dict(ped=.42, R=1.62, H=3.06, port=(.36, .86, 2.94), round=.22, slot=(.56, .18, 1.56, 1.94), hood=1, strips=(.80, 1.46, 2.0), rail=1.18, cradle=.31, guard=(-52, 42), breech=-1.32, prof=[(.255, .84), (.255, 1.75), (.235, 1.78), (.220, 2.6), (.205, 2.64), (.190, 3.9), (.178, 3.94), (.140, L-.40), (.136, L-.30), (.156, L-.20), (.158, L-.05), (.150, L)]))

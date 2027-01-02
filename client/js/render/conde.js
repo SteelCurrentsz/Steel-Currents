@@ -1,3 +1,4 @@
+// Condé (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 // DONOTREDO: the Condé is the game's own model (build/ships/). Leave her and this file as they are.
 //
 // The Condé: twelve 240 mm in three quadruple turrets, a slab-sided tower behind a closed

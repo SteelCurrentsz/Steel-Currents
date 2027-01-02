@@ -1,3 +1,4 @@
+# Kongō (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. The battleship Kongō as she put to sea in December 1941: eight 36 cm in four
 twins, fourteen 15.2 cm in casemates, four twin 12.7 cm and ten twin 25 mm; two funnels, the tower bridge of her
 second rebuilding (kongo_bridge.py), her mainmast on its three legs between the funnels, her after tower with its

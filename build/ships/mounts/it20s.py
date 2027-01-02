@@ -1,0 +1,41 @@
+"""20 mm/65 six-barrelled mount, for the carrier Aquila and the Napoli: no photograph of it could be reached, so its guns are the twin Breda's (it20.py, off a photograph) and the mount itself is drawn for the game: two banks of three on one axle either side of a narrow column, each gun a step above the one outside it, the layer sitting behind between them, a bent splinter shield ahead. Lengths and lift are published figures. The outside only."""
+from usopen import *
+T0 = V((0, 0, 1.40)); L = 1.34; GUN = [(s*x, z) for s in (-1, 1) for x, z in ((.27, .10), (.42, .0), (.57, -.10))]
+SPEC = dict(name='20 mm/65 six-barrelled mount (Aquila, Napoli)', category='Light AA', caliber_mm=20, bore_length_m=1.3, barrel_count=6, spacing=.15, trunnion=tuple(T0), muzzle=L, recoil=.06, elev=(-10, 85), traverse=(-180, 180),
+            view=1.2, centre=(0, .20, 1.0), ortho=6.5, side=(0, .25, .95), hero=(-2.9, 3.6, 2.0), hero2=(2.9, 3.6, 2.0), rear=(2.5, -3.3, 2.4), show=25, check_elev=True, clear_r=0, gap=.004, mz=1.0)
+def build():
+    hi, _t, base, h, c, g = start(SPEC); sg = U.sg; h.dome = base.dome = 4; kk = 7 if hi else 3; cb = .008 if hi else 0; M = lambda x, y, z: T0+V((x, y, z)); n = sg(64)
+    base.lathe([(.35, 0), (.68, 0), (.68, .020), (.66, .030), (.60, .038), (.60, .085), (.35, .085)], (0, 0, 0), Z, n); hi and bolts(base, (0, 0, .022), Z, .645, 24, .012, .010); h.lathe([(0, .092), (.615, .092), (.63, .102), (.63, .140), (.57, .158), (0, .158)], (0, 0, 0), Z, n); hi and bolts(h, (0, 0, .146), Z, .598, 24, .008, .007); hi and teeth(h, (0, 0, .10), Z, .595, .030, 90, .012) if 0 else None
+    # the column: two cheeks close together, flanged, plated across the front, a door in the after side
+    C = [(.34, .158), (.30, .60), (.14, 1.18), (.075, 1.42), (.04, 1.47), (-.04, 1.47), (-.075, 1.42), (-.13, 1.05), (-.30, .55), (-.32, .158)]
+    for q in (-1, 1):
+        p = lambda x, y, z: V((q*x, y, z)); h.plate([p(.125, a, b) for a, b in C], X*q, .024); h.bar([p(.120, a, b) for a, b in C[:4]], lambda i: (0, .9, .25), .050, .010); h.bar([p(.120, a, b) for a, b in C[6:]], lambda i: (0, -.9, .25), .050, .010); h.lathe([(0, 0), (.062, 0), (.062, .012), (.045, .020), (0, .020)], V((q*.136, 0, T0.z)), X*q, sg(22)); hi and bolts(h, V((q*.148, 0, T0.z)), X*q, .050, 8, .005, .005); hi and [h.rivets([p(.137, a0, z0), p(.137, a1, z1)], X*q, .06, .007) for a0, z0, a1, z1 in ((.28, .20, .245, .62), (-.27, .20, -.25, .52))]
+        h.box((.20, .30, .012), F_(p(.137, .0, .48), X*q, Z), c=cb); hi and [hexb(h, p(.143, a*.07, .48+b*.12), X*q, .007, .006, False) for a in (-1, 1) for b in (-1, 1)]
+        # the plate the crew stand on, its stay, a ready box
+        h.plate([p(x, y, .165) for x, y in ((.14, .30), (.60, .30), (.78, .12), (.78, -.52), (.60, -.72), (.14, -.72))], Z, .018, 'tread'); [h.bar([p(.75, y, .15), p(.56, y, .12)], Y, .05, .025) for y in (.05, -.35)]; case(h, (q*.62-.07, -.44, .176), (q*.62+.07, -.10, .40), c=.012, bolted=None); hi and grab(h, F_(p(.62, -.27, .40), Z, Y), .12, .03, .006)
+        wheel(h, p(.245, -.30, .84), X*q, .125, 4, 'rail', .012); h.lathe([(0, 0), (.014, 0), (.014, .11), (0, .11)], p(.135, -.30, .84), X*q, sg(10)); h.bar([p(.13, -.16, .84), p(.13, -.34, .84)], X, .07, .03); h.lathe([(0, 0), (.010, 0), (.012, .055), (0, .058)], p(.248, -.23, .91), X*q, sg(10), 'wood')
+    h.bar([V((0, a, b)) for a, b in C[:3]], lambda i: (0, 1, .2), .25, .014); D = F_(V((0, -.318, .36)), -Y, Z); h.box((.20, .32, .014), D, c=.02 if hi else 0); hi and [hexb(h, D @ V((a*.08, b*.13, .014)), -Y, .007, .006, False) for a in (-1, 1) for b in (-1, 1)]; h.bar([V((0, -.315, .17)), V((0, -.305, .54))], -Y, .25, .012)
+    # the layer's seat on its arm, the bar for his feet
+    h.tube([V((0, -.30, .42)), V((0, -.62, .42)), V((0, -.70, .46)), V((0, -.70, .60))], .024, sg(12)); seat(h, V((0, -.70, .60)), 0, True, .95); h.tube([V((-.20, -.46, .30)), V((.20, -.46, .30))], .014, kk, 'rail'); h.tube([V((0, -.32, .30)), V((0, -.46, .30))], .014, kk, 'rail')
+    # the shield: three flats bent round the front, low enough for the guns to clear, its stays
+    sh = lambda q, x, z: V((q*x, lerp(.66, .50, (z-.30)/.72)-(max(0, x-.42)*.62), z))
+    for q in (-1, 1):
+        P = [sh(q, x, z) for x, z in ((0, .30), (.42, .30), (.42, 1.02), (0, 1.02))]; N = (P[1]-P[0]).cross(P[2]-P[0]).normalized(); N = N if N.y > 0 else -N; h.plate(P, N, .012); P2 = [sh(q, x, z) for x, z in ((.42, .30), (.80, .38), (.80, .94), (.42, 1.02))]; N2 = (P2[1]-P2[0]).cross(P2[2]-P2[0]).normalized(); N2 = N2 if N2.y > 0 else -N2; h.plate(P2, N2, .012); hi and h.rivets([P2[0]+Z*.05+(P2[1]-P2[0])*.06, P2[3]-Z*.05+(P2[1]-P2[0])*.06], N2, .07, .007); hi and h.rivets([P[1]+Z*.05-X*q*.03, P[2]-Z*.05-X*q*.03], N, .07, .007); h.tube([P[3], P[2], P2[2], P2[1], P2[0], P[0]], .009, kk)
+        for z in (.46, .88): h.tube([sh(q, .22, z)-N*.01, V((q*.13, lerp(.30, .20, (z-.4)/.6), z-.04))], .014, kk)
+        h.tube([sh(q, .66, .44)-N*.01, V((q*.60, .28, .17))], .013, kk)
+    # --- what lifts: the axle through the column, a saddle either side for three, stepped; each gun's body, slide, clip tray
+    g.lathe([(0, -.092), (.040, -.092), (.040, .092), (0, .092)], T0, X, sg(18)); bars = []
+    for q in (-1, 1):
+        g.lathe([(0, .166), (.050, .166), (.050, .205), (0, .205)], T0, X*q, sg(20)); hi and bolts(g, M(q*.205, 0, 0), X*q, .038, 6, .005, .005)
+        st = [(.20, .045), (.345, .045), (.345, -.055), (.495, -.055), (.495, -.155), (.645, -.155), (.645, -.215), (.20, -.215)]; [g.plate([M(q*a, y, b) for a, b in st], Y, .018) for y in (-.16, .20)]; g.plate([M(q*.645, a, b) for a, b in ((-.17, -.155), (.21, -.155), (.21, -.215), (-.17, -.215))], X*q, .012); g.box((.445, .38, .012), F_(M(q*.4225, .02, -.221), Z, Y), c=0); g.plate([M(q*.20, a, b) for a, b in ((-.17, .045), (.21, .045), (.21, -.215), (-.17, -.215))], X*q, .012)
+        cyl(g, M(q*.42, 0, -.265), -.12, .34, .032, 16); [g.box((.07, .03, .05), F_(M(q*.42, y, -.262), Z, Y), c=0) for y in (-.06, .18)]
+    for i, (x, z) in enumerate(GUN):
+        o = M(x, 0, z); s = 1 if x > 0 else -1; case(g, M(x-.040, -.46, z-.044), M(x+.040, .24, z+.044), 'dark', .008); case(g, M(x-.030, -.30, z+.044), M(x+.030, .02, z+.062), 'dark', .005); g.lathe([(0, .24), (.046, .24), (.046, .28), (.037, .29), (.037, .50), (.030, .52), (0, .52)], o, Y, sg(18)); hi and [g.lathe([(.034, y), (.042, y+.003), (.042, y+.013), (.034, y+.016)], o, Y, 16) for y in (.33, .37, .41, .45)]; g.lathe([(0, .0), (.016, .0), (.018, .01), (.018, .50), (.013, .53), (0, .53)], M(x, .10, z-.060), Y, sg(10)); g.lathe([(0, -.52), (.024, -.51), (.033, -.48), (.033, -.455), (0, -.455)], o, Y, sg(12), 'dark')
+        g.bar([M(x+s*.02, -.14, z+.068), M(x+s*.075, -.14, z+.110), M(x+s*.12, -.14, z+.175)], (0, 1, 0) if 0 else lambda j: (-s*.75, 0, .65), .15, .010); hi and [g.lathe([(0, -.07), (.011, -.07), (.011, .015), (.0075, .045), (0, .05)], M(x+s*(.030+.019*j), -.14, z+.094+.0185*j+.004*max(0, j-2)), Y, 8, 'brass') for j in range(5)]
+        b = Part('Barrel_Recoil_'+'ABCDEF'[i], o); bars.append(b); R_ = [(0, .44), (.026, .44), (.026, .56)]
+        if hi: R_ += [r for j in range(7) for r in ((.026, .57+.028*j), (.020, .575+.028*j), (.020, .586+.028*j), (.026, .592+.028*j))]
+        R_ += [(.024, .78), (.019, .80), (.0155, L-.13), (.0155, L-.10), (.022, L-.09), (.028, L-.01), (.028, L), (.018, L), (.0105, L-.03)]; b.lathe(R_, o, Y, sg(16), 'gun'); b.lathe([(.0105, L-.03), (.010, L-.13), (0, L-.13)], o, Y, sg(10), 'bore')
+    # the sight over the column on its two bent arms, the bars the layer leans on
+    [g.tube([M(e*.19, -.06, .05), M(e*.19, -.10, .20), M(e*.05, -.12, .27), M(0, -.12, .27)], .010, kk, 'rail') for e in (-1, 1)]; g.tube([M(0, -.12, .27), M(0, .20, .27)], .009, kk, 'rail')
+    for y, r0 in ((.20, .075), (-.12, .022)): o = M(0, y, .27+r0); [g.tube([o+V((r*math.cos(t), 0, r*math.sin(t))) for t in [2*pi*i/(22 if hi else 10) for i in range(22 if hi else 10)]], .004, 5 if hi else 3, 'dark', closed=True) for r in ((r0, r0*.5) if r0 > .05 else (r0,))]; r0 > .05 and [g.tube([o-d*r0, o+d*r0], .0025, 4 if hi else 3, 'dark') for d in (X, Z)]
+    return dict(apart=1, parts=[base, h, g]+bars, spec=SPEC, trunnion=T0, muzzles=[M(x, L, z) for x, z in GUN], soot=(L-.22, L-.005))

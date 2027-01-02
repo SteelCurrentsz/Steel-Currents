@@ -19,7 +19,7 @@ export const SEAPLANE_FITS = {
   // ---------------------------------------------------- the Royal Navy ----
   // The fixed cross-deck D-type abaft her hangars, built into her model (build/ships/repulse.py), a Walrus on it.
   repulse: {
-    aero: 'walrus', cross: true, at: [0, 8.02, -27.0], gauge: 2.0, front: 14.5, draw: false,
+    aero: 'walrus', cross: true, at: [0, 8.02, -27.08], gauge: 2.0, front: 14.5, draw: false,
   },
   // The Tiger's, across her forecastle deck abaft Q turret, built into her model (build/ships/tiger.py): one
   // Walrus on it, as the drawing of her rebuilt has it.
@@ -262,7 +262,7 @@ export const SEAPLANE_FITS = {
   // girder and turntable (build/catapult-clear.mjs, LIST).
   // The cross-deck D-type between her funnels, as the King George V's.
   // The Lion's, the King George V's again, built into her model (build/ships/lion.py).
-  lion: { aero: 'walrus', cross: true, at: [0, 7.62, -14.9], gauge: 2.0, front: 15.4, draw: false },
+  lion: { aero: 'walrus', cross: true, at: [0, 7.62, -13.45], gauge: 1.3, front: 15.0, draw: false },
   // Built into her model (build/ships/fiji.py) from side to side of her between her funnels.
   fiji: { aero: 'walrus', cross: true, at: [0, 7.65, 2.06], gauge: 1.6, front: 10.2, a: 6.7, draw: false },
   // Flush across her quarterdeck, between her after deckhouses.

@@ -1,3 +1,4 @@
+// Admiral Nakhimov (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 // DONOTREDO: the Nakhimov is the game's own model (build/ships/). Leave her and this file as they are.
 //
 // Admiral Nakhimov, a Project 1144 nuclear battlecruiser: twenty Granits under their

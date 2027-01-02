@@ -1,3 +1,4 @@
+# RN Soldati (Remodeled)
 """Steel Currents: Naval Battles. RN Soldati, the Regia Marina's fleet destroyers of 1937
 to 1942, with the third twin 120 mm amidships: three gunhouses, two triple banks of tubes,
 Breda 20 mm and 13.2 mm, one broad raked funnel.
