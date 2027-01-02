@@ -71,7 +71,7 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Renown (25 Dec 2026)
 - [x] Repulse (25 Dec 2026)
 - [x] Warspite (25 Dec 2026), upperworks traced again (2 Jan 2027)
-- [x] Vanguard (25 Dec 2026)
+- [x] Vanguard (25 Dec 2026; her upperworks off the owner's pictures 2 Jan 2027)
 - [x] Lion (25 Dec 2026)
 - [x] G3 (25 Dec 2026)
 - [x] N3 (25 Dec 2026)

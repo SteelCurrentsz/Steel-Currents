@@ -2959,7 +2959,8 @@ the ship's own. Her triple is `bl16l` in `royalnavy.py`; X, with the emergency d
 
 The Vanguard (`build/ships/vanguard.py`, `render/vanguard.js`) is as completed in 1946, off three views of her with her body plan. She brought
 `bof6` (the sextuple Bofors), `staag` (the self-aiming twin) and `bof1` (the power-worked single) to `royalnavy.py`; her B turret is `bl15v`, the
-15-inch house with the stand for the twin. `S1` to `S3` are her superstructure's decks, `B1` and `B2` her bridge tower's galleries, `OB` her open bridge.
+15-inch house with the stand for the twin. Everything over her deck is `vanguard_up.py`, traced off the
+owner's six pictures (2 Jan 2027): `D1` to `D3`, `GA`, `BR`, `OB`, `RM` are her decks going up, `SIX` the seats of her sextuples.
 
 The Warspite (`build/ships/warspite.py`, `render/warspite.js`) is as in 1943, off ONI 201 and a 1:350 kit's plans of her. No body plan
 of her turned up, so `warspite_lines.py` opens out the Iron Duke's sections to her size and lays her bulge over them: change
