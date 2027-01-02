@@ -23,22 +23,18 @@ tiger sl_gb20 6.1 20.27 25.5 1
 tiger sl_gb20 -6.1 20.27 25.5 -1
 tiger sl_gb44 5.7 18.07 18.4 1
 tiger sl_gb44 -5.7 18.07 18.4 -1
-bismarck sl_ger150 0 28.8 20.6 0
-bismarck sl_ger150 4.9 18.42 -5.3 1
-bismarck sl_ger150 -4.9 18.42 -5.3 -1
-bismarck sl_ger60 1.7 21.02 -7.3 1
-bismarck sl_ger60 -1.7 21.02 -7.3 -1
-bismarck sl_ger60 5.2 22.17 19.7 1
-bismarck sl_ger60 -5.2 22.17 19.7 -1
-tirpitz sl_ger150 0 28.8 20.6 0
-tirpitz sl_ger150 4.9 18.42 -5.3 1
-tirpitz sl_ger150 -4.9 18.42 -5.3 -1
-tirpitz sl_ger60 1.7 21.02 -7.3 1
-tirpitz sl_ger60 -1.7 21.02 -7.3 -1
-tirpitz sl_ger60 5.2 22.17 19.7 1
-tirpitz sl_ger60 -5.2 22.17 19.7 -1
-tirpitz sl_ger150 2.75 18.62 -22.4 1
-tirpitz sl_ger150 -2.75 18.62 -22.4 -1
+bismarck sl_ger150 0 25.57 20.3 0
+bismarck sl_ger150 4.1 18.62 -6.7 1
+bismarck sl_ger150 -4.1 18.62 -6.7 -1
+bismarck sl_ger150 4.3 16.02 -26.75 1
+bismarck sl_ger150 -4.3 16.02 -26.75 -1
+tirpitz sl_ger150 0 24.97 20.6 0
+tirpitz sl_ger150 4.4 18.95 1.5 1
+tirpitz sl_ger150 -4.4 18.95 1.5 -1
+tirpitz sl_ger150 3.75 18.38 -7.0 1
+tirpitz sl_ger150 -3.75 18.38 -7.0 -1
+tirpitz sl_ger150 4.15 15.07 -26.9 1
+tirpitz sl_ger150 -4.15 15.07 -26.9 -1
 napoli sl_eu75 2.5 14.95 18.5 1         # her upper bridge's planked after part
 napoli sl_eu75 -2.5 14.95 18.5 -1         # her upper bridge's planked after part
 repulse sl_gb44 3.95 18.18 -4.35 1         # the platform round her after funnel
@@ -53,6 +49,17 @@ rodney sl_gb44 3.3 18.2 -48.7 1         # funnel
 rodney sl_gb44 -3.3 18.2 -48.7 -1         # funnel
 rodney sl_gb44 2.75 18.37 -72.2 1         # mainmast
 rodney sl_gb44 -2.75 18.37 -72.2 -1         # mainmast
+akagi sl_jpn110 14.4 21.58 1.9 1         # the roof of the house abaft her tower
+akagi sl_jpn110 -14.95 15.42 -14.2 -1         # the walk between her high-angle tubs
+soryu sl_jpn110 12.3 11.45 7.0 1         # her port gallery, abaft the director's tub
+soryu sl_jpn110 -11.9 15.85 32.75 -1         # the platform abaft her island
+shokaku sl_jpn110 16.95 12.25 27.5 1         # her port gallery, abaft the director's chamber
+shokaku sl_jpn110 -15.6 16.47 31.9 -1         # the platform abaft her island
+shinano sl_jpn110 21.9 12.21 -7.75 1         # the cup of her port gallery
+shinano sl_jpn110 -23.9 16.36 16.6 -1         # the roof of her island's low fore house
+shinano sl_jpn110 -23.95 16.37 -15.0 -1         # the roof of her island's low after house
+taiho sl_jpn110 18.35 11.03 -6.6 1         # her port gallery, over the slung boat
+taiho sl_jpn110 -16.0 21.95 5.4 -1         # the after end of the air look-out's deck, abaft her funnel
 hipper sl_ger150 4.05 16.74 8 1         # the platform round her funnel
 hipper sl_ger150 -4.05 16.74 8 -1         # the platform round her funnel
 hipper sl_ger60 1.5 15.97 -18.9 1         # the stage on her mainmast
@@ -71,3 +78,7 @@ grafzeppelin sl_ger150 16.5 11.37 54 1         # the deck's edge, port forward
 grafzeppelin sl_ger150 16.88 11.37 34.8 1         # the deck's edge, port
 grafzeppelin sl_ger150 -14.2 24.52 32.75 -1         # tower
 grafzeppelin sl_ger150 -11.2 23.32 12.35 1         # funnel, after
+algerie sl_eu75 0 22.07 30.05 0         # the stage on her tower
+algerie sl_eu120 3.1 14.59 -12.1 1         # lamp tower, port
+algerie sl_eu120 -3.1 14.59 -12.1 -1         # lamp tower, starboard
+algerie sl_eu120 0 17.02 -12.2 0         # lamp tower, top

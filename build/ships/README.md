@@ -25,7 +25,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `wasp_lines.py`, `wasp.py` | USS Wasp in August 1942: off the Navy's booklet of her general plans as corrected on 23 September 1942 and her photographs of that year. Broader to port than to starboard to balance her island: two sets of sections on one keel (`lopsided` in `hullform.py`; `L` is her port side, `L.on(-1)` her starboard one) |
 | `ranger_lines.py`, `ranger.py` | USS Ranger in the winter of 1943-44: off the Navy's booklet of her general plans as corrected on 24 July 1944 and her photographs of 1942 to 1944. Her side goes up to her forecastle deck forward of frame 50; abaft it her flight deck stands over an open hangar; the cut-outs her six folding funnels rise through are steps in her flight deck's edge (`NOTCH`) |
 | `balao_lines.py`, `balao.py` | USS Balao as she came home early in 1945: off the Navy's booklets of general plans of her sisters Sand Lance (1943) and Clamagore, and her own photographs of October 1944 and early 1945. A submarine: her lines are written out as functions (`side(h, X)`), her round hull under a free-flooding casing with its limber holes cut through it, and her deck is laid slat by slat |
-| `algerie_lines.py`, `algerie.py`, `marine.py` | The Algérie as she steamed in 1941: off the US Navy's recognition plate of her (ONI 203, October 1942) and her published sizes, her photographs of 1935 and 1941 looked at for shapes. In metres; no body plan of her is to be had, so her sections are filled out to her displacement. `marine.py` holds the French Navy's guns, tubes, directors and derrick |
+| `algerie_lines.py`, `algerie.py`, `algerie_up.py`, `marine.py` | The Algérie, laid out over the owner's five pictures of her (2 Jan 2027), in metres. `marine.py` holds the French Navy's guns, tubes, directors and derrick |
 | `bearn_lines.py`, `bearn.py` | Béarn in the winter of 1939-40: off the photograph taken of her starboard side at Le Havre in July 1928, her whole side in 1935, a view of her deck and port side from the air, and her published sizes. In metres; no body plan of her is to be had, so her sections are filled out to her displacement. Her island stands on the chamber that cooled her smoke. Her guns are in `marine.py` |
 | `nagato_lines.py`, `nagato.py`, `ijn.py` | The Nagato as she fought in 1944: off the US Navy's recognition plate of her class (ONI 41-42, October 1942) and her published sizes, her photographs of 1941 to 1946 looked at for shapes. In metres; no body plan of her is to be had, so her sections are filled out to her displacement. `ijn.py` holds the Imperial Navy's guns, directors, radar aerials, crane and the platforms of a pagoda, for every Japanese ship |
 | `fuso44_lines.py`, `fuso_bridge.py`, `fuso_upper.py`, `fuso.py` | The Fusō as she was in 1944: her pagoda, level by level, is `fuso_bridge.py`; her funnel, searchlight towers, after tower, mast and boats `fuso_upper.py`; both drawn over two pictures of her given by the owner, whose cameras were worked out so that a height could be read off them (the models in them were never opened). Her published sizes give her hull. `fuso42.py` and `fuso_lines.py` are her as she was drawn first, kept because the Amagi, Ise, Kongō and Tosa read their navy's common gear out of them |
@@ -141,7 +141,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `vmf_mounts.py` | the Soviet fleet's, the same way: the 305, 180 and 152 mm turrets, the 130, 100, 85, 45 and 37 mm guns and the 533 mm torpedo tubes (all on no ship yet) |
 | `usn_mounts.py` | the United States Navy's, made the same way: the 20 mm Oerlikon on its Mark 4 pedestal and the twin and quadruple 40 mm Bofors with their platforms, the twin 5-inch/38 gun house, the 21-inch quintuple torpedo tubes hooded and open, the four-canister Harpoon launcher, the Mark 41's lids by eight and by thirty-two, the Phalanx early and late, the battleship, large cruiser and cruiser turrets from the Iowa's 16-inch to the Brooklyn's 6-inch, the 5-inch singles (/38 closed and open, /25, /51), the quadruple 1.1-inch, the twin 3-inch/50, the triple and quadruple torpedo tubes (on no ship yet) |
 | `roma_lines.py`, `roma_up.py`, `roma_fc.py`, `regia.py`, `roma.py` | RN Littorio (`roma` in the files: she was the Roma in the game till 2 Jan 2027), over the owner's three pictures, a camera solved for each: the round bridge tower storey by storey, the directors, funnels, after tower, boats, the forecastle with its bands, anchors and cables, the quarterdeck with its catapult and crane, her screws and rudders. Her side leans in to a deck edge a metre or two narrower than her waterline. Nothing is hung on her walls that the pictures do not show (`skip` in `FIT`). The name and the eagle on her stern in the pictures are left off. `regia.py` is the Italian navy's guns, and other Italian ships take `scuttle`, `strake`, `sight`, `one_anchor`, `solid`, `round_` and `catapult_seat_low` from `roma.py`: keep those |
-| `trento_lines.py`, `trento.py` | RN Trento as she fought in 1940 and 1941, off the US Navy's recognition plate of her sister the Trieste and photographs of the two; her guns are in `regia.py` |
+| `trento_lines.py`, `trento.py`, `trento_up.py` | RN Trento, (Remodeled) off the owner's photographs of her (January 2027); her 100 mm, 37 mm and 20 mm are in `regia.py` |
 | `doria_lines.py`, `doria.py` | RN Andrea Doria: the US Navy's recognition plate of her class of 1943 (ONI 202), photographs of her at Malta in September 1943 and of the Caio Duilio |
 | `borgia_lines.py`, `borgia.py` | RN Cesare Borgia, never built: drawn for the game out of the Garibaldi (the US Navy's recognition plate of her, ONI 202 of June 1943), photographs of the Duca degli Abruzzi and the Littorios' ways of doing things |
 | `aquila_lines.py`, `aquila.py` | the carrier Aquila, off the photographs of her from 1943 to 1951 |
@@ -318,38 +318,23 @@ was not downloaded, opened or used.
 
 946,000 faces with her mountings. Her kit is `kriegsmarine.py`, for every German ship.
 
-### Her new upperworks (30 December 2026)
+### Her upperworks (2 January 2027)
 
-What the game draws is now `bismarck41.py`: `python build/ships/run.py bismarck41
-assets/models/KMS-Bismarck-blender.glb`, then `sheet.py bismarck:bismarck41`. Her hull, bottom,
-forecastle, quarterdeck, rings and guns are still `bismarck.py`'s and `kriegsmarine.py`'s, as above; her
-superstructure, bridge tower, conning tower, funnel, after house, masts, directors, boats and cranes are
-new, in `may41/`. Their heights and outlines were worked out from three reference pictures of a model of
-her that the owner supplied, at the owner's asking, by solving where each picture's camera stood; no model file was
-opened. `bismarck.py` stays as it was because the Tirpitz is built on it.
-
-576,000 faces with her mountings.
+`bismarck41.py` puts her together and `bismarck_up.py` draws her upperworks, traced off five pictures the owner supplied: where each picture's
+camera stood was worked out first, then every height and outline was read through it. `python build/ships/run.py bismarck41
+assets/models/KMS-Bismarck-blender.glb`, then `sheet.py bismarck:bismarck41`.
 
 Her deck's outline abaft her mainmast, and her sister's, was drawn again the same day off a picture from over her
 that the owner supplied: one even curve in to a narrow, rounded stern (`EDGE` and `plan` in `bismarck_lines.py`).
 
 ## KMS Tirpitz
 
-As she lay in the Altafjord in the winter of 1943-44. Her hull, houses and turrets are her sister's
-(`tirpitz.py` imports `bismarck.py`), and what differed on her is drawn anew: both after flak
-directors in their balls, the longer cranes lying fore and aft along her boat deck, the 10.5 cm pair
-beside her funnel moved out over her side, two quadruple banks of 53.3 cm tubes on her upper deck, the
-mainmast with no crow's nest and a long gaff, the radar's cabin over her foretop's rangefinder,
-ten fourfold 2 cm and twelve single.
+Traced off the owner's five pictures of her the same way (2 January 2027): `tirpitz43.py` puts her together, `tirpitz_up.py` draws her upperworks. Her
+hull, its fittings and its ends are her sister's, fuller amidships by her pictures. *Measured* off the pictures: her bridge, tower, foretop and radars,
+funnel and its two lamp niches, houses, masts, directors, boats, cranes, and every gun's place. *Worked out*: the crane's gallows, drawn lower than it is so that
+the catapult's car passes, and the recess in her side behind the first 15 cm, which the pictures hide.
 
-*Measured* off the American navy's recognition plate of her (profile and plan, declassified): the
-cranes', directors', tubes' and guns' places. *Off photographs* of her broadside in the Altafjord: the
-gaff and its struts, the radar cabin, the after balls. *Off the published tables of her refits*: how
-many 2 cm she had. *Worked out*: where some of the fourfold 2 cm stood (the two on her turrets' roofs are
-certain, those on her upper deck and hangar less so), the insides of the tubes' carriage. Her 10.5 cm
-are all on the LC/31 mounting like her sister's, at the owner's asking.
-
-1,053,000 faces with her mountings.
+720,000 faces with her mountings.
 
 ## KMS Scharnhorst
 
@@ -479,8 +464,9 @@ Two things stand otherwise than on the plans, for the Walrus the game keeps on h
 
 ## HMS Illustrious
 
-As she was built, 1940: sixteen 4.5-inch in eight twin between-deck mountings, six eight-barrelled pom-poms, four fourfold
-half-inch (drawn, not on her sheet), two lifts, seven wireless masts standing.
+(Remodeled) in January 2027 off the owner's photographs of her: her island, bridge, funnel, mast, her deck's edge and her
+boats' bay (`illustrious_up.py`). Sixteen 4.5-inch in eight twin between-deck mountings, six eight-barrelled pom-poms, seven
+twin 20 mm, two lifts. What follows on her plans is still true of her hull.
 
 *Measured* off the Admiralty's drawings of her and the Victorious of November 1936: the profile, the flight deck, the three
 bridges, the upper and lower galleries, the after end of her upper gallery deck, and twelve sections, which her hull's lines are

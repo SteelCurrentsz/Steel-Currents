@@ -1,3 +1,4 @@
+// Soryu (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 // Steel Currents: Naval Battles. This model was made for the game and is the game's own;
 // her files carry its mark (see build/brand.mjs).
 //
@@ -20,19 +21,18 @@ const SHIP = carrier({
   id: 'soryu', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js);
   // her flight deck planked, as a Japanese carrier's was, in the Satsuma's teak.
-  paints: { ...SATSUMA_GEAR, flightDeck: 0x736c66 }, look: 'satsuma', weathered: true, lift: false,
+  paints: { ...SATSUMA_GEAR, flightDeck: 0x736c66 }, look: 'satsuma', weathered: false, lift: false,
   lifts: [
-    // No.1, forward of her island: the biggest, sixteen metres across.
-    { z: 36.4, hw: 8.0, hd: 6.0, ch: 0.6 },
-    // No.2, amidships.
-    { z: -19.9, hw: 6.5, hd: 6.0, ch: 0.5 },
+    // No.1, abreast of her island: the biggest.
+    { z: 39.05, hw: 7.0, hd: 5.6, ch: 0.8 },
+    // No.2, amidships, a little to starboard.
+    { z: -17.1, x: -1.6, well: true, hw: 5.9, hd: 5.8, ch: 0.8 },
     // And No.3, aft: the one that works her launches and her recoveries.
-    { z: -75.0, hw: 5.9, hd: 5.25, ch: 0.5 },
+    { z: -75.25, x: -1.0, well: true, hw: 5.9, hd: 5.25, ch: 0.7 },
   ],
   // Her upper hangar, under her flight deck, its deckhead the underside of it.
-  hangar: { y: 7.5, top: 12.2, z: [-84, 84], hw: 7.2 },
+  hangar: { y: 8.2, top: 12.95, z: [-86, 86], hw: 7.2 },
   citadel: { z: [-52, 56], deck: 3.0, top: 3.4, foot: -2.6 },
-  // Her deck is rounded over at both ends by her own plating, and carried on under it to meet it.
   ends: { aft: 0, fwd: 0, lap: [0.1, 0.1] },
 });
 

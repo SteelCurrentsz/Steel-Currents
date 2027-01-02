@@ -11,9 +11,9 @@ import { cutShip } from './ships/prepare.mjs';
 
 await cutShip({
   name: 'Illustrious', id: 'illustrious', src: 'assets/models/HMS-Illustrious-blender.glb',
-  credit: 'HMS Illustrious, made for Steel Currents', loa: 229.5, draught: 8.53, asMade: true, deckFallback: 4.94,
-  carrier: { deck: 'Flight_Deck', minY: 9.9,
-    // Level at 11.8 m, and rounded down over her last seventy feet.
-    profile: [[-116, 10.18], [-114.485, 10.363], [-109.911, 10.912], [-106.253, 11.247], [-102.291, 11.521], [-97.719, 11.72], [-92.537, 11.796], [120, 11.796]],
-    tol: 0.02, island: { x0: -20, x1: -7.2, z0: 1.5, z1: 32, face: -9.45, snug: true } },
+  credit: 'HMS Illustrious, made for Steel Currents', loa: 229.5, draught: 7.99, asMade: true, deckFallback: 5.48,
+  carrier: { deck: 'Flight_Deck', minY: 10.4,
+    // Level at 12.34 m, and rounded down at both her ends.
+    profile: [[-114.483, 10.912], [-109.911, 11.46], [-106.253, 11.796], [-102.291, 12.07], [-97.719, 12.268], [-92.537, 12.344], [94.915, 12.344], [101.62, 12.162], [108.5, 11.933], [116, 11.887]],
+    tol: 0.02, island: { x0: -20, x1: -7.2, z0: -15.4, z1: 53.0, face: -9.45, snug: true } },
 });

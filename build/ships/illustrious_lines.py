@@ -7,7 +7,7 @@ height over it, up to her flight deck, for the galleries' plating (her sponsons 
 from kitship import table, lerp
 from hullform import Form, fair
 
-FT = .3048; TIP = 3.3; f = lambda a: a+TIP; DR = 28.0                                     # a: feet aft of her forward perpendicular
+FT = .3048; TIP = 3.3; f = lambda a: a+TIP; DR = 26.2                                     # a: feet aft of her forward perpendicular
 HD, LG, UG, FD = 44.2, 51.6, 59.1, 66.7                                                     # hangar deck, lower and upper galleries, flight deck
 KEEL = [(0, 0), (f(604), 0), (f(612), 1.2), (f(622), 5.4), (f(632), 10.2), (f(644), 14.4), (f(656), 16.9), (f(668), 17.8), (f(690), 17.8), (f(701.4), 17.8), (f(704), 18.6), (f(710), 24)]
 DECK = [(0, HD), (f(718.5), HD)]

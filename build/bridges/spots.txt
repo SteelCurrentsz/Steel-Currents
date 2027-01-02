@@ -4,7 +4,7 @@ richelieu 16.25 6.8 c
 dunkerque 16.25 12.0 c
 lorraine 16.4 9.4 c
 conde 11.65 32 c
-algerie 14.52 35.21 c
+algerie 12.05 35.3 c
 hood 18.1 37.6 c
 g3 22.3 22.5 c
 n3 22.4 10.4 c
@@ -27,8 +27,8 @@ hclass 11.4 20 c
 kurfurst 15.4 32.9 c
 hannover 16.2 30.4 c
 hagen 15 28.4 c
-bismarck 16.1 35.0 c
-tirpitz 16.1 35.0 c
+bismarck 22.0 19.3 c
+tirpitz 21.46 19.4 c
 scharnhorst 12.8 30 c
 hildebrand 13.4 33.3 c
 frithjof 16.9 34.5 c
@@ -42,7 +42,7 @@ roma 19.67 15.9 c
 morosini 11.18 30.6 c
 doria 15.95 19.15 c
 napoli 12.25 27.85 c
-trento 12.12 37.1 c
+trento 12.12 36.6 c
 borgia 16.52 28.8 c
 soldati 6.23 29 c
 satsuma2 34.6 16.3 c
@@ -127,10 +127,10 @@ fletcher 8.7 24.4 c
 evarts 10.05 19.6 c
 bearn 21.02 23.30 c -17.55
 implacable 21.05 31.0 c -12.5
-illustrious 18.1 28.7 o -12.5
-shinano 22.05 14.3 c -22.20
-taiho 18.88 29.8 c -15.95
-soryu 16.98 37.4 c -13.25
+illustrious 19.3 30.5 c -13.4
+shinano 20.81 11.6 c -21.87
+taiho 19.5 30.4 c -16.3
+soryu 17.66 43.14 c -11.5
 casablanca 15.3 36.5 c -14.6
 bogue 18.8 29.9 c -14.6
 cdg 33.52 47 c -17.9
@@ -146,8 +146,8 @@ ranger 25.04 2.26 c -12.39
 wasp 25.61 20.12 c -9.97
 grafzeppelin 16.0 54 c -13
 aquila 26.32 20.4 c -15.95
-akagi 26.99 25.4 c 14.85
-shokaku 19.21 45.1 c -14.0
+akagi 24.86 10.78 c 14.4
+shokaku 19.71 43.5 c -13.9
 hosho 9.53 58.55 c
 ryujo 11.32 68.7 c 0
 tiger 23.6 34.0 o

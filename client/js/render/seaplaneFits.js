@@ -197,9 +197,6 @@ export const SEAPLANE_FITS = {
   },
 
   // ----------------------------------------------------- the others ----
-  // The Trento's laid along her forecastle before her turrets, her scout thrown off over her bow
-  // (build/ships/trento.py draws the girder).
-  trento: { aero: 'ro43', at: [0, 7.00, 65.4], base: 0, back: -6.0, front: 6.0, a: 0.5, gauge: 1.24, draw: false },
   // The Littorio's on its turntable right aft on her quarterdeck, its long end on the curved rail (build/ships/roma.py),
   // stowed pointing ahead and trained out over her side, as the owner's picture of her stern has it.
   roma: {
@@ -221,10 +218,11 @@ export const SEAPLANE_FITS = {
     aero: 'loire', at: [0.05, 10.8, -95], base: 0, back: -8.4, front: 13.8, a: -4.4, out: 1.2, gauge: 1.7, draw: false,
     own: [[-1.95, 2.05, 8.68, 11.1, -104.1, -80.4]],
   },
-  // Hers along her port side on its column abreast her funnel (build/ships/algerie.py),
-  // stowed pointing ahead and trained out over her port bow.
+  // Her own girder on the drum abreast her funnel (build/ships/algerie_up.py), stowed pointing
+  // ahead with her scout over the drum and trained out over her port bow.
   algerie: {
-    deep: 0.55, aero: 'loire', at: [7.95, 10.82, 8.6], base: 0, back: -8.3, front: 11.1, a: -1, out: 1.2,
+    aero: 'loire', at: [8.05, 8.84, 4], base: 0, back: -8.25, front: 14.55, a: -1.1, out: 1.2, gauge: 1.0, draw: false,
+    own: [[7.3, 9.4, 7.3, 9.4, -4.45, 18.8], [7.0, 9.1, 6.7, 7.6, 3, 5]],
   },
   // Her own girder on its drum on her quarterdeck (build/ships/lorraine.py), stowed pointing ahead
   // with her scout at its after end and trained out over her side.
@@ -246,11 +244,11 @@ export const SEAPLANE_FITS = {
   // built into her model (build/ships/bismarck41.py), throwing an Arado off either beam: her
   // two stand on it tail to tail.
   bismarck: {
-    aero: 'arado', cross: true, at: [0, 9.5, -10], gauge: 1.9, front: 17, a: 6.75, draw: false,
+    aero: 'arado', cross: true, at: [0, 9.7, -9.8], gauge: 1.9, front: 17, a: 6.75, draw: false,
   },
   // Her sister's is the same, with four aboard.
   tirpitz: {
-    aero: 'arado', cross: true, at: [0, 9.5, -10], gauge: 1.9, front: 17, a: 6.75, draw: false,
+    aero: 'arado', cross: true, at: [0, 9.7, -9.8], gauge: 1.9, front: 17, a: 6.75, draw: false,
   },
   // Hers on their columns at the fore end of her flight deck (build/ships/aki.py).
   aki: { deep: 0.7, aero: 'suisei', pair: true, at: [17.2, 18.4, -49.6], base: 0, out: 1.0, back: -6.0, front: 15.0, a: -1 },

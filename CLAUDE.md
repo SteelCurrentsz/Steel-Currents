@@ -2833,9 +2833,10 @@ funnels stand up through steps in her flight deck's edge, and all of her outboar
 The Balao (`balao.py`) is a submarine: `balao_lines.py` writes her side out as a function of height and place, her casing over her
 round hull. Her sides are in the Satsuma's greys and her deck near black (`mats` in `prepare.mjs` gives a material a paint of its
 own); `edgeSeal` stops at y 1.2, short of her planking, or cutting her takes minutes. Her periscopes rise out of her two shears.
-The Algérie (`algerie.py`, the French guns and directors in `marine.py`) is off the US Navy's recognition plate of October 1942
-and her published sizes; no body plan of her is to be had, so `algerie_lines.py` fills out her sections to her displacement. Frames
-there are metres. Her tubes stand on her main deck under the gallery her after 100 mm stand on.
+The Algérie (`algerie.py`, `algerie_up.py`, `algerie_lines.py`; 2 Jan 2027) is laid out over the owner's five pictures: closed bridge in two
+tiers (`F1`, `F2`) before an oval tower, one funnel under a slanted hood, her red forecastle deck painted into the hull itself (`steel_deck`). Her catapult's
+girder is her own (`catapult()`, `own` in her fit). What stands in `algerie.py` from `core()` on is her old upperworks: eleven other ships borrow from it.
+`FACE_BACKS` in a ship's script turns glass and black linings that show their backs (`faceout.backs`); `FACE_SKIP` names parts `faceout.each` leaves alone.
 The Béarn (`bearn.py`) is measured off the photograph of her at Le Havre in July 1928 and her side in 1935, by her published
 sizes; her flight deck is level amidships and slopes 4.5 degrees down to each end (`FDY(z)`, and `carrier.profile` in
 `prepare-bearn-hull.mjs`: keep the two the same). Her side is carried up over her upper deck by `W(z)`, and her island stands out
@@ -2875,15 +2876,13 @@ The Bismarck is the game's own model too (`build/ships/bismarck.py`, her guns an
 and her middle 15 cm turrets have rangefinder arms the others lack (`s15c28r`), one battery with
 them in `SHEET`. Her Arados' wings clear her hangars and cranes by a hand (`seaplaneFits.js`): run
 `build/catapult-audit.mjs bismarck` if any of the three moves.
-Since 30 Dec 2026 her model is `build/ships/bismarck41.py`: bismarck.py's hull, decks and guns under new
-upperworks (`build/ships/may41/`, drawn in Blender's axes, +Y her bow), laid out off pictures the owner
-supplied, at the owner's asking. Write her sheet with `sheet.py bismarck:bismarck41`. Her bridge tower's heights and
-outlines (`AB`, `MB`, `TB` in `may41/specs.py`, `bridge_tower.py`) were measured by solving the camera of the owner's
-picture of 30 Dec against known stations: change one, then re-seat her lamps (`lampSeats.js`, `seatfix.txt`) and light flak.
-The Tirpitz (`build/ships/tirpitz43.py`, `render/tirpitz.js`) stands under the same upperworks since the same day: `hers()`
-there sets what differs (`SISTER`, her cut-back waist, her foretop's radar cabin in `radar_stack`), and her tubes, cranes, guns and
-mainmast are her own, off `tirpitz.py`, which it still imports. A change to bismarck.py or to `may41/` is a change to
-both (run both). `sheet.py tirpitz:tirpitz43`; two of her fourfold 2 cm ride on Bruno's and Caesar's roofs (`on` in her SHEET).
+Since 2 Jan 2027 she is laid out over the owner's five pictures: `bismarck41.py` puts her together, `bismarck_up.py` has her upperworks, and her lines were
+corrected to the pictures in `bismarck_lines.py` (the Tirpitz has them too). Plating bare, no `FIT`. Write her sheet with `sheet.py bismarck:bismarck41`. The captain
+stands in her admiral's bridge (`AB`, floor 21.97): move it and its rows in `spots.txt` and `cfg.txt` move. Her cranes' gallows are drawn lower than in the
+pictures and their lines lie along the jib, or the catapult's car and a scout's floats strike them (run `catapult-audit.mjs bismarck`).
+The Tirpitz (`tirpitz43.py`, `tirpitz_up.py`; 2 Jan 2027) is laid out over the owner's five pictures: her sister's lines, fuller amidships (`SISTER` in `bismarck_lines.py`,
+set by `tirpitz43.py` before anything is imported), her own upperworks, 38 cm paint and 15 cm houses (`house38t`, `house15t`). A change to `bismarck_up.py`'s hull parts or helpers
+is hers as well: run both. `sheet.py tirpitz:tirpitz43`; torpedo mounts by hand. A fourfold 2 cm rides on Bruno's roof. Never lay two faces of one plate in the same place: they come out black (`leaf`).
 The Scharnhorst (`build/ships/scharnhorst.py`, lines in `scharnhorst_lines.py`, `render/scharnhorst.js` on
 `scharnhorstHull.data.js`) borrows bismarck.py's helpers for walls, screens and platforms and sets `bk.on` to
 her own deck. Her catapult's girder is the game's (it trains); her model carries the turntable.
@@ -3008,6 +3007,10 @@ as saved load outs know her by it. She is laid out over the owner's three pictur
 leaves the plain deck out under them): laid over it they flickered. A dozen other ships' scripts take `sight`, `scuttle`, `strake`, `one_anchor`, `solid`, `round_` and
 `catapult_seat_low` from `roma.py`. Her catapult's turntable is right aft (`CZ`) and its long end rides the curved rail: move it and her fit, `run` and arcs follow.
 The Guangzhou and the Charles de Gaulle (2 Jan 2027) are laid out the same way. The Charles de Gaulle has no tractors or cars on her deck (owner's word).
+The Akagi, Sōryū, Shōkaku, Taihō and Shinano (2 Jan 2027) are laid out the same way: `<ship>_form.py` is the hull (`stepform.StepHull` over the old body under water), `<ship>_up.py`
+all that stands on it, `<ship>42.py` the old script, which others still import: **leave it**. Their lifts are a little larger than in the pictures, so that the aircraft fit. The Taihō's crane stands
+at her deck's edge, not on the deck as her picture has it: aeroplanes run there. A boat drawn into a piece with others can come out inside out: give each a piece of its own (`afloat` in taiho_up.py). The Shinano's after lift lies where her aircraft catch their wires, as the pictures have it, so her forward one works them (`strike: 0`);
+her starboard side under the deck is worked out from her port side.
 A Sadral's six cells are `mistral` in `shared/launch.js`: a test measures them off her model.
 
 There are no naval mines: they were taken out and the S-100 is a torpedo boat.

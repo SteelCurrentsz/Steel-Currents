@@ -1,22 +1,24 @@
-"""Steel Currents: Naval Battles. The cruiser Algérie, flagship of the Toulon squadron, as she
+"""Algérie (Remodeled)
+Steel Currents: Naval Battles. The cruiser Algérie, flagship of the Toulon squadron, as she
 steamed in 1941: eight 203 mm in four twins, twelve 100 mm in six, two triple banks of 550 mm
-tubes under her gallery, four twin 37 mm and four quadruple 13.2 mm, one funnel under its hood
+tubes under her gallery, six open and four closed twin 37 mm, one funnel under its hood
 and the tower that no French cruiser before her had.
 
-Where things stand along her and how high is off the US Navy's recognition plate of her (ONI
-203, October 1942: her side and her deck from above), her published sizes, and what the French
-Navy's own description of her says of each level of the tower, the lamps on their platform, the
-funnel, the boats. Their shapes are drawn for the game with her photographs of 1935 and 1941 to
-look at. Metres: x to port, z ahead of her middle, y over her waterline. The girder of her
-catapult and her big searchlights are the game's own (seaplaneFits.js, shared/lampSeats.js)."""
+She is laid out over the owner's five pictures of her (2 Jan 2027): each picture's camera was
+worked out from points of known place and everything measured through two or more of them. All
+that stands on her deck is in algerie_up.py; here are her hull, her side, her underwater gear
+and her seats. Metres: x to port, z ahead of her middle, y over her waterline.
+"""
 from marine import *
 from hullform import FT
-from algerie_lines import L, STATIONS, STERN, F0, T0
+from algerie_lines import L, STATIONS, STERN, F0, DW as T0
 from parts import anchor, bilge_keel, rudder
 import marine as mn
 import random
 from usn_battleship import side, dress, light_shield
 from decks import *
+import algerie_up as up
+from algerie_up import outside
 
 P.port_seg = 14; P.door_seg = 2; tube_ = P.tube
 P.tube = lambda s, pts, r, seg=8, *a, **k: tube_(s, pts, r, 4 if r <= .052 and seg == 5 else seg, *a, **k)
@@ -27,33 +29,31 @@ SP, P1, P2, P3, PL, SL, TP, DR = 8.2, 11.9, 14.5, 16.75, 20.4, 24.4, 27.7, 30.2 
 PG, SD, SH = 10.75, 17.0, 19.1                                                    # the light guns' platform aft; the after searchlights' deck, the house on it
 
 
-KINDS = mn.KINDS
-TT = [(51.7, 6.42), (42.0, 9.36), (-36.0, 9.36), (-45.8, 6.36)]
-SEATS = [('t203f' if i in (0, 3) else 't203fr', f'Turret_{i+1}', 0, v, z, 0 if i < 2 else pi) for i, (z, v) in enumerate(TT)]
-HX, HZ = 8.05, (25.5, -5.05, -11.8)                                              # her 100 mm: off her middle, along her
-TX, TZ = 8.12, .35                                                               # her tubes
-A37 = [(5.05, 35.3, SP, .5), (3.75, -19.6, PG, 1.7)]; A13 = [(4.75, 20.7, P1, 1.57), (3.9, -24.3, PG, 1.9)]
+KINDS = {**mn.KINDS, 't203f': (outside(up.house203), 2), 't203fr': (outside(up.house203r), 2), 't203fl': (outside(up.house203l), 2), 's100f': (outside(up.house100), 2), 'aa37c': (outside(up.closed37), 2)}
+TT = [(50.75, 5.3), (41.15, 7.95), (-37.35, 7.3), (-46.7, 4.72)]
+SEATS = [(('t203f', 't203fr', 't203fl', 't203fr')[i], f'Turret_{i+1}', 0, v, z, 0 if i < 2 else pi) for i, (z, v) in enumerate(TT)]
 for sg, s in ((1, 'P'), (-1, 'S')):
-    for i, z in enumerate(HZ): SEATS.append(('s100f', f'Hundred_{s}{i+1}', sg*HX, SP+.03, z, 0))
-    SEATS.append(('tt3f', f'Tubes_{s}', sg*TX, MD(TX, TZ)+.02, TZ, 0))
-    for i, (x, z, v, a) in enumerate(A37): SEATS.append(('aa37f', f'Twin37_{s}{i+1}', sg*x, v+.03, z, sg*a))
-    for i, (x, z, v, a) in enumerate(A13): SEATS.append(('aa13q', f'Quad13_{s}{i+1}', sg*x, v+.03, z, sg*a))
+    for i, z in enumerate(up.HZ): SEATS.append(('s100f', f'Hundred_{s}{i+1}', sg*up.HX, up.sp(0, z)+.04, z, 0))
+    SEATS.append(('tt3f', f'Tubes_{s}', sg*up.TX, MD(up.TX, up.TZ)+.02, up.TZ, 0))
+    for i, (x, z) in enumerate(up.CL): SEATS.append(('aa37c', f'Closed37_{s}{i+1}', sg*x, MD(x, z)+.02, z, sg*(1.15 if i == 0 else 1.95)))
+    for i, (x, z, v) in enumerate(up.OG): SEATS.append(('aa37f', f'Twin37_{s}{i+1}', sg*x, (v if v else MD(x, z))+.03, z, sg*(.5 if i == 0 else 2.5)))
 
-SHEET = {'main': ['t203f', 't203fr'], 'sec': ['s100f'], 'aa': [
-    ('aa37f', '37mm Mle 1933 twin', 37, .35, 3000, 'aa37', (-.26, 1.4), ['Her four twin 37 mm: abreast her No.2 turret, and on the platform before her after mast.']),
-    ('aa13q', '13.2mm Hotchkiss quad', 13.2, .12, 1500, 'aa20q', (-.17, 1.5), ['Four quadruple 13.2 mm Hotchkiss: on the wings of her bridge and on that platform.'])]}
-FIT = dict(seed=34, dense=1.35, bridges=('Bridge', 'Navigating_Bridge', 'Tower', 'Tower_Top'))
+SHEET = {'main': ['t203f', 't203fr', 't203fl'], 'sec': ['s100f'], 'aa': [
+    ('aa37f', '37mm Mle 1933 twin', 37, .35, 3000, 'aa37', (-.26, 1.4), ['Six open twin 37 mm: two on her forecastle, four on the two floors of the gun house abaft her lamp tower.']),
+    ('aa37c', '37mm ACAD twin', 37, .22, 3400, 'aa37c', (-.2, 1.4), ['Four closed twin 37 mm on her main deck, abreast her bridge and under her motor boats.'])]}
 VIEWS = {'bow': ((-62, 24, 138), (0, 7, 22), 32), 'quarter': ((62, 25, -140), (0, 6, -22), 32), 'port': ((245, 14, 0), (0, 10, 0), 44), 'stbd': ((-245, 14, 0), (0, 10, 0), 44), 'top': ((0, 256, 0), (0, 0, .01), 43),
          'bridge': ((-30, 24, 66), (0, 18, 28), 38), 'bridgeaft': ((30, 29, -2), (0, 18, 26), 40), 'fcsl': ((22, 18, 104), (0, 6, 66), 42), 'waist': ((-40, 17, -6), (0, 9, 6), 48), 'waist2': ((42, 20, 26), (0, 10, 2), 46),
          'after': ((-30, 24, -52), (0, 11, -20), 44), 'quarterdeck': ((28, 22, -98), (0, 6, -62), 44), 'stern': ((-24, 12, -118), (0, 3, -86), 38), 'under': ((-38, -14, -112), (0, -4, -70), 34), 'towertop': ((-14, 34, 48), (0, 28, 28), 40)}
 LAMPS = []
+FACE_JUDGE = True; FACE_EACH = (3.5, 37, -95, 95, 11.5, .3, 2, 4, (.05, .5, 1.1, -.35)); FACE_BACKS = .45; FACE_SKIP = ('Boats',)
 
 
 def build():
-    out = []; H = P('Hull'); L.shell(H, STATIONS, STERN, rows=34, camber=CAM, across=12, paint=lambda z: 'deck' if -19 < z < 33 else 'wood'); H.crease = 40; out.append(H)
-    underwater(out); sides(out); forecastle(out); core(out); galleries(out); lower_bridge(out); nav_bridge(out); tower(out); tower_top(out)
-    funnel(out); waist(out); lamp_tower(out); after(out); masts(out); quarterdeck(out); rigging(out)
-    return out, stand(out, SEATS, KINDS, crease_by={'t203f': 30, 't203fr': 30, 's100f': 28})
+    """Her hull, and on it her upperworks out of algerie_up.py. What is drawn lower down in this file from core() on is what she wore before: other ships still borrow from it."""
+    up.lend(globals()); LAMPS.clear(); out = []; H = P('Hull'); up.steel_deck(H); L.shell(H, STATIONS, STERN, rows=34, camber=CAM, across=12, paint=up.deck_paint); H.crease = 40; out.append(H)
+    underwater(out); sides(out)
+    for f in (up.forecastle, up.spar, up.deck_gear, up.catapult, up.bridge, up.posts, up.tower, up.funnel, up.lamp_tower, up.gun_house, up.waist, up.quarterdeck, up.rigging): f(out)
+    return out, stand(out, SEATS, KINDS, crease_by={'t203f': 30, 't203fr': 30, 't203fl': 30, 's100f': 28, 'aa37c': 26})
 
 
 def lit(p, a, b, v, step, r=.16, sg=(1, -1), off=.5, skip=()):
@@ -70,9 +70,9 @@ def knees(p, pts, inner, y, drop, th=.05, sg=(1, -1)):
 # ---- below her waterline ---------------------------------------------------------------------------
 def underwater(out):
     K = P('Keel'); K.crease = 40; out.append(K); q = lambda x0, z0, y0, x1, z1, y1, arms, d: (x0/FT, fr(z0), hf(y0), x1/FT, fr(z1), hf(y1), [(fr(z), a/FT, b/FT) for z, a, b in arms], d)
-    K_.screws(K, [q(4.75, -44.5, -4.0, 6.2, -62.2, -4.05, ((-60.8, 3.5, 6.35), (-53.4, 4.2, 5.6)), 5.4), q(2.75, -58.5, -4.25, 3.0, -74.6, -4.15, ((-73.2, 1.0, 3.9),), 7.6)])
-    rudder(K, [(-5.72, -78.4), (-4.0, -78.0), (-3.2, -77.9), (-1.6, -78.0)], [(-5.72, -83.6), (-3.4, -84.3), (-1.2, -84.4)], .6); K.lathe([(.4, -2.4), (.4, -1.0)], 0, 0, -80.0, 'y', 20, 'hull')
-    bilge_keel(K, L, -28, 26, y=lambda z: -4.55+.5*((z-2)/30)**2, d=.75)
+    K_.screws(K, [q(4.75, -48.5, -4.85, 6.58, -67.3, -5.45, ((-65.9, 3.4, 6.3), (-58.0, 4.6, 6.2)), 5.4), q(2.75, -63.5, -5.35, 3.0, -80.7, -5.62, ((-79.3, .6, 3.2),), 7.6)])
+    rudder(K, [(-7.12, -81.95), (-5.16, -81.82), (-5.12, -84.25), (-2.45, -84.3)], [(-7.12, -87.7), (-6.8, -87.87), (-2.45, -87.87)], .56); K.lathe([(.3, -3.2), (.3, -1.5)], 0, 0, -84.9, 'y', 20, 'hull')
+    bilge_keel(K, L, -26.4, 22.6, y=lambda z: -5.5+.5*((z-2)/30)**2, d=.75)
 
 
 # ---- on her side ----------------------------------------------------------------------------------------
@@ -87,36 +87,26 @@ def sides(out):
     F = P('Hull_Fittings'); out.append(F)
     F.tube([(0, h, z+.02) for h, z in [(v-T0, F0-L.stem(v/FT)) for v in (3.4, 4.4, 5.4, 6.4, 7.6, 9.2, 11, 12.6, 14.0)]], .07, 8, 'hull')
     for sg in (1, -1):
-        F.tube([(sg*(ME(z)+.014), L.sheer(z)+.014, z) for z in [lerp(-91.2, 92.6, i/120) for i in range(121)]], .055, 6, 'grey')                              # her waterway bar
-        strake(F, sg, -43, 57, 4.28, .06); strake(F, sg, -88, -43.6, lambda z: L.sheer(z)-1.95, .03); strake(F, sg, 57.6, 79.4, lambda z: L.sheer(z)-2.15, .03); strake(F, sg, -78, -40, 2.55, .028)              # the ledge at the head of her belt, the laps of her strakes
-        for e in (-43, 57): F.tube([(sg*(L.half(e, v)+.0), v, e) for v in [lerp(.1, 4.28, i/8) for i in range(9)]], .05, 6, 'grey')
-        # her scuttles: a row under her deck from end to end, another lower down aft and forward
-        for i in range(40):
-            z = -87.5+2.15*i
-            if z < -2: scuttle(F, sg, z+(.35 if i % 5 == 2 else 0), L.sheer(z)-1.45)
-        for i in range(42):
-            z = 1.2+2.05*i
-            if z < 80 and i % 9 != 7: scuttle(F, sg, z, L.sheer(z)-1.45)
-        for i in range(22):
-            z = -85+2.0*i
-            if i % 7 != 5: scuttle(F, sg, z, 2.0+.25*max(0, (-z-60)/28), .14)
-        for z in (62.0, 64.4, 67.0, 69.2, 72.0): scuttle(F, sg, z, 2.2, .14)
-        for z in (76.0, 48.4, 8.6, -20.4, -56.0):                                        # rungs up her side
-            v = 1.5; h1 = L.sheer(z)-.35
-            while v < h1: x = L.half(z, v); F.tube([(sg*(x-.02), v, z-.2), (sg*(x+.11), v, z-.2), (sg*(x+.11), v, z+.2), (sg*(x-.02), v, z+.2)], .016, 4, 'rail'); v += .36
-        for z in (70, 58.4, 45, 33.4, 18.2, -15.2, -26.4, -38, -49, -62, -73): F.tube([(sg*(L.half(z, L.sheer(z)-.7)-.05), L.sheer(z)-.7, z), (sg*(L.half(z, L.sheer(z)-.7)+.1), L.sheer(z)-.76, z), (sg*(L.half(z, 3.2)+.09), 3.2, z)], .05, 6, 'grey')
-        # the guards over her screws, standing off her quarter
-        v, zc, R = 1.25, -62.4, 3.6; o = lambda a: (sg*(L.half(zc+R*math.cos(a), v)+1.75*math.sin(a)**.8), v, zc+R*math.cos(a)); A_ = [lerp(.02, pi-.02, i/18) for i in range(19)]; F.tube([o(a) for a in A_], .09, 8, 'grey'); F.tube([(o(a)[0]*1.0-sg*.36*math.sin(a), v, zc+(R-.36)*math.cos(a)) for a in A_], .045, 6, 'grey')
-        for a in (.42, .86, 1.32, 1.82, 2.28, 2.72): x, _, z = o(a); F.rod((x, v, z), (sg*(L.half(z, v+.0)-.04), v, lerp(z, zc, .22)), .055, 6, 'grey'); F.rod((x, v, z), (sg*(L.half(z, v+1.35)-.04), v+1.35, lerp(z, zc, .22)), .045, 6, 'grey')
-        # her boat boom along her side, her accommodation ladder triced up on her quarter
-        v = lambda z: L.sheer(z)-.62; q_ = [(sg*(L.half(z, v(z))+.22), v(z), z) for z in [lerp(32.4, 44.4, i/6) for i in range(7)]]; F.tube(q_, .13, 10, 'wood'); [F.cube(.42, .1, .14, q_[k][0]-sg*.13, q_[k][1]-.16, q_[k][2], 'grey') for k in (0, 3, 6)]
-        z0, z1 = -50.2, -45.2; x, w = sg*(ME(-47.7)+.5), L.sheer(-47.7)-.5; F.stairs((x, w-.05, z0), (x, w+.02, z1), .82); [F.beam((sg*(ME(e)-.3), w-.2, e), (x+sg*.44, w-.16, e), .09, .11, 'grey') for e in (z0+.4, (z0+z1)/2, z1-.4)]; F.box(1.0, .08, 1.3, sg*(ME(-44.5)+.45), L.sheer(-44.5), -44.4, .02, 'grey')
+        F.tube([(sg*(ME(z)+.014), L.sheer(z)+.014, z) for z in [lerp(-91.2, 92.6, i/120) for i in range(121)]], .045, 6, 'grey')                              # her waterway bar
+        strake(F, sg, -91.0, -72.0, lambda z: L.sheer(z)-.95, .035)
+        # her scuttles, each where the owner's picture of her side has it
+        for z in (83.3, 80.4, 78.6, 75.1, 72.7, 68.5, 65, 61.3, 57.7, 53.7, 49.6, 46.2, 44.4, 42.5, 40.5, 38.3, 36.7, 35.6, 34.5, 32.9, 31.4, 27.6, 23.5, 19.3, 15.2, 11.0, 7.0, 3.0, -1.0, -5.0, -9.0, -13.0, -17.0, -21.0, -25.0, -28.6, -31.7, -35.4, -38.4, -40.6, -42.9, -44.4, -47.0, -49.1, -51.4, -53.8, -58, -60.2, -61.8, -63.3, -66, -68, -71, -73.6, -81.1, -82.1, -84.9, -86.8, -88.6, -90.4): scuttle(F, sg, z, L.sheer(z)-1.4)
+        for z in (60.5, 19.0, -6.0, -26.0, -36.0, -37.9, -40.8, -44.4, -47, -50.2, -52.2, -55, -57.9, -59.1, -61.3, -63.3, -65.4, -71, -76.7, -78.7, -83.1, -84.9, -87.7, -89.6): scuttle(F, sg, z, L.sheer(z)-3.95, .14)
+        for a, b, d in ((54.4, 46.4, 1.0), (-77.9, -74.6, 1.55)):                                  # the booms lying along her side
+            n = 12; F.tube([(sg*(L.half(z, L.sheer(z)-d)+.13), L.sheer(z)-d, z) for z in [lerp(a, b, i/n) for i in range(n+1)]], .075, 8, 'grey'); [F.box(.2, .2, .2, sg*(L.half(z, L.sheer(z)-d)+.06), L.sheer(z)-d, z, .02, 'grey') for z in (a, b)]
+        z = -45.6; v = L.sheer(z)-2.3; x = L.half(z, v); F.box(.06, 1.15, 1.15, sg*(x+.1), v, z, .01, 'wood'); F.cube(.05, 1.3, .3, sg*(x+.03), v-1.1, z, 'grey')
+        # the guards over her screws, standing off her quarter on four pairs of legs
+        v, zc, R = .32, -65.9, 3.75; o = lambda a: (sg*(L.half(zc+R*math.cos(a), v)+1.6*math.sin(a)**.8), v, zc+R*math.cos(a)); F.tube([o(a) for a in [lerp(.02, pi-.02, i/20) for i in range(21)]], .1, 8, 'grey')
+        for a, b in ((.75, -64.1), (1.25, -65.4), (1.85, -66.3), (2.4, -67.3)): F.rod(o(a), (sg*(L.half(b, 1.78)-.04), 1.78, b), .06, 7, 'grey'); F.rod(o(a), (sg*(L.half(o(a)[2], .5)-.04), .5, o(a)[2]), .045, 6, 'grey')
+    # the stub at the foot of her stem, the blade of her deadwood aft
+    F.loft([[(x*w, y, z) for x, y, z in ((-1, t_, z_), (1, t_, z_), (.5, b_, z_), (-.5, b_, z_))] for z_, t_, b_, w in ((89.25, -5.0, -5.5, .12), (88.55, -5.2, -7.04, .3), (88.0, -5.4, -7.04, .34), (86.9, -5.7, -6.12, .22))], 'hull')
+    F.loft([[(x*w, y, z) for x, y, z in ((-1, t_, z_), (1, t_, z_), (1, b_, z_), (-1, b_, z_))] for z_, t_, b_, w in ((-60.0, -5.9, -7.08, .2), (-66.0, -5.2, -7.14, .24), (-70.7, -4.0, -7.16, .22), (-72.4, -3.6, -5.5, .2), (-76.1, -2.6, -3.9, .16))], 'hull')
 
 
-def one_anchor(F, sg, z, v, size=1.0):
+def one_anchor(F, sg, z, v, size=1.0, cant=0.0):
     """A stockless bower hove up in its pipe."""
     x = L.half(z, v); a = math.atan2(L.half(z-.5, v)-L.half(z+.5, v), 1); b = math.atan2(L.half(z, v+.4)-L.half(z, v-.4), .8)
-    with F.at(T(sg*x, v, z) @ RY(sg*(pi/2-a)) @ RX(b) @ Matrix.Scale(size, 4)):
+    with F.at(T(sg*x, v, z) @ RY(sg*(pi/2-a)) @ RX(b) @ RZ(cant) @ Matrix.Scale(size, 4)):
         F.lathe([(.62, -.25), (.68, .02), (.6, .15), (.42, .1), (.38, -.25)], 0, .55, 0, 'z', 22, 'grey'); F.lathe([(.4, .06), (0, .05)], 0, .55, 0, 'z', 16, 'black'); F.beam((0, .6, .16), (0, -1.05, .3), .26, .24, 'dark'); F.side([(.1, -1.35), (.62, -1.3), (.62, -.95), (.1, -.85)], 1.35, 0, mat='dark')
         for q in (-1, 1): F.plate([(-.24, 0), (.24, 0), (.2, .8), (0, 1.25), (-.2, .8)], .12, m=T(q*.52, -1.15, .42) @ RZ(-q*.14) @ RX(.16), c=.01, mat='dark')
 
