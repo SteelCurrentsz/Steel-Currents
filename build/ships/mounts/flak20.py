@@ -3,7 +3,7 @@ from smallguns import *
 T0 = V((0, -.06, 1.04)); L = 1.50; GX, GZ = .345, .165
 SPEC = dict(name='2 cm Flakvierling C/38', category='Light AA', caliber_mm=20, bore_length_m=1.3, barrel_count=4, spacing=GX, trunnion=tuple(T0), muzzle=L, recoil=.10, elev=(-10, 90), traverse=(-180, 180),
             view=.45, centre=(0, .12, .85), ortho=3.9, side=(0, .25, .1), hero=(-4.9, 5.4, 2.7), hero2=(5.3, 5.2, 3.0), rear=(-4.6, -5.6, 3.3), show=14, check_elev=True, clear_r=.10, gap=.003, mz=.5)
-def build():
+def build(heavy=None):
     hi = not U.LOD; base = Part('Base_Static'); h = Part('Housing_Static'); g = Part('Elev_Group', T0); sg = U.sg; n = 44 if hi else 18; c = .006 if hi else 0; M = lambda x, y, z: T0+V((x, y, z))
     base.lathe([(0, 0), (.62, 0), (.62, .018), (.56, .025), (.53, .10), (.56, .105), (.56, .125), (0, .125)], (0, 0, 0), Z, n); hi and bolts(base, (0, 0, .020), Z, .59, 18, .012, .012); h.lathe([(0, .13), (.55, .13), (.55, .16), (.50, .165), (0, .165)], (0, 0, 0), Z, n)
     # --- the saddle: a plate bed, two cheeks up to the trunnions, the round case of the balance gear between them ahead, the bin for the empties under it
@@ -31,7 +31,9 @@ def build():
     bars = []; j = 0
     for s in (1, -1):
         for q in (-1, 1):
-            j += 1; G = lambda x, y, z: M(q*(GX+.02+x), y, s*GZ+z); o = G(0, 0, 0); case(g, G(-.040, -.52, -.040), G(.040, .06, .045), 'paint', .008); g.lathe([(0, .05), (.038, .05), (.038, .24), (.045, .245), (.045, .285), (.036, .295), (0, .295)], o, Y, sg(18)); case(g, G(-.032, -.66, -.030), G(.032, -.52, .030), 'dark', .008); g.lathe([(0, -.70), (.014, -.70), (.014, -.20), (0, -.20)], G(.050, 0, -.030), Y, sg(8), 'dark')
+            j += 1; G = lambda x, y, z: M(q*(GX+.02+x), y, s*GZ+z); o = G(0, 0, 0)
+            if heavy: bars.append(heavy(g, G, o, q, s, j)); continue
+            case(g, G(-.040, -.52, -.040), G(.040, .06, .045), 'paint', .008); g.lathe([(0, .05), (.038, .05), (.038, .24), (.045, .245), (.045, .285), (.036, .295), (0, .295)], o, Y, sg(18)); case(g, G(-.032, -.66, -.030), G(.032, -.52, .030), 'dark', .008); g.lathe([(0, -.70), (.014, -.70), (.014, -.20), (0, -.20)], G(.050, 0, -.030), Y, sg(8), 'dark')
             g.lathe([(0, -.44), (.024, -.44), (.024, .10), (.030, .105), (.030, .15), (0, .15)], G(-.012, 0, .078), Y, sg(12)); [case(g, G(-.075, y-.022, -.030), G(-.036, y+.022, .030), c=.005) for y in (-.36, -.02)]; case(g, G(.036, -.10, -.032), G(.060, .00, .028), c=.005); g.tube([G(.05, -.05, 0), G(.10, -.05, .015), G(.115, -.05, .05)], .008, sg(6), 'rail')
             # the curved magazine lying out of its side
             m = 7 if hi else 3; P = [(lerp(0, .24, i/m), -.045*(i/m)**2) for i in range(m+1)]; g.plate([G(.040+a, -.20+b, .024) for a, b in P]+[G(.040+a, -.30+b, .024) for a, b in P[::-1]], Z, .048, 'dark'); hi and g.bar([G(.040+a, -.25+b, .024) for a, b in P], Z, .018, .005, 'dark')

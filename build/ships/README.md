@@ -351,6 +351,9 @@ are all on the LC/31 mounting like her sister's, at the owner's asking.
 
 ## KMS Scharnhorst
 
+**2 Jan 2027:** her upperworks are `scharnhorst_up.py`'s now, traced off the owner's four pictures. Keep what stands on deck within 8 m of her 15 cm twins under 7.3 m:
+two lockers at 8.9 m had left the forward ones no arc at all.
+
 As she was in the autumn of 1943, with her Atlantic bow and tripod mainmast: nine 28 cm in three triples,
 twelve 15 cm in four twins and four shielded singles, fourteen 10.5 cm, sixteen 3.7 cm, seven fourfold
 2 cm and ten single, and a triple bank of 53.3 cm tubes either side.
@@ -381,6 +384,9 @@ She is sealed along her bottom alone (`edgeSeal` in her prepare script): the who
 
 ## KMS Großer Kurfürst
 
+**2 Jan 2027:** her upperworks are `kurfurst_up.py`'s now, traced off the owner's four pictures (cameras solved off her guns, masts and directors; plain plate, flat-faced bridge).
+The older drawings in `kurfurst.py` stay because `hannover.py` borrows some of them. In the pictures no catapult is to be seen; hers stays at z -109, as she flies scouts.
+
 The H-41, never laid down: twelve 42 cm in four triples, eight 15 cm in four twins, twenty 12.8 cm in ten
 twins, eight 5.5 cm twins, six 3.7 cm twins, four fourfold 2 cm and eight single.
 
@@ -407,6 +413,8 @@ cubic metres at 10.5 m), the fittings of her walls.
 990,000 faces with her mountings.
 
 ## HMS Hood
+
+(2 Jan 2027: everything over her decks is now `hood_up.py`, traced off the owner's pictures of her; where a height below differs, that file is right.)
 
 As she sailed in May 1941: eight 15-inch in four twins, seven twin 4-inch, three eight-barrelled pom-poms, five
 UP mountings, two submerged 21-inch tubes. `royalnavy.py` holds the navy's guns, hers the first.
@@ -517,6 +525,10 @@ Her triple 4-inch (`tri4`), her high-angle 4-inch (`ha4`) and her half-inch Vick
 ships can carry them. Her searchlights are the game's own, on her after funnel's platform and her mainmast's.
 
 ## HMS Warspite
+
+(2 Jan 2027: everything over her decks, and her battery, is now `warspite_up.py`, traced off the owner's four pictures of her; where a
+height below differs, that file is right. Her side steps out at each 6-inch, which stands in the step in a full-height drum (`casemate`), its
+barrel laid forward along her side. Plain plate, no `FIT`.)
 
 As she was in 1943, six years after she was rebuilt: eight 15-inch in four twins, eight 6-inch in the ports of her battery,
 four twin 4-inch, four eight-barrelled pom-poms, twenty-five Oerlikons.

@@ -15,8 +15,8 @@ import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'kurfurst', data: D,
-  // In the Satsuma's colours and her look at full strength (satsumaLook.js).
-  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
+  // In the Satsuma's colours and her look, clean plate (the owner's word).
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: false, lift: false,
   // Her rudders and shafts stand down where her bottom rises aft: her insides are held
   // inside her plating.
   holdBottom: true,

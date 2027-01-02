@@ -44,3 +44,51 @@ def extras(W_, A, O):
     if O.get('back'):
         x, z0, z1 = O['back']; y = A.YR; at = lambda x_, z: (V((x_, y, z)), V((0, -1, 0))); rearwall(h, at, (-x, x), z0, z1, hi, rails=((z0+.55, x+.12, x+.62), (z0+.55, -x-.12, -x-.62)), lines=((z1-.06, -x-.6, x+.6),)); [louvres(h, V((e*(x+.38), y-.01, (z0+z1)/2+.25)), (0, -1, 0), .44, .40) for e in (-1, 1)]; lamp(h, V((x-.28, y-.01, z1-.22)), V((0, -1, 0)), hi)
     return W_, h, g
+from itturret import Raked
+class Kneed(Raked):
+    """A house whose face stands upright to a knee and is laid back above it; its slots run over the knee. knee: (y, z) of it; cheek's height is the knee's."""
+    def __init__(s, secs, toe, knee, top, GX, w, low, high, kn=0.0, hw=None):
+        super().__init__(secs, toe, (hw or toe[2], knee[1]), top, GX, w, low, high, kn); s.kp = knee; s.K[-1].y = knee[0]; s.fy = lambda z: toe[0]+(z-toe[1])*(knee[0]-toe[0])/(knee[1]-toe[1]) if z < knee[1] else knee[0]+(z-knee[1])*(top[0]-knee[0])/(top[1]-knee[1])
+        d = V((0, top[0]-knee[0], top[1]-knee[1])).normalized(); s.uf = d; s.nf = V((0, d.z, -d.y)); e = V((0, knee[0]-toe[0], knee[1]-toe[1])).normalized(); s.ul = e; s.nl = V((0, e.z, -e.y))
+    def face(s, x, z, o=0): return V((x, s.fy(z), z))+(s.nl if z < s.kp[1] else s.nf)*o
+    def slot(s, g, w=None, out=0, parts=False):
+        w = w or s.w; k = 12 if not U.LOD else 6; T = V((g, s.topp[0], s.topp[1])); N = V((g, *s.kp)); lw = (s.low-s.kp[1])/s.ul.z; c = lw+s.w; m = lambda x, t: N+X*x+(s.uf if t >= 0 else s.ul)*t
+        tt = (s.topp[1]-s.kp[1])/s.uf.z; A = [(w, tt)]+[(w*math.cos(a), c+w*math.sin(a)) for a in [-pi*i/k for i in range(k+1)]]+[(-w, tt)]; B = [A[0]]
+        for a, b in zip(A, A[1:]):
+            if a[1]*b[1] < -1e-12: q = a[1]/(a[1]-b[1]); B.append((lerp(a[0], b[0], q), 0.0))
+            B.append(b)
+        rh = min(s.w, s.high); d = T+s.ur*(s.high-rh); lo = [m(*p) for p in B]; up = [d+X*w*math.cos(a)+s.ur*rh*(w/s.w)*math.sin(a) for a in [pi-pi*i/k for i in range(k+1)]]
+        return (lo, up, [p[1] for p in B]) if parts else lo+up
+    def solid(s, h, chamfer=.03, dep=.09):
+        hi = not U.LOD; n = len(s.F); VS = []; m = lambda p: V((-p.x, p.y, p.z))
+        for i in range(n): VS += [s.F[i], s.K[i], s.R[i], m(s.R[i]), m(s.K[i]), m(s.F[i])]
+        ix = lambda i, j: i*6+j; FS = []; e = n-1
+        for i in range(n-1):
+            for j in (0, 1, 3, 4, 5): FS.append((ix(i, j), ix(i+1, j), ix(i+1, (j+1) % 6), ix(i, (j+1) % 6)))
+            if i < n-2-s.mid: FS.append((ix(i, 2), ix(i+1, 2), ix(i+1, 3), ix(i, 3)))
+        FS.append(tuple(range(6))); up, low = [], []; rims = []; strip = [ix(e, 1), ix(e, 2)]
+        for g in sorted(s.GX, reverse=True):
+            lo, upp, t = s.slot(g, parts=True); O = lo+upp; a = len(VS); VS += O; b = len(VS); VS += [p+(V((0, -dep, 0)) if i < len(lo)-1 and i > 0 else V((0, 0, -dep)) if i > len(lo) else V((0, -dep*.5, -dep))) for i, p in enumerate(O)]; c = len(O); rims += [(a+i, a+(i+1) % c, b+(i+1) % c, b+i) for i in range(c)]; up += [a]+[a+i for i in range(c-1, len(lo), -1)]+[a+len(lo), a+len(lo)-1]
+            z = [i for i, q in enumerate(t) if q is not None and abs(q) < 1e-9]; i0, i1 = z[0], z[-1]; strip += [a+i for i in range(0, i0+1)]; FS.append(tuple(strip)); strip = [a+i for i in range(i1, len(lo))]; low += [a+i for i in range(i0, i1+1)]
+        FS.append(tuple(strip+[ix(e, 3), ix(e, 4)])); FS.append((ix(e, 5), ix(e, 0), ix(e, 1), *low, ix(e, 4))); FS += [(ix(e-1-s.mid, 3), *[ix(i, 2) for i in range(e-1-s.mid, e+1)], *up, *[ix(i, 3) for i in range(e, e-1-s.mid, -1)])]+rims
+        a = len(h.f); house(h, VS, FS, chamfer, ang=12); new, mats = [], []
+        for f, mt in zip(h.f[a:], h.m[a:]):
+            if len(f) < 5: new.append(f); mats.append(mt); continue
+            for t in tessellate_polygon([[h.v[i] for i in f]]): new.append(tuple(f[i] for i in t)); mats.append(mt)
+        h.f[a:] = new; h.m[a:] = mats
+def periscope(h, p, n, hi):
+    """A low armoured hood, its brow forward over a window."""
+    F = F_(p, n, Y); M = lambda a, b, c: F @ V((a, b, c)); h.box((.86, 1.02, .05), F, c=.014 if hi else 0); k = 8 if hi else 3; w = .32; loft(h, [[M(w*v, b, .04)]+[M(w*v*math.cos(a), b, t*.55+t*.45*math.sin(a)) for a in [pi*i/k for i in range(k+1)]]+[M(-w*v, b, .04)] for b, t, v in ((-.40, .12, .90), (-.28, .30, .98), (-.05, .42, 1), (.30, .44, 1), (.38, .40, .97))])
+    G = F_(M(0, .382, .25), F.to_3x3() @ Y, n); h.box((.46, .17, .012), G, 'bore', c=0); h.box((.40, .12, .014), G, 'glass', c=0); h.box((.66, .16, .035), F_(M(0, .43, .415), n, Y), c=.01 if hi else 0); hi and [hexb(h, M(e*.37, b, .05), n, .024, .018, False) for e in (-1, 1) for b in (-.42, -.14, .14, .42)]
+import bmesh as _bm
+def carve(h, a, b, cuts, mat='paint', c=.012, ang=20):
+    """A box from a to b cut square by planes (a point, its outward facing), shut again, its edges eased."""
+    bm = _bm.new(); P = [[a[0], b[0]], [a[1], b[1]], [a[2], b[2]]]; v = [bm.verts.new((P[0][i & 1], P[1][i >> 1 & 1], P[2][i >> 2 & 1])) for i in range(8)]; [bm.faces.new([v[i] for i in f]) for f in ((0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5))]
+    for p, n in cuts:
+        r = _bm.ops.bisect_plane(bm, geom=bm.verts[:]+bm.edges[:]+bm.faces[:], dist=1e-5, plane_co=V(p), plane_no=V(n).normalized(), clear_outer=True); e = [g for g in r['geom_cut'] if isinstance(g, _bm.types.BMEdge)]; e and _bm.ops.holes_fill(bm, edges=e, sides=0)
+    _bm.ops.recalc_face_normals(bm, faces=bm.faces)
+    if c and not U.LOD: _bm.ops.bevel(bm, geom=[e for e in bm.edges if math.degrees(e.calc_face_angle(0)) > ang], offset=c, segments=1, profile=.5, affect='EDGES', clamp_overlap=True)
+    bm.verts.index_update(); h.add([w.co.copy() for w in bm.verts], [tuple(w.index for w in f.verts) for f in bm.faces], mat); bm.free()
+def through(*P):
+    """The plane through three points, for carve: the point and its facing (turn it with a minus)."""
+    a, b, c = [V(p) for p in P]; return a, (b-a).cross(c-a).normalized()

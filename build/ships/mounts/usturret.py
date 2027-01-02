@@ -55,7 +55,7 @@ def neck(g, o, s0, r0, s1, r1, hi, seed=0, mat='bloomer'):
         t = j/m; b = math.sin(pi*min(1, .08+t*.95)); r = lerp(r0, r1, t)+.05*b
         for i in range(k): a = 2*pi*i/k; f = (.030*math.sin(7*a+ph[0]+3*t)+.022*math.sin(13*a+ph[1]-4*t)+.030*(abs(math.sin(4.5*a+ph[2]+2*t))-.6))*b; vs.append(o+V(((r+f)*math.cos(a), lerp(s0, s1, t), (r+f)*math.sin(a)-.06*b*max(0, -math.sin(a)))))
     g.add(vs, [(j*k+i, j*k+(i+1) % k, j*k+k+(i+1) % k, j*k+k+i) for j in range(m) for i in range(k)]+[tuple(range(k))[::-1], tuple(m*k+i for i in range(k))], mat); hi and [g.lathe([(r1-.03, s-.02), (r1+.026, s-.015), (r1+.026, s+.015), (r1-.03, s+.02)], o, Y, 44, 'dark') for s in (s1-.09, s1-.03)]
-def build3(SPEC, H, T0, GX, PROF, port, oval, out, hoops, collar_, L, ladders, sights, rf, ring_=5.62, mats=('bloomer',)*3, roof=None, steps_=False, neck_=None, cr=1.0, bore=.2032, bare=False, ropes=True):
+def build3(SPEC, H, T0, GX, PROF, port, oval, out, hoops, collar_, L, ladders, sights, rf, ring_=5.62, mats=('bloomer',)*3, roof=None, steps_=False, neck_=None, cr=1.0, bore=.2032, bare=False, ropes=True, kx=1.0):
     """A whole three-gun turret of the fast battleships' pattern. port, oval: (half width, low, high) of the gun port and of its canvas, up the face; collar_: (along, radius) of the canvas's ring on the gun; sights: (y, height over the
     floor, size); rf: (aft, fore, head, foot, reach) of the rangefinder's boxes."""
     hi = not U.LOD; F0, H1 = H.z0, H.z1; base = Part('Base_Static'); h = Part('Housing_Static'); c = Part('BlastBag'); g = Part('Elev_Group', T0); bars = []; M = H.solid(h, (GX, port), hi); up = H.S; side, sn, half = H.side, H.sn, H.half; yk = H.foot[1][1]; ya = H.foot[2][1]; hh = H1-F0
@@ -76,17 +76,17 @@ def build3(SPEC, H, T0, GX, PROF, port, oval, out, hoops, collar_, L, ladders, s
     for x in ladders: ladder(h, H.face(x, .05), H.face(x, up-.06), H.NF, w=.34, mat='paint', top=-Y)
     sc, rc = collar_
     for i, x in enumerate(GX):
-        o = T0+X*x; pillow(c, M[i], *oval, out, hi, seed=i, mat=mats[i], cr=cr); n0 = neck_ or (sc-1.55, rc+.06); neck(g, o, n0[0], n0[1], sc-.03, rc+.02, hi, seed=i, mat=mats[i]); collar(g, o, sc, rc); bars.append(gun('Barrel_Recoil_'+'LCR'[i], o, PROF, bore, hoops=hoops))
+        o = T0+X*x; pillow(c, M[i], *oval, out, hi, seed=i, mat=mats[i % len(mats)], cr=cr); n0 = neck_ or (sc-1.55, rc+.06); neck(g, o, n0[0], n0[1], sc-.03, rc+.02, hi, seed=i, mat=mats[i % len(mats)]); collar(g, o, sc, rc); bars.append(gun('Barrel_Recoil_'+{2: 'LR', 3: 'LCR', 4: 'ABCD'}[len(GX)][i], o, PROF, bore, hoops=hoops))
     if not bare:
         for y in (1.35, -1.75, -4.85): x = half(y, H1); seam(h, V((-x+.07, y, H.rz(y))), V((x-.07, y, H.rz(y))), Z); hi and [h.rivet((a, y+e, H.rz(y+e)), Z, .026) for e in (-.18, .18) for a in [lerp(-x+.25, x-.25, k/26) for k in range(27)]]
-        for x, y0, y1 in ((-2.05, -1.75, ya), (2.05, -1.75, ya), (0, H.head[0][1]-.05, 1.35)): seam(h, V((x, y0, H.rz(y0))), V((x, y1, H.rz(y1))), Z)
-        for x, y in ((3.2, -3.3), (-3.2, -3.3), (0, -6.3)): hatch(h, (x, y, H1), .92, .92)
-        for x, y in ((0, H.head[0][1]-.8), (-3.8, .55), (3.8, .55), (-2.3, ya+1.3), (2.3, ya+1.3)): periscope(h, (x, y, H.rz(y)))
-        for x, y in ((-3.8, -5.7), (3.8, -5.7)): cowl(h, (x, y, H1), .24, .32)
-    for q in (-1, 1): eye(h, (q*H.head[0][0]*.83, H.head[0][1]-1.2, H.rz(H.head[0][1]-1.2)), Z, Y); eye(h, (q*(H.head[2][0]-.7), ya+.45, H1), Z, Y); eye(h, (q*1.55, -.2, H1), Z, X); hoopr(h, [V((x, H.head[0][1]-.16, H.rz(H.head[0][1]-.16))) for x in (q*(b*.47), q*(b*.88))], .24)
+        for x, y0, y1 in ((-2.05*kx, -1.75, ya), (2.05*kx, -1.75, ya), (0, H.head[0][1]-.05, 1.35)): seam(h, V((x, y0, H.rz(y0))), V((x, y1, H.rz(y1))), Z)
+        for x, y in ((3.2, -3.3), (-3.2, -3.3), (0, -6.3)): hatch(h, (x*kx, y, H1), .92, .92)
+        for x, y in ((0, H.head[0][1]-.8), (-3.8, .55), (3.8, .55), (-2.3, ya+1.3), (2.3, ya+1.3)): periscope(h, (x*kx, y, H.rz(y)))
+        for x, y in ((-3.8, -5.7), (3.8, -5.7)): cowl(h, (x*kx, y, H1), .24, .32)
+    for q in (-1, 1): eye(h, (q*H.head[0][0]*.83, H.head[0][1]-1.2, H.rz(H.head[0][1]-1.2)), Z, Y); eye(h, (q*(H.head[2][0]-.7), ya+.45, H1), Z, Y); eye(h, (q*1.55*kx, -.2, H1), Z, X); hoopr(h, [V((x, H.head[0][1]-.16, H.rz(H.head[0][1]-.16))) for x in (q*(b*.47), q*(b*.88))], .24)
     ladder(h, H.rear(0, H.zr+.15)+Y*.01, H.rear(0, H1-.12)+Y*.01, -Y, top=Y)
     for q in (-1, 1):
-        n = H.rn(q*2.6); F = F_(H.rear(q*2.6, F0+.54*hh), n, Z); h.box((1.15, .80, .11), F, c=.02 if hi else 0); [h.box((1.0, .035, .05), F @ Matrix.Translation(V((0, -.30+.12*k, .108))), 'dark') for k in range(6)]; seam(h, H.rear(q*1.15, H.zr+.05), H.rear(q*1.15, H1-.05), n)
-        hi and [h.rivet(H.rear(q*x, z), n, .030) for x in (.55, 1.7, 3.65, H.foot[2][0]-.5) for z in [H.zr+.25+.42*i for i in range(6)] if z < H1-.1]
+        n = H.rn(q*2.6); F = F_(H.rear(q*2.6*kx, F0+.54*hh), n, Z); h.box((1.15, .80, .11), F, c=.02 if hi else 0); [h.box((1.0, .035, .05), F @ Matrix.Translation(V((0, -.30+.12*k, .108))), 'dark') for k in range(6)]; seam(h, H.rear(q*1.15*kx, H.zr+.05), H.rear(q*1.15*kx, H1-.05), n)
+        hi and [h.rivet(H.rear(q*x, z), n, .030) for x in (.55, 1.7*kx, 3.65*kx, H.foot[2][0]-.5) for z in [H.zr+.25+.42*i for i in range(6)] if z < H1-.1]
     roof and roof(h, H, hi)
     return dict(apart=1, fold=1, parts=[base, h, c, g]+bars, spec=SPEC, trunnion=T0, muzzles=[T0+V((x, L, 0)) for x in GX], soot=(L-1.4, L-.05))

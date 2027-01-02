@@ -1,0 +1,6 @@
+"""18-inch/48 twin turret of the Oregon, the Tillman's sister that was never built: the Iowa's pattern (us16q.py) narrow in the face and widest abreast the trunnions, as the ship in the game has it, the guns an Iowa's gun taken up by an eighth. The 18-inch Mark 1 itself was made and fired, but never mounted in a turret. The outside only."""
+from us16q import *
+H = house(k=1.1, f=(3.55, 5.80, 4.40), y=(6.05, .60, -9.3), ht=3.45, slope=2.2); GX = (-1.86, 1.86); T0 = V((0, 3.55, .12+1.49)); L = 17.6; K = 1.13
+PROF = [(r*K, y if y < 4 else y*17.6/15.29) for r, y in I7.PROF[:-3]]+[(.300*K, L-.13), (.305*K, L-.11), (.305*K, L)]
+SPEC = dict(I7.SPEC, name='18-inch/48 twin turret (Oregon, never built)', caliber_mm=457, bore_length_m=21.95, barrel_count=2, spacing=1.86, trunnion=tuple(T0), muzzle=L, recoil=1.35, view=4.2, ortho=37, centre=(-.2, 3.9, 2.1), side=(0, 2.9, 1.8), hero=(-6.6, 7.4, 3.3), hero2=(6.2, 7.2, 3.6), rear=(-5.6, -8.2, 3.6), mz=2.8)
+def build(): return build3(SPEC, H, T0, GX, PROF, (.92, 1.16, 2.78), (1.04, 1.22, 2.74), .95, ((6.30, .522*K, .055, .009), (9.97, .407*K, .055, .008)), (3.95, .600*K), L, (-.40, .40), ((1.6, 2.30, 1.05), (-.75, 1.60, 1.0)), (-8.6, -6.1, .17, 1.60, 2.30), cr=1.95, ring_=6.02, kx=.90, bore=.2286)
