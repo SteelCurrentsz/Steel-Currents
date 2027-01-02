@@ -58,7 +58,7 @@ const GUNS = {
   aa1: { as: 'oer', guns: 1, tris: 1500, barrelTris: 1400 },
   t120i: { as: 'main', guns: 2, tris: 12000, barrelTris: 3000 }, tt3i: { as: 'tubes', tubes: 3, tris: 16000, mouths: [[-0.71, 0.62, 3.75], [0, 0.62, 3.75], [0.71, 0.62, 3.75]] }, aa20d: { as: 'aa20', guns: 2, tris: 2600, barrelTris: 1400 }, mg13i: { as: 'mg', guns: 2, tris: 2200, barrelTris: 1400 },
   // The French navy's (marine.py).
-  t203f: { as: 'main', guns: 2, tris: 9000, barrelTris: 2300 }, t203fr: { as: 'main', guns: 2, tris: 9600, barrelTris: 2300 },
+  t203f: { as: 'main', guns: 2, tris: 9000, barrelTris: 2300 }, t203fr: { as: 'main', guns: 2, tris: 9600, barrelTris: 2300 }, t203fl: { as: 'main', guns: 2, tris: 9600, barrelTris: 2300 },
   s100f: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2600 }, tt3f: { as: 'tubes', tubes: 3, tris: 16000 },
   aa37f: { as: 'aa37', guns: 2, tris: 4500, barrelTris: 2500 }, aa13q: { as: 'aa20q', guns: 4, tris: 6000, barrelTris: 4400 },
   d155f: { as: 'main', guns: 1, tris: 7000, barrelTris: 1500 }, h75f: { as: 'dp', guns: 1, tris: 5500, barrelTris: 1900 },
@@ -349,7 +349,7 @@ const GUNS = {
   t381f: { as: 'main', guns: 3, tris: 22000, barrelTris: 5200 },
   t381t: { as: 'main', guns: 3, tris: 24000, barrelTris: 5200 },
   t152i: { as: 'sec', guns: 3, tris: 9000, barrelTris: 2800 },
-  t203i: { as: 'main', guns: 2, tris: 8200, barrelTris: 2100 }, s100i: { as: 'sec', guns: 2, tris: 5400, barrelTris: 2300 }, aa13i: { as: 'aa13', guns: 2, tris: 800, barrelTris: 1100 },
+  t203i: { as: 'main', guns: 2, tris: 8200, barrelTris: 2100 }, t203r: { as: 'main', guns: 2, tris: 5000, barrelTris: 2400 }, s100i: { as: 'sec', guns: 2, tris: 5400, barrelTris: 2300 }, aa13i: { as: 'aa13', guns: 2, tris: 800, barrelTris: 1100 },
   t320t: { as: 'main', guns: 3, tris: 11800, barrelTris: 3500 }, t320w: { as: 'main', guns: 2, tris: 15000, barrelTris: 2400 }, t320x: { as: 'main', guns: 2, tris: 13500, barrelTris: 2400 }, t135i: { as: 'sec', guns: 3, tris: 7600, barrelTris: 2400 },
   t152m: { as: 'main', guns: 3, tris: 9000, barrelTris: 2800 }, s75r: { as: 'sec', guns: 1, tris: 3400, barrelTris: 700 }, s75p: { as: 'dp2', guns: 1, tris: 3000, barrelTris: 800 }, tt4i: { as: 'tubes', tubes: 4, tris: 20000 },
   s135i: { as: 'main', guns: 1, tris: 3000, barrelTris: 700 }, s65i: { as: 'dp', guns: 1, tris: 2900, barrelTris: 850 }, aa20x: { as: 'aa6', guns: 6, tris: 2400, barrelTris: 1900 },

@@ -49,7 +49,7 @@ say so in their first line. In the files only: never in the game.
 - [x] Ryujo (25 Dec 2026)
 - [x] Shinano (Remodeled) (25 Dec 2026; again 2 Jan 2027, over the owner's pictures)
 - [x] Littorio, the Roma till 2 Jan 2027 (25 Dec 2026; drawn again over the owner's pictures 2 Jan 2027, `roma.py`, `roma_lines.py`, `roma_up.py`, `roma_fc.py`)
-- [x] Trento (25 Dec 2026)
+- [x] Trento (25 Dec 2026), (Remodeled) 2 Jan 2027 off the owner's pictures of her (`trento_up.py`)
 - [x] Andrea Doria (25 Dec 2026)
 - [x] Cesare Borgia (25 Dec 2026)
 - [x] Aquila (25 Dec 2026)
