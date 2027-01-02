@@ -3105,6 +3105,8 @@ untouched.
 
 ## Ships remade in Blender (24 Dec 2026, owner's asking)
 
+- **`(Remodeled)`** in the first line of a ship's `render/<id>.js` and `build/ships/<id>.py`, and after her name in `PROGRESS.md`: her final model is
+  done, over the owner's pictures. Leave her alone. Mark each one you finish so, in files only: never in her name, her class or anything the game shows.
 - The 66 ships off War Thunder / World of Warships models are to be drawn
   afresh for the game, DONOTREDO or not (Yamato, Shikishima and Satsuma left
   alone): `build/ships/PROGRESS.md` lists them, says which are done and who

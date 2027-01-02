@@ -1,3 +1,4 @@
+# Aki (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. The Aki, a hybrid battleship of the game's own: the hull and the machinery of a Yamato, two
 triple 46 cm and a triple 15.5 cm forward of a closed tower (aki_up.py), and over her quarter, where the third turret would
 have stood, a hangar under a flight deck a hundred paces long, a catapult at either side of its fore end. Six twin 10 cm in

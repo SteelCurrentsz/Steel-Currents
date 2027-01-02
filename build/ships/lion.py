@@ -1,3 +1,4 @@
+# Lion (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. HMS Lion as she was laid down in 1939 and never finished: nine 16-inch in three triples,
 sixteen 5.25-inch in eight twins, six eight-barrelled pom-poms, her two hangars and her Walruses.
 

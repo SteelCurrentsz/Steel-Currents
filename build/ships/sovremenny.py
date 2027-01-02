@@ -1,3 +1,4 @@
+# Sovremenny (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. The destroyer Sovremenny as the owner's three pictures have her (1 Jan 2027: the whole of her from her port bow, her waist, her quarter).
 A camera was solved for each and she was measured through two of them at once wherever a corner shows in both. What the owner ringed is left out of her.
 

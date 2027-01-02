@@ -1,3 +1,4 @@
+// Slava (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 // DONOTREDO: the Slava is the game's own model (build/ships/). Leave her and this file as they are.
 //
 // RF Slava, a Project 1164 missile cruiser: sixteen Vulcans in pairs of tubes cocked up along

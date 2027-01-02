@@ -1,3 +1,4 @@
+# Lorraine (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. The Lorraine as the owner's three pictures have her (1 Jan 2027: the whole of her from her port bow, her bridge and
 waist close to, her starboard quarter): a battleship rebuilt from her keel up, nine 340 mm in three turrets, nine 138.6 mm in three domes on drums one behind
 another down her middle, twelve twin 100 mm and twelve twin 57 mm along her sides. No plan of her is to be had, as she was never so built; a camera was
