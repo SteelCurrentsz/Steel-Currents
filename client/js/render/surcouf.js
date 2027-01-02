@@ -1,3 +1,4 @@
+// FS Surcouf (Remodeled)
 // Steel Currents: Naval Battles. The model is the game's own, and carries its mark (build/brand.mjs).
 //
 // FS Surcouf, the cruiser submarine: a hundred and ten metres of boat, a twin turret of eight-inch guns

@@ -38,7 +38,7 @@ import * as account from './account.js';
 import { getSettings, setSettings, currentQuality, fxWanted } from './settings.js';
 import { setCullPixels } from './render/pixelcull.js';
 import { setLodPx, forgetLods } from './render/lod.js';
-import { SHIP_CLASSES, listName, SHIP_ORDER, PREMIUM_ORDER, SPECIAL_ORDER, WWI_ORDER, WWII_ORDER, MODERN_ORDER, CIVIL_ORDER } from '../../shared/ships.js';
+import { SHIP_CLASSES, SHIP_ORDER, PREMIUM_ORDER, SPECIAL_ORDER, WWI_ORDER, WWII_ORDER, MODERN_ORDER, CIVIL_ORDER } from '../../shared/ships.js';
 import { MONSTER } from '../../shared/monster.js';
 import { ADS_REQUIRED, gateOpen, gateState, watchAdForGate, afterBattle, SCRAPS, onScraps, scrapsBalance, scrapsState, watchAdForScraps } from './premium.js';
 import { registerAll as registerDesigns, designIds } from './designs.js';
@@ -846,7 +846,7 @@ function buildShipPicker(container, selectedId, onPick) {
     const el = document.createElement('button');
     el.className = 'ship-card' + (id === selectedId ? ' selected' : '');
     el.innerHTML = `<div class="type">${c.type} · ${c.typeName}</div>
-      <div class="nm">${listName(c)}</div>`;
+      <div class="nm">${c.name}</div>`;
     el.onclick = () => {
       [...container.children].forEach((x) => x.classList.remove('selected'));
       el.classList.add('selected');
@@ -887,7 +887,7 @@ function buildMpShipPicker(container, selectedId, onPick) {
     const el = document.createElement('button');
     el.className = 'ship-card' + (id === selectedId ? ' selected' : '') + (pass ? ' mp-pass' : '');
     el.innerHTML = `<div class="type">${c.type} · ${c.typeName}${lockTag(pass)}</div>
-      <div class="nm">${listName(c)}</div>`;
+      <div class="nm">${c.name}</div>`;
     el.onclick = async () => {
       audio.click();
       if (pass && !(await askGate(pass, PASS_TITLE[pass]))) return;
@@ -1471,14 +1471,14 @@ function renderYard() {
   }
   // Her full name and pennant where there is room for it; the short one is what
   // the rosters and the plot use.
-  document.getElementById('yard-name').textContent = listName(cls, true);
+  document.getElementById('yard-name').textContent = cls.fullName || cls.name;
   // A ship whose class is not her own name says so: the Big E is a Yorktown,
   // and a datasheet that called her an Enterprise-class carrier would be wrong.
   document.getElementById('yard-class').textContent =
     `${cls.className || cls.name} Class ${cls.typeName}`;
   // The arrows say which ship they go to, so the list can be walked without
   // pressing a chevron nine times to find out what is on the other side of it.
-  const at = (d) => listName(SHIP_CLASSES[yardShip(d)]);
+  const at = (d) => SHIP_CLASSES[yardShip(d)].name;
   const prevName = document.getElementById('yard-prev-name');
   const nextName = document.getElementById('yard-next-name');
   if (prevName) prevName.textContent = at(-1);
@@ -1653,7 +1653,7 @@ function showSearch() {
     li.setAttribute('aria-selected', i === searchAt ? 'true' : 'false');
     const name = document.createElement('span');
     name.className = 'ys-name';
-    name.textContent = listName(c, true);
+    name.textContent = c.fullName || c.name;
     const type = document.createElement('span');
     type.className = 'ys-type';
     const era = yardUi.order === PREMIUM_ORDER || yardUi.order === SPECIAL_ORDER ? null : ERA_LABEL.get(eraListOf(id));
@@ -2008,7 +2008,7 @@ function renderPremiumSpecial() {
     const card = document.createElement('div');
     card.className = 'ship-card premium-ship special';
     card.innerHTML = `<div class="type">${c.type} · ${c.typeName}</div>
-      <div class="nm">${listName(c, true)}</div>
+      <div class="nm">${c.fullName || c.name}</div>
       <div class="ps-stats">100 m tall · ${MONSTER.speed.deep} kn deep · ${B.kt} kt breath, ${B.range / 1000} km · `
       + `${Math.floor(B.cooldown / 60)}:${String(B.cooldown % 60).padStart(2, '0')} cooldown</div>
       <div class="ps-foot"><span class="ps-badge">${ADS_REQUIRED ? (open ? 'Unlocked' : 'Locked') : 'Free to sail'}</span>
@@ -2039,7 +2039,7 @@ function renderPremiumShips() {
     const card = document.createElement('div');
     card.className = 'ship-card premium-ship';
     card.innerHTML = `<div class="type">${c.type} · ${c.typeName}</div>
-      <div class="nm">${listName(c, true)}</div>
+      <div class="nm">${c.fullName || c.name}</div>
       <div class="ps-stats">${guns} × ${inches}" · ${Math.round(c.maxSpeed / KNOTS)} kn · `
       + `${Math.round(c.armor.belt / 25.4)}" belt · ${c.datasheet.displacement.toLocaleString('en-US')} t</div>
       <div class="ps-foot"><span class="ps-badge">${ADS_REQUIRED ? (open ? 'Unlocked' : 'Locked') : 'Free to sail'}</span>

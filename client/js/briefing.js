@@ -4,7 +4,7 @@
 // take, the hull that leads the other side, how many escorts each side sails
 // with, the hour, and which sea. Nothing on this screen is decorative.
 
-import { SHIP_CLASSES, listName } from '../../shared/ships.js';
+import { SHIP_CLASSES } from '../../shared/ships.js';
 import { BATTERIES } from '../../shared/batteries.js';
 import { BOMBERS, BOMBER_MAX, ESCORT_MAX, isEscort } from '../../shared/bombers.js';
 import {
@@ -436,7 +436,7 @@ export class Briefing {
     fleet.forEach((id, index) => {
       const c = SHIP_CLASSES[id];
       const flagship = index === 0 && yours;
-      card(`${c.type} · ${c.typeName}`, listName(c), flagship ? 'Your bridge' : '', () => {
+      card(`${c.type} · ${c.typeName}`, c.name, flagship ? 'Your bridge' : '', () => {
         fleet.splice(index, 1);
         // Her air group goes with her, and every hull after her keeps its own.
         this.wings(side).splice(index, 1);

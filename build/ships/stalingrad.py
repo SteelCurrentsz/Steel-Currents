@@ -1,3 +1,4 @@
+# Stalingrad (Remodeled)
 """Steel Currents: Naval Battles. The Stalingrad as the owner's picture has her (1 Jan 2027: from her port bow, close to, her bridge and waist whole): the battlecruiser
 of Project 82, flush-decked and plain-sided, nine 305 mm in three triple turrets, twelve 130 mm in six twins. One camera was solved for the picture off where her
 guns stand in the game; her ends, which it does not show, are of a kind with the Ushakov's.

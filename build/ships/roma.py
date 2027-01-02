@@ -1,3 +1,4 @@
+# RM Littorio (Remodeled)
 """Steel Currents: Naval Battles. The battleship Littorio (`roma` in the game's files, as load outs saved
 before her name was changed know her by it): nine 381 mm in three triples, twelve 152 mm in four, twelve
 90 mm in single stabilised houses, a round tower of storeys with a rangefinder's box out of either

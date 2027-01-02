@@ -1395,6 +1395,7 @@ export const SHIP_CLASSES = {
   // and checked (no holes, no misshapes, nothing extra; every mounting trains
   // about its own seat). Leave her model and this file as they are.
   //
+  // RN Soldati (Remodeled)
   soldati: {
     // A Soldati-class destroyer of the Regia Marina: nineteen built in two
     // series from 1937, the Oriani lengthened and given a heavier battery --
@@ -2564,6 +2565,7 @@ export const SHIP_CLASSES = {
   },
 
   // DONOTREDO: the Guangzhou is the game's own model (build/ships/).
+  // CNS Guangzhou (Remodeled)
   guangzhou: {
     // CNS Guangzhou, a destroyer of the People's Liberation Army Navy, armed
     // as the owner asked: a twin AK-130 130 mm gun on her forecastle and
@@ -5500,6 +5502,7 @@ export const SHIP_CLASSES = {
   },
 
   // The Surcouf is the game's own model (build/ships/surcouf.py).
+  // FS Surcouf (Remodeled)
   surcouf: {
     // FS Surcouf: the croiseur sous-marin, and the largest submarine in the
     // world from 1934 until the Japanese built the I-400s.
@@ -7973,6 +7976,7 @@ export const SHIP_CLASSES = {
     },
   },
 
+  // Sovetsky Soyuz (Remodeled)
   soyuz: {
     // RF Sovetsky Soyuz, the name ship of the Soviet Union's Project 23: the
     // largest battleships anyone in Europe laid down. Nine 406 mm B-37 in
@@ -8531,6 +8535,7 @@ export const SHIP_CLASSES = {
   // and checked (no holes, no misshapes, nothing extra; every mounting trains
   // about its own seat). Leave her model and this file as they are.
   //
+  // HMS Repulse (Remodeled)
   repulse: {
     // HMS Repulse, the Renown's sister: laid down as a Revenge and finished
     // in 1916 as a battlecruiser, six 15-inch in three twin turrets on a
@@ -12030,6 +12035,7 @@ export const SHIP_CLASSES = {
   // and checked (no holes, no misshapes, nothing extra; every mounting trains
   // about its own seat). Leave her model and this file as they are.
   //
+  // FS Charles de Gaulle (Remodeled)
   cdg: {
     // FS Charles de Gaulle (R91): the French Navy's carrier, and the only
     // nuclear-powered carrier not American. Forty-two thousand tons, two K15
@@ -22858,6 +22864,7 @@ Object.assign(SHIP_CLASSES, {
     },
   },
 
+  // RM Littorio (Remodeled)
   roma: {
     // RN Littorio, the name ship of her class: nine 381 mm/50 in three triple turrets, the
     // longest-ranged guns of any battleship of the war, on a thirty-knot hull
@@ -24461,6 +24468,7 @@ Object.assign(SHIP_CLASSES, {
     datasheet: { displacement: 3387, aircraft: 0, mainRounds: 600, torpedoesCarried: 8, secondary: null, tertiary: [{ caliber: 25, label: '25mm', barrels: 25, rounds: 50000 }] },
   },
 
+  // Kirov (Remodeled)
   kirov: {
     // Kirov, the first Soviet cruiser of her own design, built with Ansaldo's
     // help to the lines of the Raimondo Montecuccoli: nine 180 mm in three
@@ -26248,6 +26256,7 @@ Object.assign(SHIP_CLASSES, {
   },
 
   // DONOTREDO: the Stalingrad is the game's own model (build/ships/). Leave her and her files as they are.
+  // Stalingrad (Remodeled)
   stalingrad: {
     // RF Stalingrad, the name ship of Project 82: Stalin's battlecruiser, his answer to the
     // Alaskas -- nine 305 mm/61 in three triple turrets and thirty-five knots on two hundred and
@@ -26831,6 +26840,7 @@ Object.assign(SHIP_CLASSES, {
   // and checked (no holes, no misshapes, nothing extra; every mounting trains
   // about its own seat). Leave her model and this file as they are.
   //
+  // RN Napoli (Remodeled)
   napoli: {
     // RN Napoli: the cruiser the Regia Marina's late studies for a fast heavy
     // cruiser of 1940 might have built -- nine 254 mm in three triple turrets,
@@ -30227,15 +30237,6 @@ export const HULL_TOUGHNESS = 2.3;
 // Not a submarine: a pressure hull split by a charge is a boat lost, however
 // much else she could have taken.
 for (const c of Object.values(SHIP_CLASSES)) if (!c.dive) c.hp = Math.round(c.hp * HULL_TOUGHNESS);
-
-// The ships drawn again from the owner's own pictures. The lists they are chosen from mark them
-// "(Remodeled)", so that nobody takes a new one for an old one (owner's asking, 2 Jan 2027).
-export const REMODELED = new Set([
-  'surcouf', 'napoli', 'soldati', 'soyuz', 'kirov', 'stalingrad', 'guangzhou', 'cdg', 'roma', 'repulse',
-]);
-/** What a list calls her: her name, the long one where `full`, and the mark if she has been remodeled. */
-export const listName = (c, full = false) =>
-  ((full && c.fullName) || c.name) + (REMODELED.has(c.id) ? ' (Remodeled)' : '');
 
 /**
  * The countries, by the names the yard sorts them under: alphabetically, and

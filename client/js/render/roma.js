@@ -1,3 +1,4 @@
+// RM Littorio (Remodeled)
 // Steel Currents: Naval Battles. This model was made for the game and is the game's own;
 // her files carry its mark (see build/brand.mjs).
 //

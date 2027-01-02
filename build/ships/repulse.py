@@ -1,3 +1,4 @@
+# HMS Repulse (Remodeled)
 """Steel Currents: Naval Battles. HMS Repulse as the owner's five pictures have her (1 Jan 2027): six 15-inch in three twins, three triple 4-inch, six single high-angle 4-inch, three
 eight-barrelled pom-poms, four quadruple half-inch guns and eight Oerlikons; her tripod and its tops, her stepped conning tower, two flared funnels, the hangars either side of the
 after one and the catapult laid across her.

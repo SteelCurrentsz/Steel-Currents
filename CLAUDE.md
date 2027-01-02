@@ -2936,8 +2936,8 @@ The Repulse (`repulse.py`, `repulse_up.py`, `repulse_lines.py`; 2 Jan 2027) is l
 sister's body (`renown_lines.py`): change that and rebuild both. Her rail stops short either side of the catapult for the Walruses' wings, and her shaft
 ends are where `sternGearFits.js` has her screws: further out they cut the rudder. `tri4`, `ha4` and `vick05` in `royalnavy.py` came with her. Her 4-inch
 triples are `role: 'dp'`: `sheet.py` writes `'aa'`, so put it back after every run.
-**"(Remodeled)" after a ship's name** (2 Jan 2027, owner's asking: "for no confusion") is `REMODELED` and `listName` in `shared/ships.js`: the pickers, the yard, the search and
-the briefing show it. Add a ship's id when she is redrawn over the owner's pictures; her `name` itself stays plain.
+**"(Remodeled)" is a mark in a ship's files, never seen in the game** (2 Jan 2027, owner's asking: "for no confusion"): the first line of her `build/ships/<id>.py`, her prepare
+script and her render file, and the line over her class in `shared/ships.js`. Put it there when a ship is redrawn over the owner's pictures; `grep -rl "(Remodeled)"` lists them.
 
 The Leviathan (`build/ships/leviathan.py`, `render/leviathan.js`) is invented, on her navy's practice of the forties. Her lines are made up
 (`leviathan_lines.py`: the Lion's sections on a cruiser's keel and deck). Her tower, directors, masts, funnels and cranes are the Vanguard's, drawn at
