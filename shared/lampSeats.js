@@ -155,7 +155,7 @@ export const LAMP_SEATS = {
   type7c41: [['sl_us12',-0.70,3.78,2.85,-1,'Conning tower']],
   uclass3: [['sl_modern',0.00,3.36,0.14,1,'Conning tower']],
   ushakov: [['sl_eu75',4.35,17.5,-5.2,1,'Bridge, port'],['sl_eu75',-4.35,17.5,-5.2,-1,'Bridge, starboard'],['sl_eu75',3.2,15.5,-36.6,1,'Main mast, port'],['sl_eu75',-3.2,15.5,-36.6,-1,'Main mast, starboard']],
-  vanguard: [['sl_gb44',5.35,19.75,11.6,1,'Bridge tower, port'],['sl_gb44',-5.35,19.75,11.6,-1,'Bridge tower, starboard']],
+  vanguard: [['sl_gb44',1.72,22.97,11.3,1,'Abaft the bridge, port'],['sl_gb44',-1.72,22.97,11.3,-1,'Abaft the bridge, starboard']],
   victory: [['sl_us24',5.60,14.60,6.00,1,'Bridge port'],['sl_us24',-5.60,14.60,6.00,-1,'Bridge starboard']],
   warspite: [['sl_gb44',3.05,18.85,7.75,1,'Funnel, port'],['sl_gb44',-3.05,18.85,7.75,-1,'Funnel, starboard'],['sl_gb44',6.45,17.8,14.0,1,'Bridge, port'],['sl_gb44',-6.45,17.8,14.0,-1,'Bridge, starboard']],
   wasp: [['sl_us36',-5.82,31.88,-5.12,1,'Her uptakes, port'],['sl_us36',-14.11,31.88,-5.12,-1,'Her uptakes, starboard'],['sl_us24',-6.64,25.03,8.66,1,'Navigating bridge, port'],['sl_us24',-13.93,25.03,8.66,-1,'Navigating bridge, starboard']],
