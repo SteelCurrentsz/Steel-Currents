@@ -412,6 +412,8 @@ cubic metres at 10.5 m), the fittings of her walls.
 
 ## HMS Hood
 
+(2 Jan 2027: everything over her decks is now `hood_up.py`, traced off the owner's pictures of her; where a height below differs, that file is right.)
+
 As she sailed in May 1941: eight 15-inch in four twins, seven twin 4-inch, three eight-barrelled pom-poms, five
 UP mountings, two submerged 21-inch tubes. `royalnavy.py` holds the navy's guns, hers the first.
 
@@ -521,6 +523,10 @@ Her triple 4-inch (`tri4`), her high-angle 4-inch (`ha4`) and her half-inch Vick
 ships can carry them. Her searchlights are the game's own, on her after funnel's platform and her mainmast's.
 
 ## HMS Warspite
+
+(2 Jan 2027: everything over her decks, and her battery, is now `warspite_up.py`, traced off the owner's four pictures of her; where a
+height below differs, that file is right. Her side steps out at each 6-inch, which stands in the step in a full-height drum (`casemate`), its
+barrel laid forward along her side. Plain plate, no `FIT`.)
 
 As she was in 1943, six years after she was rebuilt: eight 15-inch in four twins, eight 6-inch in the ports of her battery,
 four twin 4-inch, four eight-barrelled pom-poms, twenty-five Oerlikons.
