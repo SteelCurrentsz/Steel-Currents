@@ -86,7 +86,7 @@ sevastopol o D 4
 shimakaze F 9.75 Z 30.55 o D 3.4
 slava o D 4.8
 soldati D 4
-soryu F 16.95 Z 37.85 o D 4.5
+soryu o D 4.5
 sovremenny o D 5.5
 stalingrad D 5
 suzuya o D 5.5

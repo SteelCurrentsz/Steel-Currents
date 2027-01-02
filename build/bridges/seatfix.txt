@@ -55,3 +55,5 @@ rodney sl_gb44 2.75 18.37 -72.2 1         # mainmast
 rodney sl_gb44 -2.75 18.37 -72.2 -1         # mainmast
 akagi sl_jpn110 14.4 21.58 1.9 1         # the roof of the house abaft her tower
 akagi sl_jpn110 -14.95 15.42 -14.2 -1         # the walk between her high-angle tubs
+soryu sl_jpn110 12.3 11.45 7.0 1         # her port gallery, abaft the director's tub
+soryu sl_jpn110 -11.9 15.85 32.75 -1         # the platform abaft her island
