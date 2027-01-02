@@ -578,6 +578,10 @@ over* from the King George V, whose bridge, hangars and directors the design kep
 
 Her four 44-inch searchlights are the game's own, on her funnels.
 
+Her upperworks were drawn again on 2 Jan 2027 off the owner's five pictures of her (`lion_up.py`): a camera solved for each, places read through two or more.
+Tower, bridge, directors, funnels, stands, catapult tracks, after house, boats, cranes and masts are that file's; her hull is still `lion_lines.py`'s.
+Plain plate all through: no fit-out. *Left out*: her white flag and her camouflage.
+
 ## HMS G3
 
 The battlecruiser ordered in October 1921 and cancelled at Washington, as she would have looked in 1944: nine 16-inch in three
