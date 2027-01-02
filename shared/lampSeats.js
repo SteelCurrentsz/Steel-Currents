@@ -149,7 +149,7 @@ export const LAMP_SEATS = {
   tirpitz: [['sl_ger150',0,28.8,20.6,0,'Foretop'],['sl_ger150',4.9,18.42,-5.3,1,'Funnel, port'],['sl_ger150',-4.9,18.42,-5.3,-1,'Funnel, starboard'],['sl_ger60',1.7,21.02,-7.3,1,'Abaft her funnel, port'],['sl_ger60',-1.7,21.02,-7.3,-1,'Abaft her funnel, starboard'],['sl_ger60',5.2,22.17,19.7,1,'Bridge gallery, port'],['sl_ger60',-5.2,22.17,19.7,-1,'Bridge gallery, starboard'],['sl_ger150',2.75,18.62,-22.4,1,'Mainmast, port'],['sl_ger150',-2.75,18.62,-22.4,-1,'Mainmast, starboard']],
   tone: [['sl_jpn110',3.35,12.66,-12.90,1,'Abaft her funnel, port'],['sl_jpn110',-3.35,12.66,-12.90,-1,'Abaft her funnel, starboard'],['sl_jpn110',0.00,13.16,-19.20,0,'Before her mainmast']],
   tosa: [['sl_jpn110',2.05,21.86,25.35,1,'Bridge forward, port'],['sl_jpn110',-2.05,21.86,25.35,-1,'Bridge forward, starboard'],['sl_jpn110',3.55,21.86,20.10,1,'Bridge aft, port'],['sl_jpn110',-3.55,21.86,20.10,-1,'Bridge aft, starboard'],['sl_jpn110',1.85,20.61,-13.60,1,'After control forward, port'],['sl_jpn110',-1.85,20.61,-13.60,-1,'After control forward, starboard'],['sl_jpn110',1.55,20.61,-16.35,1,'After control, port'],['sl_jpn110',-1.55,20.61,-16.35,-1,'After control, starboard']],
-  trento: [['sl_eu120',5.35,14.82,-15.90,1,'Mainmast, port'],['sl_eu120',-5.35,14.82,-15.90,-1,'Mainmast, starboard'],['sl_eu75',2.95,14.22,25.90,1,'Abaft her bridge, port'],['sl_eu75',-2.95,14.22,25.90,-1,'Abaft her bridge, starboard']],
+  trento: [['sl_eu120',2.88,11.2,-25,1,'Abaft her after funnel, port'],['sl_eu120',-2.88,11.2,-25,-1,'Abaft her after funnel, starboard']],
   tribal: [['sl_gb20',0.00,5.34,-1.35,1,'Between her funnels']],
   type7c: [['sl_us12',-0.70,3.78,2.85,-1,'Conning tower']],
   type7c41: [['sl_us12',-0.70,3.78,2.85,-1,'Conning tower']],
