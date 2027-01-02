@@ -69,7 +69,7 @@ say so in their first line. In the files only: never in the game.
 - [x] King George V (Remodeled) (25 Dec 2026; upperworks traced again 2 Jan 2027)
 - [x] Rodney (Remodeled) (25 Dec 2026; drawn afresh off the owner's pictures 2 Jan 2027)
 - [x] Fiji (25 Dec 2026)
-- [x] Illustrious (25 Dec 2026)
+- [x] Illustrious (25 Dec 2026), (Remodeled) 2 Jan 2027 off the owner's pictures of her (`illustrious_up.py`)
 - [x] Iron Duke (25 Dec 2026)
 - [x] Renown (Remodeled) (25 Dec 2026; drawn afresh off the owner's pictures 2 Jan 2027)
 - [x] Repulse (Remodeled) (25 Dec 2026; again 2 Jan 2027, over the owner's five pictures of her)

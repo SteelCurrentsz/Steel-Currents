@@ -479,8 +479,9 @@ Two things stand otherwise than on the plans, for the Walrus the game keeps on h
 
 ## HMS Illustrious
 
-As she was built, 1940: sixteen 4.5-inch in eight twin between-deck mountings, six eight-barrelled pom-poms, four fourfold
-half-inch (drawn, not on her sheet), two lifts, seven wireless masts standing.
+(Remodeled) in January 2027 off the owner's photographs of her: her island, bridge, funnel, mast, her deck's edge and her
+boats' bay (`illustrious_up.py`). Sixteen 4.5-inch in eight twin between-deck mountings, six eight-barrelled pom-poms, seven
+twin 20 mm, two lifts. What follows on her plans is still true of her hull.
 
 *Measured* off the Admiralty's drawings of her and the Victorious of November 1936: the profile, the flight deck, the three
 bridges, the upper and lower galleries, the after end of her upper gallery deck, and twelve sections, which her hull's lines are
