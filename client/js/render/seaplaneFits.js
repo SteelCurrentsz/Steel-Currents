@@ -302,7 +302,7 @@ export const SEAPLANE_FITS = {
   // On her turntable beside her boats (build/ships/beowulf.py), stowed fore and aft and trained out over her
   // port side to shoot.
   beowulf: {
-    deep: 0.55, aero: 'arado', at: [1.9, 13.93, -14.2], base: 0, out: 1.45, back: -7.0, front: 7.0, a: -3,
+    deep: 0.55, aero: 'arado', at: [1.9, 12.5, -15.0], base: 0, out: 1.45, back: -7.4, front: 6.7, a: -3,
   },
   // On her turntable abaft her hangar (build/ships/hipper.py), stowed along its roof and trained out over
   // her port side to shoot.

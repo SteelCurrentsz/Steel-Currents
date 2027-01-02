@@ -22,7 +22,6 @@ from ironduke import bitts_, fairlead_, semaphore, lamp24, binnacle, winch, trun
 import revenge_up as up
 import agincourt as ag, guns as light, rndd
 from warspite import oer_tub
-from agincourt import anchor_, holder, cab, tray
 
 K_ = Deck(L, .012); MD, ME = K_.MD, K_.ME
 Y = lambda h: h-DR
