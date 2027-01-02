@@ -3977,7 +3977,9 @@ check("the Hagen's shell has no holes in it", () => {
       for (const side of [-1, 1]) {
         ray.set(new THREE.Vector3(side * 60, y, hagenZAt(t)), new THREE.Vector3(-side, 0, 0));
         const hit = ray.intersectObjects(meshes, false)[0];
-        if (!hit || (y > hagenKeel(t) + 1.5 && side * hit.point.x < w - 1.5)) holes.push(`t ${t.toFixed(2)} y ${y.toFixed(2)} side ${side}`);
+        // (Where her tubes stand in a hollow in her side, its back or the tubes: 5.5 m in.)
+        const hollow = hagenZAt(t) > -11.3 && hagenZAt(t) < -1 && y > 3.1 && y < 5.5;
+        if (!hit || (y > hagenKeel(t) + 1.5 && side * hit.point.x < w - (hollow ? 5.5 : 1.5))) holes.push(`t ${t.toFixed(2)} y ${y.toFixed(2)} side ${side}`);
       }
     }
   }
@@ -4032,9 +4034,8 @@ check("the Hagen's stern quarters are her side's own plating, flush and painted 
   let tested = 0;
   for (let z = -125; z <= -105; z += 0.25) {
     for (let y = 0.6; y <= 6; y += 0.2) {
-      // Bar her stern anchor, stowed in its hawse on her starboard quarter
-      // and on that side only.
-      if (z > -124.4 && z < -121.9 && y > 3.5 && y < 6.0) continue;
+      // Bar her stern anchor, housed on her port quarter and on that side only.
+      if (z > -126.3 && z < -122.4 && y > 2.2 && y < 4.6) continue;
       const hits = [1, -1].map((sd) => hagenHullHit(built, new THREE.Vector3(sd * 40, y, z), new THREE.Vector3(-sd, 0, 0)));
       if (!hits[0] || !hits[1]) continue;
       tested++;

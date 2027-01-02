@@ -409,6 +409,7 @@ const GUNS = {
   bl16: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 }, bl16t: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 },
   bl6: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 }, ha47: { as: 'ha', guns: 1, tris: 6000, barrelTris: 3000 },
   // The Panzerschiffe's (panzer.py, scheer.py).
+  tt4n: { as: 'tubes', tubes: 4, tris: 17000, mouths: [-0.99, -0.33, 0.33, 0.99].map((x) => [x * 0.84, 1.355 * 0.84, 5.4 * 0.84]) },
   t28c28: { as: 'main', guns: 3, tris: 17000, barrelTris: 6500 }, tt4h: { as: 'tubes', tubes: 4, tris: 17000, mouths: [-0.99, -0.33, 0.33, 0.99].map((x) => [x, 1.355, 5.4]) }, aa40: { as: 'bofors', guns: 1, tris: 4500, barrelTris: 2500 },
   t28c34: { as: 'main', guns: 3, tris: 17000, barrelTris: 6500 }, t28c34a: { as: 'main', guns: 3, tris: 17000, barrelTris: 6500 }, s15m: { as: 'sec', guns: 1, tris: 7000, barrelTris: 1800 },
   m37s: { as: 'main', guns: 1, tris: 7000, barrelTris: 2200 }, aa20z: { as: 'aa2', guns: 2, tris: 4500, barrelTris: 3000 },
