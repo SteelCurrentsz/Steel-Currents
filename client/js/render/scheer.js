@@ -1,12 +1,12 @@
+// Admiral Scheer (Remodeled)
 // Steel Currents: Naval Battles. This model was made for the game and is the game's own;
 // her files carry its mark (see build/brand.mjs).
 //
-// KMS Admiral Scheer late in the war: her sister's hull and batteries, and a tower of her own, a tubular mast
-// with its stages stepped up round it to a closed fore top and her 10 m rangefinder's hood, a raked cap on her
-// funnel, and four 4 cm and eight fourfold 2 cm among her flak.
+// KMS Admiral Scheer: her sister's hull, tower, funnel and batteries under flat plated turrets of her own, each with
+// two open tubs on its roof for a 3.7 cm twin, and sixteen fourfold 2 cm in two rows a side along her upper deck.
 //
 // Her hull, her upperworks and every gun of hers were modelled in Blender (build/ships/scheer.py, on panzer.py),
-// cut for the game by build/prepare-scheer-hull.mjs and put together by krissShip.js. The 4 cm on the roofs of her
+// cut for the game by build/prepare-scheer-hull.mjs and put together by krissShip.js. The 3.7 cm on the roofs of her
 // two turrets ride round with them. Her Arado is thrown off her catapult (seaplaneFits.js).
 import * as D from './scheerHull.data.js';
 import { krissShip } from './krissShip.js';

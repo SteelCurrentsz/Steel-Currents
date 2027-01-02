@@ -1,8 +1,8 @@
 """150 mm/50 twin turret, Bofors number 9, of De Ruyter: off five photographs, one of the turret at the builders' in 1934 (the one flat face laid well back, the two square-footed slots cut up through its top edge, the curved shields that lift in them, the little windows with their lids folded out on arms and the cups below), one from ahead on her deck, two firing, one from beside of a man cleaning the guns (the riveted flank: plates lapped in upright lines, a double row along the face, the roof that climbs to a ridge and falls away behind). Bore and lift are published figures, the rest scaled from those. The outside only."""
 from itturret import *
 from flatturret import louvres
-T0 = V((0, .82, 1.66)); L = 6.75; GX = (-.68, .68); R = 2.02
-SPEC = dict(name='150 mm/50 twin turret, Bofors number 9 (De Ruyter)', category='Main battery', caliber_mm=150, bore_length_m=7.455, barrel_count=2, spacing=1.36, trunnion=tuple(T0), muzzle=L, recoil=.45, elev=(-15, 60), traverse=(-150, 150),
+T0 = V((0, .82, 1.66)); L = 6.75; GX = (-.71, .71); R = 2.02
+SPEC = dict(name='150 mm/50 twin turret, Bofors number 9 (De Ruyter)', category='Main battery', caliber_mm=150, bore_length_m=7.455, barrel_count=2, spacing=1.42, trunnion=tuple(T0), muzzle=L, recoil=.45, elev=(-15, 60), traverse=(-150, 150),
             view=2.2, centre=(0, 1.3, 1.7), ortho=18, side=(0, 1.4, 1.5), hero=(-6.2, 7.6, 3.0), hero2=(5.9, 7.4, 3.3), rear=(-5.0, -7.0, 3.9), show=12, check_elev=True, clear_r=0, gap=.010, mz=1.9)
 class Square(Shell):
     "a shell whose slots have square ends, their corners just eased"
@@ -12,7 +12,7 @@ class Square(Shell):
 def shell(O, toe, top, GX, w, low, high, crest, rear):
     "as walls(), its flanks leaning in a little. O: (y, half width at the foot, at the roof)"
     yr = O[0][0]; rz = lambda y: lerp(crest[1], top[1], (y-crest[0])/(top[0]-crest[0])) if y > crest[0] else lerp(rear, crest[1], (y-yr)/(crest[0]-yr)); return Square([(y, toe[1], x, rz(y)-.03, r+.03, rz(y)) for y, x, r in O], toe, (top[2]+.03, top[1]-.03), top, GX, w, low, high)
-A = shell([(-2.62, 1.42, 1.34), (-2.50, 1.62, 1.52), (-.98, 2.06, 1.90), (.62, 2.10, 1.88)], (2.36, .30, 2.08), (1.36, 2.46, 1.84), GX, .36, 1.02, .70, (-.98, 2.64), 2.42)
+A = shell([(-2.62, 1.42, 1.34), (-2.50, 1.62, 1.52), (-.98, 2.06, 1.90), (.62, 2.10, 1.88)], (2.36, .30, 2.08), (1.36, 2.46, 1.84), GX, .37, 1.10, .70, (-.98, 2.64), 2.42)
 def pit(h, A, x, yb, zt, zb):
     "the dark seen through a slot: two sides, a sill that drops away behind the face, a back, an end over the roof"
     w = A.w+.004; yf = A.face(0, A.low).y; ys = A.topp[0]-A.high; zs = A.top(0, ys).z; S_ = [(yf-.06, A.low+.0), (yf-.14, A.low), (yf-.16, zb), (yb, zb), (yb, zt), (ys-.02, zt), (ys+.0, zs-.05), (A.topp[0]-.03, A.topp[1]-.05)]

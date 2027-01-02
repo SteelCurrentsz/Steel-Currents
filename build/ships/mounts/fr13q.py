@@ -1,9 +1,9 @@
 """13.2 mm Hotchkiss four-barrel mounting, of the Dunkerque and the Algerie: off the maker's engraving of it from astern and the photograph of a row of them in the works from ahead; the guns themselves off the twin's drawing (fr13d.py). A low drum, two swept cheeks, the four guns abreast with their curved boxes, toothed arcs either side, the trainer's wheel on its slanting column, the saddle seat, the corrector over it. The outside only."""
 from usopen import *
 import fr13d as D
-T0 = V((0, .04, .88)); L = D.L; GX = (-.24, -.08, .08, .24)
+T0 = V((0, .04, .88)); SB = .15; L = D.L-SB; GX = (-.24, -.08, .08, .24)
 SPEC = dict(name='13.2 mm Hotchkiss, four barrels, Modele 1929', category='Light AA', caliber_mm=13.2, bore_length_m=1.0, barrel_count=4, spacing=.16, trunnion=tuple(T0), muzzle=L, recoil=0, elev=(-10, 85), traverse=(-180, 180),
-            view=1.1, centre=(-.05, .10, .80), ortho=4.2, side=(0, .2, .85), hero=(-2.2, 3.0, 1.9), hero2=(2.2, 3.0, 1.9), rear=(-1.9, -2.6, 2.1), show=35, check_elev=True, clear_r=0, gap=.004, mz=.3)
+            view=1.42, centre=(0, .08, .92), ortho=4.2, side=(0, .2, .85), hero=(-2.2, 3.0, 1.9), hero2=(2.2, 3.0, 1.9), rear=(-1.75, -3.05, 1.15), show=55, check_elev=True, clear_r=0, gap=.004, mz=.3)
 def build():
     hi, _t, base, h, c, g = start(SPEC); sg = U.sg; h.dome = base.dome = 4; kk = 7 if hi else 3; M = lambda x, y, z: T0+V((x, y, z)); cb = .006 if hi else 0
     base.lathe([(.30, 0), (.47, 0), (.47, .135), (.45, .145), (.30, .145)], (0, 0, 0), Z, sg(60)); [base.plate([V((.46*math.cos(a)-.06*math.sin(a)*e, .46*math.sin(a)+.06*math.cos(a)*e, .018)) for e in (-1, 1)]+[V((.60*math.cos(a)-.04*math.sin(a)*e, .60*math.sin(a)+.04*math.cos(a)*e, .018)) for e in (1, -1)], Z, .018) for a in [2*pi*(i+.25)/6 for i in range(6)]]; hi and [hexb(base, V((.555*math.cos(a), .555*math.sin(a), .018)), Z, .018, .016) for a in [2*pi*(i+.25)/6 for i in range(6)]]; hi and [base.bar([V((.472*math.cos(a), .472*math.sin(a), .01)), V((.472*math.cos(a), .472*math.sin(a), .130))], V((math.cos(a), math.sin(a), 0)), .030, .008) for a in [2*pi*i/12 for i in range(12)]]
@@ -28,10 +28,10 @@ def build():
     p = V((ax-.02, -.37, 1.37)); h.box((.11, .12, .13), Matrix.Translation(p), 'dark', c=.012 if hi else 0); h.lathe([(0, 0), (.050, 0), (.050, .03), (.03, .04), (.03, .07), (0, .07)], p+Z*.13, Z, sg(20), 'dark'); wheel(h, p+V((-.095, 0, .08)), -X, .055, 3, 'rail', .006); h.tube([p+V((-.04, 0, .08)), p+V((-.095, 0, .08))], .010, sg(8)); h.lathe([(0, 0), (.022, 0), (.026, .05), (0, .05)], p+V((.02, -.06, .08)), -Y, sg(14), 'dark'); m = 24 if hi else 10; rc = p+V((0, 0, .225)); h.tube([rc+V((.10*math.cos(t), .10*math.sin(t), 0)) for t in [2*pi*i/m for i in range(m)]], .0048, 4 if hi else 3, 'dark', closed=True); [h.bar([rc-V((.10*math.cos(t), .10*math.sin(t), 0)), rc+V((.10*math.cos(t), .10*math.sin(t), 0))], Z, .008, .005, 'dark') for t in (0, pi/2)]; h.tube([rc-Z*.03, rc], .008, 6, 'dark')
     # what lifts: the cradle, four guns, an arc of teeth at either end
     for x in GX:
-        D.gun13(g, M(x, 0, 0), hi, sg, True, 1)
-        # the hind end as the engraving has it: a stepped block below the body, the bent bow of the grip under its tail
-        g.box((.040, .17, .055), F_(M(x, -.115, -.092), Z, Y), 'gun', c=cb); g.box((.050, .05, .03), F_(M(x, -.10, .046), Z, Y), 'gun', c=cb); hi and [g.box((.052, .012, .07), F_(M(x, a, -.03), Z, Y), 'gun', c=0) for a in (-.06, -.13)]
-        g.bar([M(x, -.205, -.02), M(x, -.265, -.035), M(x, -.290, -.080), M(x, -.262, -.120), M(x, -.190, -.108)], X, .030, .012, 'gun')
+        D.gun13(g, M(x, -SB, 0), hi, sg, True, 1, L+SB)
+        # the hind end as the engraving has it: the tall breech casing with its cocking slide, the trigger block below, the bent bow of the grip under its tail
+        y = -SB; g.box((.066, .30, .085), F_(M(x, y+.055, -.140), Z, Y), 'gun', c=cb); g.box((.050, .13, .045), F_(M(x, y+.03, .036), Z, Y), 'gun', c=cb); g.box((.058, .05, .12), F_(M(x, y-.100, -.085), Z, Y), 'gun', c=cb); hi and [g.box((.074, .014, .080), F_(M(x, y+a, -.138), Z, Y), 'gun', c=0) for a in (-.06, .03, .12)]; hi and [hexb(g, M(x+e*.033, y+a, -.10), X*e, .008, .006, False) for e in (-1, 1) for a in (-.02, .08, .17)]
+        g.bar([M(x, y-.120, .015), M(x, y-.185, .005), M(x, y-.222, -.050), M(x, y-.205, -.105), M(x, y-.120, -.120)], X, .034, .013, 'gun')
     for q in (-1, 1):
         g.plate([M(q*.290, a, b) for a, b in ((.34, -.10), (.34, .02), (.06, .06), (-.12, .05), (-.16, -.06), (.0, -.13))], X*q, .018); g.lathe([(0, 0), (.045, 0), (.045, .010), (0, .010)], M(q*.299, 0, 0), X*q, sg(20)); n = 20 if hi else 8; R0, R1 = .205, .245; A = [lerp(math.radians(-118), math.radians(5), i/n) for i in range(n+1)]; g.plate([M(q*.300, R1*math.cos(t), R1*math.sin(t)) for t in A]+[M(q*.300, R0*math.cos(t), R0*math.sin(t)) for t in A[::-1]], X*q, .018); hi and [g.box((.018, .010, .012), F_(M(q*.300, R1*math.cos(t), R1*math.sin(t))-X*q*.009, V((0, math.cos(t), math.sin(t))), X)) for t in [lerp(A[0]+.03, A[-1]-.03, i/28) for i in range(29)]]
     g.box((.575, .035, .05), F_(M(0, .365, -.095), Z, Y), c=cb); g.box((.575, .03, .03), F_(M(0, .375, -.005), Z, Y), c=cb); g.box((.575, .06, .03), F_(M(0, .02, -.115), Z, Y), c=cb); [g.bar([M(x, .36, -.073), M(x, .0, -.088)], Z, .035, .012) for x in GX]

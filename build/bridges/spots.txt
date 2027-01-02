@@ -33,8 +33,8 @@ scharnhorst 12.8 30 c
 hildebrand 13.4 33.3 c
 frithjof 16.9 34.5 c
 beowulf 15.7 36.85 c
-hipper 14.02 43.55 c
-scheer 14.7 25.95 c
+hipper 18.75 26.1 c
+scheer 8.72 39.4 o
 z57 12.1 22.85 c
 z1 11.15 30.1 c
 sboat 2.6 6.6 o
@@ -144,12 +144,12 @@ hornet 22.74 32.95 c -11.05
 enterprise 22.74 32.95 c -11.05
 ranger 25.04 2.26 c -12.39
 wasp 25.61 20.12 c -9.97
-grafzeppelin 22.5 54.4 c -12.3
+grafzeppelin 16.0 54 c -13
 aquila 26.32 20.4 c -15.95
 akagi 26.99 25.4 c 14.85
 shokaku 19.21 45.1 c -14.0
 hosho 9.53 58.55 c
 ryujo 11.32 68.7 c 0
 tiger 23.6 34.0 o
-spee 17.05 23.81 c
+spee 8.72 39.4 o
 soyuz 22.68 10.6 c

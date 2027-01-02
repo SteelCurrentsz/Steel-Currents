@@ -177,6 +177,7 @@ const GUNS = {
   t406w: { as: 'main', fine: true, guns: 3, tris: 29000, barrelTris: 6474 },
   d130w: { as: 'sec', fine: true, guns: 4, tris: 23000, barrelTris: 5272 },
   q25w: { as: 'aa', fine: true, guns: 4, tris: 26400, barrelTris: 11100 },
+  dp105p: { as: 'dp', guns: 2, tris: 6500, barrelTris: 2500 }, aa37p: { as: 'aa37', guns: 2, tris: 4500, barrelTris: 2500 }, aa37mp: { as: 'aa37m', guns: 2, tris: 7000, barrelTris: 2600 }, aa20p: { as: 'aa1', guns: 1, tris: 2600, barrelTris: 1800 }, aa20qp: { as: 'aa20q', guns: 4, tris: 5600, barrelTris: 4400 },
   t28p: { as: 'main', fine: true, guns: 3, tris: 28500, barrelTris: 4626 },
   s15g: { as: 'sec', fine: true, guns: 1, tris: 8300, barrelTris: 1100 },
   t15z: { as: 'main', fine: true, guns: 2, tris: 11500, barrelTris: 2200 },
@@ -260,9 +261,9 @@ const GUNS = {
   a20d: { as: 'aa', fine: true, guns: 2, tris: 12600, barrelTris: 1500 },
   a50p: { as: 'aa', fine: true, guns: 2, tris: 15300, barrelTris: 2200 },
   a30l: { as: 'aa', fine: true, guns: 1, tris: 6200, barrelTris: 900 },
-  f13d: { as: 'aa', fine: true, guns: 2, tris: 21300, barrelTris: 3600 },
-  f13s: { as: 'aa', fine: true, guns: 1, tris: 14300, barrelTris: 3600 },
-  f13q: { as: 'aa', fine: true, guns: 4, tris: 39000, barrelTris: 3600 },
+  f13d: { as: 'aa', fine: true, guns: 2, tris: 25500, barrelTris: 3600 },
+  f13s: { as: 'aa', fine: true, guns: 1, tris: 17000, barrelTris: 3600 },
+  f13q: { as: 'aa', fine: true, guns: 4, tris: 44000, barrelTris: 3600 },
   f203s: { as: 'main', fine: true, guns: 2, tris: 24900, barrelTris: 3000 },
   f340t: { as: 'main', fine: true, guns: 3, tris: 41500, barrelTris: 2900 },
   f130q: { as: 'sec', fine: true, guns: 4, tris: 28900, barrelTris: 1650 },
@@ -397,6 +398,7 @@ const GUNS = {
   t38c34f: { as: 'main', guns: 2, tris: 24000, barrelTris: 5200 },
   t305t: { as: 'main', guns: 3, tris: 17000, barrelTris: 6500 }, t305tf: { as: 'main', guns: 3, tris: 24000, barrelTris: 6500 },
   t28c34f: { as: 'main', guns: 3, tris: 24000, barrelTris: 6500 }, aa30q: { as: 'aa30', guns: 4, tris: 5600, barrelTris: 4400 }, tt5g: { as: 'tubes', tubes: 5, tris: 20000, mouths: [-1.32, -0.66, 0, 0.66, 1.32].map((x) => [x, 1.355, 5.4]) },
+  t20h: { as: 'main', guns: 2, tris: 16000, barrelTris: 6000 }, t20ha: { as: 'main', guns: 2, tris: 14000, barrelTris: 6000 },
   t20c34: { as: 'main', guns: 2, tris: 14000, barrelTris: 4000 }, t20c34a: { as: 'main', guns: 2, tris: 14000, barrelTris: 4000 },
   t38c34: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, t38c34a: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 },
   s15c28: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 }, dp105: { as: 'dp', guns: 2, tris: 6500, barrelTris: 2500 },
@@ -428,6 +430,7 @@ const GUNS = {
   bl16: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 }, bl16t: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 },
   bl6: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 }, bl6r: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 }, ha47: { as: 'ha', guns: 1, tris: 6000, barrelTris: 3000 },
   // The Panzerschiffe's (panzer.py, scheer.py).
+  t28v: { as: 'main', guns: 3, tris: 20000, barrelTris: 9000 }, t28q: { as: 'main', guns: 3, tris: 20000, barrelTris: 9000 }, s15p: { as: 'sec', guns: 1, tris: 7000, barrelTris: 2200 }, tt4p: { as: 'tubes', tubes: 4, tris: 18000, mouths: [-0.99, -0.33, 0.33, 0.99].map((x) => [x, 1.12, 6.5]) },
   t28c28: { as: 'main', guns: 3, tris: 17000, barrelTris: 6500 }, tt4h: { as: 'tubes', tubes: 4, tris: 17000, mouths: [-0.99, -0.33, 0.33, 0.99].map((x) => [x, 1.355, 5.4]) }, aa40: { as: 'bofors', guns: 1, tris: 4500, barrelTris: 2500 },
   t28c34: { as: 'main', guns: 3, tris: 17000, barrelTris: 6500 }, t28c34a: { as: 'main', guns: 3, tris: 17000, barrelTris: 6500 }, s15m: { as: 'sec', guns: 1, tris: 7000, barrelTris: 1800 },
   m37s: { as: 'main', guns: 1, tris: 7000, barrelTris: 2200 }, aa20z: { as: 'aa2', guns: 2, tris: 4500, barrelTris: 3000 },
@@ -436,7 +439,7 @@ const GUNS = {
   c15gz: { as: 'main', guns: 2, tris: 9000, barrelTris: 2400 },
   aa37d: { as: 'aa37', guns: 2, tris: 4500, barrelTris: 2500 }, aa20: { as: 'aa1', guns: 1, tris: 2600, barrelTris: 1800 }, aa20q: { as: 'aa20q', guns: 4, tris: 5600, barrelTris: 4400 },
 };
-export const PAINTS = { ...SATSUMA_PAINTS, deck: 0x4b4d52, glass: 0x1d262d, canvas: 0x8a8678, gun: 0x2c2f33, black: 0x121417, brass: 0x9a7a3c, wood: 0x7d6a52, white: 0xb9bcbd, red: 0x7c2f28, yellow: 0xa8842f, blue: 0x2c3d5e, lino: 0x5f4b41, strip: 0x6f4a3e, lit: 0x8b9192 };
+export const PAINTS = { ...SATSUMA_PAINTS, deck: 0x4b4d52, glass: 0x1d262d, canvas: 0x8a8678, gun: 0x2c2f33, black: 0x121417, brass: 0x9a7a3c, wood: 0x7d6a52, white: 0xb9bcbd, red: 0x7c2f28, yellow: 0xa8842f, blue: 0x2c3d5e, lino: 0x5f4b41, strip: 0x6f4a3e, lit: 0x8b9192, green: 0x2f6b45 };
 
 export async function cutShip({ name, id, src, loa, draught, credit, deckFallback, asMade = false, carrier = null, mats = {}, budgets = {}, as = {}, ...more }) {
   const buf = readFileSync(fileURLToPath(new URL(`../../${src}`, import.meta.url)));
@@ -458,7 +461,7 @@ export async function cutShip({ name, id, src, loa, draught, credit, deckFallbac
       gun: { ...gun, ...at, ...(gun.tubes || gun.whole ? {} : { ...one, lifts: { nodes: list.map((m) => m.up), trunnion: list.map((m) => m.trunnion), pitch: 0 } }) },
     };
   }
-  const PAINT = { dark: 'dark', deck: 'deck', wood: 'wood', canvas: 'canvas', glass: 'glass', gun: 'gun', black: 'black', brass: 'brass', white: 'white', red: 'red', yellow: 'yellow', blue: 'blue', lino: 'lino', lit: 'lit', strip: 'strip', ...mats };      // `mats`: a material of hers in a paint of its own
+  const PAINT = { dark: 'dark', deck: 'deck', wood: 'wood', canvas: 'canvas', glass: 'glass', gun: 'gun', black: 'black', brass: 'brass', white: 'white', red: 'red', yellow: 'yellow', blue: 'blue', lino: 'lino', lit: 'lit', strip: 'strip', green: 'green', ...mats };      // `mats`: a material of hers in a paint of its own
   await prepare({
     name, script: `build/prepare-${id}-hull.mjs`, src, out: `client/js/render/${id}Hull.data.js`, credit, brand: true,
     loa, draught, bow: '+z', reshape: (m) => { trueSize(m, j, loa, draught, asMade); faceOut(m); },

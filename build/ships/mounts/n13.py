@@ -2,7 +2,7 @@
 from usopen import *
 T0 = V((0, 0, 1.42)); L = 1.22; GX = (-.16, .16)
 SPEC = dict(name='12.7 mm Browning twin (De Ruyter)', category='Light AA', caliber_mm=12.7, bore_length_m=1.143, barrel_count=2, spacing=.32, trunnion=tuple(T0), muzzle=L, recoil=0, elev=(-10, 85), traverse=(-180, 180),
-            view=.90, centre=(0, .10, .95), ortho=5, side=(0, .15, .9), hero=(-2.3, 2.9, 1.9), hero2=(2.3, 2.9, 1.9), rear=(2.0, -2.6, 2.0), show=30, check_elev=True, clear_r=0, gap=.004, mz=.9)
+            view=1.35, centre=(0.0, 0.20, 0.95), ortho=5, side=(0, .15, .9), hero=(-2.3, 2.9, 1.9), hero2=(2.3, 2.9, 1.9), rear=(2.0, -2.6, 2.0), show=30, check_elev=True, clear_r=0, gap=.004, mz=.9)
 def build():
     hi, _t, base, h, c, g = start(SPEC); sg = U.sg; h.dome = base.dome = 4; kk = 7 if hi else 3; cb = .006 if hi else 0; M = lambda x, y, z: T0+V((x, y, z)); n = sg(48)
     # the cone on its flange with four webs, the tank strapped at its foot
