@@ -2,7 +2,7 @@
 from usopen import *
 T0 = V((0, .40, .47)); L = .62
 SPEC = dict(name='.30-calibre Browning, landing craft', category='Light AA', caliber_mm=7.62, bore_length_m=.61, barrel_count=1, spacing=0, trunnion=tuple(T0), muzzle=L, recoil=0, elev=(-12, 60), traverse=(-180, 180),
-            view=.42, centre=(0, .15, .25), ortho=2.5, side=(0, .25, .3), hero=(-1.9, 2.7, 1.5), hero2=(1.9, 2.7, 1.5), rear=(-1.7, -2.3, 1.6), show=8, check_elev=True, clear_r=0, gap=.003, mz=.2)
+            view=.66, centre=(0, .22, .25), ortho=2.5, side=(0, .25, .3), hero=(-1.9, 2.7, 1.5), hero2=(1.9, 2.7, 1.5), rear=(-1.7, -2.3, 1.6), show=8, check_elev=True, clear_r=0, gap=.003, mz=.2)
 def build():
     hi, _t, base, h, c, g = start(SPEC); sg = U.sg; h.dome = base.dome = 4; kk = 7 if hi else 3; M = lambda x, y, z: T0+V((x, y, z)); n = sg(60); cb = .004 if hi else 0
     base.lathe([(.395, 0), (.50, 0), (.50, .012), (.43, .016), (.43, .105), (.445, .11), (.445, .135), (.395, .135)], (0, 0, 0), Z, n); hi and bolts(base, (0, 0, .012), Z, .475, 20, .009, .008); [base.plate([V((r*math.cos(a), r*math.sin(a), z)) for r, z in ((.425, .014), (.49, .014), (.438, .10), (.425, .10))], V((-math.sin(a), math.cos(a), 0)), .010) for a in [2*pi*(i+.5)/10 for i in range(10)]]
