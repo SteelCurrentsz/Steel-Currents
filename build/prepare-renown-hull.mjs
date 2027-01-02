@@ -1,3 +1,4 @@
+// (Remodeled) 2 Jan 2027. A mark for these files only, never shown in the game.
 // Steel Currents: Naval Battles. The model is the game's own, and carries its mark (build/brand.mjs).
 //
 // HMS Renown, made for the game in Blender (build/ships/), cut for it.

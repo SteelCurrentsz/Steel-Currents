@@ -8337,7 +8337,7 @@ export const SHIP_CLASSES = {
     id: 'renown',
     name: 'Renown',
     fullName: 'HMS Renown',
-    remodeled: true,
+    remodeled: true, // (Remodeled): a mark for these files only, never shown in the game
     className: 'Renown',
     type: 'BB',
     typeName: 'Battlecruiser',
@@ -9348,7 +9348,7 @@ export const SHIP_CLASSES = {
     id: 'rodney',
     name: 'Rodney',
     fullName: 'HMS Rodney',
-    remodeled: true,
+    remodeled: true, // (Remodeled): a mark for these files only, never shown in the game
     className: 'Nelson',
     type: 'BB',
     typeName: 'Battleship',

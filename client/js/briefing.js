@@ -436,7 +436,7 @@ export class Briefing {
     fleet.forEach((id, index) => {
       const c = SHIP_CLASSES[id];
       const flagship = index === 0 && yours;
-      card(`${c.type} · ${c.typeName}`, `${c.name}${c.remodeled ? ' (Remodeled)' : ''}`, flagship ? 'Your bridge' : '', () => {
+      card(`${c.type} · ${c.typeName}`, c.name, flagship ? 'Your bridge' : '', () => {
         fleet.splice(index, 1);
         // Her air group goes with her, and every hull after her keeps its own.
         this.wings(side).splice(index, 1);
