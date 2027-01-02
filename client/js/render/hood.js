@@ -14,7 +14,7 @@ import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const HOOD = krissShip({
   id: 'hood', data: D,
-  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: false, lift: false,
   // Her rudder and shafts stand down where her bottom rises aft: her insides are held
   // inside her plating.
   holdBottom: true,

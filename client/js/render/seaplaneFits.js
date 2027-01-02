@@ -34,7 +34,7 @@ export const SEAPLANE_FITS = {
   // The Warspite's across the well abaft her hangar, built into her model (build/ships/warspite.py). One Walrus on it:
   // her boat cranes' jibs stand up where a second one's wings would be.
   warspite: {
-    aero: 'walrus', cross: true, one: true, at: [0, 7.81, -20.3], gauge: 2.0, front: 13.7, draw: false,
+    aero: 'walrus', cross: true, one: true, at: [0, 7.81, -20.8], gauge: 1.7, front: 13.7, draw: false,
   },
 
   // The Ajax's on its drum on her middle line between her funnel and her crane (build/ships/ajax.py), stowed
