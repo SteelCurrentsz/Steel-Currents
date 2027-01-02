@@ -14,6 +14,15 @@ one in her SEATS.
   s127c   12.7 cm twin, Model C, of the Kageros and their sisters             on no ship yet
   tt61q   61 cm quadruple torpedo tubes, Type 92, in their shield             on no ship yet
   tt61t   61 cm triple, Type 90, the same a tube narrower                     on no ship yet
+  t51j    51 cm twin turret of the A-150 design, never built                  on no ship yet
+  t31j    31 cm triple turret of the B-65 class, never built                  on no ship yet
+  t203j   20.3 cm triple turret, a design, never built                        on no ship yet
+  t150j   15 cm triple turret of the Yodo design, never built                 on no ship yet
+  t152j   15.2 cm twin turret of the Agano class                              on no ship yet
+  c14j    14 cm casemate gun of the Nagatos and Ises                          on no ship yet
+  s14j    14 cm single in its shield: Tenryu, Kitakami, Yubari, Hosho         on no ship yet
+  c15j    15.2 cm casemate gun of the Kongos and Fusos                        on no ship yet
+  c20j    20 cm casemate gun of the Akagi and Kaga                            on no ship yet
 
 They are drawn in `mounts/` in metres with x to starboard, y ahead and z up; here they are turned into the game's frame and
 given its paints. Pictures of the outside only: whatever is behind a plate is a plain solid."""
@@ -118,4 +127,13 @@ KINDS = {'g127h': (take('gunhouse127'), 2), 'g25h': (take('gunhouse25'), 3), 'rk
          't203t': (take('turret203e'), 2),
          't155j': (take('turret155'), 3),
          's127c': (take('gun127c'), 2),
-         'tt61q': (take('tubes61', one=True), 4), 'tt61t': (take('tubes61t', one=True), 3)}
+         'tt61q': (take('tubes61', one=True), 4), 'tt61t': (take('tubes61t', one=True), 3),
+         't51j': (take('jp51'), 2),
+         't31j': (take('jp31'), 3),
+         't203j': (take('jp203t'), 3),
+         't150j': (take('jp150t'), 3),
+         't152j': (take('jp152t'), 2),
+         'c14j': (take('jp14c'), 1),
+         's14j': (take('jp14d'), 1),
+         'c15j': (take('jp15c'), 1),
+         'c20j': (take('jp20c'), 1)}

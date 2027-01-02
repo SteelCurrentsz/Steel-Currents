@@ -3203,7 +3203,7 @@ untouched.
   2 Jan 2027, traced off published drawings because these ships were never finished (on no ship yet): the Sovetsky Soyuz's `t406u` (MK-1), `d152u` (MK-4), `d100m` (MK-14) and `q37m` (46-K); the
   Kronshtadt class's `t305k` (MK-15); the Stalingrad's `t305z` (SM-31) and `d130b` (BL-109A), these two off the museum's model as well. `sovturret.Kneed` is a house whose face stands upright to a
   knee and lies back above it, its slots running over the knee and along the roof.
-  The rest of the Soviet ships' guns (2 Jan 2027, on no ship yet): `q45z` (SM-20-ZIF) and `q25w` (BL-120, no photo found), `d100c` (SM-5-1, Chapayev), `t406w` and `d130w` (the Ushakov's, off the
+  The rest of the Soviet ships' guns (2 Jan 2027, on no ship yet): `q45z` (SM-20-ZIF) and `q25w` (BL-120, laid out off the owner's two pictures of it, 2 Jan), `d100c` (SM-5-1, Chapayev), `t406w` and `d130w` (the Ushakov's, off the
   game ship's own shape: no photo or drawing of them exists), and of today's navy `d130k` (AK-130), `d100a` (AK-100), `q30k` (AK-630), `q30c` (Kashtan, guns only, its missile tubes left off), `mg12d` (DShK).
 - The big Japanese turrets were redrawn finer on 1 Jan 2027 at Samantha's word: `mounts/jdetail.py` (bolted thick plates, pierced port hoods, pleated canvas, rangefinder heads, backs) for the 46, 41 and 36 cm,
   `mounts/jcruiser.py` on top of it for the curved-face 20.3 and 15.5 cm. `hoodturret.py` still gives those their face curve and slots.
@@ -3224,6 +3224,9 @@ untouched.
 - Traced Soviet turrets (1 Jan 2027): 152 mm (`sov152`, `hung()` is the white canvas pinned over each gun's slot), 180 mm (`sov180`, `House(Broad, Raked)`: round house, one broad
   opening with a curtain), 305 mm (`sov305`, `finer()` bends its sweep of sections, `bag()` is the slack canvas by the face and `drawn()` the part that lifts with the gun). Each was fitted
   to three photographs at once, one of them from the side or above. `Shell.mid` in `gerturret` is how many sections lie along the front roof plane, for slots that cross a bent roof edge.
+- British guns of 2 Jan 2027, kits and who uses them: `rnold.py` (`old()`, crowned houses of 1911 to 1914: `rn135`, `rn12`), `cutturret.py` (`Cut`, a rolled house cut by a slanted face with open slots: `rn6x2`, `rn6n2`, `rn45bd`, `rn3e`),
+  `rnopen.py` and `rnha.py` (open mountings with riveted cheeks: `rn4t`, `rn47s`, `rn47a`, `rn3h`, `rn4h`, `rn12p`, `rn3ag`), `rncas.py` (`casemate()`, the 6-inch behind its rolled shield), `rnbof.py` (the 1945 Bofors and its clips: `rnbof7`, `rnbof6`, `rnstaag`),
+  `rno2` and `rnpom4` beside the older single Oerlikon and eight-barrelled pom-pom. `scaled.py` takes a finished weapon a size up or down for turrets that were never built (`rn18` off `rn16`, `rn8q` off `rn14`, `rn6v` off `rn525`). The G3 takes the Nelson's `rn16`.
   These kinds are on no ship until Samantha names one.
 - `fine: true` in `GUNS` packs a mounting in millimetres (0x20000000 in its head, `packPieceCompact` and `decodePiece`): in the usual
   centimetres rivets, window frames and 12 mm plates run into one another and show black. A piece holds 65535 points at

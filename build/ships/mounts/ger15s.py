@@ -5,7 +5,7 @@ from sovturret import *
 YT, ZT = .30, 1.42; L = 6.15; W, WR, ZS, ZR, Z0, YA = 1.26, .90, 2.06, 2.34, .30, -1.80; YF, YR = 1.72, .98; SW = .31
 fy = lambda z: lerp(YF, YR, (z-Z0)/(ZR-Z0))
 SPEC = dict(name='15 cm/55 single in its shield, MPL C/28 (Graf Spee)', category='Secondary battery', caliber_mm=150, bore_length_m=7.8, barrel_count=1, spacing=0, trunnion=(0, YT, ZT), muzzle=L, recoil=.37, elev=(-10, 35), traverse=(-150, 150),
-            view=2.0, centre=(0, 1.3, 1.2), ortho=16, side=(0, 1.3, 1.6), hero=(-4.9, 5.8, 2.6), hero2=(4.9, 5.8, 2.6), rear=(-4.6, -5.0, 3.0), show=10, check_elev=True, clear_r=0, gap=.01, mz=1.8)
+            view=2.0, centre=(0, 1.3, 1.2), ortho=16, side=(0, 1.3, 1.6), hero=(-4.9, 5.8, 2.6), hero2=(4.9, 5.8, 2.6), rear=(-4.6, -5.0, 3.0), show=10, check_elev=True, clear_r=0, gap=.008, mz=1.8)
 def build():
     hi, T0, base, h, c, g = start(SPEC); sg = U.sg; kk = 6 if hi else 3; t = .03; nf = V((0, ZR-Z0, YF-YR)).normalized(); uf = V((0, YR-YF, ZR-Z0)).normalized()
     base.lathe([(.5, 0), (1.05, 0), (1.05, .05), (.96, .07), (.96, .18), (.90, .20), (.5, .20)], (0, 0, 0), Z, sg(64)); hi and bolts(base, (0, 0, .05), Z, 1.0, 30, .016, .015); h.lathe([(.4, .20), (.86, .20), (.86, .33), (.4, .33)], (0, 0, 0), Z, sg(56))

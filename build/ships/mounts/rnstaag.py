@@ -1,0 +1,42 @@
+"""40 mm Bofors twin STAAG, Mark II, the twin that aimed itself: off the handbook's picture of it from the side without its shield, and a photograph of two with their shields at a works' opening day.
+One slanted shield plate notched for the guns, a skirt all round the turntable, the dish on its tall column behind to port. The outside only, every casing a plain solid."""
+from rnbof import *
+T0 = V((0, .22, 1.72)); EL = (-10, 90); GX = (-.15, .15)
+SPEC = dict(name='40 mm Bofors twin, STAAG Mark II', category='Medium AA', caliber_mm=40, bore_length_m=2.25, barrel_count=2, spacing=.30, trunnion=tuple(T0), muzzle=L, recoil=.20, elev=EL, traverse=(-180, 180),
+            view=1.45, centre=(0, 0, 1.5), ortho=9.0, side=(0, .5, .1), hero=(-5.8, 7.0, 3.7), hero2=(5.9, 6.8, 3.6), rear=(-5.2, -6.2, 4.3), show=24, check_elev=True, clear_r=.10, gap=.006, mz=1.0)
+M = lambda x, y, z: T0+V((x, y, z))
+def build():
+    hi = not U.LOD; base = Part('Base_Static'); h = Part('Housing_Static'); g = Part('Elev_Group', T0); sg = U.sg; n = 64 if hi else 24; kk = 7 if hi else 3; c = .012 if hi else 0
+    base.lathe([(.80, 0), (1.16, 0), (1.16, .03), (1.06, .045), (1.05, .28), (.80, .28)], (0, 0, 0), Z, n); hi and bolts(base, (0, 0, .033), Z, 1.115, 36, .015, .014)
+    # the turntable: a deep skirt of plates, slanting in below
+    zf = .96; out = [(x, y) for x, y in ((-1.50, 1.30), (1.50, 1.30), (1.62, 1.00), (1.62, -1.70), (1.30, -2.05), (-1.30, -2.05), (-1.62, -1.70), (-1.62, 1.00))]; k = len(out); a_ = [V((x, y, zf)) for x, y in out]; b_ = [V((x*.99, y*.99, .74)) for x, y in out]; c_ = [V((x*.90, y*.92, .30)) for x, y in out]; cc = V((0, -.35, .7))
+    h.plate(a_, Z, .02, 'tread', holes=[[V((x, y, zf)) for x, y in ((-.44, .95), (.44, .95), (.44, -.55), (-.44, -.55))]]); h.plate(c_, -Z, .02); skin(h, [[a[i], a[(i+1) % k], b[(i+1) % k], b[i]] for a, b in ((a_, b_), (b_, c_)) for i in range(k)], .014, c=cc); h.bar(a_+[a_[0]], lambda i: (a_[i % k]-cc)*V((1, 1, 0)) if False else V((a_[i % k].x, a_[i % k].y+.35, 0)).normalized(), .06, .016)
+    for q in (-1, 1):
+        for y, w in ((.55, .44), (-.35, .44)): o = V((q*1.52, y, .56)); nn = V((q*1, 0, -.34)).normalized(); h.box((w, .30, .02), F_(o+nn*.01, nn, Y), c=c); hi and h.rivets([o+nn*.03+Y*(w/2-.02), o+nn*.03-Y*(w/2-.02)], nn, .08, .008)
+        o = V((q*1.50, -1.20, .54)); nn = V((q*1, 0, -.34)).normalized(); h.lathe([(0, 0), (.20, 0), (.20, .06), (.15, .07), (.15, .02), (0, .02)], o, nn, sg(26), 'dark')
+    hi and [h.rivets([p*.97+r*.03-Z*.10, p*.03+r*.97-Z*.10], V(((p+r).x/2, (p+r).y/2+.35, 0)).normalized(), .13, .009) for p, r in zip(a_, a_[1:]+a_[:1])]
+    # the shield: one tall raked plate either side of a notch that widens below, its cheeks run back, a cill across
+    zt = 2.12; P = lambda x, z: V((x, lerp(1.28, .74, (z-zf)/(zt-zf)), z)); nf = V((0, zt-zf, .54)).normalized(); back = lambda p, d: p-Y*d
+    h.plate([P(-1.52, zf), P(1.52, zf), P(1.40, zf+.14), P(-1.40, zf+.14)] if False else [P(-1.52, zf), P(1.52, zf), P(1.50, zf+.20), P(-1.50, zf+.20)], nf, .016)
+    for q in (-1, 1):
+        S_ = [P(q*.70, zf+.20), P(q*1.50, zf+.20), P(q*1.40, zt), P(q*.56, zt)]; h.plate(S_, nf, .016); h.plate([P(q*.70, zf+.20), P(q*.56, zt), back(P(q*.56, zt), .22), back(P(q*.70, zf+.20), .20)], V((-q, 0, .1)), .014); h.plate([P(q*1.52, zf), P(q*1.50, zf+.20), P(q*1.40, zt), back(P(q*1.40, zt), .30), V((q*1.52, .28, zf))], V((q, 0, .1)), .014)
+        h.bar([S_[3], S_[2], back(S_[2], .30)], (nf+Z).normalized(), .05, .016); hi and [h.rivets([a*.97+b*.03, a*.03+b*.97], nf, .13, .009) for a, b in ((P(q*1.46, zf+.05), P(q*1.34, zt-.03)), (P(q*.75, zf+.24), P(q*.61, zt-.03)))]; h.box((.07, .11, .014), F_(P(q*.95, 1.74)+nf*.016, nf, X), c=.004 if hi else 0)
+        # behind it: the seats, gear cases, motors lying across
+        case(h, (min(q*.72, q*1.42), .10, zf), (max(q*.72, q*1.42), .78, zf+.34), c=.03, bolted=Z); pad(h, V((q*1.02, -.38, zf+.52)), post=.50, a=.19, rest=.32); h.tube([V((q*1.02, .10, zf+.34)), V((q*1.02, .0, zf+.60)), V((q*1.02, -.06, zf+.76))], .018, kk, 'rail'); case(h, (min(q*.80, q*1.26), .24, zf+.34), (max(q*.80, q*1.26), .48, zf+.84), c=.02); hi and [h.lathe([(0, 0), (.065, 0), (.065, .012), (0, .014)], V((q*(1.03+e*.11), .24, zf+.68)), -Y, 18, 'dark') for e in (-1, 1)]
+        for y in (-.84, .0) if q > 0 else (-.84,): h.lathe([(0, 0), (.20, 0), (.20, .36), (.16, .38), (.16, .44), (.10, .46), (.10, .52), (0, .52)], V((q*1.06, y, zf+.24)), X*q, sg(28)); h.box((.30, .30, .05), Matrix.Translation(V((q*1.24, y, zf))), c=c)
+        # the carriage's cheeks
+        xb = q*.64; C = [(.80, zf), (.72, zf+.18), (.46, 1.80), (.36, 1.94), (.08, 1.94), (-.02, 1.82), (-.20, zf+.24), (-.46, zf)]; C = [(a if b < 1.3 else a-.04, b) for a, b in C]; h.plate([V((xb+q*.02, a, b)) for a, b in C], X*q, .04); h.bar([V((xb, a, b)) for a, b in C], lambda i: (0, C[i][0]-.2, C[i][1]-1.3), .09, .012); h.lathe([(0, 0), (.14, 0), (.14, .03), (.09, .05), (.09, .08), (0, .08)], V((xb+q*.035, T0.y, T0.z)), X*q, sg(26)); hi and bolts(h, V((xb+q*.065, T0.y, T0.z)), X*q, .115, 10, .010, .009)
+    # the column with the dish, the cabinets against it
+    x, y = -1.02, -1.46; case(h, (x-.28, y-.30, zf), (x+.28, y+.30, 2.86), c=.03); case(h, (x-.24, y-.52, zf+.60), (x+.24, y-.30, 2.72), c=.02, bolted=-Y); hi and [h.box((.05, .16, .02), F_(V((x+.14, y-.522, z)), -Y, Z), 'dark') for z in (1.8, 2.1, 2.4, 2.6)]; case(h, (x+.34, y-.46, zf+.02), (x+.66, y-.02, zf+.72), c=.02, bolted=-Y); [h.bar([V((x+.28, y+.20, 2.30)), V((x+.28, y+.95, zf))], X, .06, .02), h.tube([V((x+.20, y+.30, 2.50)), V((x+.20, y+1.0, zf))], .016, kk, 'rail')]
+    case(h, (.52, -1.90, zf), (1.42, -1.16, zf+.62), c=.03, bolted=Z); case(h, (.66, -1.80, zf+.62), (1.20, -1.30, zf+.98), c=.03); h.box((.50, .30, .03), F_(V((.93, -1.28, zf+.90)), V((0, .5, .86)), X), 'dark', c=c); h.lathe([(0, 0), (.20, 0), (.20, .03), (.15, .05), (.15, .09), (0, .09)], (x, y, 2.86), Z, sg(26))
+    o = V((x, y+.06, 3.32)); [h.bar([V((x+e*.30, y, 2.95)), V((x+e*.47, y, 3.06)), V((x+e*.47, y, 3.40))], X*e, .12, .04) for e in (-1, 1)]; h.box((.66, .16, .06), Matrix.Translation(V((x, y, 2.92))), c=c); [h.lathe([(0, 0), (.06, 0), (.06, .09), (0, .09)], V((x+e*.49, y, 3.34)), -X*e, sg(16)) for e in (-1, 1)]
+    R_ = .44; m = 9 if hi else 4; f = lambda r: r*r*.42; pr = [(r, f(r)) for r in [R_*i/m for i in range(m+1)]]; h.lathe([(p[0], p[1]) for p in pr]+[(R_+.018, f(R_)+.004), (R_+.018, f(R_)-.02)]+[(p[0], p[1]-.022) for p in pr[::-1]], o+Y*.02, Y, sg(40)); h.lathe([(0, 0), (.22, 0), (.22, -.10), (.12, -.20), (.12, -.32), (0, -.32)], o+Y*.01, Y, sg(26)); h.lathe([(0, 0), (.022, 0), (.022, .22), (.055, .225), (.055, .245), (0, .25)], o+Y*.02, Y, sg(14), 'dark'); hi and h.lathe([(R_*.52, f(R_*.52)+.001), (R_*.52, f(R_*.52)+.006), (R_*.49, f(R_*.49)+.006), (R_*.49, f(R_*.49)+.001)], o+Y*.02, Y, 32)
+    G = [V((x-.24, y+.10, 2.90)), V((x-.56, y+.10, 2.96)), V((x-.60, y+.34, 3.02)), V((x-.60, y+.34, 3.72)), V((x-.56, y+.18, 3.78))]; [h.tube([V((x+e*(p.x-x)*-1, p.y, p.z)) for p in G], .014, kk, 'rail') for e in (-1, 1)]; line(h, [(x-.26, y-.10, 2.70), (x-.40, y-.20, 2.90), (x-.30, y-.22, 3.22), (x-.08, y-.26, 3.30)], .014)
+    R = [V((a, b, zf)) for a, b in ((.30, -2.0), (1.28, -2.0), (1.58, -1.68), (1.58, -1.05))]; rails(h, R, .95, True, .018); rails(h, [V((-1.58, -1.05, zf)), V((-1.58, -.30, zf))], .95, True, .018)
+    # what lifts
+    for q in (-1, 1):
+        g.plate([M(q*.50, a, b) for a, b in ((.66, -.20), (.62, .10), (.12, .30), (-.36, .30), (-.62, .10), (-.62, -.20))], X*q, .03); g.lathe([(0, 0), (.10, 0), (.10, .07), (0, .07)], M(q*.515, 0, 0), X*q, sg(20)); m = 18 if hi else 7; A = [lerp(math.radians(-175), math.radians(-62), i/m) for i in range(m+1)]; g.plate([M(q*.40, .52*math.cos(a), .52*math.sin(a)) for a in A]+[M(q*.40, .42*math.cos(a), .42*math.sin(a)) for a in A[::-1]], X*q, .05, 'dark')
+        bx = q*.38; case(g, M(bx-.10, -.52, .02), M(bx+.10, .24, .48), c=.02, bolted=Z); hi and grab(g, F_(M(bx, -.14, .48), Z, Y), .16, .05, .008)
+    g.box((1.02, .14, .05), Matrix.Translation(M(0, .50, -.25)), c=c); g.box((1.02, .14, .05), Matrix.Translation(M(0, -.44, -.25)), c=c); g.box((.94, .05, .22), Matrix.Translation(M(0, .58, -.20)), c=c)
+    bars = [gun(g, M(x_, 0, 0), f'Barrel_Recoil_{"LR"[i]}', sg, hi, wet=False, block=False) for i, x_ in enumerate(GX)]; case(g, M(-.27, -.44, .13), M(.27, .04, .40), c=.03, bolted=Z)
+    return dict(apart=1, parts=[base, h, g]+bars, spec=SPEC, trunnion=T0, muzzles=[M(x_, L, 0) for x_ in GX], soot=(L-.2, L))
