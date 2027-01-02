@@ -2901,6 +2901,7 @@ navy's guns are in `royalnavy.py`: the 15-inch Mk II twin (`bl15`, and `bl15u` w
 roof), the twin 4-inch Mk XIX, the eight-barrelled pom-pom and the UP. Her hull has a break (`hullform.Broken`),
 so the deck helpers' own `MD` is set to hers.
 The King George V (`build/ships/kgv.py`, lines in `kgv_lines.py`, `render/kgv.js`) is as in 1943, off the yard's plans.
+Her upperworks are `kgv_up.py`, traced off the owner's photographs (2 Jan 2027); the old ones in `kgv.py` stay for the ships that import them.
 Her 14-inch quadruple and twin (`bl14q`, `bl14`) are one function, her 5.25-inch twin is `qf525`; her directors are
 `dct` and `hacs4` in her own file. The ledge over her belt is a fold in her sections (`hullform.Form(knots=)`).
 The Rodney (`build/ships/rodney.py`, lines in `rodney_lines.py`, `render/rodney.js`) is as in 1942, off the yard's profile
