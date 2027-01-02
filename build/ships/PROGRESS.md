@@ -108,7 +108,7 @@ The owner's list of 26 Dec 2026, twenty-four Japanese ships, their bridges and u
 real plate shapes off photographs of detailed models, no boxes and cylinders standing for them.
 
 - [x] Takao (26 Dec 2026)
-- [x] Maya (26 Dec 2026), with the tall bridge she was built with (`maya_bridge.py`)
+- [x] Maya (26 Dec 2026), (Remodeled) 2 Jan 2027 off the owner's pictures of the Takao (`maya_up.py`)
 - [x] Mutsu (26 Dec 2026), as in 1933 with her two funnels (`mutsu_bridge.py` is her pagoda)
 - [x] Kongō (Remodeled) (26 Dec 2026; again 31 Dec 2026, over the owner's pictures), as in December 1941 (`kongo_bridge.py` is her tower)
 - [x] Amagi (26 Dec 2026), as she might have been rebuilt (`amagi_bridge.py` is her tower)
@@ -174,11 +174,11 @@ about their decks `usn_walls.py`.
 
 The owner's list of 27 December 2026.
 
-- [x] Admiral Graf Spee, Admiral Scheer (`raiders.py`, `spee.py`, `scheer.py`)
-- [x] Admiral Hipper, as she was in 1942 and 1943 (`hipper.py`)
+- [x] Admiral Graf Spee, Admiral Scheer (Remodeled) (traced off the owner's pictures 2 Jan 2027: `panzer.py`, `panzer_up.py`, `spee.py`, `scheer.py`)
+- [x] Admiral Hipper (Remodeled) (late in the war; traced off the owner's pictures 2 Jan 2027: `hipper.py`, `hipper_up.py`)
 - [x] Beowulf, Frithjof, as they might have been finished (`beowulf.py`, `frithjof.py`)
 - [x] Hagen, Hildebrand, as they might have been finished (`hagen.py`, `hildebrand.py`)
-- [x] Graf Zeppelin, as she might have been commissioned (`grafzeppelin.py`, her hull in `grafzeppelin_lines.py`)
+- [x] Graf Zeppelin (Remodeled) (as she might have been commissioned; traced off the owner's pictures 2 Jan 2027: `grafzeppelin.py`, `grafzeppelin_up.py`, her hull in `grafzeppelin_lines.py`)
 - [x] Z1 Leberecht Maass (`z1.py`, her hull in `z1_lines.py`, with `zerstoerer.py`)
 - [x] Z-57, the Type 1944 that was never finished (`z57.py`, her hull in `z57_lines.py`, with `zerstoerer.py`)
 - [x] Type VIIC and Type VIIC/41 (`type7c.py`, `type7c41.py`, their hull and tower in `type7.py`)

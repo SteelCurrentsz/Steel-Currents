@@ -2,7 +2,7 @@
 from usopen import *
 T0 = V((0, -.22, .76)); L = 1.22; GX = (-.055, .055)
 SPEC = dict(name='13.2 mm/76 twin, Breda 1931', category='Light AA', caliber_mm=13.2, bore_length_m=1.0, barrel_count=2, spacing=.11, trunnion=tuple(T0), muzzle=L, recoil=.03, elev=(-11, 85), traverse=(-180, 180),
-            view=.86, centre=(0, .18, .62), ortho=5, side=(0, .25, .55), hero=(-2.3, 2.7, 1.5), hero2=(2.3, 2.7, 1.5), rear=(2.0, -2.5, 1.7), show=25, check_elev=True, clear_r=0, gap=.003, mz=.8)
+            view=1.1, centre=(0, .18, .72), ortho=5, side=(0, .25, .55), hero=(-2.3, 2.7, 1.5), hero2=(2.3, 2.7, 1.5), rear=(2.0, -2.5, 1.7), show=25, check_elev=True, clear_r=0, gap=.003, mz=.8)
 def build():
     hi, _t, base, h, c, g = start(SPEC); sg = U.sg; h.dome = base.dome = 4; kk = 7 if hi else 3; cb = .006 if hi else 0; M = lambda x, y, z: T0+V((x, y, z)); n = sg(56)
     base.lathe([(.20, 0), (.40, 0), (.40, .016), (.385, .024), (.36, .028), (.36, .060), (.20, .060)], (0, 0, 0), Z, n, 'dark'); hi and bolts(base, (0, 0, .018), Z, .380, 18, .009, .008); base.lathe([(.20, .060), (.345, .060), (.345, .095), (.20, .095)], (0, 0, 0), Z, n, 'dark'); hi and teeth(base, (0, 0, .062), Z, .340, .030, 72, .012)

@@ -235,12 +235,12 @@ export const SEAPLANE_FITS = {
   // On her turntable abaft her funnel (build/ships/panzer.py), stowed over her port bow and trained out over
   // her port side to shoot.
   scheer: {
-    deep: 0.55, aero: 'arado', at: [0, 11.98, -13.7], base: 1.3, out: 0.12, back: -7.0, front: 7.4, a: 1.2,
+    deep: 0.55, aero: 'arado', at: [0, 11.5, -13.5], base: 0.95, out: 0.47, back: -7.0, front: 7.4, a: 1.2,
   },
   // On her turntable abaft her funnel (build/ships/panzer.py), stowed over her port bow and trained out over
   // her port side to shoot.
   spee: {
-    deep: 0.55, aero: 'arado', at: [0, 11.98, -13.7], base: 1.3, out: 0.12, back: -7.0, front: 7.4, a: 1.2,
+    deep: 0.55, aero: 'arado', at: [0, 11.5, -13.5], base: 0.95, out: 0.47, back: -7.0, front: 7.4, a: 1.2,
   },
   // Her fixed double catapult athwart her abaft her funnel, from side to side of her,
   // built into her model (build/ships/bismarck41.py), throwing an Arado off either beam: her
@@ -306,10 +306,10 @@ export const SEAPLANE_FITS = {
   beowulf: {
     deep: 0.55, aero: 'arado', at: [1.9, 13.93, -14.2], base: 0, out: 1.45, back: -7.0, front: 7.0, a: -3,
   },
-  // On her turntable abaft her hangar (build/ships/hipper.py), stowed along its roof and trained out over
-  // her port side to shoot.
+  // On her stand abaft her hangar (`CAT` in build/ships/hipper_up.py), stowed along its roof and trained out
+  // over her port side to shoot.
   hipper: {
-    deep: 0.55, aero: 'arado', at: [0, 14.48, -9], base: 0, out: 1.45, back: -6.4, front: 7.05, a: 0,
+    deep: 0.55, aero: 'arado', at: [0, 14.2, -10.6], base: 0, out: 1.45, back: -5.5, front: 7.2, a: 0,
   },
   // Laid across her waist, low on her deck between her funnels (build/ships/hagen.py).
   hagen: { aero: 'arado', cross: true, at: [0, 6.9, -17.9], gauge: 1.29, front: 11.7, a: 6.9, high: 0.6, draw: false },
@@ -320,8 +320,6 @@ export const SEAPLANE_FITS = {
   // On the turntable on her quarterdeck, its girder stowed fore and aft and trained out over her
   // starboard quarter (build/ships/soyuz.py).
   soyuz: { deep: 0.7, aero: 'kor1', at: [-1, 6.0, -119.3], base: PI, rest: -0.06, out: 0.75, back: -12.4, front: 10.6, a: -1.5 },
-  // On the turntable on its house between her funnels (build/ships/sevastopol.py).
-  sevastopol: { deep: 0.8, aero: 'kor1', at: [0, 12.25, -10.9], base: 0, out: 1.3, back: -10, front: 10, a: -4.5 },
   // Either side of her long house, on a turntable at its after end, its girder lying along the house's wall
   // (build/ships/napoli.py).
   napoli: { deep: 0.62, aero: 'ro43', pair: true, at: [7.58, 8.08, -11.1], base: 0, rest: 0, out: 1.2, back: -0.8, front: 16.4, a: 6.2 },
@@ -332,7 +330,7 @@ export const SEAPLANE_FITS = {
     deep: 0.55, aero: 'jake', pair: true, at: [9.55, 8.7, -24.7], rest: 0, a: 4.3, base: 0, out: 1.2, back: -8.8, front: 11.5,
   },
   maya: {
-    deep: 0.55, aero: 'jake', pair: true, at: [9.05, 9.55, -24.9], rest: 0, a: 4.3, base: 0, out: 1.2, back: -7.0, front: 11.4,
+    deep: 0.55, aero: 'jake', pair: true, at: [9.55, 8.7, -24.7], rest: 0, a: 4.3, base: 0, out: 1.2, back: -8.8, front: 11.5,
   },
   // On her sponsons either side forward of her flight deck, a Suisei on each.
   // Hers on their columns abreast No.4 turret (build/ships/hyuga.py).

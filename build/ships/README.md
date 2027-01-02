@@ -39,7 +39,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `suzuya_lines.py`, `suzuya.py` | The Suzuya as a light cruiser with four triple 15.5 cm turrets, off the photographs of her on her trials in 1935 and at anchor in 1939; what she shares with the Tone is read out of `tone.py` with her own numbers put in. |
 | `mogami_lines.py`, `mogami.py` | The Mogami as the heavy cruiser of 1939, off the photographs of her on trial in 1935 and aboard her in 1943; the rest is read out of `suzuya.py`, with its lines, with her own numbers put in. |
 | `takao_lines.py`, `takao_bridge.py`, `takao.py` | The Takao in 1944, off drawings of her of that year, photographs of her and the Atago and pictures of detailed models; her bridge, deck by deck, is a file of its own; what her hull shares with the Suzuya is read out of `suzuya.py`. |
-| `maya_bridge.py`, `maya.py` | The Maya in 1944, an anti-aircraft cruiser, off photographs of her in 1938 and May 1944 and pictures of detailed models; the tall bridge she was built with; what she shares with the Takao is read out of `takao.py` and `takao_bridge.py` with her own numbers put in. |
+| `maya_up.py`, `maya.py` | (Remodeled) The Maya in 1944, an anti-aircraft cruiser: what she shares with the Takao read out of `takao.py` and `takao_up.py`, traced off the owner's pictures of her sister; her gun decks, platforms and mainmast her own |
 | `mutsu_lines.py`, `mutsu_bridge.py`, `mutsu.py` | The Mutsu in 1933, with two funnels, the fore one swept back, off photographs of the Nagatos between 1924 and 1934 and pictures of detailed models; her pagoda, platform by platform, is a file of its own; what she shares with the rebuilt Nagato is read out of `nagato.py`. |
 | `kongo_lines.py`, `kongo_bridge.py`, `kongo.py` | The Kongō of December 1941: two funnels with her mainmast between them, off photographs of 1936 to 1944 and pictures of detailed models; her tower bridge, storey by storey, is a file of its own; what battleships of her navy had alike is read out of `fuso42.py`. Her tower and upperworks were drawn again over two pictures given by the owner |
 | `amagi_lines.py`, `amagi_bridge.py`, `amagi.py` | The Amagi as she might have been finished and rebuilt: her design's figures, her sister the Akagi's hull, a pagoda of her own built on the face of a thick mast; the after tower and mainmast read out of `mutsu.py` and `nagato.py`. |
@@ -103,8 +103,8 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `merchant.py` | What the two merchantmen have alike: hatches, winches, booms, masts, boats. |
 | `liberty_lines.py`, `liberty.py` | The Liberty ship in 1944: her lines and her model. |
 | `victory_lines.py`, `victory.py` | The Victory ship in 1945: her lines and her model. |
-| `raiders.py`, `spee.py`, `scheer.py` | What the two panzerschiffe share, and each. |
-| `hipper.py` | The Admiral Hipper in 1942-43. |
+| `panzer.py`, `panzer_up.py`, `spee.py`, `scheer.py` | What the two panzerschiffe share, their upperworks, and each. |
+| `hipper.py`, `hipper_up.py` | The Admiral Hipper late in the war; all that stands on her deck is in the second. |
 | `beowulf.py`, `frithjof.py`, `hagen.py`, `hildebrand.py` | Four ships the Kriegsmarine drew or talked of and never built. |
 | `grafzeppelin_lines.py`, `grafzeppelin.py` | The Graf Zeppelin: her lines and her model. |
 | `zerstoerer.py` | What the German destroyers have in common: the 12.7 cm behind its shield, funnels, davits, charge rails, mine rails, screw guards, a director, `Ship` (scuttles, strakes, anchor gear). |

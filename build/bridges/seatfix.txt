@@ -63,3 +63,21 @@ shinano sl_jpn110 21.9 12.21 -7.75 1         # the cup of her port gallery
 shinano sl_jpn110 -23.9 16.36 16.6 -1         # the roof of her island's low fore house
 taiho sl_jpn110 18.35 11.03 -6.6 1         # her port gallery, over the slung boat
 taiho sl_jpn110 -16.0 21.95 5.4 -1         # the after end of the air look-out's deck, abaft her funnel
+hipper sl_ger150 4.05 16.74 8 1         # the platform round her funnel
+hipper sl_ger150 -4.05 16.74 8 -1         # the platform round her funnel
+hipper sl_ger60 1.5 15.97 -18.9 1         # the stage on her mainmast
+hipper sl_ger60 -1.5 15.97 -18.9 -1         # the stage on her mainmast
+spee sl_ger150 0 18.57 27.4 1         # tower
+spee sl_ger150 3.67 15.17 6.9 1         # funnel, forward port
+spee sl_ger150 -3.67 15.17 6.9 -1         # funnel, forward starboard
+spee sl_ger60 1.75 15.17 -1.3 1         # funnel, after port
+spee sl_ger60 -1.75 15.17 -1.3 -1         # funnel, after starboard
+scheer sl_ger150 0 18.57 27.4 1         # tower
+scheer sl_ger150 3.67 15.17 6.9 1         # funnel, forward port
+scheer sl_ger150 -3.67 15.17 6.9 -1         # funnel, forward starboard
+scheer sl_ger60 1.75 15.17 -1.3 1         # funnel, after port
+scheer sl_ger60 -1.75 15.17 -1.3 -1         # funnel, after starboard
+grafzeppelin sl_ger150 16.5 11.37 54 1         # the deck's edge, port forward
+grafzeppelin sl_ger150 16.88 11.37 34.8 1         # the deck's edge, port
+grafzeppelin sl_ger150 -14.2 24.52 32.75 -1         # tower
+grafzeppelin sl_ger150 -11.2 23.32 12.35 1         # funnel, after
