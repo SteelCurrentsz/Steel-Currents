@@ -4,7 +4,7 @@ from sovturret import *
 from smallguns import *
 T0 = V((0, -.12, 1.42)); GX = (-.18, .18); L = 1.66
 SPEC = dict(name='Twin 20 mm Oerlikon, Mark V', category='Light AA', caliber_mm=20, bore_length_m=1.4, barrel_count=2, spacing=.36, trunnion=tuple(T0), muzzle=L, recoil=0, elev=(-10, 70), traverse=(-180, 180),
-            view=.62, centre=(-.25, .15, 1.05), ortho=4.2, side=(0, .1, .1), hero=(-3.3, 4.0, 2.3), hero2=(3.1, 3.9, 2.2), rear=(-2.6, -3.6, 2.6), show=18, check_elev=True, clear_r=.07, gap=.005, mz=.5)
+            view=1.0, centre=(-.25, .10, .98), ortho=4.2, side=(0, .1, .1), hero=(-5.6, 6.8, 3.3), hero2=(5.3, 6.6, 3.1), rear=(-4.6, -6.3, 3.9), show=18, check_elev=True, clear_r=.07, gap=.005, mz=.5)
 M = lambda x, y, z: T0+V((x, y, z))
 def oer(g, o, sg, hi, side):
     """The gun: receiver, the springs' casing with its slots, the barrel; the drum on top with its ribs and its handle."""
@@ -30,6 +30,7 @@ def build():
     x0, x1 = -.48, -1.24; zf = .46; Q = [(1.02, zf), (1.02, .68), (.24, 1.38), (.02, 1.38), (-.16, 1.20), (-.50, .92), (-.50, zf)]; t = .014
     h.plate([V((x1, a, b)) for a, b in Q], -X, t); h.plate([V((x0, a, b)) for a, b in Q[:4]+[(-.02, 1.20), (-.10, zf)]], X, t)
     for (a, b), (a1, b1) in zip(Q[:3], Q[1:4]): d = V((0, a1-a, b1-b)).normalized(); nn = V((0, d.z, -d.y)); h.plate([V((x0, a, b)), V((x1, a, b)), V((x1, a1, b1)), V((x0, a1, b1))], nn, t)
+    for x in (x0, x1): h.box((.034, .034, .235), Matrix.Translation(V((x, 1.018, zf-.005)))); d = V((0, -.78, .70)).normalized(); h.bar([V((x, 1.02, .68)), V((x, .24, 1.38))], V((0, .70, .78)), .030, .012)
     h.plate([V((x0, 1.02, zf)), V((x1, 1.02, zf)), V((x1, -.50, zf)), V((x0, -.50, zf))], Z, .02, 'tread'); nn = V((0, .70, .78)).normalized(); hi and [h.rivets([V((x, 1.00, .70)), V((x, .26, 1.365))], nn, .09, .008) for x in (x0-.03, x1+.03)]; h.bar([V((x1, a, b)) for a, b in Q[1:5]], -X, .03, .012); h.bar([V((x0-.06, .05, 1.38)), V((x1+.10, .05, 1.38))], Y, .14, .010); h.bar([V((x1+.01, a, b)) for a, b in Q[4:]], lambda i: (0, -1, .3), .035, .010)
     h.box((.10, .34, .30), Matrix.Translation(V((x1-.055, .10, .84))), c=c); h.box((.30, .05, .05), F_(V((x0-.20, .18, .48)), Z, X), c=c); h.box((.06, .30, .50), Matrix.Translation(V((x0-.04, .30, .50))), c=c)
     s = V(((x0+x1)/2, -.34, .92)); pad(h, s, post=.44, a=.17, rest=.28); h.tube([V(((x0+x1)/2, .34, .48)), V(((x0+x1)/2, .22, .86)), V(((x0+x1)/2, .12, 1.02))], .016, kk, 'rail'); h.lathe([(0, 0), (.022, 0), (.024, .06), (.018, .11), (0, .115)], V(((x0+x1)/2, .12, 1.00)), V((0, -.3, 1)), sg(12), 'dark'); [h.box((.10, .24, .020), F_(V(((x0+x1)/2+e*.14, .52, .56)), V((0, -.5, 1)), X), 'tread') for e in (-1, 1)]; h.tube([V((x0-.10, -.50, zf+.01)), V((x0-.10, -.52, zf-.20)), V((x1+.20, -.52, zf-.20)), V((x1+.20, -.50, zf+.01))], .014, kk, 'rail')

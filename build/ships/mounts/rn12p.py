@@ -2,6 +2,7 @@
 from rnopen import *
 S = dict(name='3-inch/40 12 cwt, submarine mounting (U class)', category='Main battery', caliber_mm=76, bore_length_m=3.05, barrel_count=1, trunnion=(0, .10, 1.28), muzzle=2.28, recoil=.25, elev=(-10, 30), traverse=(-180, 180),
          view=.85, centre=(0, .2, .85), ortho=6, side=(0, .5, .1), hero=(-3.2, 4.2, 2.1), hero2=(3.2, 4.2, 2.1), rear=(-2.5, -3.4, 2.1), show=10, check_elev=True, clear_r=.10, gap=.005, mz=.6)
+SPEC = S
 def build(S=S, shield=False):
     hi, T0, base, h, c, g = start(S); sg = U.sg; L = S['muzzle']; kk = 7 if hi else 3; cb = .01 if hi else 0; M = lambda x, y, z: T0+V((x, y, z))
     base.lathe([(.40, 0), (.72, 0), (.72, .025), (.62, .035), (.60, .07), (.40, .07)], (0, 0, 0), Z, sg(60)); hi and bolts(base, (0, 0, .027), Z, .67, 20, .016, .014); h.lathe([(0, .075), (.58, .075), (.60, .085), (.60, .12), (.57, .135), (0, .135)], (0, 0, 0), Z, sg(60)); hi and [h.box((.05, .05, .02), F_(V((.60*math.cos(a), .60*math.sin(a), .10)), V((math.cos(a), math.sin(a), 0)), Z), c=.006) for a in [2*pi*i/16 for i in range(16)]]
