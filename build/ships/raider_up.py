@@ -95,12 +95,13 @@ def crane(C, s, x, z, y0, yd, knee, tip, out=True):
     for (a, b, c) in (g[1], g[2], tuple(Vector(g[1]).lerp(Vector(g[2]), .5))): C.rod((a-.35, b, c), (a+.35, b, c), .035, 6, 'grey')
 
 
-def boat_deck(A, x, y, za, zf, mat='deck'):
-    "the deck her boats lie on across the waist: a thin plated deck on deep beams"
+def boat_deck(A, x, y, za, zf, mat='deck', gap=None):
+    "the deck her boats lie on across the waist: a thin plated deck on deep beams; `gap` is where a scout's fin stands on the catapult under its edge, and its edge beams stop short of that"
     o = [(-x, za), (x, za), (x, zf), (-x, zf)]; deck_(A, o, y, .12, mat)
-    for e in (-1, -.5, 0, .5, 1): A.beam((e*(x-.12), y-.34, za), (e*(x-.12), y-.34, zf), .14, .46, 'grey'); A.beam((e*(x-.12), y-.56, za), (e*(x-.12), y-.56, zf), .32, .05, 'grey')
+    for e in (-1, -.5, 0, .5, 1):
+        for a, b in (((za, gap-.55), (gap+.55, zf)) if gap is not None and abs(e) == 1 else ((za, zf),)): A.beam((e*(x-.12), y-.34, a), (e*(x-.12), y-.34, b), .14, .46, 'grey'); A.beam((e*(x-.12), y-.56, a), (e*(x-.12), y-.56, b), .32, .05, 'grey')
     n = 7
-    for i in range(n+1): z = lerp(za+.1, zf-.1, i/n); A.beam((-x+.1, y-.27, z), (x-.1, y-.27, z), .1, .32, 'grey')
+    for i in range(n+1): z = lerp(za+.1, zf-.1, i/n); k = x*.5-.1 if gap is not None and abs(z-gap) < .5 else x-.1; A.beam((-k, y-.27, z), (k, y-.27, z), .1, .32, 'grey')
     for s in S2_:
         [A.tube([(s*(x-.3), y-.5, z+f*1.1), (s*(x-.3), y-1.7, z+f*.05)], .09, 10, 'grey') for z, f in ((za, 1), (zf, -1))]
 

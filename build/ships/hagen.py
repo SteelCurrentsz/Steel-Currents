@@ -243,7 +243,7 @@ def barbettes(out):
 def deck_gear(out):
     F = P('Lifelines'); out.append(F); K_.lines(F, FR(40.6), FR(-.6), 1.8); K_.lines(F, FR(-11.7), FR(-126.6), 1.8)
     for s in S2_:
-        for z in (18.3, -20.6, -37.9, -56.0, -79.5, -96.0): hv.bollards(F, s, z)
+        for z in (18.3, -23.6, -37.9, -56.0, -79.5, -96.0): hv.bollards(F, s, z)
         for x, z in ((12.9, 6.3), (11.9, -37.6), (8.2, -58.5)): hv.scuttle(F, s*x, z)
         for x, z in ((13.1, 26.5), (12.8, -49.5), (10.6, -63.5)): mushroom(F, s*x, on(x, z), z, .28, .5)
         # the grey paint of the deck about her catapult

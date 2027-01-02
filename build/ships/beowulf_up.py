@@ -340,7 +340,7 @@ def waist(out):
         along(A, [(6.1, -11), (6.15, -18)], 5.95, (.1, .5)) if s > 0 else None
     # the drum her catapult turns on, its railed crown
     x, z = 1.9, -15.0; A.lathe([(1.95, D0-.02), (1.95, 10.7), (2.1, 10.75), (2.1, 10.9), (0, 10.9)], x, 0, z, 'y', 60, 'grey'); A.lathe([(2.02, D0), (2.02, D0+.12)], x, 0, z, 'y', 60, 'dark'); A.push(T(x, 0, z) @ RY(1.85)); A.cube(.6, 3.5, .03, 0, 9.15, 1.94, 'dark'); A.rungs(0, D0+.2, 11.1, 1.95, 'z+', .44, .33, .11); A.pop()
-    rail_(A, arc(x, z, 2.0, math.radians(20), math.radians(330), 30), 10.9, .95, 1.0); A.lathe([(.95, 10.9), (.95, 11.1), (.7, 11.2), (.7, 11.6), (0, 11.6)], x, 0, z, 'y', 40, 'grey'); A.box(1.3, .4, 1.5, x, 11.4, z, .06, 'grey'); track(A, x, z)
+    rail_(A, arc(x, z, 2.0, math.radians(20), math.radians(330), 30), 10.9, .95, 1.0); A.lathe([(.95, 10.9), (.95, 11.1), (.7, 11.2), (.7, 12.14), (0, 12.14)], x, 0, z, 'y', 40, 'grey'); A.box(1.3, .4, 1.5, x, 11.92, z, .06, 'grey'); track(A, x, z)
     for s in S2_: deck_(A, M_([(3.95, -12.9), (4.9, -13.2), (4.9, -16.8), (3.9, -17.2)], s), 10.87, .1, 'deck') if s > 0 else None
     A.tube([(3.45, 11.3, -12.4), (3.45, 11.3, -17.6)], .2, 12, 'grey'); [A.lathe([(.26, -.1), (.26, .1)], 3.45, 11.3, z_, 'z', 16, 'dark') for z_ in (-13.0, -16.6)]; [A.beam((3.45, 10.9, z_), (3.45, 11.3, z_), .1, .1, 'grey') for z_ in (-13.6, -16.0)]
     # a launch to starboard, one pulling boat in another to port
@@ -351,7 +351,7 @@ def waist(out):
 def mush(p, x, y, z, k=1.0): p.lathe([(.26*k, 0), (.24*k, .7*k), (.42*k, .78*k), (.44*k, .92*k), (.3*k, 1.06*k), (0, 1.1*k)], x, y, z, 'y', 22, 'grey')
 def track(A, x, z):
     "the catapult's girder: a deep plated box with a row of holes, its rails, the two lattice struts of its car"
-    y0, y1, za, zf = 11.6, 12.4, z-7.6, z+6.9
+    y0, y1, za, zf = 12.16, 12.96, z-7.6, z+6.9
     for e in (-1, 1): plate3(A, [(x+e*.62, y0+.25, za), (x+e*.62, y0, za+.7), (x+e*.62, y0, zf-.4), (x+e*.62, y0+.2, zf), (x+e*.62, y1, zf), (x+e*.62, y1, za)], .07); A.beam((x+e*.62, y1+.03, za), (x+e*.62, y1+.03, zf), .2, .09, 'grey'); A.beam((x+e*.62, y0+.06, za+.7), (x+e*.62, y0+.06, zf-.4), .16, .08, 'grey')
     for e in (-1, 1): [(A.push(T(x+e*.66, y1-.22, c) @ RY(e*pi/2)), A.lathe([(.11, 0), (.11, .01), (0, .01)], 0, 0, 0, 'z', 14, 'black'), A.pop()) for c in [lerp(za+.6, zf-.6, i/15) for i in range(16)]]
     for i in range(13): c = lerp(za+.4, zf-.4, i/12); A.beam((x-.62, y1-.1, c), (x+.62, y1-.1, c), .08, .1, 'grey'); A.beam((x-.62, y0+.06, min(max(c, za+.8), zf-.5)), (x+.62, y0+.06, min(max(c, za+.8), zf-.5)), .07, .08, 'grey')
@@ -370,7 +370,7 @@ HX, HA, HF = 6.2, -31.9, -18.0
 def hangar(out):
     A = P('Hangar'); out.append(A); A.crease = 30; on = MD; y = 10.75; m = [(HX, HF), (HX, HA), (-HX, HA), (-HX, HF)]; wall(A, m, lambda x, z: on(x, z)-.06, y-.1); deck_(A, [(x*1.03, z+(.12 if z > -20 else 0)) for x, z in m], y, .1, 'deck')
     # the barrel of its roof: canvas-pale plates on a low kerb, a seam across it where the two leaves meet
-    w, h = 5.5, 1.3; n = 26; pr = lambda k, d=0.0: [(k*w*math.copysign(abs(math.cos(t))**.8, math.cos(t)), y+.28+d+h*max(0, math.sin(t))**.8) for t in [pi*i/n for i in range(n+1)]]; R = [[(a, b, c) for a, b in pr(1)] for c in (HA+.02, HF-.25)]; q = pr(1); za, zf = HA+.05, HF-.2
+    w, h = 5.5, 1.0; n = 26; pr = lambda k, d=0.0: [(k*w*math.copysign(abs(math.cos(t))**.8, math.cos(t)), y+.28+d+h*max(0, math.sin(t))**.8) for t in [pi*i/n for i in range(n+1)]]; R = [[(a, b, c) for a, b in pr(1)] for c in (HA+.02, HF-.25)]; q = pr(1); za, zf = HA+.05, HF-.2
     V = [(a, b, c) for c in (za, zf) for a, b in q]; A.add(V, [(i, i+1, n+2+i, n+1+i)[::-1] if 0 else (n+1+i, n+2+i, i+1, i) for i in range(n)], 'smooth'); body(A, [[(a, b, c) for a, b in q+[(-w, y-.02), (w, y-.02)]] for c in (za+.0, za+.06)]); body(A, [[(a, b, c) for a, b in q+[(-w, y-.02), (w, y-.02)]] for c in (zf-.06, zf)]); [A.beam((s*w, y+.14, za), (s*w, y+.14, zf), .08, .3, 'grey') for s in S2_]
     for c, r, mt in ((zf, .07, 'grey'), (za+.05, .07, 'grey'), (lerp(za, zf, .47), .05, 'dark')): A.tube([(a, b+.01, c) for a, b in q], r, 6, mt)
     for c in [lerp(za, zf, i/9) for i in range(1, 9)]: A.tube([(a, b+.006, c) for a, b in q], .018, 4, 'smooth')

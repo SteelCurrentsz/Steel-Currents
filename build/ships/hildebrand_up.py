@@ -255,7 +255,7 @@ def after_funnel(out):
 
 # ---- between them ------------------------------------------------------------------------------------------------------------------------------
 def waist(out):
-    A = P('Boat_Deck'); out.append(A); A.crease = 30; y = DH; boat_deck(A, 5.75, y, -18.5, -4.3)
+    A = P('Boat_Deck'); out.append(A); A.crease = 30; y = DH; boat_deck(A, 5.62, y, -18.5, -4.3, gap=-11.5)
     C = P('Cranes'); out.append(C); C.crease = 30
     for s in S2_: crane(C, s, 9.65, -3.5, MD(9.65, -3.5), 10.1, (7.1, 15.1, -13.5), (5.45, 11.25, -18.5)); davits(C, s, 13.3, -1.7, 5.1, MD(13.2, 2), 8.5, 10.9)
     F = P('Boats'); out.append(F); F.crease = 34
@@ -264,7 +264,7 @@ def waist(out):
     for s in S2_:
         v = MD(11.4, 1.5); gig(F, s*11.3, v+.5, 1.5, 7.9, 2.2, 1.0); chocks(F, s*11.3, v, 1.5, 7.9, 1.7, .3); [F.lathe([(.17, 0), (.24, .2), (.2, .4), (.06, .5), (.06, .62), (0, .64)], s*9.75, v, 2.4-.45*i, 'y', 16, 'red') for i in range(3)]
         for xx in (4.2, 6.9): reel(F, s*xx, MD(6, -17), -17.2, 1.05, 1.5, 'z')
-    catapult(out, -11.5, 8.0, 10.2, (5.9, 6.0))
+    catapult(out, -11.5, 13.2, 10.2, (5.9, 6.0))
 
 
 # ---- abaft her after funnel: the after house, the after control, her mainmast ---------------------------------------------------------------------------

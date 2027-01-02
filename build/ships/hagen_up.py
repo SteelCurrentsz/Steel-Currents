@@ -279,7 +279,7 @@ def after_funnel(out):
 
 # ---- between them ------------------------------------------------------------------------------------------------------------------------------
 def waist(out):
-    A = P('Boat_Deck'); out.append(A); A.crease = 30; y = 11.45; boat_deck(A, 5.75, y, -27.35, -13.75)
+    A = P('Boat_Deck'); out.append(A); A.crease = 30; y = 11.45; boat_deck(A, 5.75, y, -27.35, -13.75, gap=-19.7)
     C = P('Cranes'); out.append(C); C.crease = 30
     for s in S2_: crane(C, s, 10.6, -11.25, MD(10.6, -11.25), 11.0, (7.7, 16.3, -21.65), (5.9, 12.3, -27.3)); davits(C, s, 14.05, -9.6, -2.0, MD(14, -6), 9.3, 11.5)
     F = P('Boats'); out.append(F); F.crease = 34
@@ -291,8 +291,8 @@ def waist(out):
     catapult(out, -19.7)
 
 
-def catapult(out, z, xe=9.0, x=11.2, runs=(6.4, 5.9)):
-    "the catapult laid athwart her waist, its pale ends, a turntable let into the deck at either end and the rails her planes' trolley runs on"
+def catapult(out, z, xe=12.6, x=11.2, runs=(6.4, 5.9)):
+    "the catapult laid athwart her waist, low on her deck (her scouts' cars are the game's own), a turntable let into the deck at either end and the rails her planes' trolley runs on"
     K = P('Catapult'); out.append(K)
     def truss(x0, x1, yb, yt, g=.95):
         n = max(3, round(abs(x1-x0)/1.25)); xs = [lerp(x0, x1, i/n) for i in range(n+1)]
@@ -301,10 +301,8 @@ def catapult(out, z, xe=9.0, x=11.2, runs=(6.4, 5.9)):
             for i, (a, b) in enumerate(zip(xs, xs[1:])): K.beam((a, yb if i % 2 else yt, z+e), (b, yt if i % 2 else yb, z+e), .07, .07, 'dark')
             [K.beam((a, yb, z+e), (a, yt, z+e), .07, .07, 'dark') for a in xs]
         for i, a in enumerate(xs): K.beam((a, yt, z-g), (a, yt, z+g), .08, .08, 'dark'); K.beam((a, yb, z-g), (a, yb, z+g), .08, .08, 'dark'); K.beam((a, yt, z-g*(-1)**i), (xs[i+1], yt, z+g*(-1)**i), .05, .05, 'dark') if i < n else None
-    v = MD(5, z); truss(-xe, xe, v+.14, v+.62)
+    v = MD(5, z); truss(-xe, xe, v+.14, v+.46)
     for s in S2_:
-        for e in (-.95, .95): K.tube([(s*xe, v+.62, z+e), (s*(xe+2.6), v+1.0, z+e*.55)], .07, 8, 'canvas'); K.tube([(s*xe, v+.14, z+e), (s*(xe+2.6), v+.85, z+e*.55)], .06, 8, 'canvas')
-        K.tube([(s*xe, v+.62, z-.95), (s*(xe+1.4), v+1.0, z), (s*xe, v+.62, z+.95)], .05, 7, 'canvas'); K.beam((s*(xe+2.6), v+.93, z-.6), (s*(xe+2.6), v+.93, z+.6), .12, .22, 'canvas'); K.rod((s*(xe+1.4), v+1.0, z), (s*(xe+1.4), v+1.5, z), .04, 6, 'canvas')
         w = MD(x, z); K.ring(1.75, .07, s*x, w+.06, z, 'y', 56, 7, 'dark'); K.ring(1.5, .05, s*x, w+.05, z, 'y', 56, 6, 'dark'); K.lathe([(1.5, -.02), (1.5, .04), (0, .05)], s*x, w, z, 'y', 52, 'grey'); [K.beam((s*x-1.4, w+.1, z+e), (s*x+1.4, w+.1, z+e), .1, .1, 'dark') for e in (-.6, .6)]
         # the rails her planes' trolley runs on, sunk in the deck, swinging in to the turntable from each house
         for f in (1, -1):
