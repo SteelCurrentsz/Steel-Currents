@@ -362,7 +362,7 @@ const GUNS = {
   qf525: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 },
   tri4: { as: 'sec', guns: 3, tris: 6500, barrelTris: 2800 }, ha4: { as: 'dp', guns: 1, tris: 4500, barrelTris: 2200 }, vick05: { as: 'mg', guns: 4, tris: 3000, barrelTris: 2600 },
   qf45: { as: 'dp', guns: 2, tris: 7000, barrelTris: 2500 },
-  bl15mt: { as: 'main', guns: 2, tris: 18000, barrelTris: 5000 }, bl15m: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, bl15mu: { as: 'main', guns: 2, tris: 18000, barrelTris: 5000 },
+  bl15mt: { as: 'main', guns: 2, tris: 18000, barrelTris: 5000 }, bl15m: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, bl15mu: { as: 'main', guns: 2, tris: 18000, barrelTris: 5000 }, bl15mw: { as: 'main', guns: 2, tris: 18000, barrelTris: 5000 },
   bl8t: { as: 'main', guns: 2, tris: 15000, barrelTris: 5000 }, bl6l: { as: 'main', guns: 2, tris: 13000, barrelTris: 4500 },
   qf47t: { as: 'main', guns: 2, tris: 14000, barrelTris: 5000 }, pom4: { as: 'pom', guns: 4, tris: 6000, barrelTris: 6000 },
   qf47: { as: 'main', guns: 1, tris: 9000, barrelTris: 2500 }, qr4: { as: 'tubes', tubes: 4, tris: 20000 },
@@ -377,7 +377,7 @@ const GUNS = {
   bl15v: { as: 'main', guns: 2, tris: 18000, barrelTris: 5000 }, bof6: { as: 'aa2', guns: 6, tris: 9000, barrelTris: 11000 },
   staag: { as: 'aa3', guns: 2, tris: 7000, barrelTris: 5000 }, bof1: { as: 'aa1', guns: 1, tris: 4500, barrelTris: 2500 },
   bl16: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 }, bl16t: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 },
-  bl6: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 }, ha47: { as: 'ha', guns: 1, tris: 6000, barrelTris: 3000 },
+  bl6: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 }, bl6r: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 }, ha47: { as: 'ha', guns: 1, tris: 6000, barrelTris: 3000 },
   // The Panzerschiffe's (panzer.py, scheer.py).
   t28c28: { as: 'main', guns: 3, tris: 17000, barrelTris: 6500 }, tt4h: { as: 'tubes', tubes: 4, tris: 17000, mouths: [-0.99, -0.33, 0.33, 0.99].map((x) => [x, 1.355, 5.4]) }, aa40: { as: 'bofors', guns: 1, tris: 4500, barrelTris: 2500 },
   t28c34: { as: 'main', guns: 3, tris: 17000, barrelTris: 6500 }, t28c34a: { as: 'main', guns: 3, tris: 17000, barrelTris: 6500 }, s15m: { as: 'sec', guns: 1, tris: 7000, barrelTris: 1800 },

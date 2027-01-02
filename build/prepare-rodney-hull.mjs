@@ -9,5 +9,5 @@ import { cutShip } from './ships/prepare.mjs';
 
 await cutShip({
   name: 'Rodney', id: 'rodney', src: 'assets/models/HMS-Rodney-blender.glb',
-  credit: 'HMS Rodney, made for Steel Currents', loa: 216.4, draught: 9.45, deckFallback: 6.0, deckFromAbove: true,
+  credit: 'HMS Rodney, made for Steel Currents', loa: 216.4, draught: 9.45, deckFallback: 6.0, deckFromAbove: true, mats: { lino: 'strip' },
 });
