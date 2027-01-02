@@ -531,3 +531,10 @@ def boats(out):
 
 
 PARTS = [underwater, on_side, hangar_walls, wall_fittings, flight_deck, deck_edges, bridge, bridge_gear, forecastle, gallery, tubs, sponsons, funnel, wireless_masts, recesses, after_deck, boats]
+
+
+# ---- (Remodeled) she is built from ryujo_up.py now, off the owner's pictures; what is above stays for the ships that borrow her old makers -----------------
+if any(os.path.basename(a).split('.')[0] == 'ryujo' for a in __import__('sys').argv[1:]):
+    del FIT
+    from ryujo_hull import L, STATIONS, STERN, F0, T0
+    from ryujo_up import build, SEATS, KINDS, SHEET, VIEWS

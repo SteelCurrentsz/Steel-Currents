@@ -10,7 +10,7 @@
 // Her hull, her upperworks and every gun of hers were modelled in Blender: her tower
 // bridge, funnel, after tower and decks drawn over pictures of the class the owner chose,
 // each picture's camera worked out so that heights and places could be read off it in
-// metres (build/ships/musashi.py, musashi_bridge.py), and her own photographs of 1942. Cut
+// metres (build/ships/musashi.py, musashi_top.py, musashi_aft.py). Cut
 // for the game by build/prepare-musashi-hull.mjs, put together by krissShip.js with her
 // armour and her insides.
 import * as D from './musashiHull.data.js';
@@ -20,7 +20,7 @@ import { SATSUMA_GEAR } from './satsumaLook.js';
 const SHIP = krissShip({
   id: 'musashi', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
-  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: false, lift: false,
   // Her belt from No.3's barbette to No.1's, her armour deck over it, and her barbettes.
   armour: { citadel: [-73, 63], deck: 3.2, foot: -3.6, inset: 0.8, barbette: 6.2 },
 });

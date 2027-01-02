@@ -6,13 +6,13 @@ import os, types
 _p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'musashi42.py'); _s = open(_p).read()
 def _r(a, b, n=1):
     global _s; assert _s.count(a) == n, (_s.count(a), a); _s = _s.replace(a, b)
-_r("import ijn as jn", "import ijn as jn; import musashi_bridge as mu; import musashi_guns as mg"); _r("KINDS = jn.KINDS", "KINDS = {**jn.KINDS, 'h127s': (mu.dome127, 2), 't46': (mg.turret46, 3), 't155': (mg.turret155, 3), 't155m': (mg.turret155s, 3), 'aa25ts': (mg.shield25, 3)}")
+_r("import ijn as jn", "import ijn as jn; import musashi_aft as ma; import musashi_top as mu; import musashi_guns as mg"); _r("KINDS = jn.KINDS", "KINDS = {**jn.KINDS, 'h127s': (mu.dome127, 2), 't46': (ma.turret46, 3), 't155': (mg.turret155, 3), 't155m': (mg.turret155s, 3), 'aa25ts': (mg.shield25, 3)}")
 _r("HAG = [(7.4, 13.1, -8.6), (6.7, 15.95, -19.5), (7.4, 13.1, -30.4)]", "HAG = mu.HAG")
 _r("A3 = [('aa25ts', 8.0, D1, 6.6, 1.2), ('aa25t', 6.9, D2, 1.6, 1.4), ('aa25ts', 14.4, None, -5.4, 1.57), ('aa25ts', 14.2, None, -33.4, 1.57), ('aa25t', 4.6, D2+.2, -36.2, 1.9), ('aa25t', 3.0, 18.9, -42.2, 2.6)]",
-   "DK25 = [(15.0, 3.6), (14.4, -34.6)]; A3 = [('aa25ts', x, y, z, a) for (x, y, z), a in zip(mu.P25[:2], (1.2, 1.57))]+[('aa25t', x, None, z, 1.57) for x, z in DK25]+[('aa25ts', x, y, z, a) for (x, y, z), a in zip(mu.P25[2:], (1.57, 1.9))]")
-_r("S15 = [(0, 15.9, 14.6, 0), (0, 12.7, -47.0, pi)", "S15 = [(0, 15.05, 14.8, 0), (0, 13.05, -49.2, pi)"); _r("(12.0, 9.4, -19.5, 0), (-12.0, 9.4, -19.5, 0)]", "(12.75, 9.5, -18.5, 0), (-12.75, 9.5, -18.5, 0)]")
+   "DK25 = [(15.0, 3.6), (13.7, -88.9)]; A3 = [('aa25ts', x, y, z, a) for (x, y, z), a in zip(mu.P25[:2], (1.2, 1.57))]+[('aa25t', x, None, z, 1.57) for x, z in DK25]+[('aa25ts', x, y, z, a) for (x, y, z), a in zip(mu.P25[2:], (1.57, 1.9))]")
+_r("S15 = [(0, 15.9, 14.6, 0), (0, 12.7, -47.0, pi)", "S15 = [(0, 14.7, 14.0, 0), (0, 13.05, -49.2, pi)"); _r("(12.0, 9.4, -19.5, 0), (-12.0, 9.4, -19.5, 0)]", "(12.75, 9.5, -18.5, 0), (-12.75, 9.5, -18.5, 0)]")
 _r("[('t155', f'Second_{i+1}', x, v, z, a)", "[('t155m' if i < 2 else 't155', f'Second_{i+1}', x, v, z, a)"); _r("'sec': ['t155']", "'sec': ['t155m', 't155']"); _r("'t155': 34,", "'t155': 34, 't155m': 34,")
-_r("bridges=('Tower_Foot', 'Tower', 'Compass_Bridge', 'Tower_Head', 'After_Tower')", "bridges=('Tower', 'Compass_Bridge', 'Fighting_Bridge', 'After_Tower')")
+_r("FIT = dict(seed=63, dense=1.3, bridges=('Tower_Foot', 'Tower', 'Compass_Bridge', 'Tower_Head', 'After_Tower'))", "")                 # clean plate: nothing hung about her walls
 _r("forecastle, houses_, waist, tower_foot, tower, compass_bridge, tower_head, funnel, lamps, after_tower, mainmast, boats, aircraft_deck, fantail, rigging)", "forecastle, houses, stands, waist, mu.tower_foot, mu.tower, mu.compass, mu.fighting, mu.head, mu.funnel, mu.after_tower, mu.mainmast, boats, aircraft_deck, fantail, rigging)")
 _r("LAMPS.clear()\n", "LAMPS.clear()\n")
 # what her decks keep of the old waist: only what stands on the weather deck
@@ -37,6 +37,14 @@ _s = _s.replace("def forecastle(out):", '''def griped(F, sg, z):
 
 
 def forecastle(out):''', 1)
+# her hull and deck from her third turret aft are musashi_aft.py's
+_r("from musashi_lines import L, STATIONS, STERN, F0, T0", "import musashi_aft as ma; from musashi_aft import L, STATIONS, STERN, F0, T0"); _r("K_ = Deck(L, None); MD, ME = K_.MD, K_.ME", "K_ = ma.Deck_(); MD, ME = ma.MD, ma.ME")
+_r("TT = [(53.2, 8.0), (30.5, 11.95), (-63.5, 9.4)]", "TT = ma.TT"); _r("underwater, on_side, forecastle, houses,", "underwater, ma.bow, houses,"); _r("FC(-63.5)", "FC(TT[2][0])")
+_r("from parts import bilge_keel, rudder", "from parts import rudder\nfrom keels import keels"); _r("bilge_keel(K, L, -48, 34, y=lambda z: -8.6+.5*((z+7)/42)**2, d=1.0)", "keels(K, L, -66, 46, -10.4, -3, 1.2)"); _r("recess_cut(H); ", ""); _r("dk(top, lambda z: 'grey' if z > 92 or z < -78 else 'wood', 16); dk(low, lambda z: 'grey')", "dk(top, lambda z: 'grey' if z > 89.5 or z < -66 else 'wood', 16)")
+_r("for f in (recesses, underwater", "for f in (ma.quarters, ma.teak, underwater"); _r("rudder(K, [(-10.2, -109.3)", "0 and rudder(K, [(-10.2, -109.3)"); _r("K_.screws(K, [q(9.6, -66.0", "ma.underwater(K, K_, fr, hf, rudder); 0 and K_.screws(K, [q(9.6, -66.0")
+_r("1.15); K.lathe([(.62, -4.8)", "1.15); 0 and K.lathe([(.62, -4.8)"); _r("    rudder(K, [(-10.1, -92.6)", "    0 and rudder(K, [(-10.1, -92.6)"); _r(".8); K.lathe([(.45, -7.4)", ".8); 0 and K.lathe([(.45, -7.4)")
+_r("range(48):  ", "range(0):  "); _r("for z in (-90, -72, -52, -36, -8, 12, 30, 48, 66, 84, 101):", "for z in (-52, 84):"); _r("range(10): z = -94.6+2.3*i", "range(0): z = 0"); _r("range(17): z = -121+2.5*i", "range(0): z = 0"); _r("-14, -34, -56, -74, -88):", "-14, -34, -56):"); _r("18, -28, -44, -58, -82):", "18, -28, -44, -58):")
+_r("sh(z)-.4, .05, 90); strake(F, sg, -96.4, 124", "sh(z)-.4, .05, 90); strake(F, sg, -75.9, 124"); _r("strake(F, sg, -80, 60, lambda z: 2.3, .035, 60);", "")
 _M = types.ModuleType('musashi_hull'); _M.__file__ = _p; exec(compile(_s, _p, 'exec'), _M.__dict__)
 globals().update({k: v for k, v in _M.__dict__.items() if not k.startswith('__')})
 def houses(out): mu.houses(out, U, S15)
@@ -61,17 +69,8 @@ def rigging(out):
         line((s*G[0]*.96, G[1]-.5, G[2]+.3), DK(s*11.2, -56.0)); line((s*G[0]*.9, G[1]-1.3, G[2]+.7), DK(s*11.6, -52.5)); line((s*G[0]*.8, G[1]-2.6, G[2]+1.4), DK(s*8.2, -57.5)); line((s*.2, T_[1]-1.5, T_[2]+.2), (s*4.3, mu.D2, -27.0)); line((s*.2, T_[1]-6, T_[2]+1.4), (s*4.6, mu.D2, -24.6))
         # aft over her aircraft deck, and forward from the top to the bow in two parts
         aerial(leg, (s*2.4, U(0, -78)+1.0, -84.0), 1.8); f_ = aerial((s*4.1, mu.LIP+.1, .8), (s*.5, U(0, 124)+1.4, 124), 2.6, 22); g_ = aerial((s*3.3, 30.4, .8), (s*.5, U(0, 122)+1.2, 120), 2.2, 22); [w.tube([f_(t), g_(t)], .009, 3, 'dark') for t in (.16, .3)]
-_deck = _M.aircraft_deck
-def aircraft_deck(out):
-    """Her aircraft deck, with the picture's red strips down either side of it, the outer rails they run beside, and the net over either boat bay."""
-    _deck(out); A = out[-1]; M_ = _M.ME; y = lambda x, z: U(x, z)
-    X = lambda z, e: min(M_(z)-3.9, 9.6)+e
-    for s in (1, -1):
-        for z0, z1 in ((-71.4, -106.2), (-108.6, -116.4)):
-            q = [lerp(z0, z1, k/12) for k in range(13)]; f = [(s*X(z, .75), z) for z in q]+[(s*X(z, -.75), z) for z in q[::-1]]; A.prism(f, lambda x, z: y(x, z)-.02, lambda x, z: y(x, z)+.022, 'lino', bottom=False)
-        for e in (1.55, 2.35):
-            q = [lerp(-73.0, -115.0, k/14) for k in range(15)]; A.tube([(s*X(z, e), y(X(z, e), z)+.04, z) for z in q], .04, 4, 'dark'); [A.cube(.16, .1, .16, s*(X(z, e)+(.12 if e > 2 else -.12)), y(X(z, e), z)+.05, z, 'dark') for z in [lerp(-73.4, -114.6, k/34) for k in range(35)]]
-_M.aircraft_deck = aircraft_deck
+import musashi_aft as ma
+_M.aircraft_deck, _M.fantail, _M.boats = ma.aircraft_deck, ma.fantail, lambda out: None
 _M.rigging, _M.houses, _M.stands = rigging, houses, stands
 build = _M.build
 SOOT = ((0, 23.53), 29.42, .16)                                                       # her funnel's mouth, for a look in mood.py
