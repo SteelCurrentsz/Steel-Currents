@@ -301,7 +301,7 @@ def turn_out(p):
             for i in range(1, len(F)-1): vol += np.dot(q[0], np.cross(q[i], q[i+1])); area += np.linalg.norm(np.cross(q[i]-q[0], q[i+1]-q[0]))
             for i in range(len(F)): a, b = rep[F[i]], rep[F[(i+1) % len(F)]]; E[(a, b)] = E.get((a, b), 0)+1
         shut = all((b, a) in E for a, b in E); want = -1 if (not shut and p.mats[p.M[ks[0]]] in INWARD) else 1
-        if abs(vol) < 1e-7*max(area, 1e-9): continue
+        if abs(vol) < (1e-7 if shut else 2e-5)*max(area, 1e-9): continue   # flat: no side of it is the outer one, so it stays as it was drawn
         if vol*want < 0:
             turned += len(ks)
             for k in ks: p.F[k] = p.F[k][::-1]

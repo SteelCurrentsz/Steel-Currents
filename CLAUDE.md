@@ -3009,6 +3009,10 @@ as saved load outs know her by it. She is laid out over the owner's three pictur
 leaves the plain deck out under them): laid over it they flickered. A dozen other ships' scripts take `sight`, `scuttle`, `strake`, `one_anchor`, `solid`, `round_` and
 `catapult_seat_low` from `roma.py`. Her catapult's turntable is right aft (`CZ`) and its long end rides the curved rail: move it and her fit, `run` and arcs follow.
 The Guangzhou and the Charles de Gaulle (2 Jan 2027) are laid out the same way. The Charles de Gaulle has no tractors or cars on her deck (owner's word).
+The Akagi, Sōryū, Shōkaku, Taihō and Shinano (2 Jan 2027) are laid out the same way: `<ship>_form.py` is the hull (`stepform.StepHull` over the old body under water), `<ship>_up.py`
+all that stands on it, `<ship>42.py` the old script, which others still import: **leave it**. Their lifts are a little larger than in the pictures, so that the aircraft fit. The Taihō's crane stands
+at her deck's edge, not on the deck as her picture has it: aeroplanes run there. A boat drawn into a piece with others can come out inside out: give each a piece of its own (`afloat` in taiho_up.py). The Shinano's after lift lies where her aircraft catch their wires, as the pictures have it, so her forward one works them (`strike: 0`);
+her starboard side under the deck is worked out from her port side.
 A Sadral's six cells are `mistral` in `shared/launch.js`: a test measures them off her model.
 
 There are no naval mines: they were taken out and the S-100 is a torpedo boat.

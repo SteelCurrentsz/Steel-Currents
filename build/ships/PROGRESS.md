@@ -45,9 +45,9 @@ say so in their first line. In the files only: never in the game.
 - [x] Mogami (25 Dec 2026)
 - [x] Yodo (25 Dec 2026)
 - [x] Ōyodo (25 Dec 2026)
-- [x] Akagi (25 Dec 2026)
+- [x] Akagi (Remodeled) (25 Dec 2026; over the owner's pictures 2 Jan 2027)
 - [x] Ryujo (25 Dec 2026)
-- [x] Shinano (25 Dec 2026; drawn again in full detail 26 Dec)
+- [x] Shinano (Remodeled) (25 Dec 2026; again 2 Jan 2027, over the owner's pictures)
 - [x] Littorio, the Roma till 2 Jan 2027 (25 Dec 2026; drawn again over the owner's pictures 2 Jan 2027, `roma.py`, `roma_lines.py`, `roma_up.py`, `roma_fc.py`)
 - [x] Trento (25 Dec 2026), (Remodeled) 2 Jan 2027 off the owner's pictures of her (`trento_up.py`)
 - [x] Andrea Doria (25 Dec 2026)
@@ -128,9 +128,9 @@ real plate shapes off photographs of detailed models, no boxes and cylinders sta
 - [x] Tenryū (26 Dec 2026), the same hull at her size, mats round her gun tubs, open banks of three (`tenryu.py`)
 - [x] Yūbari (26 Dec 2026), the swept funnel and the tripod bridge, a twin 14 cm gunhouse of her own (`yubari.py`)
 - [x] Hōshō (26 Dec 2026), a carrier’s deck on posts and lattices over the 5,500-ton cruisers’ form, her bridge a band of windows under it (`hosho.py`)
-- [x] Sōryū (26 Dec 2026), her long cruiser hull, her island stage by stage, two funnels turned down to starboard (`soryu.py`, `soryu_lines.py`)
-- [x] Shōkaku (26 Dec 2026), her own long flared hull with a bulb at its foot, the Sōryū’s makers on her numbers, a narrow island of four stages under a Type 21 radar (`shokaku.py`, `shokaku_lines.py`)
-- [x] Taihō (26 Dec 2026), her own full-height hull with the hurricane bow, cupped 10 cm sponsons, the island swelling out of her side, its four stages drawn wall by wall and the funnel leaning 26° over its pierced curtain (`taiho.py`, `taiho_island.py`, `taiho_lines.py`)
+- [x] Sōryū (Remodeled) (26 Dec 2026; again 2 Jan 2027, over the owner's five pictures), her long cruiser hull, her island stage by stage, two funnels turned down to starboard (`soryu.py`, `soryu_lines.py`)
+- [x] Shōkaku (Remodeled) (26 Dec 2026; again 2 Jan 2027, over the owner's five pictures), her own long flared hull with a bulb at its foot, the Sōryū’s makers on her numbers, a narrow island of four stages under a Type 21 radar (`shokaku.py`, `shokaku_lines.py`)
+- [x] Taihō (Remodeled) (26 Dec 2026; again 2 Jan 2027, over the owner's five pictures), her own full-height hull with the hurricane bow, cupped 10 cm sponsons, the island swelling out of her side, its four stages drawn wall by wall and the funnel leaning 26° over its pierced curtain (`taiho.py`, `taiho_island.py`, `taiho_lines.py`)
 
 ## The thirty American ships
 

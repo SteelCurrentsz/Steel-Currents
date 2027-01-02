@@ -35,9 +35,9 @@ def face_out(parts, y0, y1, z0, z1, w, step=.33, passes=2):
     return len(bad)
 
 
-def each(parts, y0, y1, z0, z1, w, step=.3, passes=2, ratio=4, tilts=(.05, .5, 1.1), ways=16):
+def each(parts, y0, y1, z0, z1, w, step=.3, passes=2, ratio=4, tilts=(.05, .5, 1.1), ways=16, hold=()):
     """Face by face, whatever it is joined to: one seen from behind and hardly ever from before is turned about. For lone flat plates turn_out cannot
-    judge, and for a plate set wrong in a run that is otherwise right. Returns how many it turned."""
+    judge (`hold`: pieces that only stand in the way, and are never turned), and for a plate set wrong in a run that is otherwise right. Returns how many it turned."""
     turned = 0; fast = set()                                                                                # a shut skin is right by its volume: only open ones are looked at
     for p in parts:
         E = collections.defaultdict(set); R = runs(p); rep = {}; at = [rep.setdefault(tuple(round(c, 4) for c in v), i) for i, v in enumerate(p.V)]
@@ -54,7 +54,7 @@ def each(parts, y0, y1, z0, z1, w, step=.3, passes=2, ratio=4, tilts=(.05, .5, 1
                     for k in range(m):
                         h = T.ray_cast(C+r*((j+.5*(k % 2))*step-L)+u*((k+.31)*step-m*step/2)-d*200, d)
                         if h[0] is not None and h[0].y > y0 and abs(h[1].dot(d)) > .05: seen[h[2]][h[1].dot(d) > 0] += 1
-        bad = [k for k, (f, b) in seen.items() if b > 2 and b > ratio*f and (id(own[k][0]), own[k][1]) not in fast]
+        bad = [k for k, (f, b) in seen.items() if b > 2 and b > ratio*f and (id(own[k][0]), own[k][1]) not in fast and own[k][0] not in hold]
         for k in bad: p, q = own[k]; p.F[q] = tuple(p.F[q])[::-1]
         turned += len(bad)
         if not bad: break

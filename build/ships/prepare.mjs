@@ -334,7 +334,7 @@ const GUNS = {
   t203er: { as: 'main', guns: 2, tris: 13500, barrelTris: 2600 },
   s120: { as: 'sec', guns: 1, tris: 6500, barrelTris: 1500 },
   aa13d: { as: 'aa13d', guns: 2, tris: 3000, barrelTris: 2000 },
-  c20: { as: 'main', guns: 1, tris: 7000, barrelTris: 1500 },
+  c20: { as: 'main', guns: 1, tris: 7000, barrelTris: 1500 }, c20h: { as: 'main', guns: 1, tris: 7000, barrelTris: 1500 },
   h120t: { as: 'dp', guns: 2, tris: 7000, barrelTris: 2200 },
   // The Richelieu's (richelieu_guns.py), and her countrywomen's.
   sm406: { as: 'main', fine: true, guns: 3, tris: 26000, barrelTris: 14000 }, sm406r: { as: 'main', fine: true, guns: 3, tris: 32000, barrelTris: 14000 }, bl130: { as: 'sec', fine: true, guns: 4, tris: 12000, barrelTris: 6000 }, bl130d: { as: 'sec', fine: true, guns: 4, tris: 13000, barrelTris: 6000 },
