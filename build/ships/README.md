@@ -103,7 +103,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `merchant.py` | What the two merchantmen have alike: hatches, winches, booms, masts, boats. |
 | `liberty_lines.py`, `liberty.py` | The Liberty ship in 1944: her lines and her model. |
 | `victory_lines.py`, `victory.py` | The Victory ship in 1945: her lines and her model. |
-| `raiders.py`, `spee.py`, `scheer.py` | What the two panzerschiffe share, and each. |
+| `panzer.py`, `panzer_up.py`, `spee.py`, `scheer.py` | What the two panzerschiffe share, their upperworks, and each. |
 | `hipper.py`, `hipper_up.py` | The Admiral Hipper late in the war; all that stands on her deck is in the second. |
 | `beowulf.py`, `frithjof.py`, `hagen.py`, `hildebrand.py` | Four ships the Kriegsmarine drew or talked of and never built. |
 | `grafzeppelin_lines.py`, `grafzeppelin.py` | The Graf Zeppelin: her lines and her model. |

@@ -2034,7 +2034,7 @@ before picking, and take only your own side's:
   King George V: her own model now (below).
   Graf Zeppelin: the game's own model now (`build/ships/grafzeppelin.py`),
   asMade, floated so that her keel fittings are her lowest point (draught
-  8.57 in her prepare script), or her flight deck's plates miss their profile.
+  10.15 in her prepare script), or her flight deck's plates miss their profile.
 - Guns turn on their rings (12 Dec 2026, the owner's G3 shot): kriss-hull
   seats a mounting at the middle of its foot, and a gunhouse that overhangs
   aft has that well abaft its barbette, so trained it swung off its ring
@@ -2947,6 +2947,14 @@ triples are `role: 'dp'`: `sheet.py` writes `'aa'`, so put it back after every r
 The Admiral Hipper (`hipper.py`, `hipper_up.py`; 2 Jan 2027) is laid out over the owner's five pictures. Her admiral's bridge (`AB`) is hollow, her shaft cut
 back behind it, as that is where the captain stands: move it and its rows in `spots.txt` and `cfg.txt` move. Her catapult's stand is `CAT`. A loft shuts an open run
 with a chord across it: use `sheet_` for a bulwark's two leaves, and `near_` in PARTS to have a part's plates settled close to. Seven other German ships import from `hipper.py`: run them after a change.
+
+The Admiral Graf Spee and the Admiral Scheer (`panzer.py`, `panzer_up.py`, `spee.py`, `scheer.py`; 2 Jan 2027) are one hull and one set of upperworks, laid out over the owner's
+pictures; the Scheer has her own turrets, roof tubs and sixteen fourfold 2 cm. The captain stands on the open bridge round the front of the forecastle house (`BB`, `BF`). `sheet.py` does not write
+torpedo mounts: theirs are by hand in `shared/ships.js`. The game's catapult girder (stowed at 0.95) swings just over their after boats (`launch_`): run `catapult-audit.mjs` after moving either.
+
+The Graf Zeppelin (`grafzeppelin.py`, `grafzeppelin_up.py`; 2 Jan 2027) is laid out over the owner's five pictures: flight deck 13.4 m up, one long low island, its conning house (floor 16.0) the
+captain's bridge, three lifts at z 57, -20.4 and -88. Keep the lifts, `touchdown` and `runHeight` with her deck. Left off on purpose: the pictures' deck markings (the game lays its own planking) and the two
+folding davits over her catapult tracks, which stood in the take-off's way. Sixteen 3.7 cm, thirty-six 2 cm.
 
 The Leviathan (`build/ships/leviathan.py`, `render/leviathan.js`) is invented, on her navy's practice of the forties. Her lines are made up
 (`leviathan_lines.py`: the Lion's sections on a cruiser's keel and deck). Her tower, directors, masts, funnels and cranes are the Vanguard's, drawn at

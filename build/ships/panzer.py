@@ -1,3 +1,4 @@
+# Admiral Graf Spee and Admiral Scheer (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. KMS Admiral Graf Spee as the owner's pictures have her: six 28 cm in two triples under smooth round hoods, eight
 15 cm behind tall single shields, six 10.5 cm in three twins, eight 3.7 cm in four, ten single 2 cm and two fourfold banks of 53.3 cm tubes under
 their weather houses on her quarterdeck.

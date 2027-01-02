@@ -1,3 +1,4 @@
+# Admiral Scheer (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. KMS Admiral Scheer as the owner's pictures have her: her sister (panzer.py, panzer_up.py) with the flat plated
 turrets, two open tubs on the roof of each with a 3.7 cm twin in either, and sixteen fourfold 2 cm in two rows a side along her upper deck, four a
 side abreast her bridge and four abreast her after house."""

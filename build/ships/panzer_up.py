@@ -1,3 +1,4 @@
+# Admiral Graf Spee and Admiral Scheer (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. The upperworks of the Admiral Graf Spee and the Admiral Scheer, traced off the owner's pictures of them (2 Jan 2027):
 a camera was solved for each picture off where her guns, ends and masts stand, and every place and height below was read through them. Her forecastle
 house with the open bridge bent round its front and the low conning house with the long rangefinder on it; the three hooded directors on their flared
