@@ -4,7 +4,7 @@ from rnbof import *
 T0 = V((0, -.10, 1.90)); EL = (-10, 90)
 GUNS = [(q*a, y, z) for a, y, z in ((.60, .10, .40), (.155, -.34, .05), (.56, .10, -.34)) for q in (-1, 1)]
 SPEC = dict(name='40 mm Bofors, six-barrelled, Mark VI', category='Medium AA', caliber_mm=40, bore_length_m=2.25, barrel_count=6, spacing=1.2, trunnion=tuple(T0), muzzle=L+.10, recoil=.20, elev=EL, traverse=(-180, 180),
-            view=1.5, centre=(0, .1, 1.5), ortho=9.6, side=(0, .6, .1), hero=(-6.2, 7.4, 3.9), hero2=(6.3, 7.2, 3.8), rear=(-5.0, -6.6, 4.7), show=24, check_elev=True, clear_r=.10, gap=.006, mz=1.0)
+            view=1.5, centre=(0, .1, 1.5), ortho=9.6, side=(0, .6, .1), hero=(-6.2, 7.4, 3.9), hero2=(6.3, 7.2, 3.8), rear=(-5.0, -6.6, 4.7), show=24, check_elev=True, clear_r=.10, gap=.004, mz=1.0)
 M = lambda x, y, z: T0+V((x, y, z))
 def rack(h, q, y0, hi):
     """Six clips in their slots, the whole sloping in and down to the guns."""
