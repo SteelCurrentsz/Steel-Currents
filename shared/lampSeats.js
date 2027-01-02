@@ -4,7 +4,7 @@
 // move one, put her in build/bridges/seatfix.txt.
 export const LAMP_SEATS = {
   agano: [['sl_jpn60',3.70,12.12,18.60,1,'Bridge port'],['sl_jpn60',-3.70,12.12,18.60,-1,'Bridge starboard'],['sl_jpn110',2.95,10.68,10.40,1,'Funnel port'],['sl_jpn110',-2.95,10.68,10.40,-1,'Funnel starboard'],['sl_jpn110',0.00,12.70,-48.97,1,'Mainmast']],
-  agincourt: [['sl_gb20',2.30,15.00,-31.00,1,'Lamps aft port'],['sl_gb20',-2.30,15.00,-31.00,-1,'Lamps aft starboard'],['sl_gb20',3.35,16.75,33.60,1,'Bridge port'],['sl_gb20',-3.35,16.75,33.60,-1,'Bridge starboard']],
+  agincourt: [['sl_gb44',2.15,22.55,2.07,1,'Derrick, port'],['sl_gb44',-2.15,22.55,2.07,-1,'Derrick, starboard'],['sl_gb44',2.95,14.55,-29.1,1,'Lamps aft, port'],['sl_gb44',-2.95,14.55,-29.1,-1,'Lamps aft, starboard'],['sl_gb44',2.95,14.55,-34.3,1,'Lamps aft, after, port'],['sl_gb44',-2.95,14.55,-34.3,-1,'Lamps aft, after, starboard'],['sl_gb44',3.95,12.1,37.25,1,'Shelter deck, port'],['sl_gb44',-3.95,12.1,37.25,-1,'Shelter deck, starboard'],['sl_gb44',2.35,18.7,35.65,1,'Compass platform, port'],['sl_gb44',-2.35,18.7,35.65,-1,'Compass platform, starboard']],
   ajax: [['sl_gb44',3.40,10.75,5.70,1,'Funnel port'],['sl_gb44',-3.40,10.75,5.70,-1,'Funnel starboard'],['sl_gb44',0.00,12.35,-35.30,1,'After house']],
   akagi: [['sl_jpn110',18.16,18.47,-11.50,1,'Deck edge, port'],['sl_jpn110',-13.17,18.47,87.50,-1,'Deck edge, starboard'],['sl_jpn110',18.90,24.65,23.60,1,'Island']],
   aki: [['sl_jpn110',5.00,21.02,-15.60,1,'Funnel, port'],['sl_jpn110',-5.00,21.02,-15.60,-1,'Funnel, starboard'],['sl_jpn110',4.60,20.22,-42.00,1,'After tower, port'],['sl_jpn110',-4.60,20.22,-42.00,-1,'After tower, starboard']],

@@ -1,7 +1,7 @@
 // Steel Currents: Naval Battles. This model was made for the game and is the game's own;
 // her files carry its mark (see build/brand.mjs).
 //
-// HMS Agincourt as she lay at Jutland: seven twin 12-inch turrets on her centreline, more than any battleship
+// HMS Agincourt (Remodeled), her upperworks drawn afresh, as she lay at Jutland: seven twin 12-inch turrets on her centreline, more than any battleship
 // ever carried, twenty 6-inch in ports along her upper deck, in her two superstructures and behind shields abreast
 // her bridge, ten 3-inch, two tripod masts and the admiral's walk round her stern that the Ottoman navy asked for.
 //
