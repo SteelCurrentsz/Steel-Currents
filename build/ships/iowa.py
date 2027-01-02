@@ -1,12 +1,12 @@
-"""Steel Currents: Naval Battles. USS Iowa (BB-61) as she ran in the summer of 1945: nine
+"""(Remodeled) Steel Currents: Naval Battles. USS Iowa (BB-61) as she ran in the summer of 1945: nine
 16-inch in three triples, twenty 5-inch in ten twins, nineteen quadruple Bofors and
-forty-nine Oerlikons, two funnels in their casings, two catapults and the crane at her stern.
+fifty-two Oerlikons, two funnels in their casings, two catapults and the crane at her stern.
 
-Everything is off the Navy's booklet of general plans for the Missouri, built on the same
-drawings (see iowa_lines.py for her hull): every deck outline, gun, director and mast stands
-where its sheet has it. She had no quad on Turret 2, as her tall conning tower wants the
-view. Positions are frames (Z), feet of half-breadth, feet over her base line (y). Her big
-searchlights are the game's own (shared/lampSeats.js), and so are her catapults' girders."""
+Her hull's lines are off the Navy's booklet of general plans for the class (iowa_lines.py),
+brought to the owner's pictures of her at her stern and forefoot; all that stands over her main
+deck is traced off those pictures (iowa_up.py). Positions are frames (Z), feet of half-breadth,
+feet over her base line (y). Her big searchlights are the game's own (shared/lampSeats.js),
+and so are her catapults' girders."""
 from common import *
 from hullform import number, FT
 from iowa_lines import L, STATIONS, STERN
@@ -34,27 +34,27 @@ rr = lambda *a, **k: rr_(Z, *a, **k)
 def tr(z0, z1, w, **k): return tear(Z(z0), Z(z1), w*FT, **k)
 
 
-KINDS = {**{k: us.KINDS[k] for k in ('t406c3', 't406c3q', 's38t', 'aa4')}, 'aa1': light.KINDS['aa1']}
-TT = [(55.5, y(55.5)), (74.0, y(64.1)), (160.8, y(58.9))]
+import iowa_up as up_
+KINDS = {**{k: us.KINDS[k] for k in ('s38t', 'aa4')}, 't406c3q': (up_.turret3, 3), 't406c3': (up_.plain, 3), 't406c3m': (up_.turret2, 3), 'aa1': light.KINDS['aa1']}
+TT = [(55.5, y(55.5)), (L.f(39.2), y(64.1)), (L.f(-65.75), y(58.9))]                # where the pictures have her turrets
 LOW, UPP = [(43.9, 106.05, 0), (43.9, 126.65, pi)], [(31.3, 98.6, 0), (31.3, 113.4, 0), (31.3, 134.1, pi)]
 QD = [(14.2, 34.4, None, .5), (39.5, 88.9, S1, 1.0), (16.5, 98.0, y(93.3), .8), (19.6, 119.1, QF, 1.1), (18.0, 124.2, QM, pi/2), (19.6, 128.4, QF, 2.1), (16.8, 142.3, S2, 2.3), (44.8, 146.05, None, 1.9), (15.4, 213.0, None, 2.7)]
 QR = [9.05, 9.3, 8.9, 8.7, 9.0, 8.7, 8.8, 9.3, 9.2]
 OE = [(6.0, -3.2, None, .3), (11.4, 27.3, None, .6), (45.3, 76.5, None, 1.3), (37.8, 73.7, None, .9), (31.6, 70.8, None, .7), (21.6, 105.6, PH, pi/2), (27.0, 108.0, FB, pi/2), (23.8, 105.2, FB, 1.2),
       (49.5, 97.7, S1, pi/2), (49.5, 95.2, S1, pi/2), (42.5, 121.2, S1, pi/2), (42.5, 118.7, S1, pi/2), (42.5, 116.2, S1, pi/2), (42.5, 113.75, S1, pi/2), (42.5, 111.3, S1, pi/2), (32.2, 121.7, S2, pi/2), (32.2, 119.2, S2, pi/2),
       (14.2, 145.7, S2, 2.2), (43.0, 161.1, None, pi/2), (43.0, 158.6, None, pi/2), (24.8, 172.9, None, 1.9), (17.4, 174.7, None, 1.9), (17.6, 180.0, None, 2.5), (4.9, 179.8, None, 2.9)]
-SEATS = [('t406c3', 'Turret_1', 0, TT[0][1], Z(TT[0][0]), 0), ('t406c3', 'Turret_2', 0, TT[1][1], Z(TT[1][0]), 0), ('t406c3q', 'Turret_3', 0, TT[2][1], Z(TT[2][0]), pi)]
-at = lambda w, f, v: MD(w*FT, Z(f)) if v is None else v
+SEATS = [('t406c3', 'Turret_1', 0, TT[0][1], Z(TT[0][0]), 0), ('t406c3m', 'Turret_2', 0, TT[1][1], Z(TT[1][0]), 0), ('t406c3q', 'Turret_3', 0, TT[2][1], Z(TT[2][0]), pi)]
+at = lambda x, z, v: MD(x, z) if v is None else v
 for sg, s in ((1, 'P'), (-1, 'S')):
-    for i, (w, f, a) in enumerate(LOW): SEATS.append(('s38t', f'Five_{s}{i+1}', sg*w*FT, S1+RING, Z(f), sg*a if a < 3 else a))
-    for i, (w, f, a) in enumerate(UPP): SEATS.append(('s38t', f'Five_{s}{i+3}', sg*w*FT, S2+RING, Z(f), sg*a if a < 3 else a))
-    for i, (w, f, v, a) in enumerate(QD): SEATS.append(('aa4', f'Bofors_{s}{i+1}', sg*w*FT, at(w, f, v)+PED+.05, Z(f), sg*a))
-    for i, (w, f, v, a) in enumerate(OE): SEATS.append(('aa1', f'Oerlikon_{s}{i+1}', sg*w*FT, at(w, f, v)+.03, Z(f), sg*a))
-SEATS += [('aa1', 'Oerlikon_M', -17.8*FT, MD(17.8*FT, Z(177.3))+.03, Z(177.3), -2.0), ('aa4', 'Bofors_T3', 0, TT[2][1]+2.99+.42+.35, Z(TT[2][0])+7.45, 0)]
+    for i, (w, f, a) in enumerate(LOW): SEATS.append(('s38t', f'Five_{s}{i+1}', sg*w*FT, S1+.02, (.05, -24.5)[i], sg*a if a < 3 else a))
+    for i, (x, z, a) in enumerate(((9.5, 9.3, 0), (9.0, -8.4, pi/2), (9.3, -33.6, pi))): SEATS.append(('s38t', f'Five_{s}{i+3}', sg*x, S2+.02, z, sg*a if a < 3 else a))
+    for i, (x, v, z, a) in enumerate(up_.QUADS): SEATS.append(('aa4', f'Bofors_{s}{i+1}', sg*x, (v+.02 if v is not None else MD(x, z)+.25)+.03, z, sg*a))
+    for i, (x, v, z, a) in enumerate(up_.OER): SEATS.append(('aa1', f'Oerlikon_{s}{i+1}', sg*x, at(x, z, v)+.03, z, sg*a))
+SEATS += [('aa1', 'Oerlikon_M', -4.95, MD(4.95, -86.2)+.03, -86.2, -2.0), ('aa4', 'Bofors_T3', 0, TT[2][1]+2.99+.42+.35, Z(TT[2][0])+7.45, 0)]+[('aa1', f'Oerlikon_T{i+1}', x, TT[1][1]+3.02, 31.6, 0) for i, x in enumerate((0, 3.0, -3.0))]
 
-SHEET = {'main': ['t406c3', 't406c3q'], 'sec': ['s38t'], 'names': ['No.1', 'No.2', 'No.3'], 'on': {'Bofors_T3': 'No.3'}, 'aa': [
+SHEET = {'main': ['t406c3', 't406c3m', 't406c3q'], 'sec': ['s38t'], 'names': ['No.1', 'No.2', 'No.3'], 'on': {'Bofors_T3': 'No.3', 'Oerlikon_T1': 'No.2', 'Oerlikon_T2': 'No.2', 'Oerlikon_T3': 'No.2'}, 'aa': [
     ('aa4', '40mm Bofors', 40, .24, 3600, 'quad', (-.26, 1.57), ['Her nineteen quads: nine a side, and one on No.3\'s roof, which goes round with it.']),
-    ('aa1', '20mm Oerlikon', 20, .1, 1800, 'oer', None, ['Forty-nine single Oerlikons, from her eyes to her quarterdeck.'])]}
-FIT = dict(seed=61, dense=1.2, bridges=('Navigating_Bridge', 'Bridge', 'Tower', 'After_Control'))
+    ('aa1', '20mm Oerlikon', 20, .1, 1800, 'oer', None, ['Fifty-two single Oerlikons, from her eyes to her quarterdeck, three of them on No.2\'s roof.'])]}
 VIEWS = {'bow': ((92, 34, 196), (0, 8, 30), 32), 'quarter': ((-96, 38, -198), (0, 8, -28), 32), 'port': ((352, 22, 0), (0, 12, 0), 44), 'stbd': ((-352, 22, 0), (0, 12, 0), 44), 'top': ((0, 366, 0), (0, 0, .01), 43),
          'bridge': ((44, 34, 74), (0, 19, 16), 34), 'bridgeaft': ((-46, 40, -34), (0, 18, 6), 38), 'fcsl': ((26, 24, 134), (0, 8, 92), 40), 'waist': ((52, 26, -34), (0, 12, -10), 44), 'waist2': ((-50, 24, 34), (0, 12, 0), 44),
          'after': ((36, 30, -88), (0, 13, -42), 38), 'quarterdeck': ((-36, 34, -128), (0, 7, -86), 42), 'stern': ((28, 20, -166), (0, 6, -124), 38), 'under': ((46, -18, -162), (0, -5, -96), 34), 'mast': ((36, 44, 48), (0, 33, 4), 38),
@@ -63,9 +63,23 @@ LAMPS = []                                                                      
 
 
 def build():
+    """Traced off the owner's pictures: her hull, and everything over it from iowa_up.py."""
+    import iowa_up as up; from keels import keels
+    L.b = up.run_aft(L)
+    try: return build_(up, keels)
+    finally: del L.b
+
+
+def build_(up, keels):
     out = []; H = P('Hull'); L.shell(H, STATIONS, STERN, rows=34, camber=CAM, across=12, paint=lambda z: 'wood' if z < Z(20.4) else 'deck'); H.crease = 40; out.append(H)
-    underwater(out); sides(out); forecastle(out); main_house(out); first_house(out); second_house(out); flag_bridge(out); amidships(out); nav_bridge(out); tower_(out); conning(out); funnels(out); masts(out); after(out); guns_about(out); waist(out); quarterdeck(out); rigging(out)
-    return out, stand(out, SEATS, KINDS, crease_by={'t406c3': 30, 't406c3q': 30, 's38t': 30})
+    global bilge_keel; keep = bilge_keel; bilge_keel = lambda p, L_, *a, **k: keels(p, L_, 20.6, -55.0, -10.9, -4.0, 1.05)
+    try: underwater(out)
+    finally: bilge_keel = keep
+    F = P('Hull_Fittings'); out.append(F); F.tube([(0, y(h), L.z(L.stem(h))+.02) for h in (3, 7, 12, 18, 24, 30, 35, 41, 45, 50, 55.4, 60, 64, 68)], .09, 8, 'hull')
+    for sg in (1, -1): F.tube([(sg*(ME(z)+.014), L.sheer(z)+.014, z) for z in [lerp(Z(215.6), Z(-4.2), i/110) for i in range(111)]], .06, 6, 'grey')
+    up.forefoot(out, L); B = P('Barbettes'); out.append(B); K_.barbette(B, 55.5, TT[0][1], 5.65); K_.barbette(B, TT[1][0], TT[1][1], 5.95, 5.72); K_.barbette(B, TT[2][0], TT[2][1], 5.72)
+    up.fore(out, MD, ME, L, K_, anchor, y, Z); up.houses(out, MD); up.front(out); up.tower(out); up.funnels(out); up.masts(out); up.waist(out); up.after(out); up.decks_(out, MD, ME, L, K_); up.quarterdeck(out, MD, ME, L, K_, Z)
+    return out, stand(out, SEATS, KINDS, crease_by={'t406c3': 30, 't406c3m': 30, 't406c3q': 30, 's38t': 30})
 
 
 # ---- below her waterline ---------------------------------------------------------------------------

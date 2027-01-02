@@ -16,7 +16,7 @@ from usn_fine import mk37f, mk38f
 none = lambda *a, **k: None
 import missouri_up as up
 from keels import keels
-del FIT                                                                              # clean plate: nothing hung on her but what the pictures have
+globals().pop('FIT', None)                                                                              # clean plate: nothing hung on her but what the pictures have
 S1, S2, S3, S5 = up.S1, up.S2, up.S3, up.S5; PX, BOX = up.PX, up.BOX
 UPP_ = [(9.35, 8.5, 0)]; LOW_ = [(13.35, .35, 0), (13.4, -23.6, pi)]                              # her 5-inch: across, along, the bearing each is stowed on
 TT = [(55.5, y(55.5)), (74.0, y(64.1)), (160.8, y(58.9))]

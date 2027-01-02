@@ -82,7 +82,7 @@ export const SEAPLANE_FITS = {
   // halfway along its girder (build/ships/iowa.py): stowed pointing ahead and trained
   // out over her quarters.
   iowa: {
-    deep: 0.55, aero: 'kingfisher', pair: true, at: [8.626, 7.95, -116.77], base: 0,
+    deep: 0.4, aero: 'kingfisher', pair: true, at: [8.626, 8.1, -116.77], base: 0,
     rest: 0, out: 1.1, back: -10.8, front: 10.8, a: -1,
   },
   // The Montana's pair, one on either quarter as her general arrangement lays them: each on
