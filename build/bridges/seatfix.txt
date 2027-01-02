@@ -53,3 +53,7 @@ rodney sl_gb44 3.3 18.2 -48.7 1         # funnel
 rodney sl_gb44 -3.3 18.2 -48.7 -1         # funnel
 rodney sl_gb44 2.75 18.37 -72.2 1         # mainmast
 rodney sl_gb44 -2.75 18.37 -72.2 -1         # mainmast
+hipper sl_ger150 4.05 16.74 8 1         # the platform round her funnel
+hipper sl_ger150 -4.05 16.74 8 -1         # the platform round her funnel
+hipper sl_ger60 1.5 15.97 -18.9 1         # the stage on her mainmast
+hipper sl_ger60 -1.5 15.97 -18.9 -1         # the stage on her mainmast

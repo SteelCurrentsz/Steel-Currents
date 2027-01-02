@@ -31,7 +31,7 @@ hagen F 14.97 Z 28.75 o D 6
 hannover F 16.12 Z 31.4 o D 5.5
 hclass F 9.75 Z 20.35 o D 6
 hildebrand F 13.37 Z 33.65 o D 6
-hipper F 13.99 Z 43.9 o D 6
+hipper F 18.74 Z 26.3 D 2.9
 hornet o D 6
 hosho F 9.50 Z 58.9 o D 3.4
 hyuga F 18.47 Z 35.6 o D 6

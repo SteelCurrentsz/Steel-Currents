@@ -11401,11 +11401,13 @@ check('the elevation her guns are laid at goes over the wire', () => {
   // The forward pair bear and are up on the solution; the after pair cannot
   // train through her own bridge and come down to the loading angle instead of
   // standing there pointing at the sky over it.
-  const up = near.te.filter((e) => e > 0.1);
+  // (At the stop one of them may have to lift a little, to clear what stands
+  // in front of it there: 0.12 rad at most, where the solution is 0.27.)
+  const up = near.te.filter((e) => e > 0.2);
   assert.equal(up.length, 2,
     `${up.length} of her ${near.te.length} turrets are laid on a target nine `
     + `kilometres dead ahead: ${near.te.join(', ')}`);
-  const down = near.te.filter((e) => e <= 0.1);
+  const down = near.te.filter((e) => e <= 0.2);
   assert.ok(down.every((e) => e > 0),
     'a turret that cannot bear has dropped its guns below the horizontal');
 

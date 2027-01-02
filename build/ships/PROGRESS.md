@@ -175,7 +175,7 @@ about their decks `usn_walls.py`.
 The owner's list of 27 December 2026.
 
 - [x] Admiral Graf Spee, Admiral Scheer (`raiders.py`, `spee.py`, `scheer.py`)
-- [x] Admiral Hipper, as she was in 1942 and 1943 (`hipper.py`)
+- [x] Admiral Hipper (Remodeled) (late in the war; traced off the owner's pictures 2 Jan 2027: `hipper.py`, `hipper_up.py`)
 - [x] Beowulf, Frithjof, as they might have been finished (`beowulf.py`, `frithjof.py`)
 - [x] Hagen, Hildebrand, as they might have been finished (`hagen.py`, `hildebrand.py`)
 - [x] Graf Zeppelin, as she might have been commissioned (`grafzeppelin.py`, her hull in `grafzeppelin_lines.py`)

@@ -2944,6 +2944,10 @@ sister's body (`renown_lines.py`): change that and rebuild both. Her rail stops 
 ends are where `sternGearFits.js` has her screws: further out they cut the rudder. `tri4`, `ha4` and `vick05` in `royalnavy.py` came with her. Her 4-inch
 triples are `role: 'dp'`: `sheet.py` writes `'aa'`, so put it back after every run.
 
+The Admiral Hipper (`hipper.py`, `hipper_up.py`; 2 Jan 2027) is laid out over the owner's five pictures. Her admiral's bridge (`AB`) is hollow, her shaft cut
+back behind it, as that is where the captain stands: move it and its rows in `spots.txt` and `cfg.txt` move. Her catapult's stand is `CAT`. A loft shuts an open run
+with a chord across it: use `sheet_` for a bulwark's two leaves, and `near_` in PARTS to have a part's plates settled close to. Seven other German ships import from `hipper.py`: run them after a change.
+
 The Leviathan (`build/ships/leviathan.py`, `render/leviathan.js`) is invented, on her navy's practice of the forties. Her lines are made up
 (`leviathan_lines.py`: the Lion's sections on a cruiser's keel and deck). Her tower, directors, masts, funnels and cranes are the Vanguard's, drawn at
 that ship's levels and moved (`Q_`, `DT`, `DU`, `DY`). Her 8-inch turret is `turret6t` with `quad` set, scaled by `K8`; her 6-inch the 5.25-inch scaled by `K6`.

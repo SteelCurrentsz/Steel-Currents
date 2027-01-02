@@ -33,7 +33,7 @@ scharnhorst 12.8 30 c
 hildebrand 13.4 33.3 c
 frithjof 16.9 34.5 c
 beowulf 15.7 36.85 c
-hipper 14.02 43.55 c
+hipper 18.75 26.1 c
 scheer 14.7 25.95 c
 z57 12.1 22.85 c
 z1 11.15 30.1 c
