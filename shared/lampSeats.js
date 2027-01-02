@@ -56,7 +56,7 @@ export const LAMP_SEATS = {
   hannover: [['sl_ger150',0,25.45,25.9,0,'Tower, forward'],['sl_ger150',4.35,17.86,3.9,1,'Forward funnel, port'],['sl_ger150',-4.35,17.86,3.9,-1,'Forward funnel, starboard'],['sl_ger150',4.4,17.86,-19.05,1,'After funnel, port'],['sl_ger150',-4.4,17.86,-19.05,-1,'After funnel, starboard'],['sl_ger150',0,18.85,-34.7,0,'Mainmast']],
   hclass: [['sl_gb20',0.00,6.68,-16.05,1,'Lamp tower']],
   higgins: [],
-  hildebrand: [['sl_ger150',5.80,13.52,-19.00,1,'After funnel port'],['sl_ger150',-5.80,13.52,-19.00,-1,'After funnel starboard']],
+  hildebrand: [['sl_ger150',5.05,13.9,-19.95,1,'After funnel, port'],['sl_ger150',-5.05,13.9,-19.95,-1,'After funnel, starboard']],
   hipper: [['sl_ger150',4.05,16.97,9.20,1,'Funnel platform port'],['sl_ger150',-4.05,16.97,9.20,-1,'Funnel platform starboard'],['sl_ger150',1.75,16.27,-17.75,1,'Mainmast stage port'],['sl_ger150',-1.75,16.27,-17.75,-1,'Mainmast stage starboard']],
   hood: [['sl_gb44',6.0,13.37,-3.7,1,'Amidships, port'],['sl_gb44',-6.0,13.37,-3.7,-1,'Amidships, starboard'],['sl_gb44',2.75,17.5,-36.6,1,'After control, port'],['sl_gb44',-2.75,17.5,-36.6,-1,'After control, starboard'],['sl_gb44',4.75,14.9,-35.1,1,'After platform, port'],['sl_gb44',-4.75,14.9,-35.1,-1,'After platform, starboard']],
   hornet: [['sl_us36',-7.99,26.78,6.14,1,'Her uptakes, port'],['sl_us36',-14.11,28.12,1.27,-1,'Her uptakes, starboard']],

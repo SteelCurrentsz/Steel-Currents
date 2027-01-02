@@ -3250,3 +3250,13 @@ untouched.
   `brand.mjs`, then `node build/refit-data.mjs hyuga rocket` (GUNS and MOUNTS of that kind spliced into her data module), then
   `prepare-hitboxes.mjs hyuga`. Used because the scripts on this branch are older than the Hyuga's model of 29 Dec: do not
   rebuild her from `hyuga.py` here.
+
+## The eight ships drawn off the owner's sheets (Remodeled, 2 Jan 2027)
+G3, N3, Revenge, Iron Duke, Agincourt, Hannover, Hagen and Hildebrand were drawn afresh in Blender from five large pictures each of the owner's (port bow, bridge, midships, stern, profile). "(Remodeled)" stands in
+their files only, never in the game. The pictures are not in the repository and must not be: it is public.
+- How: one camera per picture was solved for, points seen in two pictures were set by crossing their rays, and the model was laid beside each picture and corrected. Measured places stand in `<ship>_up.py`
+  (what is above her weather deck), `<ship>_lines.py` (her hull) and `<ship>.py` (her deck, sides, guns).
+- Shared: `traced.py` (walls with windows cut through), `raider_up.py` (what the Hagen and the Hildebrand carry alike), `hagen.py`'s and `hagen_up.py`'s functions. The Hildebrand's `build()` lends those
+  her own hull and puts the Hagen's back after: change a shared one, then check both.
+- The Hagen's and the Hildebrand's tubes stand in hollows cut in their sides (`hagen.pierce`, `pockets`, `POCKET`). Their mounts in `shared/ships.js` are set by hand; `sheet.py` does not move them.
+- A hull that narrows and swells again below water is a fault in its `section()`: widths must grow all the way up to her water line abaft.

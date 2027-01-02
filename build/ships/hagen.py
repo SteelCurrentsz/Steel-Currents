@@ -22,6 +22,7 @@ CAM = .012; K_ = Deck(L, CAM); MD, ME = K_.MD, K_.ME
 def on(x, z): return MD(x, z)
 LAMPS = []; S2_ = (1, -1); DRT = 8.95
 POCKET = (-11.15, -1.15, 3.22, 5.42)                                     # the hollow in her side for the tubes: aft, forward, its floor, its head
+CORNER = 0                                                                # how far its corners are rounded (the Hildebrand's are)
 
 # ---- her mountings ------------------------------------------------------------------------------------------
 less = hv.less
@@ -76,16 +77,30 @@ def pierce(H, s):
             if r: k = len(H.V); H.V.extend(r); F.append(tuple(range(k, k+len(r)))); M.append(m)
             if not q: break
     H.F[:] = F; H.M[:] = M
+def quad_(A, k, u, v, s):
+    "one thin slip of her plating across a corner, facing outboard"
+    n = (Vector(u)-Vector(k)).cross(Vector(v)-Vector(k)); A.add([k, u, v], [(0, 1, 2) if n.x*s > 0 else (2, 1, 0)], 'grey')
+def ring_order(r, zc, yc): return sorted(r, key=lambda p: math.atan2((p[1]-yc), (p[2]-zc)/5))
 def pockets(out):
     "the two hollows: floor, head, back and ends, a rim round each mouth, the ring the tubes turn on"
     A = P('Tube_Hollows'); out.append(A); za, zf, y0, y1 = POCKET
     for s in S2_:
-        x0 = 9.6; zz = [lerp(za, zf, i/16) for i in range(17)]; X = lambda z, y: s*(L.half(z, y)+.012)
+        x0 = TUBES[0]-3.15; zz = [lerp(za, zf, i/16) for i in range(17)]; X = lambda z, y: s*(L.half(z, y)+.012)
         quad = lambda a, b, c, d, n, m='grey': A.add([a, b, c, d], [(0, 1, 2, 3) if (Vector(b)-Vector(a)).cross(Vector(c)-Vector(a)).dot(Vector(n)) > 0 else (3, 2, 1, 0)], m)
         for a, b in zip(zz, zz[1:]): quad((s*x0, y0, a), (X(a, y0), y0, a), (X(b, y0), y0, b), (s*x0, y0, b), (0, 1, 0), 'deck'); quad((s*x0, y1, a), (X(a, y1), y1, a), (X(b, y1), y1, b), (s*x0, y1, b), (0, -1, 0))
         quad((s*x0, y0, za), (s*x0, y0, zf), (s*x0, y1, zf), (s*x0, y1, za), (s, 0, 0))
         for z, n in ((za, 1), (zf, -1)): quad((s*x0, y0, z), (X(z, y0), y0, z), (X(z, y1), y1, z), (s*x0, y1, z), (0, 0, n))
-        r = [(X(z, y0), y0, z) for z in zz]+[(X(zf, lerp(y0, y1, i/5)), lerp(y0, y1, i/5), zf) for i in range(1, 5)]+[(X(z, y1), y1, z) for z in zz[::-1]]+[(X(za, lerp(y1, y0, i/5)), lerp(y1, y0, i/5), za) for i in range(1, 5)]; A.tube(r, .06, 8, 'grey', closed=True)
+        r = [(X(z, y0), y0, z) for z in zz]+[(X(zf, lerp(y0, y1, i/5)), lerp(y0, y1, i/5), zf) for i in range(1, 5)]+[(X(z, y1), y1, z) for z in zz[::-1]]+[(X(za, lerp(y1, y0, i/5)), lerp(y1, y0, i/5), za) for i in range(1, 5)]
+        if CORNER:
+            r = []; c_ = CORNER
+            for z, y, e, f in ((za, y0, 1, 1), (zf, y0, -1, 1), (zf, y1, -1, -1), (za, y1, 1, -1)):
+                q = [(z+e*c_*(1-math.cos(t)), y+f*c_*(1-math.sin(t))) for t in [pi/2*i/8 for i in range(9)]]
+                w = [(X(a, b), b, a) for a, b in q]; k = (X(z, y), y, z); [quad_(A, k, u, v, s) for u, v in zip(w, w[1:])]; r += w
+            r = ring_order(r, (za+zf)/2, (y0+y1)/2); r = [v for i, v in enumerate(r) if math.dist(v, r[i-1]) > 1e-4]; o = []
+            for a, b in zip(r, r[1:]+r[:1]):
+                n = max(1, round(abs(a[2]-b[2])/.6)); o += [(X(lerp(a[2], b[2], i/n), lerp(a[1], b[1], i/n)), lerp(a[1], b[1], i/n), lerp(a[2], b[2], i/n)) for i in range(n)]
+            r = o
+        A.tube(r, .06, 8, 'grey', closed=True)
         A.lathe([(1.35, 0), (1.35, .04), (0, .04)], s*TUBES[0], y0, TUBES[2], 'y', 44, 'dark'); [A.beam((s*x0, y1-.12, z), (X(z, y1)-s*.1, y1-.12, z), .12, .22, 'grey') for z in (za+1.75, zf-1.85)]; [A.box(.3, 1.2, .8, s*(x0+.18), y0+.62, z, .04, 'grey') for z in (za+.95, zf-1.05)]; ladder(A, s*(x0+.02), y0+.1, y1-.1, zf-3.05, 'x+' if s > 0 else 'x-')
 
 
@@ -141,11 +156,11 @@ def belt(F, s, za, zf, hd, ft):
     for f, r in ((hd, .05), (ft, .085)):
         for run in ([q for q in c if q < POCKET[0]-.05], [q for q in c if q > POCKET[1]+.05]) if f is hd else (c,): F.tube([(s*(L.half(z, f(z))+.015), f(z), z) for z in run], r, 6, 'grey')
     for z in (za, zf): F.tube([(s*(L.half(z, v)+.012), v, z) for v in [lerp(ft(z), hd(z), i/8) for i in range(9)]], .05, 6, 'grey')
-def bower(F, s, za, zf, zc, zh):
+def bower(F, s, za, zf, zc, zh, swell=.75, deep=1.45):
     "her bower anchor in a round lip that stands out of her deck's edge from `za` to `zf`, its shank run in and aft to the cable at `zh`"
     n_, m_ = 30, 14; R = []; v = L.sheer(zc); E = Vector((ME(zc), v, zc)); c = Vector((2.9, v, zh)); yaw = math.atan2(s*(c.x-E.x), c.z-E.z)
     for i in range(n_+1):
-        t = i/n_; c_ = lerp(zf, za, t); k = math.sin(pi*t)**.6 if 0 < t < 1 else 0; y_ = L.sheer(c_); R.append([(s*(L.half(c_, y_+.1-1.6*(1-math.cos(a))/2)-.12+(.12+.75*k)*math.sin(a)), y_+.1+.12*k-(.25+1.45*k)*(1-math.cos(a))/2, c_) for a in [pi*q/m_ for q in range(m_+1)]])
+        t = i/n_; c_ = lerp(zf, za, t); k = math.sin(pi*t)**.6 if 0 < t < 1 else 0; y_ = L.sheer(c_); R.append([(s*(L.half(c_, y_+.1-1.6*(1-math.cos(a))/2)-.12+(.12+swell*k)*math.sin(a)), y_+.1+.12*k-(.25+deep*k)*(1-math.cos(a))/2, c_) for a in [pi*q/m_ for q in range(m_+1)]])
     body_(F, R, 'grey')
     with F.at(T(s*(E.x-.15), v, E.z) @ RY(yaw) @ Matrix.Diagonal((.82, .9, .82, 1))):
         F.prism([(-1.25, -.5), (1.25, -.5), (1.15, 2.4), (.5, 5.9), (-.5, 5.9), (-1.15, 2.4)], -.02, .16, 'grey'); [F.tube([(q*1.2, .2, -.4), (q*1.1, .2, 2.4), (q*.47, .2, 5.8)], .1, 8, 'grey') for q in S2_]

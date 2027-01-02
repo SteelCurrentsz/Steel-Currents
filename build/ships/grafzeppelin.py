@@ -20,7 +20,6 @@ import kriegsmarine as km
 import bismarck as bk
 from bismarck import fit, footband, shield, capstan
 import bearn as be, roma as ro
-from hildebrand import lit
 from hipper import raft, X_
 from raiders import *
 from beowulf import tub, lifebuoy_

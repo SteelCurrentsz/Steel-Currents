@@ -24,7 +24,9 @@ LV = (.8, 1.6, 3.25, 5.65, 9.1, 11.6, 13.9)
 def section(z):
     foot, top = k(F(z)), d(F(z)); r = ROWS[z]; q = [(foot, .1)]
     if z > -88: q += [(foot+.05, r[0]*.62)]
-    else: q += [(foot+a, r[4]*b) for a, b in ((.22, .34), (.75, .62), (1.5, .82)) if foot+a < 9.1-.35 and foot > 3]
+    else:
+        nx = next((w for h, w in zip(LV, r) if h > foot+1.6 and w > 0), r[4])                       # (never fuller than her next line up, or she would swell and narrow again)
+        q += [(foot+a, min(r[4]*b, nx*c)) for a, b, c in ((.22, .34, .42), (.75, .62, .72), (1.5, .82, .92)) if foot+a < 9.1-.35 and foot > 3]
     q += [(h, w) for h, w in zip(LV, r) if h > max(a for a, _ in q)+.25 and w > 0]+[(top, r[7])]
     return [(h*M, b*M) for h, b in q]
 

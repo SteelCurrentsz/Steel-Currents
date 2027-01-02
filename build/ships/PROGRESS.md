@@ -215,3 +215,7 @@ An old model may only go once nothing else is drawn off it.
 - None is left. HMS Implacable has the new Renown's 4.5-inch, the Sōryū the game's own guns, the Illustrious her own.
 - Off the list: the spade rudder hung on the Nimitz, Nakhimov, Sovremenny and Charles de Gaulle
   (`sternGearFits.js`) is the new Kuznetsov's, drawn for the game.
+
+## Drawn again off the owner's own sheets (Remodeled)
+At the owner's word (2 Jan 2027: "TRACE OUT THE SHIP PHOTOS ATTACHED") these eight were laid off the pictures the owner supplied, as new geometry; the pictures stay out of this public repository.
+- G3, N3, Revenge, Iron Duke; Agincourt, Hannover, Hagen, Hildebrand. How it was done: the last section of CLAUDE.md.
