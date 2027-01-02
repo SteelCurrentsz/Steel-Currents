@@ -349,6 +349,9 @@ are all on the LC/31 mounting like her sister's, at the owner's asking.
 
 ## KMS Scharnhorst
 
+**2 Jan 2027:** her upperworks are `scharnhorst_up.py`'s now, traced off the owner's four pictures. Keep what stands on deck within 8 m of her 15 cm twins under 7.3 m:
+two lockers at 8.9 m had left the forward ones no arc at all.
+
 As she was in the autumn of 1943, with her Atlantic bow and tripod mainmast: nine 28 cm in three triples,
 twelve 15 cm in four twins and four shielded singles, fourteen 10.5 cm, sixteen 3.7 cm, seven fourfold
 2 cm and ten single, and a triple bank of 53.3 cm tubes either side.
@@ -378,6 +381,9 @@ She is sealed along her bottom alone (`edgeSeal` in her prepare script): the who
 91,000 faces with her mountings.
 
 ## KMS Großer Kurfürst
+
+**2 Jan 2027:** her upperworks are `kurfurst_up.py`'s now, traced off the owner's four pictures (cameras solved off her guns, masts and directors; plain plate, flat-faced bridge).
+The older drawings in `kurfurst.py` stay because `hannover.py` borrows some of them. In the pictures no catapult is to be seen; hers stays at z -109, as she flies scouts.
 
 The H-41, never laid down: twelve 42 cm in four triples, eight 15 cm in four twins, twenty 12.8 cm in ten
 twins, eight 5.5 cm twins, six 3.7 cm twins, four fourfold 2 cm and eight single.

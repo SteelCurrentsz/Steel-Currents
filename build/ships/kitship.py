@@ -11,6 +11,7 @@ SIDES = {'z+': 0, 'z-': pi, 'x+': pi/2, 'x-': -pi/2}
 
 
 class P(ship.P):
+    port_mat = "grey"                                       # what her scuttles' rims are painted
     port_seg = 16; door_seg = 3                               # how round a scuttle is, and a door's corners
     def __init__(s, *a, **k): super().__init__(*a, **k); s.rec = []
 
@@ -38,7 +39,7 @@ class P(ship.P):
         """A scuttle: its rim, standing off her plating, the glass well in, the rim's bolts."""
         s.rec.append(('hole', tuple(s.stack[-1] @ Vector((x, y, z))), r+.14))
         with s.at(T(x, y, z) @ RY(SIDES[side] if isinstance(side, str) else side)):
-            s.lathe([(r+.055, -.03), (r+.055, .025), (r+.042, .035), (r, .035), (r, .008)], seg=s.port_seg, mat='grey')
+            s.lathe([(r+.055, -.03), (r+.055, .025), (r+.042, .035), (r, .035), (r, .008)], seg=s.port_seg, mat=s.port_mat)
             s.lathe([(r, .009), (0, .009)], seg=s.port_seg, mat='glass')
             if r < .13: return
             a = [(-1+2*i/6)*1.15 for i in range(7)]; q = [((r+.075)*math.sin(t), (r+.075)*math.cos(t)) for t in a]; k = len(q)      # the rigol over it, and its cover's hinge and dogs
