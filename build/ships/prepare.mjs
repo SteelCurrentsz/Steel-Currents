@@ -397,7 +397,7 @@ const GUNS = {
   qf47t: { as: 'main', guns: 2, tris: 14000, barrelTris: 5000 }, pom4: { as: 'pom', guns: 4, tris: 6000, barrelTris: 6000 },
   qf47: { as: 'main', guns: 1, tris: 9000, barrelTris: 2500 }, qr4: { as: 'tubes', tubes: 4, tris: 20000 },
   bl12e: { as: 'main', guns: 2, tris: 14000, barrelTris: 4000 }, bl6d: { as: 'sec', guns: 1, tris: 4000, barrelTris: 1200 }, bl6p: { as: 'dp2', guns: 1, tris: 5000, barrelTris: 1600 }, qf3c: { as: 'aa3', guns: 1, tris: 2600, barrelTris: 700 },
-  bl135: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, bl6c: { as: 'sec', guns: 1, tris: 4500, barrelTris: 1600 }, ha3: { as: 'aa', guns: 1, tris: 4500, barrelTris: 1600 },
+  bl135: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, bl135r: { as: 'main', guns: 2, tris: 20000, barrelTris: 5000 }, bl6c: { as: 'sec', guns: 1, tris: 4500, barrelTris: 1600 }, ha3: { as: 'aa', guns: 1, tris: 4500, barrelTris: 1600 },
   bl6t: { as: 'main', guns: 3, stagger: 0.8, tris: 9000, barrelTris: 3500 }, bl6x: { as: 'main', guns: 3, stagger: 0.8, tris: 10000, barrelTris: 3500 },
   tt3b: { as: 'tubes', tubes: 3, tris: 13000 },
   bl16l: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 }, bl16x: { as: 'main', guns: 3, tris: 20000, barrelTris: 6500 },

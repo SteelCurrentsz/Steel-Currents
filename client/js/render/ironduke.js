@@ -1,7 +1,9 @@
 // Steel Currents: Naval Battles. This model was made for the game and is the game's own;
 // her files carry its mark (see build/brand.mjs).
 //
-// HMS Iron Duke as she was at the end of the Great War, Jellicoe's flagship at Jutland:
+// HMS Iron Duke (Remodeled), her upperworks drawn afresh as she might have been rebuilt
+// between the wars: one broad funnel, a closed top on her foremast, light guns on the roofs
+// of B and X turrets. The hull under them is the one she had at the end of the Great War, Jellicoe's flagship at Jutland:
 // ten 13.5-inch in five twins on her centreline, twelve 6-inch, ten of them in ports
 // under her forecastle deck, two 3-inch high-angle guns on her after superstructure.
 // Her four 21-inch tubes are under the water.
