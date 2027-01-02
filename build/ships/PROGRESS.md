@@ -47,7 +47,7 @@ say so in their first line. In the files only: never in the game.
 - [x] Ōyodo (25 Dec 2026)
 - [x] Akagi (Remodeled) (25 Dec 2026; over the owner's pictures 2 Jan 2027)
 - [x] Ryujo (25 Dec 2026)
-- [x] Shinano (25 Dec 2026; drawn again in full detail 26 Dec)
+- [x] Shinano (Remodeled) (25 Dec 2026; again 2 Jan 2027, over the owner's pictures)
 - [x] Littorio, the Roma till 2 Jan 2027 (25 Dec 2026; drawn again over the owner's pictures 2 Jan 2027, `roma.py`, `roma_lines.py`, `roma_up.py`, `roma_fc.py`)
 - [x] Trento (25 Dec 2026)
 - [x] Andrea Doria (25 Dec 2026)
