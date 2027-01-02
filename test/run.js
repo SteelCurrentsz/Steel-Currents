@@ -5200,14 +5200,18 @@ check('the Tosa, the Frithjof and the Stalingrad come in their yards, are credit
   assert.equal(SHIP_CLASSES.stalingrad.fullName, 'RF Stalingrad');
 });
 
-check('the Frithjof carries 28.3 cm guns, the Scharnhorst\'s 15 cm and the Hildebrand\'s light guns on 39,000 tons', () => {
+check('the Frithjof carries 28.3 cm guns, the Scharnhorst\'s 15 cm, the Kurfürst\'s 12.8 cm and the Hildebrand\'s light guns on 39,000 tons', () => {
   const F = SHIP_CLASSES.frithjof, S = SHIP_CLASSES.scharnhorst, H = SHIP_CLASSES.hildebrand;
   assert.equal(F.gun.caliber, 283);
   assert.deepEqual(F.turrets.map((t) => t.guns), [3, 3, 3]);
   assert.equal(F.secondary.name, S.secondary.name);
   assert.equal(F.secondary.caliber, S.secondary.caliber);
   assert.deepEqual(F.secondary.shells, S.secondary.shells);
-  for (const g of F.aa.guns) assert.ok(H.aa.guns.some((h) => h.name === g.name && h.caliber === g.caliber), `${g.name} is not the Hildebrand's`);
+  // (Remodeled) eight 15 cm in four twins as the owner's pictures have them, and fourteen 12.8 cm in her waist.
+  assert.equal(F.secondary.mounts.reduce((n, m) => n + m.guns, 0), 8);
+  const five = F.aa.guns.find((g) => g.caliber === 128);
+  assert.equal(five.mounts.reduce((n, m) => n + m.guns, 0), 14);
+  for (const g of F.aa.guns) assert.ok([...H.aa.guns, ...SHIP_CLASSES.kurfurst.aa.guns].some((h) => h.name === g.name && h.caliber === g.caliber), `${g.name} is not the Hildebrand's or the Kurfürst's`);
   assert.equal(F.datasheet.displacement, 39000);
 });
 
