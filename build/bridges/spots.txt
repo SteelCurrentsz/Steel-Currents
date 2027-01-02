@@ -47,7 +47,7 @@ borgia 16.52 28.8 c
 soldati 6.23 29 c
 satsuma2 34.6 16.3 c
 satsuma 35.2 3.5 c
-musashi 22.75 5.28 c
+musashi 22.85 3.7 c
 yamato 33.0 3.3 c
 aki 33.95 -2.5 c
 amagi 19.3 44.2 c
@@ -96,7 +96,7 @@ louisiana 15.2 40.7 c
 maine 17.95 21.65 c
 montana 15.2 33.3 c
 iowa 14.4 27 c
-missouri 15.55 27 c
+missouri 14.62 27 c
 northcarolina 12.57 21.18 c
 massachusetts 15.6 20.6 c
 tennessee 15.95 19 c
@@ -149,7 +149,7 @@ aquila 26.32 20.4 c -15.95
 akagi 24.86 10.78 c 14.4
 shokaku 19.71 43.5 c -13.9
 hosho 9.53 58.55 c
-ryujo 11.32 68.7 c 0
+ryujo 12.95 67.82 c 0
 tiger 23.6 34.0 o
 spee 8.72 39.4 o
 soyuz 22.68 10.6 c

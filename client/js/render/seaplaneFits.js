@@ -334,9 +334,9 @@ export const SEAPLANE_FITS = {
   // Hers on their columns abreast No.4 turret (build/ships/hyuga.py).
   hyuga: { deep: 0.7, aero: 'suisei', pair: true, at: [13.2, 11.4, -32], base: 0, out: 1.0, back: -7.0, front: 16.4, a: -1 },
   // Hers on their columns at either edge of her aircraft deck (build/ships/musashi.py),
-  // stowed along the edge and pointing aft.
+  // stowed with their fore ends standing out over her side (Remodeled).
   musashi: {
-    deep: 0.93, aero: 'jake', pair: true, astern: true, at: [10.6, 11, -106.4], base: -2.96, out: 0.8, back: -6.6, front: 12.2, a: -2,
+    deep: 0.93, aero: 'jake', pair: true, at: [10.55, 11, -115.4], base: 0.33, out: 1.0, back: -7.4, front: 12.2, a: -2,
   },
   // The Yamato's the same (donotredo: her model is as it was; only the
   // catapult is worked, as the Shikishima's and the Satsuma's are).

@@ -1,7 +1,7 @@
 // Steel Currents: Naval Battles. This model was made for the game and is the game's own;
 // her files carry its mark (see build/brand.mjs).
 //
-// USS Missouri (BB-63) as she was in 1991.
+// (Remodeled) USS Missouri (BB-63) as she was in 1991.
 //
 // The last battleship to fire in anger: recommissioned in 1986 with her nine
 // 16-inch guns and six of her ten 5-inch twins, her 40 mm and 20 mm landed
@@ -11,7 +11,7 @@
 // inch rounds in the Gulf in 1991.
 //
 // Her hull, her upperworks and every gun and launcher of hers were modelled in
-// Blender (build/ships/missouri.py, usn_modern.py, iowa.py), cut for the game by
+// Blender (build/ships/missouri.py, missouri_up.py, usn_modern.py, iowa.py), cut for the game by
 // build/prepare-missouri-hull.mjs, and are put together by krissShip.js with
 // her armour and her insides. What is built here is what is hers alone: her
 // eight box launchers, each raised on its hinge to fire.
@@ -52,7 +52,7 @@ function launchers(g, ctx) {
 const SHIP = krissShip({
   id: 'missouri', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
-  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: false, lift: false,
   armour: { citadel: [-76, 70], deck: 3.2, foot: -5.0, inset: 1.0, barbette: 5.6 },
   own: { after: launchers },
 });
