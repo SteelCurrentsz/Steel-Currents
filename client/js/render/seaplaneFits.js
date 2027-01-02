@@ -138,8 +138,8 @@ export const SEAPLANE_FITS = {
   furutaka: {
     deep: 0.55, aero: 'jake', at: [0, 9.45, -27.5], base: 0, back: -8.6, front: 10.6, out: 1.2,
   },
-  // Hers on its column amidships on her long house (build/ships/b65.py), stowed pointing aft.
-  b65: { deep: 0.55, aero: 'jake', at: [0, 12.85, -19.6], base: PI, back: -7.6, front: 8.0, a: -1, out: -1.2 },
+  // Hers on its drum between her boats (build/ships/b65_up.py), stowed pointing aft, trained out to starboard.
+  b65: { deep: 0.55, aero: 'jake', at: [0, 11.75, -21.9], base: PI, back: -7.6, front: 9.6, a: -1, out: 1.2 },
   // Hers on her starboard quarter on its column (build/ships/fuso.py), stowed along her deck
   // edge pointing ahead and trained out over her starboard side.
   fuso: {
@@ -148,9 +148,9 @@ export const SEAPLANE_FITS = {
   // On the raised deck between her after turrets, on its column (build/ships/kongo.py), stowed
   // pointing ahead and trained out over her beam.
   kongo: { deep: 0.55, aero: 'jake', at: [0, 9.30, -48.6], base: 0, out: 1.45, back: -5.6, front: 10.4, a: -1 },
-  // On its column on her open deck abaft her funnel (build/ships/yumihari.py), stowed pointing
-  // ahead and trained out over her beam.
-  yumihari: { deep: 0.55, aero: 'jake', at: [0, 9.45, -19.3], base: 0, out: 1.45, back: -5.6, front: 10.4, a: -1 },
+  // One on its column at either edge of her aeroplane deck (build/ships/yumihari.py), stowed along
+  // her side and trained out over her beam.
+  yumihari: { deep: 0.55, aero: 'jake', pair: true, at: [13.9, 8.9, -26.4], base: 0, out: 1.3, back: -7.6, front: 13.4, a: -1 },
   // The aircraft cruisers: a catapult either side at the fore end of the
   // aircraft deck, abreast the mainmast, stowed aft and trained out -- far
   // enough out that the two Jakes' wings clear each other.
@@ -214,22 +214,22 @@ export const SEAPLANE_FITS = {
   borgia: {
     deep: 0.55, aero: 'ro43', at: [0, 6.90, -87], base: 0, back: -9.6, front: 11.2, a: -1, out: 1.2,
   },
+  // Her own girder on its drum on her quarterdeck (build/ships/dunkerque_up.py), stowed pointing
+  // ahead with her scout at its after end and trained out over her side.
   dunkerque: {
-    deep: 1, aero: 'loire', at: [0, 9.6, -91], base: PI, back: -11.5, front: 11.5, out: 1.0,
-    cut: [[-2, 2, 8.4, 10.8, -104, -78]],
+    aero: 'loire', at: [0.05, 10.8, -95], base: 0, back: -8.4, front: 13.8, a: -4.4, out: 1.2, gauge: 1.7, draw: false,
+    own: [[-1.95, 2.05, 8.68, 11.1, -104.1, -80.4]],
   },
   // Hers along her port side on its column abreast her funnel (build/ships/algerie.py),
   // stowed pointing ahead and trained out over her port bow.
   algerie: {
     deep: 0.55, aero: 'loire', at: [7.95, 10.82, 8.6], base: 0, back: -8.3, front: 11.1, a: -1, out: 1.2,
   },
+  // Her own girder on its drum on her quarterdeck (build/ships/lorraine.py), stowed pointing ahead
+  // with her scout at its after end and trained out over her side.
   lorraine: {
-    deep: 0.83, aero: 'loire', at: [0, 6.0, -68], base: PI, back: -3, front: 11, out: 0.9,
-    cut: [[-4.6, 4.2, 5.0, 8.5, -71, -58]],
-  },
-  kirov: {
-    deep: 1, aero: 'kor1', at: [0, 10.6, -1], base: 0, back: -9.5, front: 9.5, out: 1.2,
-    cut: [[-1.4, 1.4, 9.9, 13, -11, 10]],
+    aero: 'loire', at: [0, 9.35, -112.5], base: 0, back: -5.0, front: 9.0, a: -2.4, out: 1.2, gauge: 1.22, draw: false,
+    own: [[-1.4, 1.4, 7.79, 9.60, -118.9, -102.0]],
   },
   // On her turntable abaft her funnel (build/ships/panzer.py), stowed over her port bow and trained out over
   // her port side to shoot.
@@ -252,7 +252,7 @@ export const SEAPLANE_FITS = {
     aero: 'arado', cross: true, at: [0, 9.5, -10], gauge: 1.9, front: 17, a: 6.75, draw: false,
   },
   // Hers on their columns at the fore end of her flight deck (build/ships/aki.py).
-  aki: { deep: 0.7, aero: 'suisei', pair: true, at: [13.9, 14.95, -47.7], base: 0, out: 1.0, back: -7.0, front: 16.4, a: -1 },
+  aki: { deep: 0.7, aero: 'suisei', pair: true, at: [17.2, 18.4, -49.6], base: 0, out: 1.0, back: -6.0, front: 15.0, a: -1 },
   // A cross-deck catapult between her funnels, bare.
   // Her own girder across her waist abaft her funnel (build/ships/hannover.py), one Arado to each beam.
   hannover: { aero: 'arado', cross: true, at: [0, 12.45, -16], gauge: 1.2, a: 6.35, front: 10.8, draw: false },
@@ -316,13 +316,14 @@ export const SEAPLANE_FITS = {
   hildebrand: { aero: 'arado', cross: true, at: [0, 5.05, -12], gauge: 1.2, front: 11.3, a: 6.9, high: 0.25, draw: false },
   // On her turntable abaft Dora, where the design of 1939 has it (build/ships/kurfurst.py): athwart her, trained out to shoot.
   kurfurst: { deep: 0.55, aero: 'arado', at: [0, 8.40, -109], base: PI / 2, out: 0.2, back: -7.0, front: 7.4, a: 0.5 },
+  // On the turntable on her quarterdeck, its girder stowed fore and aft and trained out over her
+  // starboard quarter (build/ships/soyuz.py).
+  soyuz: { deep: 0.7, aero: 'kor1', at: [-1, 6.0, -119.3], base: PI, rest: -0.06, out: 0.75, back: -12.4, front: 10.6, a: -1.5 },
   // On the turntable on its house between her funnels (build/ships/sevastopol.py).
   sevastopol: { deep: 0.8, aero: 'kor1', at: [0, 12.25, -10.9], base: 0, out: 1.3, back: -10, front: 10, a: -4.5 },
-  // Either side of her hangar deck, each on a turntable at its after end.
-  napoli: { deep: 1, aero: 'ro43', pair: true, at: [5.13, 7.31, -11.94], base: 0, rest: 0.14, out: 1.2, back: -1.2, front: 18.4, a: 7 },
-  // Her catapults went at her refit and her model has none: one drawn athwart
-  // her quarterdeck, forward of her Bofors.
-  richelieu: { deep: 0.986, aero: 'loire', at: [0, null, -91.6], lift: 1.75, base: PI / 2, back: -9.5, front: 9.7, a: -4 },
+  // Either side of her long house, on a turntable at its after end, its girder lying along the house's wall
+  // (build/ships/napoli.py).
+  napoli: { deep: 0.62, aero: 'ro43', pair: true, at: [7.58, 8.08, -11.1], base: 0, rest: 0, out: 1.2, back: -0.8, front: 16.4, a: 6.2 },
   // A pair on sponsons at her deck edge, abreast her catapult deck.
   // One at either side of her aircraft deck on its column out over her side (build/ships/takao.py),
   // stowed fore and aft and trained out over her side.

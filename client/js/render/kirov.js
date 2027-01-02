@@ -1,17 +1,14 @@
-// DONOTREDO: the Kirov is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// Kirov, drawn from the owner's model of her.
+// Kirov, the first Soviet cruiser of her own design, to Italian lines, as she stood after the
+// war: nine 180 mm in three triples, six shielded 100 mm abreast her after funnel, ten 37 mm
+// twins, a closed bridge under a round fore top on its tripod, and her big main battery
+// director over that with three rangefinders in it.
 //
-// The first Soviet cruiser of her own design, to Italian lines: nine 180 mm
-// in three triples. Her guns defended Leningrad through the siege.
-//
-// Her hull, her upperworks and her mountings are the model -- "Soviet Cruiser Voroshilov" by kriss50,
-// under Creative Commons Attribution 4.0 -- cut by build/prepare-kirov-hull.mjs
-// (see build/kriss-hull.mjs), and put together by krissShip.js with her
-// armour and her insides.
+// She was modelled in Blender for the game (build/ships/kirov.py), laid out over pictures the
+// owner supplied, and nothing of anybody's model is in her. She is cut for it by
+// build/prepare-kirov-hull.mjs and put together by krissShip.js with her armour and her insides.
 import * as D from './kirovHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
@@ -20,9 +17,11 @@ const SHIP = krissShip({
   id: 'kirov', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
+  // Her skeg stands down under her bottom where it rises aft: her insides are held inside her plating.
+  holdBottom: true,
   // Her belt over her machinery and her magazines, her armour deck over it,
   // and her barbettes.
-  armour: { citadel: [-62, 68], deck: 4.5, foot: -2.4, inset: 0.5, barbette: 4.0 },
+  armour: { citadel: [-62, 68], deck: 4.0, foot: -1.8, inset: 0.5, barbette: 4.0 },
 });
 
 export const { LOA, BEAM, zAt, keelY, deckOver, shellAt, LINES, deckAt, MOUNT_SEATS } = SHIP;

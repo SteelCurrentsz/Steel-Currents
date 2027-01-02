@@ -9,5 +9,5 @@ import { cutShip } from './ships/prepare.mjs';
 
 await cutShip({
   name: 'Musashi', id: 'musashi', src: 'assets/models/IJN-Musashi-blender.glb',
-  credit: 'IJN Musashi, made for Steel Currents', loa: 263, draught: 10.4, deckFallback: 8.4, deckFromAbove: true,
+  credit: 'IJN Musashi, made for Steel Currents', loa: 263, draught: 10.4, deckFallback: 8.4, deckFromAbove: true, mats: { lino: 'strip' }, as: { t155m: 'sec' },
 });

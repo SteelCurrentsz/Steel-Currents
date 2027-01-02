@@ -1,22 +1,11 @@
-// DONOTREDO: the Surcouf is remade (Dec 2026 remake pass): her own model in the
-// Satsuma's colours and look, the model's game traces and strays taken off,
-// and checked (no holes, no misshapes, nothing extra; every mounting trains
-// about its own seat). Leave her model and this file as they are.
+// Steel Currents: Naval Battles. The model is the game's own, and carries its mark (build/brand.mjs).
 //
-// FS Surcouf, drawn from the owner's model of her.
+// FS Surcouf, the cruiser submarine: a hundred and ten metres of boat, a twin turret of eight-inch guns
+// before her tower and a hangar abaft it with a Besson MB.411 in it. Made for the game in Blender
+// (build/ships/surcouf.py) and cut by build/prepare-surcouf-hull.mjs. Her bow tubes' doors are krissShip's.
 //
-// The croiseur sous-marin: a hundred and ten metres of submarine, a
-// twin turret of eight-inch guns forward of her tower and a hangar abaft it
-// with a Besson MB.411 in it. Her hull, casing, tower, hangar, turret and
-// machine guns are the model -- "French Submarine Cruiser Surcouf" by
-// martyn169 (https://skfb.ly/osU9D), under Creative Commons Attribution 4.0
-// -- cut by build/prepare-surcouf-hull.mjs (see build/kriss-hull.mjs): her
-// turret trains on its own ring and its barrels lay, her two 13.2 mm twins
-// train on the hangar roof. Her bow tubes' doors are krissShip's.
-//
-// Only what the model does not draw is built here: the derrick on her after
-// casing and the Besson on her trolley abaft it, which it picks up and puts
-// in the water.
+// Built here: the derrick on her after casing and the Besson on her trolley abaft it, which it picks up
+// and puts in the water.
 //
 // Everything is metres and y = 0 is the surfaced waterline.
 
@@ -74,8 +63,6 @@ const SHIP = krissShip({
   // Her keel is a bar under her round pressure hull: her insides start over
   // the hull, not the bar.
   floor: 1.2,
-  // Her turret and her machine guns are her model's own (prepare-surcouf-hull.mjs);
-  // only her derrick and her Besson are drawn here.
   own: { after },
 });
 
@@ -87,8 +74,8 @@ export const DRAFT = CLS.hull.draft;
 /** Her casing deck, on her centreline, which is what everything aft stands on. */
 export function casingY(z) { return deckAt(z, 0); }
 
-/** Where the face of her bridge is, that the model's turret stood against. */
-export const BRIDGE_FACE_Z = 4.4;
+/** Where the drum her turret joins stands, before her bridge. */
+export const BRIDGE_FACE_Z = 5.1;
 
 const A = new THREE.Vector3();
 const B = new THREE.Vector3();

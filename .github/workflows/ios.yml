@@ -64,6 +64,22 @@ jobs:
 
       - run: npx cap sync ios
 
+      # For the simulator alone: a page script that fights one battle by itself
+      # (.github/ios-battle-check.js), and the phone on its side. Both are put
+      # back before the signed build.
+      - name: Set up the battle check
+        run: |
+          node -e "
+            const fs = require('fs'), f = 'ios/App/App/public/index.html';
+            const js = fs.readFileSync('.github/ios-battle-check.js', 'utf8');
+            const html = fs.readFileSync(f, 'utf8');
+            if (!html.includes('<head>')) throw new Error('no head');
+            fs.writeFileSync(f, html.replace('<head>', () => '<head><script>' + js + '</script>'));"
+          P=ios/App/App/Info.plist
+          for k in UISupportedInterfaceOrientations UISupportedInterfaceOrientations~ipad; do
+            /usr/libexec/PlistBuddy -c "Delete :$k" -c "Add :$k array" -c "Add :$k:0 string UIInterfaceOrientationLandscapeRight" "$P"
+          done
+
       - name: Build for the simulator
         run: |
           set -o pipefail
@@ -81,8 +97,10 @@ jobs:
             xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" -b
             xcrun simctl install "$id" "$RUNNER_TEMP/dd/Build/Products/Debug-iphonesimulator/App.app"
             xcrun simctl launch "$id" com.steelcurrents.game
-            sleep 2;  xcrun simctl io "$id" screenshot "$RUNNER_TEMP/shots/$kind-1-launch.png"
-            sleep 60; xcrun simctl io "$id" screenshot "$RUNNER_TEMP/shots/$kind-2-title.png"
+            for at in 2-launch 75-title 60-battle 60-battle 45-battle; do
+              n=$((${n:-0} + 1)); sleep "${at%-*}"
+              xcrun simctl io "$id" screenshot "$RUNNER_TEMP/shots/$kind-$n-${at#*-}.png"
+            done; n=0
             xcrun simctl spawn "$id" launchctl list | grep com.steelcurrents.game && echo "$kind: still running" || echo "$kind: NOT RUNNING"
             xcrun simctl shutdown "$id"
           done
@@ -129,6 +147,9 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf "$RUNNER_TEMP/dd"
+          git checkout -- ios/App/App/Info.plist
+          npx cap sync ios
+          ! grep -q BATTLE_CHECK ios/App/App/public/index.html
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/key.p8" -authenticationKeyID "$KEY_ID" -authenticationKeyIssuerID "$ISSUER")
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \

@@ -2,10 +2,10 @@
 // her files carry its mark (see build/brand.mjs).
 //
 // IJN B-65, the super cruiser the Imperial Navy designed in 1941 and never laid down: nine 31 cm in
-// three triples, twelve 10 cm/65 in six twins and seventeen triple 25 mm.
+// three triples, sixteen 10 cm/65 in eight twins, twenty-two triple 25 mm and eight singles.
 //
 // Her hull, her upperworks and every gun of hers were modelled in Blender (build/ships/b65.py,
-// b65_bridge.py), cut for the game by build/prepare-b65-hull.mjs, and are put together by
+// b65_up.py, traced off the owner's pictures of her), cut for the game by build/prepare-b65-hull.mjs, and are put together by
 // krissShip.js with her armour and her insides.
 import * as D from './b65Hull.data.js';
 import { krissShip } from './krissShip.js';

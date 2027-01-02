@@ -5,19 +5,19 @@ algerie o D 6
 amagi F 19.25 Z 44.6 o D 8
 aoba o D 5.5
 aquila o D 4
-b65 F 16.17 Z 30.1 o D 6
+b65 F 22.15 Z 24.2 D 6
 bearn D 3.6
 beowulf F 15.67 Z 37.2 o D 6
 bismarck F 16.1 Z 35.3 o D 5
 borgia o D 4
 brooklyn F 13.32 Z 24.45 o D 6
 cleveland F 12.92 Z 28.15 o D 6
-conde Z 18 D 4
+conde F 11.65 Z 32 D 3
 county F 15.9 Z 39.75 o D 6
 desmoines F 16.82 Z 26.35 o D 6
 dido F 15.4 Z 27.95 o D 6
 doria o D 4
-dunkerque o D 4.5
+dunkerque F 16.25 Z 12.0 D 3
 enterprise o D 6
 essex o D 6
 evarts F 10.02 Z 19.95 o D 6
@@ -41,7 +41,7 @@ iowa o D 6
 ironduke F 20.15 Z 23.3 o D 3.5
 ise F 18.47 Z 35.6 o D 6
 kgv F 22.4 Z 28.55 o D 5.2
-kirov o D 5.5
+kirov D 5.5
 kitakami F 12.20 Z 49.05 o D 3.4
 kongo F 18.5 Z 38.6 o D 5.6
 kurfurst F 15.32 Z 33.9 o D 5.5
@@ -49,7 +49,7 @@ leviathan F 20.0 Z 35.9 o D 4.4
 kuznetsov o D 6 W 9
 liberty F 8.12 Z 5.45 o D 6
 lion F 22.4 Z 24.95 o D 5.2
-lorraine o D 5
+lorraine F 16.4 Z 9.4 D 3
 louisiana o D 6
 maine F 17.92 Z 22 o D 6
 maryland F 19.87 Z 18.35 o D 6
@@ -67,7 +67,7 @@ nakhimov o D 6
 nimitz o D 6 W 4.2
 northcarolina o D 6
 oregon F 16.39 Z 48.15 o D 6
-owari F 18.47 Z 35.6 o D 6
+owari F 17.04 Z 35.7 o D 7
 oyodo o D 5.5
 pensacola D 4
 puertorico o D 6
@@ -76,7 +76,7 @@ renown F 20.8 Z 38.5 o D 5
 warspite F 23.0 Z 29.6 o D 3.5
 repulse F 22.3 Z 28.7 o D 5
 revenge F 19.15 Z 18.8 o D 6
-richelieu Z 8.8 o D 5
+richelieu F 16.25 Z 7.0 D 3
 roma o D 4
 ryujo o W 6 D 5
 samidare F 8.45 Z 28.35 o D 3.4
@@ -98,7 +98,7 @@ tillman F 15.27 Z 45.35 o D 6
 tirpitz F 16.1 Z 35.3 o D 5
 tone o D 5.5
 tribal F 9.92 Z 20.25 o D 6
-ushakov o D 5
+ushakov D 5
 vanguard F 22.5 Z 33.4 o D 4.4
 victory F 12.29 Z 5.75 o D 6
 wasp o D 6
@@ -106,12 +106,12 @@ wichita o D 6
 yubari F 11.35 Z 23 o D 3.4
 yugumo F 9.20 Z 29.85 o D 3.4
 yukikaze o D 3.4
-yumihari F 19.25 Z 41.3 o D 8
+yumihari F 17.35 Z 40.2 o D 8
 z1 F 9.5 Z 30.45 o D 6
 z57 F 12.07 Z 23.2 o D 6
 frithjof F 16.87 Z 34.85 o D 6
 hood F 18.1 Z 38.95 o D 5.5
-aki F 21.87 Z 8.0 o D 6
+aki F 33.95 Z -2.4 D 5
 musashi o D 4
 yamato D 3.6
 satsuma D 4
@@ -126,7 +126,7 @@ trento o D 4.4
 chapayev o D 4
 arkhangelsk o D 4
 tiger D 5.4
-tosa F 17.25 Z 33.0 o D 8
+tosa F 18.1 Z 32.3 o D 6
 agano F 13.65 Z 26.55 o D 3.4
 tenryu F 11.00 Z 46.55 o D 3.4
 shokaku F 19.18 Z 45.5 o D 5.5

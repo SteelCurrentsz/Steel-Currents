@@ -132,6 +132,7 @@ const BIG = [
   [/^180 mm\/57/, { p: 0.8 }],
   [/^152 mm.*B-38/, { p: 0.55 }],
   [/B-54|B-34/, { p: 0.75, m: 1.1 }],
+  [/^130 mm\/58/, { p: 0.75, m: 1.1 }],
   // Rockets go their own way as soon as they are off the rail; left as they were.
   [/M-13|rocket/i, { p: 0 }],
 ];
@@ -145,6 +146,7 @@ const LIGHT = [
   [/AK-630/, { p: 0.4, lay: 0.2, m: 1.15, aim: 0.6, v: 880 }],
   [/25 mm Mk 38/, { p: 0.5, lay: 0.5, m: 0.8, aim: 1.6, v: 1100 }],
   [/SM-20-ZIF/, { p: 0.7, lay: 0.8, m: 1.1, aim: 2.5, v: 900 }],
+  [/^57 mm twin/, { p: 0.7, lay: 0.8, m: 1.2, aim: 2.2, v: 880 }],
   [/BL-120/, { m: 1.8, aim: 3.5, v: 900 }],
   // Power worked, on a director or a radar of their own.
   [/STAAG/, { m: 1.1, aim: 1.8, v: 880 }],
