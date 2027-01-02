@@ -1,6 +1,6 @@
 // Steel Currents: Naval Battles. The model is the game's own, and carries its mark (build/brand.mjs).
 //
-// HMS N3, made for the game in Blender (build/ships/), cut for it.
+// (Remodeled) HMS N3, made for the game in Blender (build/ships/), cut for it.
 //
 //   node build/prepare-n3-hull.mjs
 //

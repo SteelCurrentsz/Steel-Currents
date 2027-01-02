@@ -230,3 +230,59 @@ def gunscreen(b):
     for s in S_:
         for a, c in zip(V, V[1:]): plate3(b, [(s*.34, a[1], a[0]), (s*1.32, a[1], a[0]-.35), (s*1.32, c[1], c[0]-.35), (s*.34, c[1], c[0])], .05)
         W = [(1.3, .5)]+[(z-.35, y) for z, y in V[1:]]+[(-1.5, 2.6), (-1.35, .5)]; plate3(b, [(s*1.34, y, z) for z, y in W], .05); b.tube([(s*1.34, y, z) for z, y in W], .03, 5, 'grey', closed=True); b.box(.05, .7, .5, s*1.38, 2.3, .6, .02, 'grey')
+
+
+def foredeck(F, on, me, o, k, v2, lk, thin):
+    """The forecastle the G3's and the N3's pictures share, whatever lies `o` metres further forward and `k` times as broad on the one than on the other: three cables in
+    their hawse pans, a bonnet over each hole they go down by, a capstan among them; a bowed breakwater with a raft-topped house behind one wing of it, a raft-topped box behind the other."""
+    from kriegsmarine import mushroom, hosereel, ready_box
+    from bismarck import capstan
+    from kgv_up import float_
+    cx = lambda x, z: math.copysign(min(abs(x)*k, me(z+o)-.55), x); A = lambda x, z: (cx(x, z), z+o); up = lambda x, z, h=0.0: (*A(x, z)[:1], on(*A(x, z))+h, z+o)
+    for q in (((1.45, 114.0), (1.75, 108.0), (2.75, 99.0), (2.9, 95.0)), ((-1.6, 114.2), (-1.2, 107.0), (-.55, 99.0), (-.35, 94.6)), ((-2.9, 109.0), (-2.8, 104.0), (-2.75, 98.6), (-3.1, 94.2))):
+        pt = lambda t: next((lerp(a[0], b[0], (t-a[1])/(b[1]-a[1])), t) for a, b in zip(q, q[1:]) if t >= b[1]-1e-6); z0, z1 = q[0][1], q[-1][1]; zz = [lerp(z0, z1+.9, i/40) for i in range(41)]
+        F.cable([up(*pt(z), .2) for z in zz], .115); w = .34; s0 = [up(*pt(z), .025) for z in zz[3:]]; F.add([(x+w, y, z) for x, y, z in s0]+[(x-w, y, z) for x, y, z in s0[::-1]], [tuple(range(2*len(s0)))[::-1]], 'deck')
+        # the pan round her hawse, a ship's-boat shape with a raised lip; the cable's clamps; the bonnet; the holder on its plate
+        x, y, z = up(*pt(z0-.6)); g = [(x+.52*math.sin(t)*(1 if math.cos(t) > 0 else .8), y, z+1.65*math.cos(t)) for t in [2*pi*i/32 for i in range(32)]]; F.tube([(a, b+.05, c) for a, b, c in g], .1, 8, 'grey', closed=True); F.add([(a, b+.04, c) for a, b, c in g], [tuple(range(32))[::-1]], 'grey'); F.lathe([(.27, .0), (.33, .05), (.27, .1), (.2, .05), (0, .05)], x, y+.02, z+.5, 'y', 20, 'dark')
+        for u in (z0-4.6, z0-8.6): x, y, z = up(*pt(u)); [F.box(.09, .42, .4, x+e, y+.2, z, .02, 'grey') for e in (-.24, .24)]; F.cube(.6, .07, .2, x, y+.44, z, 'grey')
+        x, y, z = up(*pt(98.6)); M = T(x, y, z); F.push(M); F.lathe([(.78, 0), (.78, .07), (.66, .1), (0, .1)], ax='y', seg=32, mat='grey')
+        a = [[(.5*math.cos(t)*w_, h, .5*math.sin(t)*w_+d) for t in [pi*i/10 for i in range(11)]]+[(-.5*w_, h, -.32*w_+d*.4), (.5*w_, h, -.32*w_+d*.4)] for w_, h, d in ((1, .08, .0), (.94, .45, -.08), (.66, .85, -.2), (.2, 1.08, -.34))]; body(F, [r[::-1] for r in a]); F.pop()
+        x, y, z = up(*pt(z1)); F.box(1.5, .09, 2.5, x, y+.04, z+.15, .03, 'grey'); F.lathe([(.56, .06), (.56, .16), (.42, .22), (.4, .5), (.5, .62), (.62, .68), (.62, .8), (.5, .9), (0, .92)], x, y, z, 'y', 36, 'grey'); [F.beam((x+.41*math.cos(t), y+.2, z+.41*math.sin(t)), (x+.47*math.cos(t), y+.66, z+.47*math.sin(t)), .07, .07, 'grey') for t in [2*pi*i/6 for i in range(6)]]
+        F.lathe([(.3, .08), (.28, .2), (.16, .25), (.14, .75), (.24, .8), (.24, .88), (0, .9)], x+.1, y, z-1.55, 'y', 18, 'grey')
+    capstan(F, cx(1.25, 101.2), 101.2+o, .72); [F.lathe([(.2, 0), (.2, .05), (.12, .1), (.11, .72), (.18, .78), (.18, .86), (0, .88)], *[v for v in up(x, z)][:3], 'y', 16, 'grey') for x, z in ((1.15, 102.6), (1.2, 99.8), (.35, 100.3))]
+    for x, z in ((.0, 108.3), (.05, 106.8)): F.lathe([(.3, 0), (.3, .06), (.24, .1), (.24, .62), (.34, .66), (.34, .78), (.25, .84), (0, .86)], *up(x, z), 'y', 24, 'grey')
+    x, y, z = up(.45, 104.6); F.box(.8, .72, 1.9, x, y+.36, z, .04, 'grey'); F.box(.86, .05, 1.96, x, y+.73, z, .02, 'grey'); F.lathe([(.1, 0), (.1, .5), (0, .52)], x, y, z+1.25, 'y', 12, 'red')
+    for x, z in ((3.0, 110.6), (5.0, 103.6), (-4.4, 101.0), (-3.9, 106.6)): F.lathe([(.22, 0), (.22, .3), (.28, .34), (.28, .42), (0, .46)], *up(x, z), 'y', 18, 'grey')
+    # the breakwater: bowed across, its wings as high as the box and the house behind them, then low and thin out to her side
+    hi, h1, h2 = 1.2, 1.2, .62; R_ = [(2.5*i/5, 91.0-.25*(i/5)**2) for i in range(6)]+[(4.2, 89.4), (6.9, 86.1)]
+    for s in S_:
+        w = [(s*x, z) for x, z in R_]; w = [A(x, z) for x, z in w]; F.wall(w, lambda x, z: on(x, z)-.05, lambda x, z: on(x, z)+hi, .06); F.tube([(x, on(x, z)+hi, z) for x, z in w], .045, 6, 'grey')
+        e = [A(s*6.9, 86.1), (s*(me(83.4+o)-.12), 83.4+o)]; F.wall(e, lambda x, z: on(x, z)-.05, lambda x, z: on(x, z)+h2*(1 if abs(x) < abs(e[1][0])-.3 else .8), .05); F.tube([(x, on(x, z)+h2, z) for x, z in e], .035, 6, 'grey')
+        for t in (.2, .5, .8): x, z = lerp(e[0][0], e[1][0], t), lerp(e[0][1], e[1][1], t); plate3(F, [(x, on(x, z)+h2*.9, z), (x, on(x, z), z), (x-s*.25, on(x, z), z-.5)], .04)
+        for x, z in ((1.2, 90.75), (2.5, 90.6)): x, y, z = up(s*x, z); plate3(F, [(x, y+1.1, z), (x, y, z), (x, y, z-.8)], .05)
+    b = [A(x, z) for x, z in ((4.0, 89.45), (6.84, 86.1), (5.3, 85.0), (2.9, 87.6))]; v = on(*b[2])+hi; F.prism(b, lambda x, z: on(x, z)-.03, v, 'grey', bottom=False); F.tube([(x, v, z) for x, z in b], .03, 5, 'grey', closed=True)
+    (x0, z0), (x1, z1) = b[0], b[1]; c = (sum(q[0] for q in b)/4, sum(q[1] for q in b)/4); yw = math.atan2(-(z1-z0), x1-x0); float_(F, T(c[0], v, c[1]) @ RY(yw) @ RX(-pi/2), 2.9, 1.25)
+    b = [A(x, z) for x, z in ((-3.6, 88.9), (-5.4, 86.9), (-3.7, 84.9), (-1.9, 86.9))][::-1]; v = on(*b[0])+2.0; F.prism(b, lambda x, z: on(x, z)-.03, v, 'grey', bottom=False); F.prism([(c_[0]*1.0, c_[1]) for c_ in b], v, v+.05, 'grey'); c = (sum(q[0] for q in b)/4, sum(q[1] for q in b)/4); float_(F, T(c[0], v+.05, c[1]) @ RY(pi/4) @ RX(-pi/2), 2.2, 1.15)
+    m, n = b[3], b[0]; mid = ((m[0]+n[0])/2, (m[1]+n[1])/2); yw = math.atan2(-(c[0]-mid[0]), -(c[1]-mid[1])); g = on(*mid); F.push(T(mid[0], 0, mid[1]) @ RY(yw)); F.box(.62, .6, .05, .1, g+1.3, .02, .02, 'grey'); F.cube(.48, .46, .02, .1, g+1.3, .055, 'glass'); F.lathe([(0, -.35), (.17, -.35), (.17, .35), (0, .35)], -.7, g+.5, .28, 'x', 18, 'dark'); [F.box(.05, .55, .3, -.7+e, g+.35, .24, .01, 'grey') for e in (-.38, .38)]; F.pop(); F.lathe([(.5, 0), (.5, .85), (.44, .95), (0, .97)], *up(-2.5, 89.3), 'y', 28, 'grey')
+    M = T((b[1][0]+b[2][0])/2, 0, (b[1][1]+b[2][1])/2); hosereel(F, *up(-3.4, 84.0), .3, .34, .5); [F.lathe([(.16, 0), (.16, .5), (.26, .56), (.26, .7), (0, .74)], *up(x, z), 'y', 16, 'grey') for x, z in ((-1.4, 86.2), (-1.1, 85.6), (-.75, 85.9))]
+    # the long ready lockers, in threes; her second, low breakwater, and the thin ones running out to her side
+    def lockers(x0, z0, x1, z1, w, h, n):
+        a, b_ = Vector((x0, z0)), Vector((x1, z1)); l = (b_-a).length; yw = math.atan2(x1-x0, z1-z0)
+        for i in range(n): p = a.lerp(b_, (i+.5)/n); F.push(T(p.x, on(p.x, p.y), p.y) @ RY(yw)); F.box(w, h, l/n-.1, 0, h/2+.04, 0, .03, 'grey'); F.box(w+.06, .05, l/n-.06, 0, h+.05, 0, .02, 'grey'); [F.box(.04, .14, .09, w/2+.01, h*.8, e, .01, 'grey') for e in (-l/n*.28, l/n*.28)]; F.pop()
+    lockers(.5*k, 82.6+o, .5*k, 79.3+o, 1.9, .95, 2)
+    for s in S_:
+        a = [(0, v2), (s*1.9, v2), (s*7.6, v2-3.7)]; F.wall(a, lambda x, z: on(x, z)-.04, lambda x, z: on(x, z)+.75, .05); F.tube([(x, on(x, z)+.75, z) for x, z in a], .035, 6, 'grey'); lockers(s*3.5, v2-.9, s*5.2, v2-2.0, 1.2, .8, 2); lockers(s*lk[0], lk[1], s*lk[2], lk[3], .95, .8, 3)
+        for (x0, z0), (x1, z1) in thin:
+            x1 = me(z1)-.12; a = [(s*x0, z0), (s*x1, z1)]; F.wall(a, lambda x, z: on(x, z)-.04, lambda x, z: on(x, z)+(.85 if abs(x) < x0+1 else .4), .05); F.tube([(x, on(x, z)+(.85 if abs(x) < x0+1 else .4), z) for x, z in a], .035, 6, 'grey')
+        x, z = thin[-1][0][0]-1.0, thin[-1][0][1]+4.2; F.push(T(s*x, on(x, z), z) @ RY(s*.5)); F.lathe([(.46, -.5), (.46, -.45), (.3, -.45), (.3, .45), (.46, .45), (.46, .5), (0, .5)], 0, .55, 0, 'x', 24, 'dark'); [F.box(.06, .6, .5, e, .3, 0, .01, 'grey') for e in (-.56, .56)]; F.pop()
+        for x, z in ((6.0, v2-7.4), (7.0, v2-6.4), (1.3, v2+.9), (.3, v2+1.7), (4.0, v2-4.2)): F.lathe([(.18, 0), (.18, .62), (.3, .7), (.3, .88), (.2, .94), (0, .96)], s*x, on(x, z), z, 'y', 18, 'grey')
+
+
+def anchored(F, M, tilt=0.0):
+    "a stockless anchor home in its hawse: the swollen pad round the pipe, the shank up it, the crown across its lip and the two flukes lying back against the plating; `tilt` swings the crown along the side"
+    with F.at(M):
+        F.lathe([(1.06, -.3), (1.12, -.1), (1.08, .08), (.94, .2), (.78, .17), (.68, .02), (.66, -.25)], ax='z', seg=36, mat='grey'); F.lathe([(.67, -.06), (0, -.06)], ax='z', seg=28, mat='black')
+    with F.at(M @ RZ(tilt)):
+        F.lathe([(.11, -1.0), (.15, -.6), (.15, .55), (0, .6)], 0, 0, .16, 'y', 14, 'grey'); F.box(.34, .4, .36, 0, -1.02, .24, .06, 'grey'); F.lathe([(0, -.72), (.15, -.7), (.19, -.3), (.19, .3), (.15, .7), (0, .72)], 0, -1.1, .26, 'x', 16, 'grey')
+        for q in (-1, 1):
+            r = lambda y, w, z0, z1: [(q*.52-w, y, z0), (q*.52+w, y, z0), (q*.52+w*.7, y, z1), (q*.52-w*.7, y, z1)]; body(F, [r(-1.16, .2, .1, .42), r(-.75, .24, .13, .46), r(-.1, .2, .2, .42), r(.42, .05, .24, .32)])

@@ -1,10 +1,12 @@
 // Steel Currents: Naval Battles. This model was made for the game and is the game's own;
 // her files carry its mark (see build/brand.mjs).
 //
+// (Remodeled: drawn afresh off the owner's large pictures, 2 Jan 2027.)
+//
 // The N3, the 18-inch battleship the Admiralty drew beside the G3 in 1921 and never ordered, as she
 // might have stood after a modernisation: nine 18-inch in three triples, A and B forward and X abaft
-// her tower with a catapult on its roof, sixteen 5.25-inch in eight twins, eight eight-barrelled
-// pom-poms and thirty-eight Oerlikons. Her two 24.5-inch tubes are in her bow, under the water.
+// her tower, sixteen 5.25-inch in eight twins, six single 4.7-inch, seven eight-barrelled
+// pom-poms (one on the roof of B and one on X) and fifty-four Oerlikons. Her two 24.5-inch tubes are in her bow, under the water.
 //
 // Her hull, her upperworks and every gun of hers were modelled in Blender for the game
 // (build/ships/n3.py), cut for it by build/prepare-n3-hull.mjs, and are put
