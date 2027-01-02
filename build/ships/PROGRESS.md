@@ -59,7 +59,7 @@ say so in their first line. In the files only: never in the game.
 - [x] Sevastopol (25 Dec 2026)
 - [x] Arkhangelsk (25 Dec 2026)
 - [x] Kuznetsov (25 Dec 2026)
-- [x] Bismarck (25 Dec 2026, her look approved by the owner)
+- [x] Bismarck (Remodeled) (2 Jan 2027, drawn afresh over the owner's five pictures: `bismarck_up.py` under `bismarck41.py`)
 - [x] Tirpitz (25 Dec 2026)
 - [x] Scharnhorst (Remodeled) (25 Dec 2026), upperworks traced again (2 Jan 2027)
 - [x] S-100 (25 Dec 2026)

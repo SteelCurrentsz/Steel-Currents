@@ -1,4 +1,5 @@
-"""Steel Currents: Naval Battles. KMS Bismarck as she sailed in May 1941 (Remodeled 2 January 2027).
+"""KMS Bismarck (Remodeled)
+Steel Currents: Naval Battles. KMS Bismarck as she sailed in May 1941.
 
 Her hull, her underwater body, her sides, forecastle and quarterdeck, the rings under her turrets and her guns are bismarck.py's and
 kriegsmarine.py's; everything that stands on her deck is bismarck_up.py's, traced off five pictures the owner supplied. Her plating is

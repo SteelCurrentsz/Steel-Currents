@@ -10653,9 +10653,10 @@ function bismarckGunsHold(id) {
   // The Bismarck has the two fourfold 2 cm she took aboard in 1941 as well as her singles,
   // the Tirpitz the ten she had by the winter of 1943-44.
   assert.deepEqual((four ? four.mounts : []).map((m) => m.guns), id === 'bismarck' ? [4, 4] : Array(10).fill(4), 'her fourfold 2 cm are wrong');
-  // Her other 2 cm are the twelve singles her model draws.
+  // Her other 2 cm are the singles her model draws.
+  const singles = id === 'bismarck' ? 8 : 12;
   assert.equal(light.caliber, 20);
-  assert.ok(light.mounts.length === 12 && light.mounts.every((m) => m.guns === 1), 'she does not carry twelve 2 cm singles');
+  assert.ok(light.mounts.length === singles && light.mounts.every((m) => m.guns === 1), `she does not carry ${singles} 2 cm singles`);
   // And the barrels on her datasheet are the barrels she carries.
   const barrels = (cal) => cls.aa.guns.filter((g) => g.caliber === cal)
     .reduce((n, g) => n + g.mounts.reduce((k, m) => k + m.guns, 0), 0);

@@ -244,7 +244,7 @@ export const SEAPLANE_FITS = {
   // built into her model (build/ships/bismarck41.py), throwing an Arado off either beam: her
   // two stand on it tail to tail.
   bismarck: {
-    aero: 'arado', cross: true, at: [0, 9.5, -10], gauge: 1.9, front: 17, a: 6.75, draw: false,
+    aero: 'arado', cross: true, at: [0, 9.7, -9.8], gauge: 1.9, front: 17, a: 6.75, draw: false,
   },
   // Her sister's is the same, with four aboard.
   tirpitz: {

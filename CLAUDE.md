@@ -2876,11 +2876,10 @@ The Bismarck is the game's own model too (`build/ships/bismarck.py`, her guns an
 and her middle 15 cm turrets have rangefinder arms the others lack (`s15c28r`), one battery with
 them in `SHEET`. Her Arados' wings clear her hangars and cranes by a hand (`seaplaneFits.js`): run
 `build/catapult-audit.mjs bismarck` if any of the three moves.
-Since 30 Dec 2026 her model is `build/ships/bismarck41.py`: bismarck.py's hull, decks and guns under new
-upperworks (`build/ships/may41/`, drawn in Blender's axes, +Y her bow), laid out off pictures the owner
-supplied, at the owner's asking. Write her sheet with `sheet.py bismarck:bismarck41`. Her bridge tower's heights and
-outlines (`AB`, `MB`, `TB` in `may41/specs.py`, `bridge_tower.py`) were measured by solving the camera of the owner's
-picture of 30 Dec against known stations: change one, then re-seat her lamps (`lampSeats.js`, `seatfix.txt`) and light flak.
+Since 2 Jan 2027 she is laid out over the owner's five pictures: `bismarck41.py` puts her together, `bismarck_up.py` has her upperworks, and her lines were
+corrected to the pictures in `bismarck_lines.py` (the Tirpitz has them too). Plating bare, no `FIT`. Write her sheet with `sheet.py bismarck:bismarck41`. The captain
+stands in her admiral's bridge (`AB`, floor 21.97): move it and its rows in `spots.txt` and `cfg.txt` move. Her cranes' gallows are drawn lower than in the
+pictures and their lines lie along the jib, or the catapult's car and a scout's floats strike them (run `catapult-audit.mjs bismarck`).
 The Tirpitz (`build/ships/tirpitz43.py`, `render/tirpitz.js`) stands under the same upperworks since the same day: `hers()`
 there sets what differs (`SISTER`, her cut-back waist, her foretop's radar cabin in `radar_stack`), and her tubes, cranes, guns and
 mainmast are her own, off `tirpitz.py`, which it still imports. A change to bismarck.py or to `may41/` is a change to
