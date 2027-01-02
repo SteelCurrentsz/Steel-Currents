@@ -2563,12 +2563,12 @@ export const SHIP_CLASSES = {
     },
   },
 
-  // DONOTREDO: the Guangzhou is remade (Dec 2026 remake pass) off her own model.
+  // DONOTREDO: the Guangzhou is the game's own model (build/ships/).
   guangzhou: {
     // CNS Guangzhou, a destroyer of the People's Liberation Army Navy, armed
     // as the owner asked: a twin AK-130 130 mm gun on her forecastle and
-    // another on her quarterdeck, for surface fire only; two PJ-26 76 mm
-    // dual-purpose singles superfiring over them; four AK-630 six-barrelled
+    // another on her quarterdeck, for surface fire only; two twin
+    // 57 mm dual-purpose mountings superfiring over them; four AK-630 six-barrelled
     // close-in guns, two a side amidships, which stop missiles as well as
     // aeroplanes (see stepCiws); four RBU-1200 rocket launchers, two either
     // side of her forward gun and two either side of her after one, whose
@@ -2577,11 +2577,7 @@ export const SHIP_CLASSES = {
     // three a side, fixed at the angle they are mounted at, whose fish find
     // their own way onto a ship once they are running (see stepTorpedoes).
     //
-    // She is drawn from the owner's model of her (see guangzhou.js) --
-    // "Chinese PLANavy Guangzhou Ship（中国人民解放军海军广州舰）" by 全斗焕, under
-    // Creative Commons Attribution 4.0, credited on the Credits screen --
-    // brought up to her length of 154 m, which makes her 16.4 m across,
-    // floated where the model paints her bottom.
+    // Her model is made for the game off the owner's pictures of her.
     id: 'guangzhou',
     name: 'Guangzhou',
     fullName: 'CNS Guangzhou',
@@ -2593,8 +2589,8 @@ export const SHIP_CLASSES = {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0, 10.6, 17.2], [0, -12.6, 16.2]],
-      length: 154, beam: 16.4, draft: 5.0, superstructure: 1.1,
+      funnels: [[0, 11.2, 15.0], [0, -20.9, 13.1]],
+      length: 154, beam: 16.6, draft: 5.0, superstructure: 1.1,
     },
     hp: 19500,
     // Twenty-nine knots out of two shafts, and the handiness of a destroyer,
@@ -2616,10 +2612,12 @@ export const SHIP_CLASSES = {
     // A destroyer's plating, and splinter protection over her magazines.
     armor: { belt: 20, deck: 16, citadel: 20, bow: 13, superstructure: 10 },
     turrets: [
-      // Each where the model stood it (see build/prepare-guangzhou-hull.mjs):
-      // A on her forecastle, Y on her quarterdeck facing astern.
-      { id: 0, name: 'A', x: 0, z: 46.938, angle: 0, arc: 2.6, guns: 2, my: 10.46 },
-      { id: 1, name: 'Y', x: 0, z: -47.402, angle: Math.PI, arc: 2.6, guns: 2, my: 8.07 },
+      { id: 0, name: 'A', x: 0, z: 46.5, angle: 0, arc: 2.62, rest: 0, guns: 2, my: 10.91,
+        lift: [[-3.07, -2.76, 0.027], [-2.77, -2.74, 0], [2.74, 2.77, 0], [2.76, 3.07, 0.027]],
+        mask: [[-3.07, -3.02, 0.437], [-3.03, -2.83, 0.35], [-2.84, -2.81, 0.07], [-2.82, -2.78, 0.027], [-2.79, -2.76, 0], [-0.03, 0, -0.008], [-0.01, 0.1, 0], [2.76, 2.79, 0], [2.78, 2.82, 0.027], [2.81, 2.84, 0.07], [2.83, 3.03, 0.35], [3.02, 3.07, 0.437]] },
+      { id: 1, name: 'Y', x: 0, z: -47.8, angle: Math.PI, arc: 2.62, rest: Math.PI, guns: 2, my: 8.24,
+        lift: [[0.04, 0.14, 0.027], [0.13, 0.22, 0.053], [0.21, 0.48, 0.027], [0.47, 0.5, 0], [-0.5, -0.47, 0], [-0.48, -0.21, 0.027], [-0.22, -0.13, 0.053], [-0.14, -0.04, 0.027]],
+        mask: [[0.04, 0.08, 0.35], [0.07, 0.15], [0.14, 0.17, 0.21], [0.16, 0.19, 0.123], [0.18, 0.21, 0.105], [0.2, 0.22, 0.088], [0.21, 0.28, 0.053], [0.27, 0.47, 0.027], [0.46, 0.48, 0], [-0.48, -0.46, 0], [-0.47, -0.27, 0.027], [-0.28, -0.21, 0.053], [-0.22, -0.2, 0.088], [-0.21, -0.18, 0.105], [-0.19, -0.16, 0.123], [-0.17, -0.14, 0.21], [-0.15, -0.07], [-0.08, -0.04, 0.35]] },
     ],
     gun: {
       name: '130 mm/70 AK-130', role: 'surface',
@@ -2627,7 +2625,7 @@ export const SHIP_CLASSES = {
       // only.
       elev: { min: -0.087, max: 1.4 },
       // Pivot to muzzle on the model's gun.
-      reach: 9.73,
+      reach: 9.5,
       // Fed automatically from the magazine under it, both barrels together:
       // faster than any gun of the war of its size.
       caliber: 130, reload: 2.6, traverse: 0.6, range: 16500, sigma: 1.5,
@@ -2640,29 +2638,29 @@ export const SHIP_CLASSES = {
     // and runs him down (see stepTorpedoes).
     torpedoes: {
       mounts: [
-        { id: 0, x: 6.488, z: 12.322, angle: 0.309, arc: 0, rest: 0.309, fixed: true, fire: 1.4, tubes: 1, my: 5.31,
-          launch: { eject: 14, stagger: 0, lanes: [0.023], lie: 0, muzzle: 4.097, height: 5.31,
+        { id: 0, x: 6.495, z: 11.072, angle: 0.19, arc: 0, rest: 0.19, fixed: true, port: true, fire: 1.4, tubes: 1, my: 5.74,
+          launch: { eject: 14, stagger: 0, lanes: [0], lie: 0, muzzle: 4.0, height: 5.74,
             fish: { len: 6.6, r: 0.267, kind: 'yu6' } } },
-        { id: 1, x: -6.053, z: 10.285, angle: -0.309, arc: 0, rest: -0.309, fixed: true, fire: 1.4, tubes: 1, my: 6.13,
-          launch: { eject: 14, stagger: 0, lanes: [0.332], lie: 0, muzzle: 6.198, height: 6.13,
+        { id: 1, x: -6.495, z: 11.072, angle: -0.19, arc: 0, rest: -0.19, fixed: true, port: true, fire: 1.4, tubes: 1, my: 5.74,
+          launch: { eject: 14, stagger: 0, lanes: [0], lie: 0, muzzle: 4.0, height: 5.74,
             fish: { len: 6.6, r: 0.267, kind: 'yu6' } } },
-        { id: 2, x: 6.488, z: 8.517, angle: 0.309, arc: 0, rest: 0.309, fixed: true, fire: 1.4, tubes: 1, my: 5.31,
-          launch: { eject: 14, stagger: 0, lanes: [0.023], lie: 0, muzzle: 4.097, height: 5.31,
+        { id: 2, x: 6.495, z: 7.222, angle: 0.19, arc: 0, rest: 0.19, fixed: true, port: true, fire: 1.4, tubes: 1, my: 5.74,
+          launch: { eject: 14, stagger: 0, lanes: [0], lie: 0, muzzle: 4.0, height: 5.74,
             fish: { len: 6.6, r: 0.267, kind: 'yu6' } } },
-        { id: 3, x: -6.053, z: 6.5, angle: -0.309, arc: 0, rest: -0.309, fixed: true, fire: 1.4, tubes: 1, my: 6.13,
-          launch: { eject: 14, stagger: 0, lanes: [0.332], lie: 0, muzzle: 6.198, height: 6.13,
+        { id: 3, x: -6.495, z: 7.222, angle: -0.19, arc: 0, rest: -0.19, fixed: true, port: true, fire: 1.4, tubes: 1, my: 5.74,
+          launch: { eject: 14, stagger: 0, lanes: [0], lie: 0, muzzle: 4.0, height: 5.74,
             fish: { len: 6.6, r: 0.267, kind: 'yu6' } } },
-        { id: 4, x: 6.488, z: 4.732, angle: 0.309, arc: 0, rest: 0.309, fixed: true, fire: 1.4, tubes: 1, my: 5.31,
-          launch: { eject: 14, stagger: 0, lanes: [0.023], lie: 0, muzzle: 4.097, height: 5.31,
+        { id: 4, x: 6.495, z: 3.422, angle: 0.19, arc: 0, rest: 0.19, fixed: true, port: true, fire: 1.4, tubes: 1, my: 5.74,
+          launch: { eject: 14, stagger: 0, lanes: [0], lie: 0, muzzle: 4.0, height: 5.74,
             fish: { len: 6.6, r: 0.267, kind: 'yu6' } } },
-        { id: 5, x: -6.053, z: 2.695, angle: -0.309, arc: 0, rest: -0.309, fixed: true, fire: 1.4, tubes: 1, my: 6.13,
-          launch: { eject: 14, stagger: 0, lanes: [0.332], lie: 0, muzzle: 6.198, height: 6.13,
+        { id: 5, x: -6.495, z: 3.422, angle: -0.19, arc: 0, rest: -0.19, fixed: true, port: true, fire: 1.4, tubes: 1, my: 5.74,
+          launch: { eject: 14, stagger: 0, lanes: [0], lie: 0, muzzle: 4.0, height: 5.74,
             fish: { len: 6.6, r: 0.267, kind: 'yu6' } } },
       ],
       // The yu6: its warhead, speed and range are the torpedo's own (shared/torpedoes.js).
       type: 'yu6',
       name: 'Yu-6 533 mm homing torpedo', role: 'surface', caliber: 533, kind: 'yu6',
-      reach: 6.21,
+      reach: 4.0,
       traverse: 0,
       reload: 75,
       detection: 1100, arming: 300, spread: 0, floodChance: 0.35,
@@ -2670,44 +2668,40 @@ export const SHIP_CLASSES = {
       // can turn onto one, and how far it runs out before it starts listening.
       homing: { seek: 1600, cone: 0.7, turn: 0.14, after: 250 },
     },
-    // Her two PJ-26 76 mm singles, dual-purpose, the gun the Leviathan
-    // carries: one superfiring over each of her AK-130s.
+    // Her two twin 57 mm, dual-purpose: one superfiring over each of her AK-130s.
     secondary: {
-      name: '76 mm/62 DP', role: 'dp', piece: 'dp',
+      name: '57 mm twin DP', role: 'dp', piece: 'dp',
       elev: { min: -0.26, max: 1.48 },
-      reach: 5.44,
-      caliber: 76, reload: 1, traverse: 0.6, range: 6500, sigma: 1.2,
-      shells: shells(76, 760, 660, 30, 925, 0.05),
+      reach: 4.9,
+      caliber: 57, reload: 1, traverse: 0.6, range: 6500, sigma: 1.2,
+      shells: shells(57, 380, 330, 24, 1000, 0.04),
       mounts: [
-        { x: 0.108, z: 34.47, angle: 0.01, arc: 2.62, rest: 0, guns: 1, my: 11.42,
-          mask: [[-2.63,-2.57,0.873], [-2.58,-2.38,0.786], [-2.39,-2.36,0.175], [-0.28,-0.25,0.105], [-0.26,-0.23,0.123], [-0.24,-0.21,0.14], [-0.22,-0.13,0.175], [-0.14,-0.11,0.14], [-0.12,-0.09,0.123], [-0.1,0.12,0.105], [0.11,0.14,0.07], [0.13,0.15,0.053], [0.14,0.17,0.035], [0.16,0.19,0.027], [0.18,0.21,0], [2.38,2.4,-0.008], [2.39,2.6,0.786], [2.59,2.65,0.873]] },
-        { x: 0.108, z: -34.566, angle: Math.PI, arc: 2.76, rest: Math.PI, guns: 1, my: 8.47,
-          lift: [[0.37,0.43,0.027], [2.92,3.07,-0.008], [-3.03,-2.88,-0.008], [-0.48,-0.46,0.053], [-0.47,-0.37,0.175]],
-          mask: [[0.37,0.42,0.027], [2.92,2.95,0.009], [2.94,2.96,0.035], [2.95,2.98,0.07], [2.97,3,0.088], [2.99,3.02,0.105], [3.01,3.05,0.123], [3.04,-3.04,0.14], [-3.05,-3.02,0.175], [-3.03,-2.92,0.21], [-2.93,-2.88,0.175], [-2.89,-2.87,0.123], [-0.47,-0.44,0.053], [-0.45,-0.42,0.175], [-0.43,-0.41,0.35], [-0.42,-0.35,0.524]] },
+        { x: 0, z: 35, angle: 0, arc: 2.4, rest: 0, guns: 2, my: 11.92,
+          mask: [[-0.31, -0.28, 0.035], [-0.29, -0.27, 0.088], [-0.28, -0.21, 0.105], [-0.22, -0.11, 0.123], [-0.12, -0.09, 0.105], [-0.1, -0.04, 0.07], [-0.05, 0.05, 0.088], [0.04, 0.14, 0.07], [0.13, 0.15, 0.053], [0.14, 0.17, 0.044], [0.16, 0.19, 0.035], [0.18, 0.21, 0.027], [0.2, 0.22, 0.009], [0.21, 0.24, -0.008]] },
+        { x: 0, z: -35.4, angle: Math.PI, arc: 2.54, rest: Math.PI, guns: 2, my: 8.18,
+          lift: [[2.81, 2.91, 0.027], [2.9, 3.03, 0.044], [3.02, 3.05, 0.027], [3.04, 3.07, 0.018], [3.06, 3.09, 0.027], [3.08, -3.08, 0.044], [-3.09, -3.06, 0.027], [-3.07, -3.04, 0.018], [-3.05, -3.02, 0.027], [-3.03, -2.9, 0.044], [-2.91, -2.81, 0.027]],
+          mask: [[0.58, 0.61, 0.035], [0.6, 0.68, 0.044], [1.24, 1.27, -0.017], [1.26, 1.34, -0.008], [1.33, 1.44, 0], [1.43, 1.46, -0.008], [2.67, 2.74, 0], [2.73, 2.75, 0.044], [2.74, 2.81, 0.053], [2.8, 2.91, 0.044], [2.9, 2.93, 0.07], [2.92, 2.95, 0.088], [2.94, 2.96, 0.105], [2.95, 2.98, 0.123], [2.97, 3.03, 0.14], [3.02, -3.02, 0.175], [-3.03, -2.92, 0.21], [-2.93, -2.87, 0.175], [-2.88, -2.85, 0.123], [-2.86, -2.8, 0.044], [-2.81, -2.74, 0.053], [-2.75, -2.73, 0.044], [-2.74, -2.67, 0], [-1.46, -1.4, -0.017], [-1.32, -1.26, -0.017], [-0.68, -0.6, 0.044], [-0.61, -0.58, 0.035]] },
       ],
     },
     aa: {
       range: 4500, dps: 54,
       guns: [
-        // Her four AK-630s, two a side abreast her funnels: six 30 mm barrels
-        // turning in one casing, five thousand rounds a minute, laid by their
-        // own radar. Like a Phalanx, what they shoot at, they hit -- missiles
-        // included. See stepCiws.
-        { name: 'AK-630 CIWS', caliber: 30, role: 'aa', reload: 0.012, range: 2000, piece: 'ciws', ciws: true,
+        // Her four AK-630s, which stop missiles as well as aeroplanes (see stepCiws).
+        { name: 'AK-630 CIWS', caliber: 30, role: 'aa', reload: 0.012, range: 2000, piece: 'ak630', ciws: true,
           elev: { min: -0.21, max: 1.54 },
           mounts: [
-            { x: 3.555, z: 7.819, angle: 2.51, arc: 2.64, rest: 1.57, guns: 6, my: 8.59,
-          mask: [[0.1,0.22,0.06], [2.94,3.03,-0.01], [3.03,3.1,0.03], [3.1,-3.05,0.35], [-3.05,-2.94,0.79], [-2.94,-2.75,1.05], [-2.75,-2.68,0.03], [-2.68,-2.56,0.16], [-2.56,-2.45,0], [-2.31,-2.05,0.02], [-1.72,-1.67,0.03], [-1.67,-1.49,0.06], [-1.49,-1.42,0.03], [-1.28,-1.13,0.35], [-0.17,-0.03,1.05], [-0.03,0.1,0.79]] },
-            { x: -3.684, z: 7.81, angle: -2.48, arc: 2.66, rest: -1.57, guns: 6, my: 8.59,
-          mask: [[0.11,0.2,1.05], [1.11,1.2,0.02], [1.2,1.28,0], [1.42,1.47,0.03], [1.47,1.65,0.06], [1.65,1.72,0.03], [2.05,2.3,0.02], [2.43,2.49,0], [2.49,2.56,0.02], [2.56,2.64,0.11], [2.64,2.75,0.03], [2.75,2.91,1.05], [2.91,-3.13,0.79], [-3.13,-3.05,0.03], [-3.05,-2.98,0], [-0.22,-0.13,0.52], [-0.13,-0.08,0.09], [-0.08,0.11,0.79]] },
-            { x: 4.34, z: -5.99, angle: 1.55, arc: 3.08, rest: 1.57, guns: 6, my: 8.59,
-          mask: [[0.04,0.15,0.06], [2.54,2.61,-0.01], [2.96,3.06,-0.03], [3.06,3.13,0.03], [3.13,-3.1,0.06], [-3.1,-2.49,0.52], [-2.49,-2.1,1.05], [-2.1,-1.88,0.35], [-1.72,-1.63,0.03], [-1.56,-1.46,0.06], [-1.2,-1.09,1.05], [-1.09,-1.04,0], [-1.04,-0.6,0.02], [-0.6,-0.29,0.52], [-0.29,0.04,0.79]] },
-            { x: -4.39, z: -5.97, angle: -1.54, arc: 3.08, rest: -1.57, guns: 6, my: 8.59,
-          mask: [[0.29,0.58,0.52], [0.58,1.07,0.02], [1.07,1.2,1.05], [1.44,1.49,0.03], [1.49,1.56,0.06], [1.63,1.72,0.03], [1.88,2.09,0.35], [2.09,2.47,1.05], [2.47,3.1,0.52], [3.1,-3.13,0.06], [-3.13,-3.08,0.03], [-3.08,-2.96,-0.03], [-2.63,-2.56,-0.01], [-0.15,-0.04,0.06], [-0.04,0.29,0.79]] },
+            { x: 3.77, z: 7.5, angle: 2.46, arc: 2.68, rest: 0.75, guns: 6, my: 8.49,
+              mask: [[-0.24, -0.14, 1.048], [-0.15, -0.09, 0.96], [-0.1, -0.07, 0.873], [-0.08, -0.06, 0.611], [-0.07, -0.02, 0.524], [-0.03, 0.05, 0.437], [0.04, 0.07, 0.21], [0.06, 0.1, 0.14], [0.09, 0.12, 0.105], [3.09, 3.14, 0.14], [3.13, -3.13, 0.175], [-3.14, -3.08, 0.262], [-3.09, -3.06, 0.35], [-3.07, -3.02, 0.437], [-3.03, -3.01, 0.524], [-3.02, -2.99, 0.611], [-3, -2.92, 0.699], [-2.93, -2.9, 0.524], [-2.91, -2.85, 1.048], [-2.86, -2.83, 0.123], [-2.84, -2.73, 0.14], [-2.63, -2.57, 0.14]] },
+            { x: -3.77, z: 7.5, angle: -2.46, arc: 2.68, rest: -0.75, guns: 6, my: 8.49,
+              mask: [[2.57, 2.63, 0.14], [2.73, 2.84, 0.14], [2.83, 2.86, 0.123], [2.85, 2.91, 1.048], [2.9, 2.93, 0.524], [2.92, 3, 0.699], [2.99, 3.02, 0.611], [3.01, 3.03, 0.524], [3.02, 3.07, 0.437], [3.06, 3.09, 0.35], [3.08, 3.14, 0.262], [3.13, -3.13, 0.175], [-3.14, -3.09, 0.14], [-0.12, -0.09, 0.105], [-0.1, -0.06, 0.14], [-0.07, -0.04, 0.21], [-0.05, 0.03, 0.437], [0.02, 0.07, 0.524], [0.06, 0.08, 0.611], [0.07, 0.1, 0.873], [0.09, 0.15, 0.96], [0.14, 0.24, 1.048]] },
+            { x: 5.1, z: -6.1, angle: 1.48, arc: 3.08, rest: 2.2, guns: 6, my: 8.71,
+              mask: [[-1.31, -1.23, 1.571], [-0.75, -0.68, 0.524], [-0.69, -0.67, 0.437], [-0.68, -0.63, 0.35], [-0.64, -0.61, 0.175], [-0.62, -0.6, 0.105], [-0.42, -0.3, 0.437], [-0.31, -0.28, 0.524], [-0.29, -0.2, 0.873], [-0.21, -0.16, 0.786], [-0.17, -0.11, 0.524], [-0.12, -0.07, 0.437], [-0.08, 0.01, 0.262], [-3.07, -2.97, 0.437], [-2.98, -2.92, 0.524], [-2.93, -2.57, 0.437], [-2.58, -2.43, 0.35], [-2.44, -2.39, 0.437], [-2.4, -2.36, 0.96], [-2.37, -2.22, 1.048], [-2.23, -2.15, 0.96], [-2.16, -2.13, 0.873], [-2.14, -2.12, 0.524], [-2.13, -2.05, 0.437], [-2.06, -1.89, 0.35], [-1.9, -1.87, 0.262], [-1.76, -1.71, 0.123]] },
+            { x: -5.1, z: -6.1, angle: -1.48, arc: 3.08, rest: -2.2, guns: 6, my: 8.71,
+              mask: [[1.71, 1.76, 0.123], [1.87, 1.9, 0.262], [1.89, 2.06, 0.35], [2.05, 2.13, 0.437], [2.12, 2.14, 0.524], [2.13, 2.16, 0.873], [2.15, 2.23, 0.96], [2.22, 2.37, 1.048], [2.36, 2.4, 0.96], [2.39, 2.44, 0.437], [2.43, 2.58, 0.35], [2.57, 2.93, 0.437], [2.92, 2.98, 0.524], [2.97, 3.07, 0.437], [-0.01, 0.08, 0.262], [0.07, 0.12, 0.437], [0.11, 0.17, 0.524], [0.16, 0.21, 0.786], [0.2, 0.29, 0.873], [0.28, 0.31, 0.524], [0.3, 0.42, 0.437], [0.6, 0.62, 0.105], [0.61, 0.64, 0.175], [0.63, 0.68, 0.35], [0.67, 0.69, 0.437], [0.68, 0.75, 0.524], [1.23, 1.31, 1.571]] },
           ] },
       ],
     },
-    // Her four RBU-1200 launchers: five 250 mm tubes each, throwing a ripple
+    // Her four RBU-1200 launchers: six 250 mm tubes each, throwing a ripple
     // of rocket-propelled bombs out to twelve hundred metres. Her own fire
     // control works them (see stepRbu): onto a torpedo running at her first,
     // then onto a submarine her sonar holds, then onto a ship close aboard. A
@@ -2716,7 +2710,7 @@ export const SHIP_CLASSES = {
     // sinks, to go off at the depth of the boat it was thrown at or against
     // her hull on the way down.
     rbu: {
-      name: 'RBU-1200', caliber: 250, tubes: 5, piece: 'rbu',
+      name: 'RBU-1200', caliber: 250, tubes: 6, piece: 'rbu',
       reload: 18, traverse: 0.7, range: 1200, minRange: 250,
       // How fast its bombs leave the tubes, and how far apart a ripple falls.
       speed: 115, spread: 22, ripple: 0.25,
@@ -2729,10 +2723,10 @@ export const SHIP_CLASSES = {
       // Her hull sonar, which hears a boat under her and a fish coming at her.
       sonar: 2600, sonarSpeed: 24 * KNOTS,
       mounts: [
-        { id: 0, x: 4.789, z: 45.81, angle: 0, arc: 2.6, rest: 0, my: 8.13 },
-        { id: 1, x: -4.828, z: 45.984, angle: 0, arc: 2.6, rest: 0, my: 8.12 },
-        { id: 2, x: 4.789, z: -63.955, angle: Math.PI, arc: 2.6, rest: Math.PI, my: 5.87 },
-        { id: 3, x: -4.828, z: -63.781, angle: Math.PI, arc: 2.6, rest: Math.PI, my: 5.86 },
+        { id: 0, x: 4.9, z: 42.6, angle: 0, arc: 2.6, rest: 0, my: 7.74 },
+        { id: 1, x: -4.9, z: 42.6, angle: 0, arc: 2.6, rest: 0, my: 7.74 },
+        { id: 2, x: 4.9, z: -64.1, angle: Math.PI, arc: 2.6, rest: Math.PI, my: 5.21 },
+        { id: 3, x: -4.9, z: -64.1, angle: Math.PI, arc: 2.6, rest: Math.PI, my: 5.21 },
       ],
     },
     planes: null,
@@ -2741,10 +2735,10 @@ export const SHIP_CLASSES = {
       aircraft: 0,
       mainRounds: 1000,
       torpedoesCarried: 6,
-      secondary: { caliber: 76, label: '76mm', barrels: 2, rounds: 2400 },
+      secondary: { caliber: 57, label: '57mm', barrels: 4, rounds: 4800 },
       tertiary: [
         { caliber: 30, label: 'AK-630 CIWS', barrels: 24, mounts: 4, rounds: 8000 },
-        { caliber: 250, label: 'RBU-1200', barrels: 20, mounts: 4, rounds: 120 },
+        { caliber: 250, label: 'RBU-1200', barrels: 24, mounts: 4, rounds: 120 },
       ],
     },
   },

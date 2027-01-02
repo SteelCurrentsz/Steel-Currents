@@ -258,6 +258,7 @@ const GUNS = {
   mg12r: { as: 'mg', guns: 4, tris: 1900, barrelTris: 1100 },
   // The Russian navy's, on her carrier (kuzguns.py): each trained whole.
   ak130s: { as: 'main', fine: true, guns: 2, tris: 9000, barrelTris: 4000 }, ak630s: { as: 'ak630', guns: 1, tris: 2600, barrelTris: 700 }, rbu1000: { as: 'rbu', guns: 1, tris: 2600, barrelTris: 3600 },
+  ak130l: { as: 'main', fine: true, guns: 2, tris: 9000, barrelTris: 4000 }, ak130r: { as: 'main', fine: true, guns: 2, tris: 9000, barrelTris: 4000 }, twin57: { as: 'dp', fine: true, guns: 2, tris: 7000, barrelTris: 3000 }, ak630g: { as: 'ak630', guns: 1, tris: 2600, barrelTris: 700 }, rbu6s: { as: 'rbu', guns: 1, tris: 1600, barrelTris: 4600 },
   ak130: { as: 'main', fine: true, guns: 2, tris: 9000, barrelTris: 4000 }, rbu6k: { as: 'rbu', guns: 1, tris: 2600, barrelTris: 3600 },
   ak100: { as: 'main', fine: true, guns: 1, tris: 7000, barrelTris: 2500 }, ak630k: { as: 'ak630', guns: 1, tris: 2600, barrelTris: 700 }, kashtk: { as: 'kashtan', guns: 2, tris: 2800, barrelTris: 2100 }, rbu12k: { as: 'rbu', guns: 10, tris: 1600, barrelTris: 4600 },
   // The German navy's (kriegsmarine.py).
