@@ -2,7 +2,7 @@
 from usopen import *
 T0 = V((0, -.16, 1.42)); L = 2.02
 SPEC = dict(name='37 mm/54 Breda 1939, single', category='Medium AA', caliber_mm=37, bore_length_m=2.0, barrel_count=1, spacing=0, trunnion=tuple(T0), muzzle=L, recoil=.10, elev=(-5, 90), traverse=(-180, 180),
-            view=1.05, centre=(0, .45, 1.05), ortho=7.5, side=(0, .5, .95), hero=(-3.2, 3.9, 2.0), hero2=(3.2, 3.9, 2.0), rear=(2.7, -3.6, 2.3), show=30, check_elev=True, clear_r=0, gap=.004, mz=1.1)
+            view=1.5, centre=(0, .55, 1.25), ortho=7.5, side=(0, .5, .95), hero=(-3.2, 3.9, 2.0), hero2=(3.2, 3.9, 2.0), rear=(2.7, -3.6, 2.3), show=30, check_elev=True, clear_r=0, gap=.004, mz=1.1)
 def build():
     hi, _t, base, h, c, g = start(SPEC); sg = U.sg; h.dome = base.dome = 4; kk = 7 if hi else 3; cb = .010 if hi else 0; M = lambda x, y, z: T0+V((x, y, z)); n = sg(60); k = 10 if hi else 5
     base.lathe([(.25, 0), (.46, 0), (.46, .018), (.44, .028), (.40, .034), (.40, .070), (.25, .070)], (0, 0, 0), Z, n); hi and bolts(base, (0, 0, .020), Z, .432, 20, .010, .009); h.lathe([(0, .076), (.415, .076), (.425, .085), (.425, .115), (.36, .130), (.34, .165), (0, .165)], (0, 0, 0), Z, n); hi and bolts(h, (0, 0, .124), Z, .385, 20, .008, .007)
