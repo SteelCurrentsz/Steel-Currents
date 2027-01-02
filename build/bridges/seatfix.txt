@@ -61,6 +61,7 @@ shokaku sl_jpn110 16.95 12.25 27.5 1         # her port gallery, abaft the direc
 shokaku sl_jpn110 -15.6 16.47 31.9 -1         # the platform abaft her island
 shinano sl_jpn110 21.9 12.21 -7.75 1         # the cup of her port gallery
 shinano sl_jpn110 -23.9 16.36 16.6 -1         # the roof of her island's low fore house
+shinano sl_jpn110 -23.95 16.37 -15.0 -1         # the roof of her island's low after house
 taiho sl_jpn110 18.35 11.03 -6.6 1         # her port gallery, over the slung boat
 taiho sl_jpn110 -16.0 21.95 5.4 -1         # the after end of the air look-out's deck, abaft her funnel
 hipper sl_ger150 4.05 16.74 8 1         # the platform round her funnel
