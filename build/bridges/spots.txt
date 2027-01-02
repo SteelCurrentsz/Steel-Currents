@@ -39,8 +39,8 @@ z57 12.1 22.85 c
 z1 11.15 30.1 c
 sboat 2.6 6.6 o
 roma 19.67 15.9 c
-morosini 18.31 17.0 c
-doria 17.02 18.9 c
+morosini 11.18 30.6 c
+doria 15.95 19.15 c
 napoli 12.25 27.85 c
 trento 12.12 37.1 c
 borgia 16.52 28.8 c

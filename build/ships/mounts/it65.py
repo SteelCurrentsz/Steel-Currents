@@ -1,10 +1,10 @@
 """65 mm/64 anti-aircraft gun, Ansaldo-Terni 1939, meant for the carrier Aquila: off a photograph of the one that was made, kept in the naval museum at La Spezia (the riveted shield with its corners cut off and its face laid back, the box apron standing out below, the two windows with their lids hanging down and the curved catches on them, the tapered gap the gun lifts in, the slim dark barrel with the cylinder above it, the cast ring it stands on). Bore and lift are published figures; behind the shield, which the photograph hides, the outside of an ordinary carriage. The outside only."""
 from usopen import *
 from frturret import hatch, cowl
-T0 = V((0, .12, 1.72)); L = 3.50
+T0 = V((0, .12, 1.82)); L = 3.50
 SPEC = dict(name='65 mm/64 Ansaldo-Terni 1939, single', category='Medium AA', caliber_mm=65, bore_length_m=4.16, barrel_count=1, spacing=0, trunnion=tuple(T0), muzzle=L, recoil=.45, elev=(-10, 80), traverse=(-180, 180),
             view=1.45, centre=(0, .55, 1.3), ortho=11, side=(0, .7, 1.2), hero=(-3.9, 5.2, 2.5), hero2=(3.9, 5.2, 2.5), rear=(3.1, -4.6, 2.9), show=40, check_elev=True, clear_r=0, gap=.005, mz=1.4)
-ZB, ZA, ZT = .42, 1.34, 2.48; Y1, Y0, YT, YA = 1.22, .86, .42, -.62; WF, WS, WT = .86, 1.16, .78; BR, HOUSE = 1.0, False     # the barrel's girth; whether the shield has a roof; apron's foot, its top, the shield's top; apron's face, the face's foot, the face's head, the flank's after edge; half widths
+ZB, ZA, ZT = .42, 1.48, 2.34; Y1, Y0, YT, YA = 1.22, .86, .42, -.62; WF, WS, WT = .86, 1.16, .90; BR, HOUSE = 1.0, False     # the barrel's girth; whether the shield has a roof; apron's foot, its top, the shield's top; apron's face, the face's foot, the face's head, the flank's after edge; half widths
 def build():
     hi, _t, base, h, c, g = start(SPEC); sg = U.sg; h.dome = base.dome = 4; kk = 7 if hi else 3; cb = .010 if hi else 0; M = lambda x, y, z: T0+V((x, y, z)); n = sg(64)
     # the cast ring: a flange, a waist with ribs round it, the upper rim
@@ -12,14 +12,14 @@ def build():
     h.lathe([(0, .242), (.58, .242), (.58, .285), (.50, .30), (.50, .36), (0, .36)], (0, 0, 0), Z, n); hi and bolts(h, (0, 0, .286), Z, .54, 20, .012, .010)
     # the shield. lf: a point of the laid-back face, x across, v up it (0 its foot on the apron, 1 its head)
     lf = lambda x, v: V((x, lerp(Y0, YT, v), lerp(ZA, ZT, v))); nf = V((0, ZT-ZA, Y0-YT)).normalized(); up = (lf(0, 1)-lf(0, 0)).normalized(); wd = lambda v: lerp(WS-.06, WT, v)
-    sl = lambda v: lerp(.15, .245, v)     # half the gap's width, wider at the head
+    sl = lambda v: lerp(.135, .215, v)     # half the gap's width, wider at the head
     for q in (-1, 1):
         # one half of the face, its window let in
-        W0 = [(.46, .30), (.80, .30), (.66, .74), (.40, .74)]; hole = [lf(q*x, v) for x, v in W0]
-        h.plate([lf(q*x, v) for x, v in ((sl(.10), .10), (wd(0), 0), (wd(1), 1), (sl(1), 1))], nf, .016, holes=[hole]); 
+        W0 = [(.43, .13), (.93, .13), (.82, .68), (.48, .68)]; hole = [lf(q*x, v) for x, v in W0]
+        h.plate([lf(q*x, v) for x, v in ((sl(.06), .06), (wd(0), 0), (wd(1), 1), (sl(1), 1))], nf, .016, holes=[hole]); 
         h.tube([p+nf*.006 for p in hole], .012, kk, closed=True); hi and h.rivets([p+nf*0 for p in [lf(q*(x+a), v+b) for (x, v), a, b in zip(W0, (-.045, .06, .05, -.045), (-.05, -.05, .05, .05))]], nf, .085, .010, closed=True)
         # the lid hanging by its foot, turned out and down; two curved catches across it
-        d = V((0, .62, -.78)).normalized(); nl = V((0, .78, .62)); a, b = lf(q*.45, .29)+nf*.03, lf(q*.83, .29)+nf*.03; l = .38; P_ = [a, b, b+d*l+X*q*.05, a+d*l+X*q*.10]; h.plate(P_, nl, .018); h.tube([a, b], .013, kk); mid = lambda s, t: a.lerp(b, s)+d*l*t+X*q*.07*t
+        d = V((0, .80, -.60)).normalized(); nl = V((0, .60, .80)); a, b = lf(q*.43, .115)+nf*.05, lf(q*.93, .115)+nf*.05; l = .54; P_ = [a, b, b+d*l-X*q*.03, a+d*l+X*q*.03]; h.plate(P_, nl, .018); h.tube([a, b], .013, kk); mid = lambda s, t: a.lerp(b, s)+d*l*t+X*q*.0*t
         for t in (.30, .70): h.bar([mid(.18, t)+nl*.010, mid(.40, t-.05)+nl*.040, mid(.66, t)+nl*.045, mid(.90, t-.10)+nl*.030], nl, .030, .010, 'gun'); hi and hexb(h, mid(.18, t)+nl*.010, nl, .014, .014, False)
         hi and h.rivets([mid(.06, .9), mid(.94, .9)], nl, .07, .008)
         # the flank: from the face's edge aft, widening to the cut corner; upper plate leaning in, lower plate upright down to the apron's foot, drawn up behind
@@ -31,12 +31,12 @@ def build():
         E0, E1 = V((q*WF, Y1, ZB-.02)), V((q*WF, Y1, ZA-.16)); N = (E0-G0).cross(Z).normalized(); N = N if N.x*q > 0 else -N; h.plate([G0, E0, E1, B0], N, .016); hi and h.rivets([G0+(E0-G0)*.06+Z*.04, B0+(E1-B0)*.06-Z*.03], N, .085, .010); hi and h.rivets([G0+(E0-G0)*.94+Z*.04, B0+(E1-B0)*.94-Z*.03], N, .085, .010); hi and h.rivets([G0+(E0-G0)*.06+Z*.04, E0-(E0-G0)*.06+Z*.04], N, .085, .010)
         T_ = [A0, B0, E1]; N = (T_[1]-T_[0]).cross(T_[2]-T_[0]).normalized(); N = N if N.z > 0 else -N; h.plate(T_, N, .016); h.tube([A1, B1, C1], .012, kk); h.tube([C1, C0, G1], .012, kk); wire = [p+X*q*.016 for p in (C1, C0.lerp(C1, .4), C0, C0.lerp(G1, .45)+Y*-.03, G1+Y*.02)]; hi and q < 0 and h.tube(wire, .006, 5, 'dark')
     h.plate([V((e*WF, Y1, z)) for e, z in ((-1, ZB-.02), (1, ZB-.02), (1, ZA-.16), (-1, ZA-.16))], Y, .016); TP = [V((-WF, Y1, ZA-.16)), V((WF, Y1, ZA-.16)), lf(wd(0), 0), lf(-wd(0), 0)]; N = (TP[1]-TP[0]).cross(TP[2]-TP[1]).normalized(); h.plate(TP, N if N.z > 0 else -N, .016); nt = N if N.z > 0 else -N
-    hi and [hexb(h, V((e*.27, Y1+.008, z)), Y, .010, .010, False) for e in (-1, 1) for z in (.98, 1.10)]; h.bar([lf(-wd(0), 0)+nt*.008-nt.cross(X)*0, lf(wd(0), 0)+nt*.008], nf, .05, .012); hi and h.rivets([lf(-wd(0)+.04, .035), lf(wd(0)-.04, .035)], nf, .075, .010); hi and h.rivets([TP[3].lerp(TP[0], .16)+nt*.008, TP[2].lerp(TP[1], .16)+nt*.008], nt, .085, .010); hi and h.rivets([lf(-wd(1)+.04, .965), lf(-sl(1)-.03, .965)], nf, .085, .010); hi and h.rivets([lf(sl(1)+.03, .965), lf(wd(1)-.04, .965)], nf, .085, .010)
-    h.plate([lf(x, v) for x, v in ((-.15, 0), (.15, 0), (.15, .10), (-.15, .10))], nf, .016); [h.tube([lf(e*sl(.10), .10), lf(e*sl(1), 1)], .012, kk) for e in (-1, 1)]; h.tube([lf(-.15, .10), lf(.15, .10)], .012, kk)
+    hi and [hexb(h, V((e*.27, Y1+.008, z)), Y, .010, .010, False) for e in (-1, 1) for z in (1.06, 1.20)]; h.bar([lf(-wd(0), 0)+nt*.008-nt.cross(X)*0, lf(wd(0), 0)+nt*.008], nf, .05, .012); hi and h.rivets([lf(-wd(0)+.04, .035), lf(wd(0)-.04, .035)], nf, .075, .010); hi and h.rivets([TP[3].lerp(TP[0], .16)+nt*.008, TP[2].lerp(TP[1], .16)+nt*.008], nt, .085, .010); hi and h.rivets([lf(-wd(1)+.04, .965), lf(-sl(1)-.03, .965)], nf, .085, .010); hi and h.rivets([lf(sl(1)+.03, .965), lf(wd(1)-.04, .965)], nf, .085, .010)
+    h.plate([lf(x, v) for x, v in ((-.15, 0), (.15, 0), (.15, .06), (-.15, .06))], nf, .016); [h.tube([lf(e*sl(.06), .06), lf(e*sl(1), 1)], .012, kk) for e in (-1, 1)]; h.tube([lf(-.15, .06), lf(.15, .06)], .012, kk)
     # behind it: the carriage's two cheeks, stays to the shield, the platform, two seats, the wheels at either side, the clock-faced cases
     for q in (-1, 1):
         p = lambda x, y, z: V((q*x, y, z)); C = [(.40, .36), (.34, 1.10), (T0.y+.13, T0.z), (T0.y+.09, T0.z+.11), (T0.y-.09, T0.z+.11), (T0.y-.13, T0.z), (-.34, .95), (-.42, .36)]; h.plate([p(.300, a, b) for a, b in C], X*q, .045); h.bar([p(.290, a, b) for a, b in C[:3]], lambda i: (0, .9, .2), .09, .016); h.bar([p(.290, a, b) for a, b in C[5:]], lambda i: (0, -.9, .2), .09, .016); h.lathe([(0, 0), (.10, 0), (.10, .03), (.07, .045), (0, .05)], V((q*.320, T0.y, T0.z)), X*q, sg(24)); hi and bolts(h, V((q*.350, T0.y, T0.z)), X*q, .085, 8, .009, .008)
-        h.tube([p(.34, .34, 1.05), p(.55, .70, 1.28)], .020, kk); h.tube([p(.33, .05, 1.90), p(.62, .40, 2.20)], .018, kk); h.tube([p(.34, -.30, .80), p(WS, -.45, 1.30)], .018, kk); h.bar([p(.34, .10, .42), p(WS, .10, .52)], Z, .12, .030)
+        h.tube([p(.34, .34, 1.05), p(.55, .70, 1.28)], .020, kk); h.tube([p(.33, .05, 1.90), p(.62, .46, 2.16)], .018, kk); h.tube([p(.34, -.30, .80), p(WS, -.45, 1.30)], .018, kk); h.bar([p(.34, .10, .42), p(WS, .10, .52)], Z, .12, .030)
         h.plate([p(x, y, .40) for x, y in ((.34, .30), (.97, .30), (.97, -.84), (.34, -.84))], Z, .022, 'tread'); h.tube([p(.75, -.62, .41), p(.75, -.62, .84)], .024, kk); seat(h, p(.75, -.62, .84), 0, True, .9)
         case(h, (q*.56-.09, -.12, 1.12), (q*.56+.09, .14, 1.36), c=.03 if hi else .01); h.bar([p(.32, 0, 1.18), p(.48, 0, 1.22)], Y, .07, .06); wheel(h, p(.56, -.17, 1.24), -Y, .165, 4, 'rail', .012); h.lathe([(0, 0), (.015, 0), (.015, .06), (0, .06)], p(.56, -.12, 1.24), -Y, sg(10)); receiver(h, p(.72, .05, 1.62), V((0, -1, .25)), .085, .08, True); h.bar([p(.56, .05, 1.36), p(.70, .08, 1.58)], Y, .05, .014)
     if HOUSE:                                                       # the roof, open over the gun, the half-closed back, a raised lid and a vent on it
