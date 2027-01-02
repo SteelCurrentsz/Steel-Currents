@@ -28,6 +28,10 @@ bismarck sl_ger150 4.1 18.62 -6.7 1
 bismarck sl_ger150 -4.1 18.62 -6.7 -1
 bismarck sl_ger150 4.3 16.02 -26.75 1
 bismarck sl_ger150 -4.3 16.02 -26.75 -1
+borgia sl_eu120 3.5 15.2 11.4 1
+borgia sl_eu120 -3.5 15.2 11.4 -1
+borgia sl_eu120 3.5 15.2 -9.45 1
+borgia sl_eu120 -3.5 15.2 -9.45 -1
 tirpitz sl_ger150 0 24.97 20.6 0
 tirpitz sl_ger150 4.4 18.95 1.5 1
 tirpitz sl_ger150 -4.4 18.95 1.5 -1

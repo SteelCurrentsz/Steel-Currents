@@ -15,7 +15,7 @@ from tirpitz_up import TT, S15, S10, S37, S2, S4, S4C, TUBES
 
 FACE_JUDGE = True
 CZ = BU.CZ
-BU.S10, BU.S37, BU.S2 = S10, S37, S2
+BU.S10, BU.S37, BU.S2, BU.S15 = S10, S37, S2, S15
 bk.S15, bk.S10, bk.S37, bk.S2, bk.D1, bk.TT = S15, S10, S37, S2, U.D1, TT
 pale = BU.pale
 def lit(f):
@@ -34,6 +34,10 @@ SEATS += [('aa20q', 'Vierling_F', 0, S4C[1]+.08, S4C[0], 0), ('aa20q', 'Vierling
 bk.SEATS = SEATS
 
 
+BU.FIN, BU.STEM, BU.BED = 1.3, (8.0, .1), (111.8, 3.3, .6)
+BU.CABLES = {1: [(2.9, 106.5), (2.9, 98), (3.3, 93), (3.5, 89.3)], -1: [(2.9, 106.5), (2.6, 98), (2.2, 93), (2.0, 89.3)]}
+BU.CAP, BU.SPOUT, BU.BITTS, BU.CHOCKS, BU.LEGS, BU.PAIR, BU.WINCH, BU.PLATED = (2.75, 88.8), 93.5, [(7.5, 92.7), (11.2, 72.1)], [], (120.9, 118.1, 115.9), 109.6, (90.6, .8, 2.0, 'dark'), False
+BU.BREAK = [(10.3, 77.7), (2.3, 84.5), (0, 84.6)]
 def build():
     out = []; H = P('Hull'); L.shell(H, STATIONS, STERN, rows=46, camber=CAM, across=12, paint=lambda z: 'wood'); H.crease = 40; out.append(H)
     for f in (BU.underwater, BU.sides, BU.forecastle, U.barbettes, BU.wells, U.waist, BU.quarterdeck, U.deck_one, U.bridge_low, U.conning_tower, U.bridge_tower, U.foretop, U.foremast, U.funnel, U.boats, U.cranes, BU.catapult, U.after_house, U.mainmast, U.lamps_aft, U.domes, U.rigging): f(out)

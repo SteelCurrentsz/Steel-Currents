@@ -143,7 +143,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `roma_lines.py`, `roma_up.py`, `roma_fc.py`, `regia.py`, `roma.py` | RN Littorio (`roma` in the files: she was the Roma in the game till 2 Jan 2027), over the owner's three pictures, a camera solved for each: the round bridge tower storey by storey, the directors, funnels, after tower, boats, the forecastle with its bands, anchors and cables, the quarterdeck with its catapult and crane, her screws and rudders. Her side leans in to a deck edge a metre or two narrower than her waterline. Nothing is hung on her walls that the pictures do not show (`skip` in `FIT`). The name and the eagle on her stern in the pictures are left off. `regia.py` is the Italian navy's guns, and other Italian ships take `scuttle`, `strake`, `sight`, `one_anchor`, `solid`, `round_` and `catapult_seat_low` from `roma.py`: keep those |
 | `trento_lines.py`, `trento.py`, `trento_up.py` | RN Trento, (Remodeled) off the owner's photographs of her (January 2027); her 100 mm, 37 mm and 20 mm are in `regia.py` |
 | `doria_lines.py`, `doria.py` | RN Andrea Doria: the US Navy's recognition plate of her class of 1943 (ONI 202), photographs of her at Malta in September 1943 and of the Caio Duilio |
-| `borgia_lines.py`, `borgia.py` | RN Cesare Borgia, never built: drawn for the game out of the Garibaldi (the US Navy's recognition plate of her, ONI 202 of June 1943), photographs of the Duca degli Abruzzi and the Littorios' ways of doing things |
+| `borgia43_lines.py`, `borgia43.py`, `borgia_up.py`, `borgia_guns.py` | RN Cesare Borgia, never built: laid out over five pictures of her that the owner supplied (see below). `borgia.py` and `borgia_lines.py` are her first script, which the Morosini still takes parts from |
 | `aquila_lines.py`, `aquila.py` | the carrier Aquila, off the photographs of her from 1943 to 1951 |
 | `morosini_lines.py`, `morosini.py` | the battleship Francesco Morosini, finished and rebuilt as she never was, on the Caracciolos' published sizes |
 | `sanmartin_lines.py`, `sanmartin.py` | ARA San Martín, never built: the Fargo's hull grown to 200 m, upperworks laid out for the game with two funnels |
@@ -335,6 +335,19 @@ funnel and its two lamp niches, houses, masts, directors, boats, cranes, and eve
 the catapult's car passes, and the recess in her side behind the first 15 cm, which the pictures hide.
 
 720,000 faces with her mountings.
+
+## RN Cesare Borgia
+
+Traced off the owner's five pictures of her (2 January 2027), each picture's camera worked out from points on her first. `borgia43_lines.py` is her
+hull, `borgia43.py` puts her together and lays the red and white bands into her deck, `borgia_up.py` draws her upperworks and `borgia_guns.py` the guns and
+tubes that are hers alone. *Measured* off the pictures: her hull and decks, her round tower with its windows, galleries and director, both funnels with their
+hoods and galleries, the two masts, the columns and lamps between, her after house and tower, her boats, every gun's place, and the slant and width of
+every band. *Worked out*: what the pictures hide behind her upperworks, the wheelhouse's inside, her bottom forward of her shafts. Her catapult's girder is
+the game's own, on her turntable and curved rail, as it has to train.
+
+450,000 faces with her mountings.
+
+Her hull's sections, stem, stern and deck edge, and where her deck fittings stand, were then set off three further pictures the owner supplied: straight above, straight from the side and on her bow.
 
 ## KMS Scharnhorst
 

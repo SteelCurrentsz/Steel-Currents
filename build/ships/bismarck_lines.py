@@ -5,7 +5,8 @@ the water is worked out: faired through her beam, her flat of bottom and the wat
 midship section and displacement on record, and the shape of her bow and her counter in the
 photographs of her in dock in July 1940. Abaft her mainmast her deck was drawn again on
 30 December 2026, off a picture from over her that the owner supplied: one even curve in to a narrow, rounded stern. Metres: M turns them into the feet hullform.py is
-in. Frames are metres aft of the tip of her stem; her own frame numbers are metres forward
+in. On 2 January 2027 her deck's edge, the rise of her floor, her bilge and her forefoot were corrected to the owner's pictures from straight above, ahead and astern.
+Frames are metres aft of the tip of her stem; her own frame numbers are metres forward
 of her after perpendicular, z = frame - 121."""
 from kitship import table
 from hullform import Form, fair
@@ -31,8 +32,18 @@ import os
 if os.environ.get('SISTER') == 'tirpitz':                                   # the Tirpitz, by her own pictures: fuller amidships, a little finer forward
     _w, _e = DW, DE; more = at_([(112, 0), (100, -.3), (80, -.35), (62, 0), (48, .35), (30, .6), (0, .62), (-32, .65), (-45, .3), (-60, 0)])
     DW, DE = (lambda f: _w(f)+.6*more(f)), (lambda f: _e(f)+more(f))
+# and what the picture from straight above each of them says of her deck's edge (2 January 2027): fuller forward than the first tracing had it
+TIRPITZ = os.environ.get('SISTER') == 'tirpitz'
+DK = at_([(125, .45), (120, .1), (114, -.1), (108, -.2), (104, .1), (100, .4), (96, .73), (92, 1.05), (86, 1.25), (78, 1.25), (72, 1.12), (68, .94), (64, .72), (60, .53), (56, .4), (48, .32), (36, .29), (28, .15), (20, .02), (8, -.06), (-8, -.18), (-20, -.34), (-32, -.46), (-40, -.25), (-48, .12), (-56, .34), (-72, .36), (-84, .43), (-92, .3), (-100, -.04), (-108, -.35), (-117.2, -.45)]
+         if TIRPITZ else [(125, .5), (120, .36), (112, .36), (104, .46), (100, .57), (96, .73), (88, .8), (80, .95), (74, .95), (68, .65), (60, .5), (52, .53), (44, .6), (36, .57), (28, .4), (20, .3), (12, .39), (4, .5), (-8, .5), (-16, .37), (-24, .23), (-36, .15), (-60, .18), (-80, .13), (-96, .12), (-104, 0), (-112, -.24), (-117.2, -.4)])
+_we, _ee = DW, DE; DE = lambda f: _ee(f)+DK(f); DW = lambda f: _we(f)+DK(f)*(1-.55*min(1, max(0, (abs(F(f))-40)/30)))
 def put_(t, d, k=1.0): return lambda f: max(.05, t(f)+d(f)*k)
 EDGE, HIGH, WL, FIVE, TWO, HALF, FLOOR = put_(EDGE, DE), put_(HIGH, lambda f: (DW(f)+DE(f))/2), put_(WL, DW), put_(FIVE, DW), put_(TWO, DW, .95), put_(HALF, DW, .85), put_(FLOOR, DW, .6)
+# the rise of her floor and the round of her bilge, off the pictures from right ahead and right astern, and the swelling at her forefoot
+_lo = lambda a, b: (lambda f: a+(1-a)*min(1, max(0, (F(f)-62)/32, (-34-F(f))/34)) if b is None else a)
+rise = lambda t, a: (lambda f, t=t, q=_lo(a, None): t(f)*q(f))
+swell_ = at_([(125, 0), (118.5, .35), (115, 1.0), (110, 1.0), (102, .5), (94, 0), (-125, 0)]); BL = 1.0 if TIRPITZ else .6
+FLOOR = (lambda g: lambda f: g(f)+.75*BL*swell_(f))(rise(FLOOR, .36)); HALF = (lambda g: lambda f: g(f)+.8*BL*swell_(f))(rise(HALF, .76)); TWO = (lambda g: lambda f: g(f)+.45*BL*swell_(f))(rise(TWO, .955))
 AT = [115.8, 112.5, 108, 103, 97.5, 91.4, 85, 78, 70, 62, 54, 45, 35, 25, 13, 0, -13, -25, -35, -45, -54, -62, -70, -77, -84, -90, -96, -102, -108, -113, -117.2]
 
 
@@ -48,10 +59,11 @@ def section(z):
 
 
 S = fair({F(z): section(z) for z in AT}, [(a, b*M) for a, b in KEEL], [(a, b*M) for a, b in DECK], along=.5, up=.4)
+PLAN = [(0, 0), (.05, .13), (.15, .2), (.3, .27), (.7, .36), (1.5, .46), (2.4, .56), (3.2, .63), (4.4, .73), (5.3, .805), (6.1, .87), (7, .935), (8.05, 1.0)] if TIRPITZ else [(0, 0), (.05, .07), (.15, .1), (.3, .125), (.7, .18), (1.2, .245), (2, .36), (3, .485), (4, .595), (5, .69), (6, .785), (7, .885), (8.05, 1.0)]
 L = Form(S, keel=[(a, b*M) for a, b in KEEL], deck=[(a, b*M) for a, b in DECK],
          stem=[(h*M, f) for h, f in [(0, 9.0), (.12, 8.05), (.5, 7.7), (1.6, 7.43), (3.35, 7.17), (5.65, 6.68), (8.5, 6.07), (10.25, 5.47), (11.75, 4.85), (13.7, 3.7), (15.6, 2.15), (17.2, .75), (18.25, 0)]],
          stern=[(h*M, F(z)) for h, z in [(8.85, -119.4), (9.6, -120.6), (10.5, -121.75), (11.6, -123.0), (12.8, -123.95), (14.0, -124.55), (15.5, -124.95), (17.5, -125.25)]],
-         plan=[(0, 0), (.05, .13), (.15, .2), (.3, .27), (.7, .36), (1.5, .46), (2.4, .56), (3.2, .63), (4.4, .73), (5.3, .805), (6.1, .87), (7, .935), (8.05, 1.0)],
+         plan=PLAN,
          space=1.0, f0=BOW, base=-9.3, k0=(.02, 8.75*M), bar=.42)
 STATIONS = [0, .35, .8, 1.4, 2.1, 3.0, 4.0, 5.2, 6.6, 8.2, 10, 12, 14.3, 17, 20, 23, 26.5, 30, 34, 38, 42, 46.5, 51, 55.5, 60, 65, 70, 75, 80, 85, 90, 96, 102, 108, 114, 120, 126, 132, 138, 144, 150, 155, 160, 165, 170, 175, 180, 184.5, 189, 193, 197, 200.5, 204, 207.5, 211, 214, 217, 220, 223, 226, 229, 231.5, 234, 236.2, 238.2, 240, 241.4, F(-117.2)]
 STERN = [7.2, 6.4, 5.7, 5.0, 4.4, 3.8, 3.25, 2.75, 2.3, 1.85, 1.45, 1.1, .8, .55, .35, .2, .1, .04, 0]

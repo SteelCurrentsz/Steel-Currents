@@ -207,10 +207,10 @@ export const SEAPLANE_FITS = {
   morosini: {
     deep: 0.55, aero: 'ro43', at: [0, 5.3, -95], base: 0, back: -2.9, front: 14.3, a: 5.5, out: 1.2,
   },
-  // The Cesare Borgia's on its turntable on her quarterdeck (build/ships/borgia.py), stowed
-  // pointing ahead and trained out over her side.
+  // The Cesare Borgia's on its turntable right aft on her quarterdeck, its long end on the curved rail (build/ships/borgia43.py),
+  // stowed pointing ahead and trained out over her port side.
   borgia: {
-    deep: 0.55, aero: 'ro43', at: [0, 6.90, -87], base: 0, back: -9.6, front: 11.2, a: -1, out: 1.2,
+    deep: 0.55, aero: 'ro43', at: [0, 7.1, -98], base: 0, back: -2.9, front: 18.7, a: 5.5, out: 1.2,
   },
   // Her own girder on its drum on her quarterdeck (build/ships/dunkerque_up.py), stowed pointing
   // ahead with her scout at its after end and trained out over her side.
