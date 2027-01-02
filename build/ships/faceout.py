@@ -100,7 +100,7 @@ def judge(parts, skip=('Hull',), ways=18):
         return sum(T.ray_cast(o, u*a+w*b+n*e)[0] is None for a, b, e in lot)
     for p in parts:
         if p.name in skip: continue
-        turn, both = [], []
+        turn, both = [], []; p.F, p.M = list(p.F), list(p.M)                                              # mountings of one kind share these
         for k, f in enumerate(p.F):
             v = [Vector(p.V[i]) for i in f]; n = Vector()
             for a, b in zip(v, v[1:]+v[:1]): n += a.cross(b)

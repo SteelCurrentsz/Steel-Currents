@@ -20,7 +20,7 @@ import kriegsmarine as km
 
 P.port_seg = 14; P.door_seg = 2; tube_ = P.tube
 P.tube = lambda s, pts, r, seg=8, *a, **k: tube_(s, pts, r, 4 if r <= .05 and seg == 5 else seg, *a, **k)
-CAM = .018; K_ = Deck(L, CAM); MD, ME = K_.MD, K_.ME
+CAM = .03; K_ = Deck(L, CAM); MD, ME = K_.MD, K_.ME
 D1, D2, D3, D4 = 8.3, 10.8, 13.3, 16.0                                             # superstructure deck, lower bridge, bridge, upper bridge
 AB, MB, TB = 20.9, 25.3, 28.0                                                      # up her tower: the admiral's bridge, the middle platform, the foretop
 FL = 19.6                                                                          # her funnel's platform

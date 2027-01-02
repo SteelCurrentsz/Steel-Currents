@@ -103,10 +103,10 @@ def slot(b, x, w, prof, rail=.05, every=.2, bolt=.03, fill='dark'):
 T38 = [(-8.95, .5, 1.95, 2.0, 1.65, 3.16), (-7.65, .48, 4.15, 2.1, 2.95, 3.46), (-5.2, .3, 4.55, 2.14, 3.1, 3.52), (-1.2, .1, 4.62, 2.12, 3.12, 3.52), (2.1, .1, 4.5, 2.02, 2.98, 3.5), (3.7, .1, 4.22, 1.88, 2.84, 2.95), (4.95, .1, 3.85, 1.7, 2.62, 2.4), (5.6, .1, 3.68, .2, 3.6, .26)]
 
 
-def turret38(b, g, rf=True, W=0.0, xs=(-2.1, 2.1), k=1.0, L=14.95):
-    ty, tz, H, Q = 1.5, 3.35, 3.5, W*.9; S = [(z, y0, x0+W, y1, x1+W, y2) for z, y0, x0, y1, x1, y2 in T38] if W else T38; house_(b, S, bead=.022)
+def turret38(b, g, rf=True, W=0.0, xs=(-2.1, 2.1), k=1.0, L=14.95, own=None):
+    ty, tz, H, Q = 1.5, 3.35, 3.5, W*.9; S = [(z, y0, x0+W, y1, x1+W, y2) for z, y0, x0, y1, x1, y2 in T38] if W else own or T38; house_(b, S, bead=.022)
     b.lathe([(0, -.16), (5.12+Q, -.16), (5.12+Q, -.05), (5.0+Q, 0), (5.0+Q, .3), (4.9+Q, .42), (4.3, .6), (0, .6)], ax='y', seg=72, mat='grey'); b.bolts(60, 5.06+Q, 0, -.05, 0, r=.035)
-    face = math.atan2(5.6-4.95, 2.4-.26); fz = lambda y: 5.6-(y-.26)*math.tan(face)
+    face = math.atan2(S[-1][0]-S[-2][0], S[-2][5]-S[-1][5]); fz = lambda y: S[-1][0]-(y-S[-1][5])*math.tan(face)
     for q in (1, -1):
         # rows of armour bolts along the knuckle and up the seams, the butt straps of her plates
         for i in range(26): z = lerp(-7.2, 4.4, i/25); x, y, a = on_slope(S, z, .1, q); b.push(T(x, y, z) @ RZ(-q*(pi/2-a))); b.lathe([(.05, 0), (.045, .035), (0, .04)], ax='y', seg=7, mat='grey'); b.pop()
