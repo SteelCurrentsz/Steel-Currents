@@ -24633,7 +24633,7 @@ Object.assign(SHIP_CLASSES, {
       reload: 90,
       detection: 1100, arming: 400, spread: 0.07, floodChance: 0.34,
       launch: {
-        eject: 9, stagger: 0.4, lanes: [-0.72, 0, 0.72], lie: 0.12, muzzle: 3.04,
+        eject: 9, stagger: 0.4, lanes: [-0.72, 0, 0.72], lie: -0.57, muzzle: 3.04,
         fish: { len: 7.2, r: 0.275, kind: 'mle26' },
       },
     },
