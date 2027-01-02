@@ -378,6 +378,7 @@ const GUNS = {
   mg13c: { as: 'aa13', fine: true, guns: 1, tris: 2000, barrelTris: 3200 },
   mg12s: { as: 'mg', guns: 1, tris: 600, barrelTris: 600 },
   t381r: { as: 'main', guns: 2, tris: 15000, barrelTris: 3600 },
+  t381s: { as: 'main', guns: 2, tris: 17000, barrelTris: 3600 },
   c152r: { as: 'sec', guns: 1, tris: 4200, barrelTris: 1100 },
   h102r: { as: 'dp', guns: 2, tris: 5200, barrelTris: 1800 },
   pp8r: { as: 'pom', guns: 8, tris: 7600, barrelTris: 4200 },

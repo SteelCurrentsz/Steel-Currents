@@ -14,7 +14,7 @@ export const LAMP_SEATS = {
   amagi: [['sl_jpn110',3.90,20.23,31.50,1,'Bridge, port'],['sl_jpn110',-3.90,20.23,31.50,-1,'Bridge, starboard'],['sl_jpn110',4.55,21.40,8.70,1,'Funnel, forward, port'],['sl_jpn110',-4.55,21.40,8.70,-1,'Funnel, forward, starboard'],['sl_jpn110',4.55,21.40,4.70,1,'Funnel, after, port'],['sl_jpn110',-4.55,21.40,4.70,-1,'Funnel, after, starboard']],
   aoba: [['sl_jpn110',4.45,10.96,-2.00,1,'Between her funnels, port'],['sl_jpn110',-4.45,10.96,-2.00,-1,'Between her funnels, starboard']],
   aquila: [['sl_eu120',-18.50,26.37,12.00,-1,'Island, forward'],['sl_eu120',-18.40,23.62,-14.40,-1,'Island, after']],
-  arkhangelsk: [['sl_gb44',3.75,15.75,-2.35,1,'Abaft her funnel, port'],['sl_gb44',-3.75,15.75,-2.35,-1,'Abaft her funnel, starboard'],['sl_gb20',5.00,17.82,9.90,1,'Bridge, port'],['sl_gb20',-5.00,17.82,9.90,-1,'Bridge, starboard']],
+  arkhangelsk: [['sl_gb44',4.35,16.27,4.00,1,'Abreast her funnel, port'],['sl_gb44',-4.35,16.27,4.00,-1,'Abreast her funnel, starboard'],['sl_gb44',3.65,17.57,0.70,1,'Abaft her funnel, port'],['sl_gb44',-3.65,17.57,0.70,-1,'Abaft her funnel, starboard']],
   atlanta: [['sl_us36',2.47,14.664,7.71,1,'Fore funnel, port'],['sl_us36',-2.47,14.664,7.71,-1,'Fore funnel, starboard'],['sl_us36',2.62,14.384,-7.77,1,'After funnel, port'],['sl_us36',-2.62,14.384,-7.77,-1,'After funnel, starboard']],
   b65: [['sl_jpn110',4.35,11.62,-0.50,1,'Funnel, port'],['sl_jpn110',-4.35,11.62,-0.50,-1,'Funnel, starboard']],
   balao: [['sl_us12',-0.62,5.97,9.13,-1,'Bridge, starboard']],

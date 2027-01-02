@@ -5275,7 +5275,7 @@ check('the Arkhangelsk is the Royal Sovereign: the Revenge\'s fifteen-inch, eigh
   assert.deepEqual(A.turrets.map((t) => t.guns), [2, 2, 2, 2]);
   assert.equal(A.secondary.caliber, 152);
   assert.equal(A.secondary.mounts.length, 8);
-  assert.deepEqual(A.aa.guns.map((g) => g.caliber), [102, 40, 12.7]);
+  assert.deepEqual(A.aa.guns.map((g) => g.caliber), [102, 40, 40, 20]);
 });
 
 check('the Fiji carries twelve 6-inch in four triples, eight 4-inch HA, two pom-poms and six tubes', () => {
