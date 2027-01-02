@@ -401,7 +401,7 @@ const GUNS = {
   t28c34f: { as: 'main', guns: 3, tris: 24000, barrelTris: 6500 }, aa30q: { as: 'aa30', guns: 4, tris: 5600, barrelTris: 4400 }, tt5g: { as: 'tubes', tubes: 5, tris: 20000, mouths: [-1.32, -0.66, 0, 0.66, 1.32].map((x) => [x, 1.355, 5.4]) },
   t20h: { as: 'main', guns: 2, tris: 16000, barrelTris: 6000 }, t20ha: { as: 'main', guns: 2, tris: 14000, barrelTris: 6000 },
   t20c34: { as: 'main', guns: 2, tris: 14000, barrelTris: 4000 }, t20c34a: { as: 'main', guns: 2, tris: 14000, barrelTris: 4000 },
-  t38c34: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, t38c34a: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 },
+  t38c34: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, t38c34a: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, t38c34q: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 },
   s15c28: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2500 }, dp105: { as: 'dp', guns: 2, tris: 6500, barrelTris: 2500 },
   t508: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 }, t508a: { as: 'main', guns: 2, tris: 16000, barrelTris: 5000 },
   t42c34: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 }, t42c34a: { as: 'main', guns: 3, tris: 18000, barrelTris: 6500 },
