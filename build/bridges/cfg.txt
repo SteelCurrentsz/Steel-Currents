@@ -25,13 +25,13 @@ ford o D 6.5
 fuso o D 4
 furutaka o D 5.5
 g3 F 22.3 Z 23.88 o D 4.2
-grafzeppelin o D 6
+grafzeppelin F 16.0 Z 57.05 D 6
 guangzhou o D 3.4 W 4.6
 hagen F 14.97 Z 28.75 o D 6
 hannover F 16.12 Z 31.4 o D 5.5
 hclass F 9.75 Z 20.35 o D 6
 hildebrand F 13.37 Z 33.65 o D 6
-hipper F 13.99 Z 43.9 o D 6
+hipper F 18.74 Z 26.3 D 2.9
 hornet o D 6
 hosho F 9.50 Z 58.9 o D 3.4
 hyuga F 18.47 Z 35.6 o D 6
@@ -86,11 +86,11 @@ sevastopol o D 4
 shimakaze F 9.75 Z 30.55 o D 3.4
 slava o D 4.8
 soldati D 4
-soryu F 16.95 Z 37.85 o D 4.5
+soryu o D 4.5
 sovremenny o D 5.5
 stalingrad D 5
 suzuya o D 5.5
-taiho F 18.85 Z 30.2 o D 5.5
+taiho o D 4.6
 maya F 17.55 Z 30.3 o D 5.5
 takao F 17.45 Z 30.7 o D 5.5
 tennessee F 15.92 Z 19.35 o D 6
@@ -129,7 +129,7 @@ tiger D 5.4
 tosa F 18.1 Z 32.3 o D 6
 agano F 13.65 Z 26.55 o D 3.4
 tenryu F 11.00 Z 46.55 o D 3.4
-shokaku F 19.18 Z 45.5 o D 5.5
+shokaku o D 4.6
 alaska F 13.32 Z 24.85 o D 6
 indianapolis F 17.17 Z 27.95 o D 6
 pennsylvania F 19.27 Z 21.85 o D 6
@@ -138,5 +138,5 @@ texas F 17.52 Z 28.35 o D 6
 lexington F 24.20 Z 41.75 o D 6
 ticonderoga F 15.47 Z 26.45 o D 6
 burke F 17.37 Z 25.95 o D 6
-spee F 17.02 Z 24.16 o D 6
-scheer F 14.67 Z 26.3 o D 6
+spee F 8.72 Z 40.9 o D 3
+scheer F 8.72 Z 40.9 o D 3

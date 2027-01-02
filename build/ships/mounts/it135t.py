@@ -4,10 +4,15 @@ def spec(name, n, gap, **k): return dict(dict(name=name, category='Secondary bat
             view=2.3, centre=(0, .7, 1.7), ortho=17, side=(0, .8, 1.5), hero=(-6.2, 7.4, 3.0), hero2=(5.9, 7.2, 3.3), rear=(-5.2, -7.4, 3.9), show=12, check_elev=True, clear_r=0, gap=.008, mz=1.9), **k)
 SPEC = spec('135 mm/45 triple turret, OTO 1937 (Duilio class)', 3, 1.33)
 GX = (-1.33, 0, 1.33); Z0 = .52
+class House(Shell):
+    def slot(s, g, w=None, out=0):
+        "the slot as the photograph has it: square at the foot, its corners only just rounded"
+        O = Shell.slot(s, g, w, out); w = w or s.w; k = 12 if not U.LOD else 5; z0 = s.low; c = V((g, s.fy(z0), z0))+s.uf*s.w; r = s.w*.24+(w-s.w); m = k//2+(k % 2); f = lambda t: V((w-r+r*math.cos(t), -(w-r)-r*math.sin(t)))
+        R_ = [f(pi/2*i/(m-1)) for i in range(m)]; P = ([V((w, 0))] if k % 2 == 0 else [])+R_+[V((-p.x, p.y)) for p in R_[::-1]]; return O[:1]+[c+X*p.x+s.uf*p.y for p in P]+O[k+2:]
 def walls(O, toe, top, GX, w, low, high, crest=(-1.79, 2.96), rear=2.66):
     "O: the plan's corners (y, half width), rear to front; the walls stand upright, the roof climbs from the face to its crest and falls aft"
     yr = O[0][0]; rz = lambda y: lerp(crest[1], top[1], (y-crest[0])/(top[0]-crest[0])) if y > crest[0] else lerp(rear, crest[1], (y-yr)/(crest[0]-yr))
-    return Shell([(y, toe[1], x, rz(y)-.05, x-.05, rz(y)) for y, x in O], toe, (toe[2], top[1]-.05), (top[0], top[1], toe[2]-.05), GX, w, low, high)
+    return House([(y, toe[1], x, rz(y)-.05, x-.05, rz(y)) for y, x in O], toe, (toe[2], top[1]-.05), (top[0], top[1], toe[2]-.05), GX, w, low, high)
 A = walls([(-4.30, 1.15), (-4.03, 2.45), (-1.79, 3.00), (-.40, 3.18), (.45, 3.02)], (2.16, Z0, 2.40), (1.80, 2.76), GX, .385, .68, 1.38)
 def turret(S, A, GX, ring_, raft=True, bottles=True, plinth=None):
     hi = not U.LOD; sg = U.sg; kk = 7 if hi else 3; T0 = V(S['trunnion']); TY, TZ = T0.y, T0.z; L = S['muzzle']; base = Part('Base_Static'); h = Part('Housing_Static'); g = Part('Elev_Group', T0); bars = []; cb = .012 if hi else 0; B = lambda n, u, p: F_(p, n, u); R = ring_; yk = A.YR/-4.30

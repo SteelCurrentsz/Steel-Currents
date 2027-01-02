@@ -45,11 +45,11 @@ say so in their first line. In the files only: never in the game.
 - [x] Mogami (25 Dec 2026)
 - [x] Yodo (25 Dec 2026)
 - [x] Ōyodo (25 Dec 2026)
-- [x] Akagi (25 Dec 2026)
+- [x] Akagi (Remodeled) (25 Dec 2026; over the owner's pictures 2 Jan 2027)
 - [x] Ryujo (25 Dec 2026)
-- [x] Shinano (25 Dec 2026; drawn again in full detail 26 Dec)
+- [x] Shinano (Remodeled) (25 Dec 2026; again 2 Jan 2027, over the owner's pictures)
 - [x] Littorio, the Roma till 2 Jan 2027 (25 Dec 2026; drawn again over the owner's pictures 2 Jan 2027, `roma.py`, `roma_lines.py`, `roma_up.py`, `roma_fc.py`)
-- [x] Trento (25 Dec 2026)
+- [x] Trento (25 Dec 2026), (Remodeled) 2 Jan 2027 off the owner's pictures of her (`trento_up.py`)
 - [x] Andrea Doria (25 Dec 2026)
 - [x] Cesare Borgia (25 Dec 2026)
 - [x] Aquila (25 Dec 2026)
@@ -108,7 +108,7 @@ The owner's list of 26 Dec 2026, twenty-four Japanese ships, their bridges and u
 real plate shapes off photographs of detailed models, no boxes and cylinders standing for them.
 
 - [x] Takao (26 Dec 2026)
-- [x] Maya (26 Dec 2026), with the tall bridge she was built with (`maya_bridge.py`)
+- [x] Maya (26 Dec 2026), (Remodeled) 2 Jan 2027 off the owner's pictures of the Takao (`maya_up.py`)
 - [x] Mutsu (26 Dec 2026), as in 1933 with her two funnels (`mutsu_bridge.py` is her pagoda)
 - [x] Kongō (Remodeled) (26 Dec 2026; again 31 Dec 2026, over the owner's pictures), as in December 1941 (`kongo_bridge.py` is her tower)
 - [x] Amagi (26 Dec 2026), as she might have been rebuilt (`amagi_bridge.py` is her tower)
@@ -128,9 +128,9 @@ real plate shapes off photographs of detailed models, no boxes and cylinders sta
 - [x] Tenryū (26 Dec 2026), the same hull at her size, mats round her gun tubs, open banks of three (`tenryu.py`)
 - [x] Yūbari (26 Dec 2026), the swept funnel and the tripod bridge, a twin 14 cm gunhouse of her own (`yubari.py`)
 - [x] Hōshō (26 Dec 2026), a carrier’s deck on posts and lattices over the 5,500-ton cruisers’ form, her bridge a band of windows under it (`hosho.py`)
-- [x] Sōryū (26 Dec 2026), her long cruiser hull, her island stage by stage, two funnels turned down to starboard (`soryu.py`, `soryu_lines.py`)
-- [x] Shōkaku (26 Dec 2026), her own long flared hull with a bulb at its foot, the Sōryū’s makers on her numbers, a narrow island of four stages under a Type 21 radar (`shokaku.py`, `shokaku_lines.py`)
-- [x] Taihō (26 Dec 2026), her own full-height hull with the hurricane bow, cupped 10 cm sponsons, the island swelling out of her side, its four stages drawn wall by wall and the funnel leaning 26° over its pierced curtain (`taiho.py`, `taiho_island.py`, `taiho_lines.py`)
+- [x] Sōryū (Remodeled) (26 Dec 2026; again 2 Jan 2027, over the owner's five pictures), her long cruiser hull, her island stage by stage, two funnels turned down to starboard (`soryu.py`, `soryu_lines.py`)
+- [x] Shōkaku (Remodeled) (26 Dec 2026; again 2 Jan 2027, over the owner's five pictures), her own long flared hull with a bulb at its foot, the Sōryū’s makers on her numbers, a narrow island of four stages under a Type 21 radar (`shokaku.py`, `shokaku_lines.py`)
+- [x] Taihō (Remodeled) (26 Dec 2026; again 2 Jan 2027, over the owner's five pictures), her own full-height hull with the hurricane bow, cupped 10 cm sponsons, the island swelling out of her side, its four stages drawn wall by wall and the funnel leaning 26° over its pierced curtain (`taiho.py`, `taiho_island.py`, `taiho_lines.py`)
 
 ## The thirty American ships
 
@@ -174,11 +174,11 @@ about their decks `usn_walls.py`.
 
 The owner's list of 27 December 2026.
 
-- [x] Admiral Graf Spee, Admiral Scheer (`raiders.py`, `spee.py`, `scheer.py`)
-- [x] Admiral Hipper, as she was in 1942 and 1943 (`hipper.py`)
+- [x] Admiral Graf Spee, Admiral Scheer (Remodeled) (traced off the owner's pictures 2 Jan 2027: `panzer.py`, `panzer_up.py`, `spee.py`, `scheer.py`)
+- [x] Admiral Hipper (Remodeled) (late in the war; traced off the owner's pictures 2 Jan 2027: `hipper.py`, `hipper_up.py`)
 - [x] Beowulf, Frithjof, as they might have been finished (`beowulf.py`, `frithjof.py`)
 - [x] Hagen, Hildebrand, as they might have been finished (`hagen.py`, `hildebrand.py`)
-- [x] Graf Zeppelin, as she might have been commissioned (`grafzeppelin.py`, her hull in `grafzeppelin_lines.py`)
+- [x] Graf Zeppelin (Remodeled) (as she might have been commissioned; traced off the owner's pictures 2 Jan 2027: `grafzeppelin.py`, `grafzeppelin_up.py`, her hull in `grafzeppelin_lines.py`)
 - [x] Z1 Leberecht Maass (`z1.py`, her hull in `z1_lines.py`, with `zerstoerer.py`)
 - [x] Z-57, the Type 1944 that was never finished (`z57.py`, her hull in `z57_lines.py`, with `zerstoerer.py`)
 - [x] Type VIIC and Type VIIC/41 (`type7c.py`, `type7c41.py`, their hull and tower in `type7.py`)

@@ -4691,7 +4691,7 @@ check('the Sōryū is armed as she was: six twin 12.7 cm and fourteen twin 25 mm
   surveyedArcsHold('soryu');
 });
 
-check('the Akagi is armed as she was: six 20 cm casemates, six twin 12 cm and fourteen twin 25 mm', () => {
+check('the Akagi is armed as she was: six 20 cm on her quarters, six twin 12 cm and fourteen triple 25 mm', () => {
   const cls = SHIP_CLASSES.akagi;
   assert.deepEqual(cls.turrets.map((t) => t.guns), [1, 1, 1, 1, 1, 1]);
   assert.equal(cls.gun.caliber, 200);
@@ -4702,7 +4702,7 @@ check('the Akagi is armed as she was: six 20 cm casemates, six twin 12 cm and fo
   assert.equal(cls.secondary.mounts.reduce((n, m) => n + m.guns, 0), 12);
   const mounts = lightMounts(cls);
   assert.equal(mounts.length, 14);
-  assert.ok(mounts.every((m) => m.guns === 2), 'her 25 mm are not twins');
+  assert.ok(mounts.every((m) => m.guns === 3), 'her 25 mm are not triples');
   surveyedArcsHold('akagi');
 });
 
@@ -5275,7 +5275,7 @@ check('the Arkhangelsk is the Royal Sovereign: the Revenge\'s fifteen-inch, eigh
   assert.deepEqual(A.turrets.map((t) => t.guns), [2, 2, 2, 2]);
   assert.equal(A.secondary.caliber, 152);
   assert.equal(A.secondary.mounts.length, 8);
-  assert.deepEqual(A.aa.guns.map((g) => g.caliber), [102, 40, 12.7]);
+  assert.deepEqual(A.aa.guns.map((g) => g.caliber), [102, 40, 40, 20]);
 });
 
 check('the Fiji carries twelve 6-inch in four triples, eight 4-inch HA, two pom-poms and six tubes', () => {
@@ -7408,11 +7408,11 @@ check('the KMS Admiral Scheer is commissioned after the Admiral Graf Spee, armed
   const flak = (cal) => cls.aa.guns.filter((g) => g.caliber === cal).flatMap((g) => g.mounts);
   assert.equal(flak(105).length, 3, 'she has not three 10.5 cm twins');
   assert.ok(flak(105).every((m) => m.guns === 2));
-  assert.equal(flak(37).length, 4, 'she has not four 3.7 cm twins');
-  assert.equal(flak(40).length, 4, 'she has not her four 4 cm');
-  assert.equal(flak(40).filter((m) => m.turret).length, 2, 'her turret roofs carry no 4 cm');
-  assert.equal(flak(20).filter((m) => m.guns === 4).length, 8, 'she has not her eight 2 cm fourfolds');
-  assert.equal(flak(20).filter((m) => m.guns === 1).length, 6, 'she has not her six 2 cm singles');
+  assert.equal(flak(37).filter((m) => !m.turret).length, 4, 'she has not four 3.7 cm twins on her decks');
+  assert.equal(flak(37).filter((m) => m.turret).length, 4, 'she has not two 3.7 cm twins on each turret roof');
+  assert.ok(flak(37).every((m) => m.guns === 2));
+  assert.equal(flak(20).filter((m) => m.guns === 4).length, 16, 'she has not her sixteen 2 cm fourfolds');
+  assert.equal(flak(20).filter((m) => m.guns === 1).length, 8, 'she has not her eight 2 cm singles');
   // And her catapult and her Arados.
   assert.ok(cls.planes && cls.planes.catapult && cls.planes.type === 'arado', 'she carries no Arado to throw off');
   assert.equal(cls.datasheet.aircraft, cls.planes.squadrons * cls.planes.perSquadron);
@@ -7421,9 +7421,9 @@ check('the KMS Admiral Scheer is commissioned after the Admiral Graf Spee, armed
   assert.equal(built.secMounts.length, 8);
   assert.equal(built.aaMounts.length, lightMounts(cls).length);
   assert.equal(built.torpMounts.length, 2);
-  // The 4 cm on her turret roofs ride round with their turrets.
+  // The 3.7 cm on her turret roofs ride round with their turrets.
   const riders = built.aaMounts.filter((m) => m.userData.ride);
-  assert.equal(riders.length, 2, `${riders.length} of her guns ride on her turrets`);
+  assert.equal(riders.length, 4, `${riders.length} of her guns ride on her turrets`);
   assert.deepEqual([...new Set(riders.map((m) => m.userData.ride.turret.userData.name))].sort(), ['Anton', 'Bruno']);
   // Every mounting of hers stands on her deck.
   built.group.updateMatrixWorld(true);
@@ -7442,8 +7442,8 @@ check('the KMS Admiral Scheer is commissioned after the Admiral Graf Spee, armed
   };
   for (const [kind, list] of Object.entries(SCHEER_SEATS)) {
     for (const st of list) {
-      // Her roof 4 cm stand on her turrets, which train.
-      if (kind === 'bofors' && Math.abs(st.x) < 1) continue;
+      // Her roof 3.7 cm stand on her turrets, which train.
+      if (kind === 'aa37m') continue;
       const top = scheerSurfaceY(st.x, st.z);
       const deck = top > st.y + 3 ? under(st.x, st.y, st.z) : top;
       assert.ok(Math.abs(deck - st.y) < 1.5 || deck < st.y + 0.05,
@@ -7468,7 +7468,7 @@ check("a 4 cm on the Admiral Scheer's turret roof goes round with its turret", (
     'the gun left the roof it stands on');
 });
 
-check('the Admiral Graf Spee and the Admiral Scheer are sisters, each with the tower and the flak that were hers', () => {
+check('the Admiral Graf Spee and the Admiral Scheer are sisters, of one tower and funnel, each with the turrets and the flak that were hers', () => {
   const spee = SHIP_CLASSES.spee;
   const scheer = SHIP_CLASSES.scheer;
   // The same hull, the same main and secondary batteries, the same tubes.
@@ -7481,18 +7481,20 @@ check('the Admiral Graf Spee and the Admiral Scheer are sisters, each with the t
   const count = (cal, n) => guns.filter(({ g, m }) => g.caliber === cal && m.guns === n).length;
   assert.deepEqual([count(105, 2), count(37, 2), count(20, 1), guns.length], [3, 4, 10, 17]);
   assert.ok(!guns.some(({ m }) => m.turret), 'she carries a gun on a turret roof');
-  // Her tower is flat-sided and broad; the Scheer's is a tube with stages round it, so abreast its bare length it is the slimmer.
-  const across = (build, y) => {
+  // One tower, flat-sided and broad; but the Graf Spee's turrets are smooth round hoods and the Scheer's flat plates with tubs on them.
+  const across = (build, y, z) => {
     const g = build().group;
     g.updateMatrixWorld(true);
     const meshes = [];
     g.traverse((o) => { if (o.isMesh && !o.userData.inside) meshes.push(o); });
-    const rc = new THREE.Raycaster(new THREE.Vector3(30, y, 21.4), new THREE.Vector3(-1, 0, 0));
+    const rc = new THREE.Raycaster(new THREE.Vector3(30, y, z), new THREE.Vector3(-1, 0, 0));
     const hit = rc.intersectObjects(meshes, false)[0];
     return hit ? hit.point.x : -99;
   };
-  assert.ok(across(buildSpee, 19.0) > 2.2, 'the Graf Spee has no broad tower');
-  assert.ok(across(buildSpee, 17.6) - across(buildScheer, 17.6) > 0.4, 'the two are drawn with one tower');
+  assert.ok(across(buildSpee, 17.6, 21.4) > 1.8, 'the Graf Spee has no broad tower');
+  assert.ok(Math.abs(across(buildSpee, 17.6, 21.4) - across(buildScheer, 17.6, 21.4)) < 0.05, 'the two are not drawn with one tower');
+  const roof = spee.turrets[0].my + 3.4;
+  assert.ok(across(buildScheer, roof, 45.2) - across(buildSpee, roof, 45.2) > 1, 'the two are drawn with one turret');
 });
 
 for (const [id, build] of [['scheer', () => buildShip('scheer')], ['spee', () => buildShip('spee')]]) {
@@ -11401,11 +11403,13 @@ check('the elevation her guns are laid at goes over the wire', () => {
   // The forward pair bear and are up on the solution; the after pair cannot
   // train through her own bridge and come down to the loading angle instead of
   // standing there pointing at the sky over it.
-  const up = near.te.filter((e) => e > 0.1);
+  // (At the stop one of them may have to lift a little, to clear what stands
+  // in front of it there: 0.12 rad at most, where the solution is 0.27.)
+  const up = near.te.filter((e) => e > 0.2);
   assert.equal(up.length, 2,
     `${up.length} of her ${near.te.length} turrets are laid on a target nine `
     + `kilometres dead ahead: ${near.te.join(', ')}`);
-  const down = near.te.filter((e) => e <= 0.1);
+  const down = near.te.filter((e) => e <= 0.2);
   assert.ok(down.every((e) => e > 0),
     'a turret that cannot bear has dropped its guns below the horizontal');
 

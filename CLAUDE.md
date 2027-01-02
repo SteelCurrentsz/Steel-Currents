@@ -2038,7 +2038,7 @@ before picking, and take only your own side's:
   King George V: her own model now (below).
   Graf Zeppelin: the game's own model now (`build/ships/grafzeppelin.py`),
   asMade, floated so that her keel fittings are her lowest point (draught
-  8.57 in her prepare script), or her flight deck's plates miss their profile.
+  10.15 in her prepare script), or her flight deck's plates miss their profile.
 - Guns turn on their rings (12 Dec 2026, the owner's G3 shot): kriss-hull
   seats a mounting at the middle of its foot, and a gunhouse that overhangs
   aft has that well abaft its barbette, so trained it swung off its ring
@@ -2948,6 +2948,18 @@ sister's body (`renown_lines.py`): change that and rebuild both. Her rail stops 
 ends are where `sternGearFits.js` has her screws: further out they cut the rudder. `tri4`, `ha4` and `vick05` in `royalnavy.py` came with her. Her 4-inch
 triples are `role: 'dp'`: `sheet.py` writes `'aa'`, so put it back after every run.
 
+The Admiral Hipper (`hipper.py`, `hipper_up.py`; 2 Jan 2027) is laid out over the owner's five pictures. Her admiral's bridge (`AB`) is hollow, her shaft cut
+back behind it, as that is where the captain stands: move it and its rows in `spots.txt` and `cfg.txt` move. Her catapult's stand is `CAT`. A loft shuts an open run
+with a chord across it: use `sheet_` for a bulwark's two leaves, and `near_` in PARTS to have a part's plates settled close to. Seven other German ships import from `hipper.py`: run them after a change.
+
+The Admiral Graf Spee and the Admiral Scheer (`panzer.py`, `panzer_up.py`, `spee.py`, `scheer.py`; 2 Jan 2027) are one hull and one set of upperworks, laid out over the owner's
+pictures; the Scheer has her own turrets, roof tubs and sixteen fourfold 2 cm. The captain stands on the open bridge round the front of the forecastle house (`BB`, `BF`). `sheet.py` does not write
+torpedo mounts: theirs are by hand in `shared/ships.js`. The game's catapult girder (stowed at 0.95) swings just over their after boats (`launch_`): run `catapult-audit.mjs` after moving either.
+
+The Graf Zeppelin (`grafzeppelin.py`, `grafzeppelin_up.py`; 2 Jan 2027) is laid out over the owner's five pictures: flight deck 13.4 m up, one long low island, its conning house (floor 16.0) the
+captain's bridge, three lifts at z 57, -20.4 and -88. Keep the lifts, `touchdown` and `runHeight` with her deck. Left off on purpose: the pictures' deck markings (the game lays its own planking) and the two
+folding davits over her catapult tracks, which stood in the take-off's way. Sixteen 3.7 cm, thirty-six 2 cm.
+
 The Leviathan (`build/ships/leviathan.py`, `render/leviathan.js`) is invented, on her navy's practice of the forties. Her lines are made up
 (`leviathan_lines.py`: the Lion's sections on a cruiser's keel and deck). Her tower, directors, masts, funnels and cranes are the Vanguard's, drawn at
 that ship's levels and moved (`Q_`, `DT`, `DU`, `DY`). Her 8-inch turret is `turret6t` with `quad` set, scaled by `K8`; her 6-inch the 5.25-inch scaled by `K6`.
@@ -3000,6 +3012,10 @@ as saved load outs know her by it. She is laid out over the owner's three pictur
 leaves the plain deck out under them): laid over it they flickered. A dozen other ships' scripts take `sight`, `scuttle`, `strake`, `one_anchor`, `solid`, `round_` and
 `catapult_seat_low` from `roma.py`. Her catapult's turntable is right aft (`CZ`) and its long end rides the curved rail: move it and her fit, `run` and arcs follow.
 The Guangzhou and the Charles de Gaulle (2 Jan 2027) are laid out the same way. The Charles de Gaulle has no tractors or cars on her deck (owner's word).
+The Akagi, Sōryū, Shōkaku, Taihō and Shinano (2 Jan 2027) are laid out the same way: `<ship>_form.py` is the hull (`stepform.StepHull` over the old body under water), `<ship>_up.py`
+all that stands on it, `<ship>42.py` the old script, which others still import: **leave it**. Their lifts are a little larger than in the pictures, so that the aircraft fit. The Taihō's crane stands
+at her deck's edge, not on the deck as her picture has it: aeroplanes run there. A boat drawn into a piece with others can come out inside out: give each a piece of its own (`afloat` in taiho_up.py). The Shinano's after lift lies where her aircraft catch their wires, as the pictures have it, so her forward one works them (`strike: 0`);
+her starboard side under the deck is worked out from her port side.
 A Sadral's six cells are `mistral` in `shared/launch.js`: a test measures them off her model.
 
 There are no naval mines: they were taken out and the S-100 is a torpedo boat.
@@ -3255,7 +3271,7 @@ untouched.
 - Italian guns of 2 Jan 2027, on no ship either: `it135t.py` (the Duilios' 135 mm triple off a photograph; `turret()` and `walls()` there also make `it135d`, the maker's drawing of the twin, and `it135s`, the Aquila's single), `it65` (the Aquila's 65 mm off a photograph, and with `HOUSE` the Borgia's roofed 75 mm, `it75`), `it37s`, `it13`, `it90t` (the 90 mm mount opened out for two), `it20s` (a six-barrelled 20 mm drawn for the game, no photograph reached), and two never built, `it457` on `it381` and `it254` on `it320`.
 - Dutch and Argentine guns of 2 Jan 2027, `build/ships/xn_mounts.py`, on no ship: `n15t.py` (De Ruyter's 150 mm twin off five photographs; `Square` a `Shell` with square-ended slots, `pit()` the dark behind one; `n15s` the single), `n40` (her 40 mm Bofors twin off the 1938 photograph), `n13` (her .50 twin, drawn for the game, no near photograph found), `arg152` (the San Martin's twin, the Brooklyn's triple made a gun narrower; her triple is `t6br`).
   `oldturret`'s `Hull`, whose `cr` now bends the roof), `fr130` (`turret()`, the Dunkerque's 130 mm in one or two slots: `fr130d`), `fr57` (Jean Bart's 57 mm gun house), `fr138t` (the Mogador's house a gun wider), `fr24q` (the 330 mm a size down), `fr155` (on `rncas`), `fr75`, `fr37s`.
-  high-angle mountings: `jp89`, `jp76t`, `jp12s`, `jp12t`, `jp127s`, `jp8s`), `jp25.py` (the 25 mm Type 96 without its shield: `jp25t`, `jp25d`, `jp25s`, and the `jp13t`), `jp40v` (Mutsu's Vickers) and `jp40b` (the Type 5, two of `bof1`'s guns).
+  high-angle mountings: `jp89`, `jp76t`, `jp12s`, `jp12t`, `jp127s`, `jp8s`), `jp89a.py` (the same twin on its open mounting, model A1, the `d127k`: the layers' cab to port, the motor house to starboard, the bent fender, off five photographs; `shell()` bends a plate along a line, `on()` stands a fitting on it; `jp89b` is it with the breech cover, `d127l`), `jp25.py` (the 25 mm Type 96 without its shield: `jp25t`, `jp25d`, its carriage off one photograph from behind and one from ahead, `jp25s`, and the `jp13t`), `jp40v` (Mutsu's Vickers) and `jp40b` (the Type 5, two of `bof1`'s guns).
   Casemates `jp14c`, `jp15c`, `jp20c` use `rncas.casemate()`. `jp51` and `jp31` (off `turret46`), `jp203t` and `jp150t` (off `turret155`) were never built, `scaled.py` takes them a size up or down. `jp152t` and `jp14t` are plated houses on `trshield`. The Amagi's, Yumihari's, Tosa's and Owari's 41 cm is the Nagato's `t41j`, which was made for the Tosa.
 - `fine: true` in `GUNS` packs a mounting in millimetres (0x20000000 in its head, `packPieceCompact` and `decodePiece`): in the usual
   centimetres rivets, window frames and 12 mm plates run into one another and show black. A piece holds 65535 points at
