@@ -3182,6 +3182,9 @@ untouched.
   cruisers' triple, `t15g` the battleships' 15 cm twin, all five on `mounts/gerturret.py` (few flat plates, slots running into the roof, a curved shutter
   behind each gun); `h105g` (10.5 cm twin), `m37t` (3.7 cm twin), `m20q` (2 cm Flakvierling behind its three plates), `s127g` (the destroyers' 12.7 cm);
   tubes `tt53q` and `tt53t` (`mounts/tubes53.py`, the inner barrels set back 30 cm, so their `mouths` differ).
+  2 Jan 2027 (on no ship yet): `t28p` and `s15g` the Graf Spee's 28 cm triple and 15 cm single, `t15z` the Graf Zeppelin's 15 cm twin casemate, `d128t` the 12.8 cm twin off the Type 41's plans;
+  the turrets never built, `t30t`, `t30q` (30.5 cm), `t42t` (42 cm), `t50g` (50.8 cm), are the Scharnhorst's and the Bismarck's houses made wider and carried up by `mounts/gerbig.py`; `g88u` (U-boats' 8.8 cm),
+  `a55g` (5.5 cm twin), `a40g` (Flak 28, its Bofors in `mounts/bof1.py` for other navies' singles), `a37x`/`a37y` (3.7 cm M42, `mounts/ger37k.py`), `a30g` (3 cm quad on `flak20.build(heavy)`), `a20x`/`a20y`/`a20z` (2 cm, `mounts/ger20k.py`).
 - The British ones, `build/ships/rn_mounts.py` (1 Jan 2027, all on no ship): turrets `t15n` Queen Elizabeth, `t14q3` and `t14t2` King George V's quad and twin,
   `t16n1` Nelson, `t8c` County, `t6r3` the Towns' and Colonies' triple, `d525` the 5.25-inch twin; open-backed `t47t` (Tribal's 4.7-inch twin), `t4t` (4-inch
   Mark XIX), `pom8v` (eight barrels; `pom8` is an older, plainer one, `Barrel_Recoil_01` to `08`); tubes `tt21bq` and `tt21b5` (`mounts/rntubes.py`). Shared: `rnturret.py`, `rn14.py` (flat
@@ -3194,9 +3197,14 @@ untouched.
 - The Italian ones, `build/ships/rm_mounts.py` (1 Jan 2027, all on no ship): turrets `t381v` Littorio, `t320v` and `t320u` the rebuilt Cavours and Dorias, `t203v` Zara, `t152v` Garibaldi;
   guns `d120i`, `d100i`, `h90s`, `aa37b`, `aa20b`; `tt533i` the 533 mm triple tubes. The turrets share `mounts/itturret.py` (`Raked`: a house whose face, knee and roof are laid off a few stations).
   `regia.py` keeps the earlier, plainer guns that the Italian ships carry today.
-- The Soviet ones, `build/ships/vmf_mounts.py` (1 Jan 2027, all on no ship): turrets `t305g` Gangut, `t180k` Kirov, `t152k` Chapayev; guns `d130s` (B-13), `d100s` (B-34),
+- The Soviet ones, `build/ships/vmf_mounts.py` (1 Jan 2027, all on no ship): turrets `t305g` Gangut, `t180m` Kirov, `t152k` Chapayev; guns `d130s` (B-13), `d100s` (B-34),
   `d85s` (90-K), `aa37n` (V-11 twin), `aa37o` (70-K), `aa45s` (21-K); `tt533s` the 533 mm triple tubes with their closed cab (drawn without a photograph of the mount). The 180 and 152 mm share
   `mounts/sovturret.py`, the 130 mm's rolled shield is `mounts/rollshield.py`. `soviet.py` keeps the earlier, plainer guns that the Soviet ships carry today.
+  2 Jan 2027, traced off published drawings because these ships were never finished (on no ship yet): the Sovetsky Soyuz's `t406u` (MK-1), `d152u` (MK-4), `d100m` (MK-14) and `q37m` (46-K); the
+  Kronshtadt class's `t305k` (MK-15); the Stalingrad's `t305z` (SM-31) and `d130b` (BL-109A), these two off the museum's model as well. `sovturret.Kneed` is a house whose face stands upright to a
+  knee and lies back above it, its slots running over the knee and along the roof.
+  The rest of the Soviet ships' guns (2 Jan 2027, on no ship yet): `q45z` (SM-20-ZIF) and `q25w` (BL-120, no photo found), `d100c` (SM-5-1, Chapayev), `t406w` and `d130w` (the Ushakov's, off the
+  game ship's own shape: no photo or drawing of them exists), and of today's navy `d130k` (AK-130), `d100a` (AK-100), `q30k` (AK-630), `q30c` (Kashtan, guns only, its missile tubes left off), `mg12d` (DShK).
 - The big Japanese turrets were redrawn finer on 1 Jan 2027 at Samantha's word: `mounts/jdetail.py` (bolted thick plates, pierced port hoods, pleated canvas, rangefinder heads, backs) for the 46, 41 and 36 cm,
   `mounts/jcruiser.py` on top of it for the curved-face 20.3 and 15.5 cm. `hoodturret.py` still gives those their face curve and slots.
 - Traced turrets (1 Jan 2027, Samantha: "TRACE OUT EXACT PHOTOS"): `mounts/traced.py` holds the houses laid off a photograph. The camera is solved from marks on the picture together with the
