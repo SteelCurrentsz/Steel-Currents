@@ -301,7 +301,7 @@ def cranes(out):
 
 
 # ---- her hangar, its catapult's seat and the floats along its roof --------------------------------------------------------------------------------
-HG = 5.15
+HG = 5.05
 def hangar(out, V):
     "V: where the fourfold 2 cm beside it stand"; V = V[:3]
     A = P('Hangar'); out.append(A); A.crease = 26; o = [(4.6, -37.9), (HG, -37.3), (HG, -12.2), (4.6, -11.6)]; body(A, mirror(o), D1-.01, HR, lid=False); hh = lambda x: HR+(HT-HR)*(1-min(1, max(0, (abs(x)-3.6)/(HG-3.6)))**1.3)
@@ -312,7 +312,7 @@ def hangar(out, V):
         for i in range(6): raft(A, T(s*(HG+.22), HR+.62, -12.55-2.86*i) @ RZ(s*-pi/2+s*.06), 1.5, 2.6); [A.beam((s*HG, HR-.05, -12.55-2.86*i+e), (s*(HG+.42), HR-.12, -12.55-2.86*i+e), .08, .1, 'grey') for e in (-.8, .8)]
         scut(A, (HG, -37.3), (HG, -12.2), 11.5, (.2, .44, .66, .86)) if s > 0 else None; scut(A, (HG, -37.3), (HG, -12.2), 9.9, (.16, .36, .48, .58)) if s > 0 else None
         # the recessed door near its after end, under a rounded head
-        q = [(-34.6+a, b) for a, b in [(1.15, D1+.1), (1.15, D1+3.4)]+[(.35+.8*math.cos(t), D1+3.4+.8*math.sin(t)) for t in [pi/2*k/6 for k in range(7)]]+[(-.9, D1+4.2), (-1.15, D1+3.9), (-1.15, D1+.1)]]; A.side(q if s > 0 else q, .22, s*(HG+.06), mat='grey'); A.side([(a*.93+-34.6*.07, D1+.1+(b-D1-.1)*.95) for a, b in q], .06, s*(HG+.19), mat='smooth')
+        q = [(-34.6+a, b) for a, b in [(1.15, D1+.1), (1.15, D1+3.4)]+[(.35+.8*math.cos(t), D1+3.4+.8*math.sin(t)) for t in [pi/2*k/6 for k in range(7)]]+[(-.9, D1+4.2), (-1.15, D1+3.9), (-1.15, D1+.1)]]; A.side(q if s > 0 else q, .2, s*(HG-.02), mat='grey'); A.side([(a*.93+-34.6*.07, D1+.1+(b-D1-.1)*.95) for a, b in q], .05, s*(HG+.09), mat='smooth')
         ladder(A, s*HG, D1+.3, HR, -32.4, X); rail_(A, [(s*(HG-.1), -29.6), (s*(HG-.1), -37.2), (s*4.6, -37.8), (s*.4, -37.8)], HR+.05, 1.0, 1.35)
         for c in (-16.5, -21.5): A.box(1.5, .5, 1.0, s*2.6, HT+.15, c, .12, 'grey')
         # the catapult officer's stand out at the side on struts, and the fourfold 2 cm's tub under it
