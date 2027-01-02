@@ -125,7 +125,7 @@ export const LAMP_SEATS = {
   sboat: [['sl_ger60',0,3.35,3.62,0,'Bridge']],
   scharnhorst: [['sl_ger150',0,22.83,18.75,0,'Tower'],['sl_ger150',4.75,17.62,-5,1,'Funnel, port'],['sl_ger150',-4.75,17.62,-5,-1,'Funnel, starboard'],['sl_ger150',2.75,17.12,-39.3,1,'Mainmast, port'],['sl_ger150',-2.75,17.12,-39.3,-1,'Mainmast, starboard']],
   scheer: [['sl_ger150',0.00,19.82,25.20,1,'Tower'],['sl_ger150',3.55,16.62,4.60,1,'Funnel, forward port'],['sl_ger150',-3.55,16.62,4.60,-1,'Funnel, forward starboard'],['sl_ger60',1.50,16.62,-2.00,1,'Funnel, after port'],['sl_ger60',-1.50,16.62,-2.00,-1,'Funnel, after starboard']],
-  sevastopol: [['sl_eu120',3.40,16.30,5.30,1,'Fore funnel, port'],['sl_eu120',-3.40,16.30,5.30,-1,'Fore funnel, starboard'],['sl_eu120',3.20,15.70,-29.30,1,'After funnel, port'],['sl_eu120',-3.20,15.70,-29.30,-1,'After funnel, starboard']],
+  sevastopol: [['sl_eu120',4,17.62,11.4,1,'Fore funnel, port'],['sl_eu120',-4,17.62,11.4,-1,'Fore funnel, starboard'],['sl_eu120',2.9,16.32,-27,1,'After funnel, port'],['sl_eu120',-2.9,16.32,-27,-1,'After funnel, starboard']],
   shimakaze: [['sl_jpn60',1.45,12.22,26.25,1,'Bridge port'],['sl_jpn60',-1.45,12.22,26.25,-1,'Bridge starboard'],['sl_jpn110',0.00,7.85,-16.50,1,'Lamp tower']],
   shinano: [['sl_jpn110',21.70,12.42,9.00,1,'Deck edge, port'],['sl_jpn110',21.70,12.42,-20.00,1,'Deck edge, port'],['sl_jpn110',-21.70,12.42,-30.60,-1,'Deck edge, starboard']],
   shokaku: [['sl_jpn110',16.30,12.57,20.60,1,'Deck edge, port'],['sl_jpn110',-18.00,15.58,50.20,-1,'Tower, before the island']],
