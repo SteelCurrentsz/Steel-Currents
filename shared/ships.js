@@ -8542,8 +8542,8 @@ export const SHIP_CLASSES = {
     // attack off Kuantan on 10 December 1941, and was overwhelmed by the
     // second: the first capital ships sunk at sea by aircraft alone.
     //
-    // She is the game's own model (build/ships/repulse.py): as she was in
-    // December 1941, 242.2 m over all, floating at 8.2 m.
+    // She is the game's own model (build/ships/repulse.py), traced over the
+    // owner's five pictures of her (January 2027).
     id: 'repulse',
     name: 'Repulse',
     fullName: 'HMS Repulse',
@@ -8555,7 +8555,7 @@ export const SHIP_CLASSES = {
     hull: {
       // Where her funnels come out, [across, along, up] in metres off her
       // model: what she makes smoke from. See funnelsOf in game.js.
-      funnels: [[0, 12.4, 26.1], [0, -7.0, 24.6]], length: 242.2, beam: 31.1, draft: 8.2, superstructure: 1.3 },
+      funnels: [[0, 11.6, 25.1], [0, -7.4, 23.1]], length: 242.2, beam: 31.1, draft: 8.2, superstructure: 1.3 },
     hp: 54000,
     maxSpeed: 28.3 * KNOTS,
     reverseSpeed: 7 * KNOTS,

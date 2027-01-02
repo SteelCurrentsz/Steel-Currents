@@ -69,7 +69,7 @@ say go on, in small batches, each pushed as it is finished. The README says how.
 - [x] Illustrious (25 Dec 2026)
 - [x] Iron Duke (25 Dec 2026)
 - [x] Renown (25 Dec 2026)
-- [x] Repulse (25 Dec 2026)
+- [x] Repulse (25 Dec 2026; again 2 Jan 2027, over the owner's five pictures of her)
 - [x] Warspite (25 Dec 2026), upperworks traced again (2 Jan 2027)
 - [x] Vanguard (25 Dec 2026; her upperworks off the owner's pictures 2 Jan 2027)
 - [x] Lion (25 Dec 2026)

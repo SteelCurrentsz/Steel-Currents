@@ -1,10 +1,10 @@
 // Steel Currents: Naval Battles. This model was made for the game and is the game's own;
 // her files carry its mark (see build/brand.mjs).
 //
-// HMS Repulse as she was in December 1941, when she sailed with Force Z: six 15-inch in three twins,
+// HMS Repulse, traced over the owner's five pictures of her (January 2027): six 15-inch in three twins,
 // A and B forward and Y aft, three triple 4-inch, six single 4-inch high-angle guns, three eight-barrelled
 // pom-poms, four quadruple half-inch and eight Oerlikons, and eight fixed 21-inch tubes behind doors in
-// her side. She kept her tripod and her conning tower; her catapult lies across her abaft her hangars.
+// her side. Her tripod and her stepped conning tower, two flared funnels, and the catapult across her abaft her hangars.
 //
 // Her hull, her upperworks and every gun of hers were modelled in Blender for the game
 // (build/ships/repulse.py), cut for it by build/prepare-repulse-hull.mjs, and are put

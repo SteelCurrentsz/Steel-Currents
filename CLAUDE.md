@@ -2932,11 +2932,12 @@ her compass platform; `RL.FIN` is her after deadwood, a blade under a body that 
 navy's other 15-inch ships carry, `bl15m`, and `bl15mu` with the thirty-foot rangefinder (the Hood alone has `bl15`). Her
 4.5-inch are `qf45`, the Illustrious's: `as: { qf45: 'sec' }` in her cut makes them her secondary guns.
 
-The Repulse (`build/ships/repulse.py`, `render/repulse.js`) is as in December 1941, off her own profile as fitted (1936) and a plan
-of 1941. She takes her hull's lines, her forecastle's gear, her barbettes and what is below her water from her sister
-(`renown_lines.py`, `renown.py`): change those and rebuild both. `S` is her shelter deck, `D2` the deck over it, `P3`, `P5` and
-`P6` her bridge's platforms, `BD` her boat deck, `R1` and `R2` the roofs of her after superstructure. New guns in `royalnavy.py`:
-`tri4` (the triple 4-inch), `ha4` (the single high-angle 4-inch) and `vick05` (the quadruple half-inch, that trains; `quad05` is fixed).
+The Repulse (`repulse.py`, `repulse_up.py`, `repulse_lines.py`; 2 Jan 2027) is laid out over the owner's five pictures. Under her water she is still her
+sister's body (`renown_lines.py`): change that and rebuild both. Her rail stops short either side of the catapult for the Walruses' wings, and her shaft
+ends are where `sternGearFits.js` has her screws: further out they cut the rudder. `tri4`, `ha4` and `vick05` in `royalnavy.py` came with her. Her 4-inch
+triples are `role: 'dp'`: `sheet.py` writes `'aa'`, so put it back after every run.
+**"(Remodeled)" after a ship's name** (2 Jan 2027, owner's asking: "for no confusion") is `REMODELED` and `listName` in `shared/ships.js`: the pickers, the yard, the search and
+the briefing show it. Add a ship's id when she is redrawn over the owner's pictures; her `name` itself stays plain.
 
 The Leviathan (`build/ships/leviathan.py`, `render/leviathan.js`) is invented, on her navy's practice of the forties. Her lines are made up
 (`leviathan_lines.py`: the Lion's sections on a cruiser's keel and deck). Her tower, directors, masts, funnels and cranes are the Vanguard's, drawn at
