@@ -14,7 +14,7 @@ export const FUNNEL_TOPS = {
   shimakaze: [[1.5,2.3],[1.2,1.8]],
   yugumo: [[1.4,2.3],[1.1,1.8]],
   samidare: [[1.3,2.2],[1.1,1.8]],
-  guangzhou: [[2.1,3.3],[1.8,4]],
+  guangzhou: [[2.2,2.9],[2.2,4]],
   sovremenny: [[2.3,4.4]],
   slava: [[1.5,4.2],[1.5,4.2]],
   burke: [[2.7,4],[2.6,4]],

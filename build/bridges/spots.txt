@@ -1,5 +1,5 @@
 sanmartin 13.20 27.0 c
-guangzhou 12.7 30.2 c
+guangzhou 13.05 29.4 o
 richelieu 16.25 6.8 c
 dunkerque 16.25 12.0 c
 lorraine 16.4 9.4 c
@@ -133,7 +133,7 @@ taiho 18.88 29.8 c -15.95
 soryu 16.98 37.4 c -13.25
 casablanca 15.3 36.5 c -14.6
 bogue 18.8 29.9 c -14.6
-cdg 29.6 51 c -15
+cdg 33.52 47 c -17.9
 kuznetsov 22.02 3.9 c -28.1
 ford 30.5 -81.8 c -25.5
 nimitz 33.1 -39.2 c -28

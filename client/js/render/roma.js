@@ -1,13 +1,12 @@
 // Steel Currents: Naval Battles. This model was made for the game and is the game's own;
 // her files carry its mark (see build/brand.mjs).
 //
-// RN Roma, the third of the Littorio class to fly her flag: nine 381 mm/50, twelve 152 mm,
-// twelve 90 mm in stabilised houses and Breda's 37s and 20s on a thirty-knot hull. Sunk by
-// Fritz X guided bombs on her way to Malta on 9 September 1943.
+// RN Littorio, the name ship of her class: nine 381 mm/50, twelve 152 mm, twelve 90 mm in
+// stabilised houses and Breda's 37s and 20s on a thirty-knot hull. She was the Roma in the game
+// till 2 Jan 2027 and keeps that id, as saved load outs know her by it.
 //
-// Her hull, her upperworks and every gun of hers were modelled in Blender off the US Navy's
-// recognition plate of her class of 1943, a photograph of her side of 1942 worked out for its
-// lens, and photographs of her and her sisters (build/ships/roma.py), cut for the game by
+// Her hull, her upperworks and every gun of hers were modelled in Blender over the owner's three
+// pictures, a camera worked out for each (build/ships/roma.py), cut for the game by
 // build/prepare-roma-hull.mjs, and are put together by krissShip.js with her armour and her
 // insides.
 import * as D from './romaHull.data.js';

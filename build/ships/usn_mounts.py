@@ -35,6 +35,23 @@ and names one in her SEATS.
   s551    5-inch/51 single, Mark 13, the old battleships' side gun            on no ship yet
   q11     1.1-inch/75 quadruple, Mark 2, of the early war                     on no ship yet
   h76t    3-inch/50 twin, Mark 33, of the ships after the war                 on no ship yet
+  t8wi    8-inch triple of the Wichita                                        on no ship yet
+  t16l2   16-inch/50 twin, Louisiana (never built)                            on no ship yet
+  t16q    16-inch/50 quadruple, Maine (never built)                           on no ship yet
+  t18d    18-inch/48 twin, Oregon (never built)                               on no ship yet
+  t24q    24-inch/50 quadruple, Tillman (never built)                         on no ship yet
+  s54m    5-inch/54 single Mark 39 of the Midways                             on no ship yet
+  s54n    5-inch/54 twin Mark 41 of the Montanas (never finished)             on no ship yet
+  g45     5-inch/54 Mark 45                                                   on no ship yet
+  g71     8-inch/55 Mark 71                                                   on no ship yet
+  g75     76 mm/62 Mark 75                                                    on no ship yet
+  h3s     3-inch/50 single Mark 22 (destroyer escorts, auxiliaries)           on no ship yet
+  s4      4-inch/50 Mark 9 (Liberty ships)                                    on no ship yet
+  s525w   5-inch/25 wet mount Mark 40 (submarines)                            on no ship yet
+  a25m    25 mm Mark 38 (Ticonderoga, Burke)                                  on no ship yet
+  a20d    twin 20 mm Oerlikon Mark 24                                         on no ship yet
+  a50p    twin .50-calibre Browning (PT boats)                                on no ship yet
+  a30l    .30-calibre Browning M1919A4 (landing craft)                        on no ship yet
 
 Pictures of the outside only: gun, drum and pedestal are plain solids."""
 from ijn_mounts import take
@@ -62,4 +79,21 @@ KINDS = {'oer20': (take('oerlikon20'), 1), 'bof40t': (take('bofors2'), 2), 'bof4
          's525': (take('gun525'), 1),
          's551': (take('gun551'), 1),
          'q11': (take('quad11'), 4),
-         'h76t': (take('twin350'), 2)}
+         'h76t': (take('twin350'), 2),
+         't8wi': (take('us8w'), 3),
+         't16l2': (take('us16d'), 2),
+         't16q': (take('us16q'), 4),
+         't18d': (take('us18d'), 2),
+         't24q': (take('us24q'), 4),
+         's54m': (take('us54'), 1),
+         's54n': (take('us54d'), 2),
+         'g45': (take('us45'), 1),
+         'g71': (take('us71'), 1),
+         'g75': (take('us76'), 1),
+         'h3s': (take('us3'), 1),
+         's4': (take('us4'), 1),
+         's525w': (take('us5w'), 1),
+         'a25m': (take('us25'), 1),
+         'a20d': (take('us20t'), 2),
+         'a50p': (take('us50t'), 2),
+         'a30l': (take('us30b'), 1)}

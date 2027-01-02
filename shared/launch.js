@@ -128,7 +128,7 @@ const rows = (dy, dx, ...n) => n.flatMap((k, j) => Array.from({ length: k }, (_,
 export const TRAINED = {
   essm: { up: -1.15, lay: 0.62, face: 2.0, back: 1.95, cells: rows(0.59, 0.57, 4, 4) },
   ram: { up: -0.68, lay: 0.45, face: 1.54, back: 1.38, cells: rows(0.29, 0.31, 3, 5, 5, 5, 3) },
-  mistral: { up: 0.06, lay: 0.62, face: 0.44, back: 0.4, cells: [[-0.48, 0.3], [-0.48, 0.07], [-0.48, -0.16]] },
+  mistral: { up: -0.49, lay: 0.62, face: 0.97, back: 0.96, cells: rows(0.96, 0.23, 2, 2, 2).map(([x, y]) => [x, y + 0.07]) },
 };
 /** How fast a launcher trains and tilts, rad/s, and how long it settles before it fires. */
 export const TRAIN_RATE = 1.6, TILT_RATE = 1.1, SETTLE = 0.2;
