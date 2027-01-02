@@ -296,12 +296,12 @@ export const SEAPLANE_FITS = {
   scharnhorst: { deep: 0.55, aero: 'arado', at: [0, 15.25, -28.5], base: 0, out: 1.45, back: -7.0, front: 7.4, a: 0.5 },
   // On her hangar's roof (build/ships/frithjof.py), as the Scharnhorst's.
   frithjof: {
-    deep: 0.55, aero: 'arado', at: [0, 15.25, -28.5], base: 0, out: 1.45, back: -7.0, front: 7.4, a: 0.5,
+    deep: 0.55, aero: 'arado', at: [0, 13.42, -30.9], base: 0, out: 1.45, back: -6.8, front: 7.0, a: 0.5,
   },
   // On her turntable beside her boats (build/ships/beowulf.py), stowed fore and aft and trained out over her
   // port side to shoot.
   beowulf: {
-    deep: 0.55, aero: 'arado', at: [1.9, 13.93, -14.2], base: 0, out: 1.45, back: -7.0, front: 7.0, a: -3,
+    deep: 0.55, aero: 'arado', at: [1.9, 12.5, -15.0], base: 0, out: 1.45, back: -7.4, front: 6.7, a: -3,
   },
   // On her stand abaft her hangar (`CAT` in build/ships/hipper_up.py), stowed along its roof and trained out
   // over her port side to shoot.

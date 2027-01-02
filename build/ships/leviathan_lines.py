@@ -1,38 +1,44 @@
-"""The Leviathan's lines. She is an invented ship: a British super heavy cruiser such as the Admiralty talked of in 1940 (Churchill's
-9.2-inch cruiser) and never drew to a finish, 210 m over all, 28.4 m across, floating at 7.3 m. So her lines are *made up* for her on
-her navy's practice of the forties: sections of the Lion's (lion_lines.py, off that class's own sheer drawing) set to a longer and
-finer cruiser's keel, sheer and deck, with a flared bow carried high and the flat transom of the Vanguard. In feet: frames aft of the
-tip of her stem, heights over her keel."""
+"""HMS Leviathan's lines (Remodeled): 210 m over all, 24.3 m across, floating at 7.4 m. She is an invented ship: her raked
+stem and the forefoot under it, the run of her deck, its breadth and that of her waterline, her flat transom, the deadwood
+cut up before her rudder are off the owner's five pictures of her, through the cameras solved for them; her body under
+the water is worked out between those on the practice of her navy's cruisers of the forties. Metres: M turns them into the
+feet hullform.py is in; frames are metres aft of the tip of her stem."""
 from kitship import table
-from hullform import Form
-import lion_lines as ln
+from hullform import Form, fair
 
-FT = .3048; DR = 23.95; F0 = 344.5
-KEEL = [(0, 0), (17, 0), (604, 0), (609, 1.4), (616, 3.6), (626, 6.6), (636, 9.4), (646, 12.2), (656, 14.8), (668, 17.0), (680, 18.2), (689, 18.8)]
-DECK = [(0, 56.2), (50, 53.0), (110, 50.0), (180, 47.6), (260, 46.1), (344, 45.6), (460, 45.6), (560, 45.8), (640, 46.2), (689, 46.6)]
-EDGE = [(12, 3.6), (28, 7.4), (46, 11.4), (66, 15.6), (90, 20.4), (116, 25.4), (144, 30.2), (174, 34.8), (206, 38.8), (240, 42.0), (276, 44.4), (312, 45.9), (344, 46.4), (390, 46.4), (430, 45.7), (476, 43.8), (520, 40.8), (560, 36.9), (600, 31.9), (636, 26.4), (664, 21.4), (689, 16.6)]
-END = dict(stem=[(0, 17.0), (18, 10.6), (30, 7.2), (56.2, 0)], stern=[(18.8, 686.0), (30, 687.2), (46.6, 689.0)])
-k_, d_, e_ = table(KEEL), table(DECK), table(EDGE); K0 = ln.L0; kk, kd = table(ln.KEEL), table(ln.DECK); lerp = lambda a, b, t: a+(b-a)*t
-twin = table([(0, 0), (17, 12.6), (100, 111), (196, 221), (344, 393), (474, 548), (550, 638), (604, 703), (630, 728), (656, 752), (685, 782)])          # the place along the Lion that answers to each frame
-
-
-def sec(q):
-    p = twin(q); foot = K0.foot(p); r = []; at = lambda u: K0.b(p, max(0, min(1, K0.share(p, lerp(kk(p), kd(p), u), foot)))); rd = e_(q)/max(at(1), .1); rb = 46.6/52.0
-    for i in range(45): u = (i/44)**1.25; r.append((lerp(k_(q), d_(q), u), max(0, at(u)*lerp(rb, rd, u**1.35))))
-    return r
+M = 1/.3048; BOW = 105.0; F = lambda z: BOW-z; DR = 7.4
+fr = lambda rows: [(F(z), v) for z, v in sorted(rows, reverse=True)]
+KEEL = fr([(103.5, 0), (95, 0), (-76, 0), (-81.3, 0), (-82.2, .7), (-83.4, 1.3), (-86.8, 2.15), (-89.3, 2.7), (-92, 4.1), (-95.7, 5.2), (-99.7, 6.05), (-103.7, 6.95)])
+DECK = fr([(105, 16.15), (98, 15.75), (91, 15.35), (84, 15.0), (75, 14.68), (65, 14.4), (55, 14.25), (40, 14.2), (20, 14.25), (0, 14.35), (-23, 14.45), (-40, 14.58), (-60, 14.65), (-80, 14.72), (-95, 14.8), (-105, 14.87)])
+k, d = table(KEEL), table(DECK)
+# half-breadths: at .8, 1.75, 3.2, 5.0, 6.3, 7.4 (her water line), 9.2 m over her keel, and at her deck
+LV = (.8, 1.75, 3.2, 5.0, 6.3, 7.4, 9.2)
+ROWS = {
+ 101.5: (.16, .17, .18, .2, .24, .34, .72, 2.3), 98: (.26, .28, .32, .4, .48, .6, 1.15, 3.1), 94: (.4, .45, .52, .64, .75, .9, 1.65, 4.0), 89: (.55, .68, .84, 1.02, 1.18, 1.4, 2.35, 4.95), 82: (.8, 1.1, 1.5, 1.9, 2.15, 2.4, 3.5, 6.2),
+ 75: (1.2, 1.75, 2.4, 3.05, 3.4, 3.65, 4.8, 7.35), 67: (1.9, 2.8, 3.8, 4.55, 4.9, 5.15, 6.2, 8.5), 58: (2.95, 4.25, 5.35, 6.05, 6.35, 6.55, 7.4, 9.4), 48: (4.6, 6.05, 7.15, 7.75, 7.95, 8.1, 8.75, 10.35), 37: (6.7, 8.15, 9.0, 9.3, 9.4, 9.45, 9.8, 11.0), 25: (8.5, 9.75, 10.3, 10.45, 10.5, 10.5, 10.75, 11.6),
+ 12: (9.7, 10.7, 11.15, 11.25, 11.25, 11.25, 11.35, 11.9), -2: (10.1, 11.0, 11.45, 11.55, 11.55, 11.55, 11.6, 12.05), -16: (9.7, 10.75, 11.35, 11.5, 11.52, 11.52, 11.65, 12.13), -29: (8.3, 9.7, 10.75, 11.1, 11.18, 11.2, 11.45, 12.1), -41: (6.3, 8.05, 9.55, 10.25, 10.45, 10.55, 10.95, 11.85), -52: (4.1, 6.0, 7.95, 9.15, 9.55, 9.75, 10.25, 11.4),
+ -62: (1.9, 3.6, 5.95, 7.75, 8.4, 8.75, 9.35, 10.55), -70: (.5, 1.55, 3.9, 6.15, 7.1, 7.6, 8.3, 9.6), -76: (.3, .6, 2.1, 4.7, 5.95, 6.55, 7.3, 8.6), -80.6: (.26, .34, .9, 3.5, 5.0, 5.7, 6.5, 7.9), -86: (0, 0, .36, 2.0, 3.85, 4.75, 5.55, 7.05), -91.5: (0, 0, 0, .75, 2.75, 3.8, 4.65, 6.1), -97: (0, 0, 0, 0, 1.5, 2.85, 3.75, 5.1), -101: (0, 0, 0, 0, 0, 1.9, 3.0, 4.35), -103.4: (0, 0, 0, 0, 0, 1.25, 2.5, 3.85)}
 
 
-AT = [21, 29, 39, 51, 65, 81, 99, 119, 141, 165, 191, 219, 249, 281, 314, 348, 382, 416, 449, 480, 508, 534, 557, 578, 596, 610, 623, 636, 649, 662, 674, 685]
-PLAN = [(0, .985), (.1, 1.0), (10, 1.0)]
-S = {q: sec(q) for q in AT}
-L = Form(S, keel=KEEL, deck=DECK, plan=PLAN, space=FT, f0=F0, base=-DR*FT, k0=(0, 18.8), bar=.45, **END)
-STATIONS = [0, .8, 2, 3.8, 6, 9, 13, 18, 24, 31, 39, 48, 58, 69, 81, 93, 106, 119, 132, 146, 160, 174, *range(188, 560, 14), 566, 576, 586, 595, 603, 610, 617, 624, 631, 638, 645, 652, 659, 666, 673, 679, 685]
-STERN = [0]
+def section(z):
+    foot, top = k(F(z)), d(F(z)); r = ROWS[z]; q = [(foot, .1)]
+    if z > -68: q += [(foot+.05, r[0]*.72)]
+    q += [(h, w) for h, w in zip(LV, r) if h > foot+.25 and w > 0]+[(top, r[7])]
+    return [(h*M, b*M) for h, b in q]
+
+
+S = fair({F(z): section(z) for z in ROWS}, [(a, b*M) for a, b in KEEL], [(a, b*M) for a, b in DECK], along=.5, up=.4)
+L = Form(S, keel=[(a, b*M) for a, b in KEEL], deck=[(a, b*M) for a, b in DECK],
+         stem=[(h*M, F(z)) for h, z in [(0, 103.5), (.15, 103.8), (.9, 103.85), (2.2, 103.42), (3.6, 103.0), (4.2, 103.02), (7.4, 103.58), (11.3, 104.2), (16.15, 105.0)]],
+         stern=[(h*M, F(z)) for h, z in [(6.95, -103.7), (7.3, -104.0), (8.2, -104.35), (10.0, -104.68), (13.0, -104.93), (14.87, -105.0)]],
+         plan=[(0, .0), (.02, .16), (.06, .28), (.15, .45), (.3, .63), (.5, .79), (.75, .92), (.95, .99), (1.6, 1.0)],
+         space=1.0, f0=BOW, base=-DR, k0=(.02, 6.95*M), bar=.3)
+STATIONS = [0, .35, .8, 1.4, 2.2, 3.1, 4.2, 5.6, 7.2, 9.0, 11, 13.4, 16, 19, 22.5, 26, 30, 34.5, 39, 44, 49, 54, 59, 64.5, 70, 76, 82, 88, 95, 102, 109, 116, 123, 130, 137, 144, 151, 157, 163, 168, 173, 177, 181, 184, 185.6, 186.3, 187.2, 188.4, 190, 192, 194.3, 196.5, 199, 202, 205, F(-102.9)]
+STERN = [1.9, 1.6, 1.3, 1.0, .85, .7, .5, .3, .15, .06, .02, 0]
 if __name__ == '__main__':
-    v = wp = 0; dr = DR*FT; T_ = 105.0
-    for i in range(500):
-        z = -T_+2*T_*(i+.5)/500; a = 0
-        for j in range(80): y = -dr+dr*(j+.5)/80; a += (L.half(z, y) if y > L.y(L.foot(L.f(z))) else 0)*dr/80*2
-        v += a*2*T_/500; wp += 2*L.half(z, 0)*2*T_/500
-    print('tonnes', round(v*1.026), 'waterplane', round(wp), 'beam', max(2*L.half(-8, -dr+h/10) for h in range(160)))
-    for z in (104, 101, 95, 85, 65, 45, 25, 0, -30, -55, -75, -85, -92, -99, -104): print(z, 'deck', round(L.edge(z), 2), round(L.sheer(z), 2), [round(float(L.half(z, y)), 2) for y in (6, 3, 0, -3, -5, -6.2, -7)])
+    v = wp = 0
+    for i in range(400):
+        z = -103.4+206*(i+.5)/400; a = 0
+        for j in range(60): y = -DR+DR*(j+.5)/60; a += (L.half(z, y) if y > L.y(L.foot(F(z))) else 0)*DR/60*2
+        v += a*206/400; wp += 2*L.half(z, 0)*206/400
+    print('tonnes', round(v*1.026), 'waterplane', round(wp), 'beam', max(2*L.half(-10, -DR+h/10) for h in range(140)), 'deck', L.sheer(0), L.sheer(100), L.sheer(-100), L.edge(44))
