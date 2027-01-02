@@ -86,10 +86,10 @@ class Shield:
             for a, b in ((-1, 1), (1, -1)): h.tube([P(-.9, -.9*a, .024), P(.9, .9*a, .024)], .007, 4, 'rail')
             for a in (-.55, .55): h.box((.07, .11, .03), F_(P(a, 1.02, 0), n, Z), c=.006); hexb(h, P(a, -1.0, .03), n, .016, .014, False)
 def F_(p, n, up): return frame(p, n, up)
-def sack(c, S, x, o, s1, r1, hi, seed=0, mat='white', sag=.30, deep=1.0):
+def sack(c, S, x, o, s1, r1, hi, seed=0, mat='white', sag=.30, deep=1.0, pw=None):
     """The canvas over one slot: laced round its edge, drawn forward round the gun to (s1, r1) ahead of the trunnion, the slack hanging in long folds under it."""
     rnd = random.Random(seed*7+3); ph = [rnd.uniform(0, 6) for _ in range(6)]; v0, v1 = S.slots(); v0 -= .05; v1 += .03; w = S.sl[0]+.055; k, m = (72, 30) if hi else (18, 6); vs = []; yc = o.y+s1
-    def edge(a): u, v = math.cos(a), math.sin(a); e_ = 7 if deep == 1 else 16; f = (abs(u)**e_+abs(v)**e_)**(-1/e_); p, n = S.at(lerp(v0, v1, (v*f+1)/2)); return V((x+w*u*f, p.y, p.z)), n
+    def edge(a): u, v = math.cos(a), math.sin(a); e_ = pw or (7 if deep == 1 else 16); f = (abs(u)**e_+abs(v)**e_)**(-1/e_); p, n = S.at(lerp(v0, v1, (v*f+1)/2)); return V((x+w*u*f, p.y, p.z)), n
     for j in range(m+1):
         t = j/m
         for i in range(k):
@@ -109,7 +109,7 @@ def sleeve(g, o, s0, r0, s1, r1, hi, seed=0, mat='white'):
     for j in range(m+1):
         t = j/m; s_ = lerp(s0, s1, t); r = lerp(r0, r1, t**.8)
         for i in range(k): a = 2*pi*i/k; b = math.sin(pi*min(1, t*1.04))**.7; f = .020*math.sin(4*a+ph[0]+5*t)+.014*math.sin(9*a+ph[1]-9*t)+.018*(abs(math.sin(5.5*a+ph[2]+6*t))-.6)+.012*math.sin(13*t*3+2*math.sin(a+ph[3])); R = r+f*b+.05*max(0, -math.sin(a))*b; vs.append(o+V((R*math.cos(a), s_, R*math.sin(a))))
-    c_ = len(vs); vs += [o+V((r1*.6*math.cos(2*pi*i/k), s1+.03, r1*.6*math.sin(2*pi*i/k))) for i in range(k)]; g.add(vs, [(j*k+i, j*k+(i+1) % k, j*k+k+(i+1) % k, j*k+k+i) for j in range(m+1) for i in range(k)], mat); hi and [g.lathe([(r1-.02, s-.02), (r1+.022, s-.014), (r1+.022, s+.014), (r1-.02, s+.02)], o, Y, 24, 'cover') for s in (s1-.07, s1-.03)]
+    c_ = len(vs); vs += [o+V((r1*.6*math.cos(2*pi*i/k), s1+.03, r1*.6*math.sin(2*pi*i/k))) for i in range(k)]; g.add(vs, [(j*k+i, j*k+(i+1) % k, j*k+k+(i+1) % k, j*k+k+i) for j in range(m+1) for i in range(k)], mat); hi and [g.lathe([(r1-.02, s-.02), (r1+.022, s-.014), (r1+.022, s+.014), (r1-.02, s+.02)], o, Y, 24, 'cover' if mat == 'white' else mat) for s in (s1-.07, s1-.03)]
 def crossfinder(h, S, hi, y, z, half, a=.20, b=.155, head=(.58, .92, .64), legs=(.55, 1.55), lens=False):
     """The rangefinder carried athwart the roof: a round-shouldered trunk on low feet, a square head hung outboard at either end with one window in a rounded frame looking ahead."""
     k = 5 if hi else 2; hx, hy, hz = head; top = z+b; loft(h, [rsec(x, y, z, a, b, b*.75, k) for x in (-half+hx*.5, half-hx*.5)]); zt = S.top(0, 0).z

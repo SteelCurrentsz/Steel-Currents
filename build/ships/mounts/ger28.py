@@ -15,7 +15,7 @@ def more(h, A, hi):
         # the periscope: a coned foot with a plain drum on it, set where the front of the sloping plate begins
         p, n = A.at(q, .22, 1.46); peri(h, p, n, q, .215, .86, 1.0, .2); h.lathe([(.36, -.30), (.30, .02), (.235, .36), (.215, .44), (.0, .44)], p, Z, U.sg(28)); hi and h.tube([p+Z*.40+V((.225*math.cos(a), .225*math.sin(a), 0)) for a in [2*pi*i/24 for i in range(24)]], .010, 5, closed=True)
     # the row of bolts round each slot's head
-    for x in GX: hi and [h.rivet(p+A.nr*.004, A.nr, .030) for p in resample([p for p in A.slot(x, A.w+.10) if p.y < A.topp[0]-.05], .30)]
+    for x in A.GX: hi and [h.rivet(p+A.nr*.004, A.nr, .030) for p in resample([p for p in A.slot(x, A.w+.10) if p.y < A.topp[0]-.05], .30)]
 def build():
     r = [(.300, .5), (.345, .7), (.345, 1.9), (.300, 4.55), (.279, 4.60), (.216, L-.50), (.207, L-.42), (.207, L-.26), (.218, L-.20), (.218, L-.04), (.208, L)]
     return german(SPEC, A, GX, r, .1415, ((4.57, .300, .035, .003),),

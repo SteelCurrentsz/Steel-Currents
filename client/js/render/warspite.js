@@ -2,12 +2,12 @@
 // her files carry its mark (see build/brand.mjs).
 //
 // HMS Warspite as she was in 1943, rebuilt from the keel up six years before: eight 15-inch in four
-// twins, A and B forward and X and Y aft, eight 6-inch in the ports of her battery, four twin 4-inch
-// high-angle mountings, four eight-barrelled pom-poms and twenty-five Oerlikons. Her hangar stands
+// twins, A and B forward and X and Y aft, eight 6-inch in round shields where her side steps out,
+// four twin 4-inch high-angle mountings, four eight-barrelled pom-poms and sixteen Oerlikons. Her hangar stands
 // abaft her one funnel with her boats on its roof, her catapult lies across the well behind it.
 //
 // Her hull, her upperworks and every gun of hers were modelled in Blender for the game
-// (build/ships/warspite.py), cut for it by build/prepare-warspite-hull.mjs, and are put
+// (build/ships/warspite.py, warspite_up.py), cut for it by build/prepare-warspite-hull.mjs, and are put
 // together by krissShip.js with her armour and her insides.
 import * as D from './warspiteHull.data.js';
 import { krissShip } from './krissShip.js';
@@ -15,7 +15,7 @@ import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'warspite', data: D,
-  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: false, lift: false,
   // Her bottom is cut up abaft her deadwood, over her rudders and her shafts: her insides
   // are held inside her plating.
   holdBottom: true,

@@ -34,7 +34,7 @@ export const SEAPLANE_FITS = {
   // The Warspite's across the well abaft her hangar, built into her model (build/ships/warspite.py). One Walrus on it:
   // her boat cranes' jibs stand up where a second one's wings would be.
   warspite: {
-    aero: 'walrus', cross: true, one: true, at: [0, 7.81, -20.3], gauge: 2.0, front: 13.7, draw: false,
+    aero: 'walrus', cross: true, one: true, at: [0, 7.81, -20.8], gauge: 1.7, front: 13.7, draw: false,
   },
 
   // The Ajax's on its drum on her middle line between her funnel and her crane (build/ships/ajax.py), stowed
@@ -200,10 +200,10 @@ export const SEAPLANE_FITS = {
   // The Trento's laid along her forecastle before her turrets, her scout thrown off over her bow
   // (build/ships/trento.py draws the girder).
   trento: { aero: 'ro43', at: [0, 7.00, 65.4], base: 0, back: -6.0, front: 6.0, a: 0.5, gauge: 1.24, draw: false },
-  // The Roma's on its turntable on the middle of her quarterdeck (build/ships/roma.py), stowed
-  // pointing ahead and trained out over her side.
+  // The Littorio's on its turntable right aft on her quarterdeck, its long end on the curved rail (build/ships/roma.py),
+  // stowed pointing ahead and trained out over her side, as the owner's picture of her stern has it.
   roma: {
-    deep: 0.55, aero: 'ro43', at: [0, 6.75, -105.4], base: 0, back: -9.6, front: 11.2, a: -1, out: 1.2,
+    deep: 0.55, aero: 'ro43', at: [0, 6.75, -111.2], base: 0, back: -2.8, front: 21.0, a: 6.4, out: 1.2,
   },
   // Fixed along her quarterdeck abaft Y on its trestles (build/ships/morosini.py), pointing aft.
   morosini: {

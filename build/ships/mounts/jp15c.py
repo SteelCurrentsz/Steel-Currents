@@ -1,0 +1,4 @@
+"""15.2 cm/50 41st Year Type in the casemates of the Kongo and the Fuso: Vickers' own 6-inch casemate mounting, which the Kongo brought from Barrow, so the rolled shield and what is behind it are those of the Royal Navy's of the same firm and years (rncas.py); the row of ports off the photograph of the Kongo's side. The outside only."""
+from rncas import *
+L = 6.35; SPEC = spec('15.2 cm/50 41st Year Type, casemate (Kongo and Fuso classes)', 152, L, 7.60, (-5, 30))
+def build(): return casemate(SPEC, dict(ped=.42, H=2.52, port=(.36, .72, 2.34), round=.20, slot=(.54, .18, 1.28, 1.66), hood=1, strips=(.80, 1.46, 2.0), rail=1.18, cradle=.31, guard=(-47, 30), breech=-1.45, prof=[(.255, .84), (.255, 1.9), (.240, 1.93), (.222, 2.9), (.205, 2.94), (.150, L-.40), (.146, L-.30), (.162, L-.20), (.164, L-.06), (.154, L)]))

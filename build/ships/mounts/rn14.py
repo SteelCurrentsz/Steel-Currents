@@ -40,7 +40,7 @@ def kgv(S, A, GX, O, lod=None):
         for x, y, r in O['hatches']: q == (1 if x > 0 else -1) and h.lathe([(r*1.12, -.02), (r*1.12, .035), (r, .05), (r*.9, .05), (r*.86, .075), (0, .085)], A.top(x, y), A.rn(y), sg(26))
         for p in [A.top(q*(A.half(y)-.12), y)+A.rn(y)*TH for y in (yf-.45, yp+.8)]: eye(h, p, A.rn(0), Y, .08)
     for y in [A.corners[0]+.35]: n = A.rn(y); heads(h, [A.top(-A.half(y)*.8, y), A.top(A.half(y)*.8, y)], n, .30, B)
-    p = A.top(0, yf-.32)+A.nr*TH; h.lathe([(.27, -.02), (.27, .05), (.20, .07), (.19, .16), (.25, .18), (.24, .26), (.13, .33), (0, .35)], p, Z, sg(28))
+    p = A.top(O.get('domex', 0), yf-.32)+A.nr*TH; h.lathe([(.27, -.02), (.27, .05), (.20, .07), (.19, .16), (.25, .18), (.24, .26), (.13, .33), (0, .35)], p, Z, sg(28))
     for x in O['peep']:                                                                                # the layers' slits, each in a round-headed frame
         F = F_(A.face(x, A.topp[1]-.62), A.nf, Z); w, t = .15, .22; k = 8 if hi else 4; P = [(-w, -t), (w, -t)]+[(w*math.cos(a), t*.45+w*math.sin(a)) for a in [pi*i/k for i in range(k+1)]]; h.plate([F @ V((u, v, .031)) for u, v in P], A.nf, .035); h.box((.13, .26, .006), F @ Matrix.Translation(V((0, 0, .034))), 'bore'); hi and [hexb(h, F @ V((i*.115, v, .031)), A.nf, .010, .009, False) for i in (-1, 1) for v in (-.17, 0, .12)]
     w = A.toe[2]; h.box((2*w-.9, .20, .07), F_(A.face(0, .17), A.nf, Z), c=.012 if hi else 0); hi and heads(h, [A.face(-w+.7, .17, .035), A.face(w-.7, .17, .035)], A.nf, .40, .022); backdoor(h, yr-.004, 0, 1.20)

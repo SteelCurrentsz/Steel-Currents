@@ -1,0 +1,6 @@
+"""24-inch/50 four-gun turret of the Tillman, the biggest battleship anyone in the United States Navy ever drew and nobody built: the Iowa's pattern of flat plates (us16q.py) half as broad again, its guns an Iowa's gun taken up by half in girth. The outside only."""
+from us16q import *
+H = house(k=1.15, f=(6.75, 7.90, 6.55), y=(6.35, .30, -10.2), ht=3.60, slope=2.3); GX = (-4.80, -1.60, 1.60, 4.80); T0 = V((0, 3.75, .12+1.55)); L = 19.6; K = 1.42
+PROF = [(r*K, lerp(y, y*19.6/15.29, .0 if y < 4 else 1.0)) for r, y in I7.PROF[:-3]]+[(.300*K, L-.16), (.306*K, L-.13), (.306*K, L)]
+SPEC = dict(I7.SPEC, name='24-inch/50 four-gun turret (Tillman, never built)', caliber_mm=610, bore_length_m=30.48, barrel_count=4, spacing=3.20, trunnion=tuple(T0), muzzle=L, recoil=1.5, view=5.2, ortho=42, centre=(-.2, 4.2, 2.2), side=(0, 3.2, 1.9), hero=(-7.4, 8.0, 3.6), hero2=(7.0, 7.8, 3.9), rear=(-6.2, -8.8, 3.9), mz=5.0, elev=(-2, 45))
+def build(): return build3(SPEC, H, T0, GX, PROF, (1.12, 1.30, 2.86), (1.24, 1.36, 2.84), 1.15, ((7.01, .522*K, .06, .010), (11.1, .407*K, .06, .009)), (4.62, .600*K), L, (-6.40, -3.20, 0, 3.20, 6.40), ((1.9, 2.35, 1.1), (-.95, 1.65, 1.05)), (-9.5, -6.9, .18, 1.70, 2.35), cr=2.0, ring_=6.72, kx=1.38, bore=.3048)

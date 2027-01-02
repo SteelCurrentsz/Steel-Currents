@@ -55,9 +55,12 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `lorraine_lines.py`, `lorraine_up.py`, `lorraine_guns.py`, `lorraine.py` | The Lorraine as the owner's three pictures show her, a great rebuilt ship of 252 by 35 m: her round tower with its stepped galleries, the mack abaft it, domed directors and triple 138.6 mm, her own 340 and 100 mm. Where the pictures have a helicopter deck she has a catapult and a Loire 130, the owner's word. |
 | `conde_lines.py`, `conde_up.py`, `conde_guns.py`, `conde.py` | The Condé over the owner's three pictures, a camera solved for each: her long flush hull of 228 by 22 m, the closed bridge and conning tower, the slab-sided tower, two flat funnels thrown apart off one trunk, her own 240 mm quadruples, 130 and 100 mm twins. Her torpedo tubes are shown and not fired. |
 | `nakhimov_lines.py`, `nakhimov_up.py`, `nakhimov_guns.py`, `nakhimov.py` | The Admiral Nakhimov over the owner's four pictures, a camera solved for each: 252 m, three decks stepped at the forecastle break and abaft the 100 mm, the twenty Granit lids and twelve S-300F hatches where the class fires from, the one tower with its two great reflectors, missile directors fore and aft, helicopter deck. What the pictures do not show (her starboard side, her screws' run) is worked out. Her plating is bare (no `FIT`), at the owner's word. |
+| `guangzhou_lines.py`, `guangzhou_up.py`, `guangzhou_guns.py`, `guangzhou.py` | The Guangzhou over the owner's three pictures, a camera solved for each: bridge, towers, funnels, launchers, hangar and landing deck where the pictures have them. What they do not show is worked out. |
+| `cdg_lines.py`, `cdg_up.py`, `cdg_deck.py`, `cdg.py` | The Charles de Gaulle over the owner's four pictures, a camera solved for each: her island, sponsons, lifts and galleries; `cdg_deck.py` paints her flight deck and its markings into `cdgDeck.data.js` (run it again after a change to her outline or lifts). No tractors on her deck, at the owner's word. Her Sadrals hold six Mistrals: their cells are `mistral` in `shared/launch.js` |
 | `slava_lines.py`, `slava_up.py`, `slava_guns.py`, `slava.py` | The Slava over the owner's three pictures, a camera solved for each: her sixteen Vulkan tubes, eight S-300F drums, the great tower and its two reflectors, twin funnels, the Osa wells in her quarters, helicopter deck and hangar. Her run under water is worked out. Her plating is bare (no `FIT`), at the owner's word. |
 | `sovremenny_lines.py`, `sovremenny_up.py`, `sovremenny_guns.py`, `sovremenny.py` | The Sovremenny over the owner's three pictures, a camera solved for each: her long forecastle and its step, the two AK-130s in their ring walls, the Moskits, the bridge and its gallery, the tower, the one broad funnel, telescopic hangar and landing deck. The raised nets and the dark piece at her stern are left off, at the owner's word. Her run under water is worked out. Plating bare (no `FIT`). |
-| `stalingrad_lines.py`, `stalingrad_up.py`, `stalingrad_guns.py`, `stalingrad.py` | The Stalingrad over the owner's three pictures, a camera solved for each: 273.6 m with a fold along her belt, the round bridge tower, slab and ball directors, two funnels under raked caps, quadruple 130, 45 and 25 mm. No plan of her is to be had; what the pictures do not show is worked out. Her plating is bare on purpose (no `FIT`), at the owner's word. |
+| `ushakov_lines.py`, `ushakov_up.py`, `ushakov_guns.py`, `ushakov.py` | The Admiral Ushakov over the owner's three pictures, a camera solved for each: 273.6 m with a fold along her belt, the round bridge tower, slab and ball directors, two funnels under raked caps, quadruple 130, 45 and 25 mm. No plan of her is to be had; what the pictures do not show is worked out. Her plating is bare on purpose (no `FIT`), at the owner's word. |
+| `stalingrad_lines.py`, `stalingrad_up.py`, `stalingrad_guns.py`, `stalingrad.py` | The Stalingrad, the battlecruiser, over the owner's one picture of her (port bow): a camera solved off where her guns stand, then deck edge, waterline, houses, tower, funnels, ducts and masts read through it. Her ends, her starboard side and what is under water are not in the picture: they are worked out, of a kind with the Ushakov's, whose 45s, 25s and helpers she uses. |
 | `agano_lines.py`, `agano_bridge.py`, `agano.py` | The Agano as her class was in 1944: the Ōyodo's hull brought to her size and her weather decks read out of `oyodo.py`; her bridge tier by tier, her two high-angle twins, her aircraft deck over the fore tubes with its pierced side walls, her masts and her catapult of her own. |
 | `dd_fine.py`, `yugumo.py` | The Yūgumo: the hull and the weather decks of `yukikaze.py`, with what the big destroyers of 1942 to 1944 share drawn in `dd_fine.py`: the closed bridge that spreads as it rises, the tripod foremast, the bow-tie platforms, the cutters' cradles. |
 | `shimakaze.py` | The Shimakaze: `yukikaze.py` read at her own scale, her bridge with the comb of vanes under its windows, her forecastle deck carried aft over openings in her side, her long after house. |
@@ -136,7 +139,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `rm_mounts.py` | the Regia Marina's, the same way: the 381, 320, 203 and 152 mm turrets, the 120, 100, 90, 37 and 20 mm guns and the 533 mm torpedo tubes (all on no ship yet) |
 | `vmf_mounts.py` | the Soviet fleet's, the same way: the 305, 180 and 152 mm turrets, the 130, 100, 85, 45 and 37 mm guns and the 533 mm torpedo tubes (all on no ship yet) |
 | `usn_mounts.py` | the United States Navy's, made the same way: the 20 mm Oerlikon on its Mark 4 pedestal and the twin and quadruple 40 mm Bofors with their platforms, the twin 5-inch/38 gun house, the 21-inch quintuple torpedo tubes hooded and open, the four-canister Harpoon launcher, the Mark 41's lids by eight and by thirty-two, the Phalanx early and late, the battleship, large cruiser and cruiser turrets from the Iowa's 16-inch to the Brooklyn's 6-inch, the 5-inch singles (/38 closed and open, /25, /51), the quadruple 1.1-inch, the twin 3-inch/50, the triple and quadruple torpedo tubes (on no ship yet) |
-| `roma_lines.py`, `regia.py`, `roma.py` | RN Roma as she joined the fleet in June 1942: her lines off the US Navy's recognition plate of her class; `regia.py` is the Italian navy's guns, shared by the Italian ships |
+| `roma_lines.py`, `roma_up.py`, `roma_fc.py`, `regia.py`, `roma.py` | RN Littorio (`roma` in the files: she was the Roma in the game till 2 Jan 2027), over the owner's three pictures, a camera solved for each: the round bridge tower storey by storey, the directors, funnels, after tower, boats, the forecastle with its bands, anchors and cables, the quarterdeck with its catapult and crane, her screws and rudders. Her side leans in to a deck edge a metre or two narrower than her waterline. Nothing is hung on her walls that the pictures do not show (`skip` in `FIT`). The name and the eagle on her stern in the pictures are left off. `regia.py` is the Italian navy's guns, and other Italian ships take `scuttle`, `strake`, `sight`, `one_anchor`, `solid`, `round_` and `catapult_seat_low` from `roma.py`: keep those |
 | `trento_lines.py`, `trento.py` | RN Trento as she fought in 1940 and 1941, off the US Navy's recognition plate of her sister the Trieste and photographs of the two; her guns are in `regia.py` |
 | `doria_lines.py`, `doria.py` | RN Andrea Doria: the US Navy's recognition plate of her class of 1943 (ONI 202), photographs of her at Malta in September 1943 and of the Caio Duilio |
 | `borgia_lines.py`, `borgia.py` | RN Cesare Borgia, never built: drawn for the game out of the Garibaldi (the US Navy's recognition plate of her, ONI 202 of June 1943), photographs of the Duca degli Abruzzi and the Littorios' ways of doing things |
@@ -348,6 +351,9 @@ are all on the LC/31 mounting like her sister's, at the owner's asking.
 
 ## KMS Scharnhorst
 
+**2 Jan 2027:** her upperworks are `scharnhorst_up.py`'s now, traced off the owner's four pictures. Keep what stands on deck within 8 m of her 15 cm twins under 7.3 m:
+two lockers at 8.9 m had left the forward ones no arc at all.
+
 As she was in the autumn of 1943, with her Atlantic bow and tripod mainmast: nine 28 cm in three triples,
 twelve 15 cm in four twins and four shielded singles, fourteen 10.5 cm, sixteen 3.7 cm, seven fourfold
 2 cm and ten single, and a triple bank of 53.3 cm tubes either side.
@@ -378,6 +384,9 @@ She is sealed along her bottom alone (`edgeSeal` in her prepare script): the who
 
 ## KMS Großer Kurfürst
 
+**2 Jan 2027:** her upperworks are `kurfurst_up.py`'s now, traced off the owner's four pictures (cameras solved off her guns, masts and directors; plain plate, flat-faced bridge).
+The older drawings in `kurfurst.py` stay because `hannover.py` borrows some of them. In the pictures no catapult is to be seen; hers stays at z -109, as she flies scouts.
+
 The H-41, never laid down: twelve 42 cm in four triples, eight 15 cm in four twins, twenty 12.8 cm in ten
 twins, eight 5.5 cm twins, six 3.7 cm twins, four fourfold 2 cm and eight single.
 
@@ -404,6 +413,8 @@ cubic metres at 10.5 m), the fittings of her walls.
 990,000 faces with her mountings.
 
 ## HMS Hood
+
+(2 Jan 2027: everything over her decks is now `hood_up.py`, traced off the owner's pictures of her; where a height below differs, that file is right.)
 
 As she sailed in May 1941: eight 15-inch in four twins, seven twin 4-inch, three eight-barrelled pom-poms, five
 UP mountings, two submerged 21-inch tubes. `royalnavy.py` holds the navy's guns, hers the first.
@@ -514,6 +525,10 @@ Her triple 4-inch (`tri4`), her high-angle 4-inch (`ha4`) and her half-inch Vick
 ships can carry them. Her searchlights are the game's own, on her after funnel's platform and her mainmast's.
 
 ## HMS Warspite
+
+(2 Jan 2027: everything over her decks, and her battery, is now `warspite_up.py`, traced off the owner's four pictures of her; where a
+height below differs, that file is right. Her side steps out at each 6-inch, which stands in the step in a full-height drum (`casemate`), its
+barrel laid forward along her side. Plain plate, no `FIT`.)
 
 As she was in 1943, six years after she was rebuilt: eight 15-inch in four twins, eight 6-inch in the ports of her battery,
 four twin 4-inch, four eight-barrelled pom-poms, twenty-five Oerlikons.
