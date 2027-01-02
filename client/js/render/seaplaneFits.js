@@ -197,9 +197,6 @@ export const SEAPLANE_FITS = {
   },
 
   // ----------------------------------------------------- the others ----
-  // The Trento's laid along her forecastle before her turrets, her scout thrown off over her bow
-  // (build/ships/trento.py draws the girder).
-  trento: { aero: 'ro43', at: [0, 7.00, 65.4], base: 0, back: -6.0, front: 6.0, a: 0.5, gauge: 1.24, draw: false },
   // The Littorio's on its turntable right aft on her quarterdeck, its long end on the curved rail (build/ships/roma.py),
   // stowed pointing ahead and trained out over her side, as the owner's picture of her stern has it.
   roma: {
