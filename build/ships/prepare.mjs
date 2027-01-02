@@ -374,7 +374,7 @@ const GUNS = {
   ak130: { as: 'main', fine: true, guns: 2, tris: 9000, barrelTris: 4000 }, rbu6k: { as: 'rbu', guns: 1, tris: 2600, barrelTris: 3600 },
   ak100: { as: 'main', fine: true, guns: 1, tris: 7000, barrelTris: 2500 }, ak630k: { as: 'ak630', guns: 1, tris: 2600, barrelTris: 700 }, kashtk: { as: 'kashtan', guns: 2, tris: 2800, barrelTris: 2100 }, rbu12k: { as: 'rbu', guns: 10, tris: 1600, barrelTris: 4600 },
   // The German navy's (kriegsmarine.py).
-  t305: { as: 'main', guns: 4, tris: 30000, barrelTris: 9000 }, aa37m: { as: 'aa37', guns: 2, tris: 7000, barrelTris: 2600 },
+  t305: { as: 'main', guns: 4, tris: 30000, barrelTris: 9000 }, aa37m: { as: 'aa37', guns: 2, tris: 7000, barrelTris: 2600 }, aa37t: { as: 'aa37', guns: 2, tris: 8000, barrelTris: 2600 },
   t38c34f: { as: 'main', guns: 2, tris: 24000, barrelTris: 5200 },
   t305t: { as: 'main', guns: 3, tris: 17000, barrelTris: 6500 }, t305tf: { as: 'main', guns: 3, tris: 24000, barrelTris: 6500 },
   t28c34f: { as: 'main', guns: 3, tris: 24000, barrelTris: 6500 }, aa30q: { as: 'aa30', guns: 4, tris: 5600, barrelTris: 4400 }, tt5g: { as: 'tubes', tubes: 5, tris: 20000, mouths: [-1.32, -0.66, 0, 0.66, 1.32].map((x) => [x, 1.355, 5.4]) },

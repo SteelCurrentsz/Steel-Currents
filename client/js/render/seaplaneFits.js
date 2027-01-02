@@ -254,8 +254,8 @@ export const SEAPLANE_FITS = {
   // Hers on their columns at the fore end of her flight deck (build/ships/aki.py).
   aki: { deep: 0.7, aero: 'suisei', pair: true, at: [17.2, 18.4, -49.6], base: 0, out: 1.0, back: -6.0, front: 15.0, a: -1 },
   // A cross-deck catapult between her funnels, bare.
-  // Her own girder across her waist abaft her funnel (build/ships/hannover.py), one Arado to each beam.
-  hannover: { aero: 'arado', cross: true, at: [0, 12.45, -16], gauge: 1.2, a: 6.35, front: 10.8, draw: false },
+  // Her own girder across her waist between her funnels (build/ships/hannover_up.py), one Arado to each beam.
+  hannover: { aero: 'arado', cross: true, at: [0, 9.0, -9.7], gauge: 1.56, a: 6.35, front: 13.3, draw: false },
   // ---- fitted in the scan of December 2026: ships whose models drew a
   // catapult (some with a scout fixed to it) that did nothing, and those that
   // flew scouts with none to be seen. Each was measured off the model's own
