@@ -3,7 +3,7 @@ from usopen import *
 import rno2
 T0 = V((0, -.38, 1.46)); L = 1.66; GX = (-.0825, .0825)
 SPEC = dict(name='Twin 20 mm Oerlikon, Mark 24', category='Light AA', caliber_mm=20, bore_length_m=1.4, barrel_count=2, spacing=.165, trunnion=tuple(T0), muzzle=L, recoil=0, elev=(-15, 85), traverse=(-180, 180),
-            view=.75, centre=(0, .05, 1.1), ortho=5, side=(0, .3, 1.1), hero=(-2.7, 3.6, 2.3), hero2=(2.7, 3.6, 2.3), rear=(-2.4, -3.0, 2.4), show=20, check_elev=True, clear_r=0, gap=.005, mz=.5)
+            view=.98, centre=(0, .10, 1.15), ortho=5, side=(0, .3, 1.1), hero=(-2.7, 3.6, 2.3), hero2=(2.7, 3.6, 2.3), rear=(-2.4, -3.0, 2.4), show=20, check_elev=True, clear_r=0, gap=.005, mz=.5)
 def join_(g, t, W):
     "another part's faces, turned and set by W, into g"
     for j, m in enumerate(t.mats):

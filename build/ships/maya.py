@@ -3,12 +3,12 @@ cruiser: eight 20.3 cm in four twins, her third turret landed; six twin 12.7 cm;
 single 25 mm; four quadruple banks of 61 cm tubes; the tall bridge she was built with (maya_bridge.py).
 
 She is the Takao's sister: what the two share (her hull with its bulges, her uptakes, her boats' well, her aircraft
-deck) is read out of takao.py with her own numbers put in. Her fore and main masts, the platforms about her
+deck) is read out of takao_1944.py with her own numbers put in. Her fore and main masts, the platforms about her
 uptakes and the terraces before her bridge are hers, off photographs of her in 1938 and in May 1944 and off
 pictures of detailed models of her. Metres: x to port, z ahead of her middle, y over her waterline."""
 import os, re, types
 import maya_bridge as mb
-_p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'takao.py'); _s = open(_p).read()
+_p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'takao_1944.py'); _s = open(_p).read()
 def _r(a, b, n=1):
     global _s; assert _s.count(a) == n, (_s.count(a), a); _s = _s.replace(a, b)
 _r('import takao_bridge as br\n', 'import maya_bridge as br\n'); _r('(43.0, U(0, 43.0)+.4), ', ''); _r("'t203em' if i in (1, 3)", "'t203em' if i in (1, 2)"); _r('if i != 3 else SD', 'if i != 2 else SD'); _r('if i not in (1, 3): F.lathe', 'if i not in (1, 2): F.lathe')

@@ -2,7 +2,7 @@
 from usopen import *
 T0 = V((0, .22, 1.18)); L = 1.24; GX = (-.13, .13)
 SPEC = dict(name='Twin .50-calibre Browning, PT boats', category='Light AA', caliber_mm=12.7, bore_length_m=.914, barrel_count=2, spacing=.26, trunnion=tuple(T0), muzzle=L, recoil=0, elev=(-5, 80), traverse=(-180, 180),
-            view=.75, centre=(0, .15, .8), ortho=4.4, side=(0, .3, .8), hero=(-2.2, 2.9, 2.3), hero2=(2.2, 2.9, 2.3), rear=(-1.8, -2.4, 2.3), show=30, check_elev=True, clear_r=0, gap=.004, mz=.3)
+            view=.95, centre=(0, .20, .85), ortho=4.4, side=(0, .3, .8), hero=(-2.2, 2.9, 2.3), hero2=(2.2, 2.9, 2.3), rear=(-1.8, -2.4, 2.3), show=30, check_elev=True, clear_r=0, gap=.004, mz=.3)
 def gun(g, o, q, hi, sg):
     "one gun: the square body, the pierced jacket with its flared muzzle, the sights"
     B = lambda a, b, m='gun', c=.004: case(g, o+V(a), o+V(b), m, c if hi else 0)

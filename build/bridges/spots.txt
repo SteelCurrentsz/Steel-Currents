@@ -62,9 +62,9 @@ owari 17.0 35.7 c
 fuso 17.35 31.2 c
 b65 22.15 23.9 c
 maya 18.6 30.0 c
-takao 17.3 30.2 c
+takao 14.5 30.2 c
 tone 16.92 22.90 c
-mogami 15.42 30.9 c
+mogami 16.05 28.8 c
 aoba 16.72 32.25 c
 furutaka 16.72 32.25 c
 yodo 16.92 35.9 c

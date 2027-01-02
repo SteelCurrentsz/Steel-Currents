@@ -327,7 +327,7 @@ const GUNS = {
   h127sf: { as: 'main', guns: 2, tris: 13000, barrelTris: 3600 },
   aa25tf: { as: 'aa', guns: 3, tris: 7600, barrelTris: 3600 },
   t203e: { as: 'main', guns: 2, tris: 12000, barrelTris: 2600 },
-  t203em: { as: 'main', guns: 2, tris: 15000, barrelTris: 2600 },
+  t203em: { as: 'main', guns: 2, tris: 15000, barrelTris: 2600 }, t203en: { as: 'main', guns: 2, tris: 15000, barrelTris: 2600 },
   t100s: { as: 'ha', guns: 2, tris: 8000, barrelTris: 1600 },
   m40t5: { as: 'm40', guns: 2, tris: 4200, barrelTris: 1800 },
   t203er: { as: 'main', guns: 2, tris: 13500, barrelTris: 2600 },

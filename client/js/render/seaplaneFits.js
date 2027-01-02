@@ -154,10 +154,10 @@ export const SEAPLANE_FITS = {
   // The aircraft cruisers: a catapult either side at the fore end of the
   // aircraft deck, abreast the mainmast, stowed aft and trained out -- far
   // enough out that the two Jakes' wings clear each other.
-  // One at either side of her aircraft deck on its column (build/ships/mogami.py), stowed
-  // pointing aft and trained out over her side.
+  // One at either side of her aircraft deck on its seat (build/ships/mogami.py), stowed
+  // pointing forward and trained out over her side.
   mogami: {
-    deep: 0.55, aero: 'jake', pair: true, at: [8.6, 9.55, -26.6], rest: 0, a: 4.3, base: PI, out: -1.2, back: -7.0, front: 11.4,
+    deep: 0.55, aero: 'jake', pair: true, at: [9.6, 8.75, -26.5], rest: 0, a: 4.3, base: 0, out: 1.2, back: -7.6, front: 11.8,
   },
   // One at either side of her aircraft deck on its column (build/ships/suzuya.py), stowed
   // pointing aft and trained out over her side.
@@ -329,7 +329,7 @@ export const SEAPLANE_FITS = {
   // One at either side of her aircraft deck on its column out over her side (build/ships/takao.py),
   // stowed fore and aft and trained out over her side.
   takao: {
-    deep: 0.55, aero: 'jake', pair: true, at: [9.05, 9.55, -24.9], rest: 0, a: 4.3, base: 0, out: 1.2, back: -7.0, front: 11.4,
+    deep: 0.55, aero: 'jake', pair: true, at: [9.55, 8.7, -24.7], rest: 0, a: 4.3, base: 0, out: 1.2, back: -8.8, front: 11.5,
   },
   maya: {
     deep: 0.55, aero: 'jake', pair: true, at: [9.05, 9.55, -24.9], rest: 0, a: 4.3, base: 0, out: 1.2, back: -7.0, front: 11.4,
