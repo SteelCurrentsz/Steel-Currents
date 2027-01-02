@@ -8,7 +8,7 @@ aquila o D 4
 b65 F 22.15 Z 24.2 D 6
 bearn D 3.6
 beowulf F 15.67 Z 37.2 o D 6
-bismarck F 16.1 Z 35.3 o D 5
+bismarck F 22.0 Z 19.7 D 3
 borgia o D 4
 brooklyn F 13.32 Z 24.45 o D 6
 cleveland F 12.92 Z 28.15 o D 6
@@ -95,7 +95,7 @@ maya F 17.55 Z 30.3 o D 5.5
 takao F 17.45 Z 30.7 o D 5.5
 tennessee F 15.92 Z 19.35 o D 6
 tillman F 15.27 Z 45.35 o D 6
-tirpitz F 16.1 Z 35.3 o D 5
+tirpitz F 21.46 Z 19.8 D 3
 tone o D 5.5
 tribal F 9.92 Z 20.25 o D 6
 ushakov D 5

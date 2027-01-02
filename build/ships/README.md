@@ -318,38 +318,23 @@ was not downloaded, opened or used.
 
 946,000 faces with her mountings. Her kit is `kriegsmarine.py`, for every German ship.
 
-### Her new upperworks (30 December 2026)
+### Her upperworks (2 January 2027)
 
-What the game draws is now `bismarck41.py`: `python build/ships/run.py bismarck41
-assets/models/KMS-Bismarck-blender.glb`, then `sheet.py bismarck:bismarck41`. Her hull, bottom,
-forecastle, quarterdeck, rings and guns are still `bismarck.py`'s and `kriegsmarine.py`'s, as above; her
-superstructure, bridge tower, conning tower, funnel, after house, masts, directors, boats and cranes are
-new, in `may41/`. Their heights and outlines were worked out from three reference pictures of a model of
-her that the owner supplied, at the owner's asking, by solving where each picture's camera stood; no model file was
-opened. `bismarck.py` stays as it was because the Tirpitz is built on it.
-
-576,000 faces with her mountings.
+`bismarck41.py` puts her together and `bismarck_up.py` draws her upperworks, traced off five pictures the owner supplied: where each picture's
+camera stood was worked out first, then every height and outline was read through it. `python build/ships/run.py bismarck41
+assets/models/KMS-Bismarck-blender.glb`, then `sheet.py bismarck:bismarck41`.
 
 Her deck's outline abaft her mainmast, and her sister's, was drawn again the same day off a picture from over her
 that the owner supplied: one even curve in to a narrow, rounded stern (`EDGE` and `plan` in `bismarck_lines.py`).
 
 ## KMS Tirpitz
 
-As she lay in the Altafjord in the winter of 1943-44. Her hull, houses and turrets are her sister's
-(`tirpitz.py` imports `bismarck.py`), and what differed on her is drawn anew: both after flak
-directors in their balls, the longer cranes lying fore and aft along her boat deck, the 10.5 cm pair
-beside her funnel moved out over her side, two quadruple banks of 53.3 cm tubes on her upper deck, the
-mainmast with no crow's nest and a long gaff, the radar's cabin over her foretop's rangefinder,
-ten fourfold 2 cm and twelve single.
+Traced off the owner's five pictures of her the same way (2 January 2027): `tirpitz43.py` puts her together, `tirpitz_up.py` draws her upperworks. Her
+hull, its fittings and its ends are her sister's, fuller amidships by her pictures. *Measured* off the pictures: her bridge, tower, foretop and radars,
+funnel and its two lamp niches, houses, masts, directors, boats, cranes, and every gun's place. *Worked out*: the crane's gallows, drawn lower than it is so that
+the catapult's car passes, and the recess in her side behind the first 15 cm, which the pictures hide.
 
-*Measured* off the American navy's recognition plate of her (profile and plan, declassified): the
-cranes', directors', tubes' and guns' places. *Off photographs* of her broadside in the Altafjord: the
-gaff and its struts, the radar cabin, the after balls. *Off the published tables of her refits*: how
-many 2 cm she had. *Worked out*: where some of the fourfold 2 cm stood (the two on her turrets' roofs are
-certain, those on her upper deck and hangar less so), the insides of the tubes' carriage. Her 10.5 cm
-are all on the LC/31 mounting like her sister's, at the owner's asking.
-
-1,053,000 faces with her mountings.
+720,000 faces with her mountings.
 
 ## KMS Scharnhorst
 

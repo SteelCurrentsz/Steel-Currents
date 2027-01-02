@@ -2876,15 +2876,13 @@ The Bismarck is the game's own model too (`build/ships/bismarck.py`, her guns an
 and her middle 15 cm turrets have rangefinder arms the others lack (`s15c28r`), one battery with
 them in `SHEET`. Her Arados' wings clear her hangars and cranes by a hand (`seaplaneFits.js`): run
 `build/catapult-audit.mjs bismarck` if any of the three moves.
-Since 30 Dec 2026 her model is `build/ships/bismarck41.py`: bismarck.py's hull, decks and guns under new
-upperworks (`build/ships/may41/`, drawn in Blender's axes, +Y her bow), laid out off pictures the owner
-supplied, at the owner's asking. Write her sheet with `sheet.py bismarck:bismarck41`. Her bridge tower's heights and
-outlines (`AB`, `MB`, `TB` in `may41/specs.py`, `bridge_tower.py`) were measured by solving the camera of the owner's
-picture of 30 Dec against known stations: change one, then re-seat her lamps (`lampSeats.js`, `seatfix.txt`) and light flak.
-The Tirpitz (`build/ships/tirpitz43.py`, `render/tirpitz.js`) stands under the same upperworks since the same day: `hers()`
-there sets what differs (`SISTER`, her cut-back waist, her foretop's radar cabin in `radar_stack`), and her tubes, cranes, guns and
-mainmast are her own, off `tirpitz.py`, which it still imports. A change to bismarck.py or to `may41/` is a change to
-both (run both). `sheet.py tirpitz:tirpitz43`; two of her fourfold 2 cm ride on Bruno's and Caesar's roofs (`on` in her SHEET).
+Since 2 Jan 2027 she is laid out over the owner's five pictures: `bismarck41.py` puts her together, `bismarck_up.py` has her upperworks, and her lines were
+corrected to the pictures in `bismarck_lines.py` (the Tirpitz has them too). Plating bare, no `FIT`. Write her sheet with `sheet.py bismarck:bismarck41`. The captain
+stands in her admiral's bridge (`AB`, floor 21.97): move it and its rows in `spots.txt` and `cfg.txt` move. Her cranes' gallows are drawn lower than in the
+pictures and their lines lie along the jib, or the catapult's car and a scout's floats strike them (run `catapult-audit.mjs bismarck`).
+The Tirpitz (`tirpitz43.py`, `tirpitz_up.py`; 2 Jan 2027) is laid out over the owner's five pictures: her sister's lines, fuller amidships (`SISTER` in `bismarck_lines.py`,
+set by `tirpitz43.py` before anything is imported), her own upperworks, 38 cm paint and 15 cm houses (`house38t`, `house15t`). A change to `bismarck_up.py`'s hull parts or helpers
+is hers as well: run both. `sheet.py tirpitz:tirpitz43`; torpedo mounts by hand. A fourfold 2 cm rides on Bruno's roof. Never lay two faces of one plate in the same place: they come out black (`leaf`).
 The Scharnhorst (`build/ships/scharnhorst.py`, lines in `scharnhorst_lines.py`, `render/scharnhorst.js` on
 `scharnhorstHull.data.js`) borrows bismarck.py's helpers for walls, screens and platforms and sets `bk.on` to
 her own deck. Her catapult's girder is the game's (it trains); her model carries the turntable.

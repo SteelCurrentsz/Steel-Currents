@@ -10651,11 +10651,12 @@ function bismarckGunsHold(id) {
   assert.ok(twin.caliber === 37 && twin.mounts.length === 8 && twin.mounts.every((m) => m.guns === 2),
     'she does not carry eight 3.7 cm twins');
   // The Bismarck has the two fourfold 2 cm she took aboard in 1941 as well as her singles,
-  // the Tirpitz the ten she had by the winter of 1943-44.
-  assert.deepEqual((four ? four.mounts : []).map((m) => m.guns), id === 'bismarck' ? [4, 4] : Array(10).fill(4), 'her fourfold 2 cm are wrong');
-  // Her other 2 cm are the twelve singles her model draws.
+  // the Tirpitz the eight of the pictures she is modelled over.
+  assert.deepEqual((four ? four.mounts : []).map((m) => m.guns), id === 'bismarck' ? [4, 4] : Array(8).fill(4), 'her fourfold 2 cm are wrong');
+  // Her other 2 cm are the singles her model draws.
+  const singles = id === 'bismarck' ? 8 : 10;
   assert.equal(light.caliber, 20);
-  assert.ok(light.mounts.length === 12 && light.mounts.every((m) => m.guns === 1), 'she does not carry twelve 2 cm singles');
+  assert.ok(light.mounts.length === singles && light.mounts.every((m) => m.guns === 1), `she does not carry ${singles} 2 cm singles`);
   // And the barrels on her datasheet are the barrels she carries.
   const barrels = (cal) => cls.aa.guns.filter((g) => g.caliber === cal)
     .reduce((n, g) => n + g.mounts.reduce((k, m) => k + m.guns, 0), 0);
@@ -10856,8 +10857,8 @@ check('the KMS Tirpitz is her sister with two banks of tubes on her deck', () =>
   assert.deepEqual(cls.turrets.map((t) => [t.name, t.guns]), her.turrets.map((t) => [t.name, t.guns]),
     'her main battery is not her sister\'s');
   assert.deepEqual({ ...cls.gun, reach: 0 }, { ...her.gun, reach: 0 }, 'her 38 cm are not her sister\'s');
-  // (The fourfold 2 cm are counted in bismarckGunsHold: she had many more of them.)
-  for (const [i, g] of cls.aa.guns.slice(0, 3).entries()) {
+  // (The 2 cm, single and fourfold, are counted in bismarckGunsHold: she had more of them.)
+  for (const [i, g] of cls.aa.guns.slice(0, 2).entries()) {
     assert.deepEqual(g.mounts.map((m) => m.guns), her.aa.guns[i].mounts.map((m) => m.guns),
       `her ${g.name} are not her sister's`);
   }
