@@ -7,8 +7,8 @@ the navy's own sheet, "Schlachtschiff H", 1:500, and stretched to the H-41's 282
 both funnels, her tower, her directors, lamps, boats and cranes, the places of her turrets and of her guns.
 *Worked out*: her triple turrets (the design has twins; three to a turret is this game's own ship), the
 12.8 cm where the design has 10.5 cm and its foremost 15 cm, the 5.5 cm, 3.7 cm and 2 cm where it has its
-light guns, the fittings of her walls. Her Arados fly off the turntable catapult
-the design puts abaft her after turret; her hangars are shut. Metres: z from her middle, y from
+light guns, the fittings of her walls. Her Arados fly off the girder that
+lies across her between Caesar and Dora, as the owner's pictures have it. Her upperworks are kurfurst_up.py's, traced off those pictures. Metres: z from her middle, y from
 her waterline. Her big searchlights are the game's own (shared/lampSeats.js)."""
 from common import *
 from hullform import FT
@@ -21,6 +21,7 @@ from kriegsmarine import *
 import random
 import kriegsmarine as km
 import bismarck as bk
+import kurfurst_up as up
 from bismarck import fit, footband, knees, platform, shield, wall_at, arc_in, capstan
 
 CAM = .018; K_ = Deck(L, CAM); MD, ME = K_.MD, K_.ME
@@ -36,11 +37,12 @@ FL, FL2, HR, AH = 19.8, 20.0, 12.0, 16.6                                        
 KINDS = km.KINDS
 TT = [(68.4, 7.65), (48.9, 11.35), (-60.8, 11.5), (-80.9, 7.4)]
 S15 = [(15.2, -.9, 0), (15.2, -30.2, pi)]; S15Y = 6.95
-S12 = [(10.6, 22.6, 6.95, 0), (10.2, 12.2, D1+.4, 0), (11.5, -10.2, D1+.4, 0), (11.5, -21.9, D1+.4, pi), (6.5, -34.7, D2+.4, pi)]
-S55 = [(6.1, 39.6, D1, .5), (7.4, 22.4, D4, pi/2), (7.6, -43.6, HR, pi/2)]
-S37 = [(4.7, 8.0, D3, pi/2), (3.4, -10.1, FL, 2.2), (3.5, -37.1, FL2, 2.4)]
-S4 = [(13.3, -16.05, D1, pi/2), (10.8, -50.8, HR, 2.3)]
-S2 = [(12.9, 54.0, None, .6), (6.6, 30.8, D4, .8), (13.0, -64.5, None, 2.2), (11.6, -87.6, None, 2.4)]
+S12 = [(9.6, 20.6, 6.95, 0), (11.3, 8.9, up.L1+.3, 0), (11.8, -9.2, up.L1+.3, 0), (11.8, -21.1, up.L1+.3, pi), (8.1, -33.8, up.LA+.3, pi)]
+S55 = [(8.4, 37.2, 8.75, .5), (8.6, 10.7, up.L2, pi/2), (5.6, -37.3, 16.2, pi/2)]
+S37 = [(5.7, 16.5, up.L3, pi/2), (4.75, 13.5, 29.08, pi/2), (4.0, -7.9, 20.93, pi/2)]
+S4 = [(3.4, -12.5, 20.85, 2.2), (3.8, -33.6, 20.65, 2.2)]
+S2 = [(12.9, 54.0, None, .6), (4.9, 28.9, up.L2, .8), (13.0, -64.5, None, 2.2), (11.6, -87.6, None, 2.4)]
+up.GUNS.update({'dp128': S12, 's15c28': S15, 'aa55': S55, 'aa37d': S37, 'aa20q': S4})
 SEATS = [('t42c34a', 'Turret_1', 0, TT[0][1], TT[0][0], 0), ('t42c34', 'Turret_2', 0, TT[1][1], TT[1][0], 0), ('t42c34', 'Turret_3', 0, TT[2][1], TT[2][0], pi), ('t42c34', 'Turret_4', 0, TT[3][1], TT[3][0], pi)]
 for sg, s in ((1, 'P'), (-1, 'S')):
     for i, (x, z, a) in enumerate(S15): SEATS.append(('s15c28', f'Six_{s}{i+1}', sg*x, S15Y, z, a))
@@ -66,8 +68,8 @@ LAMPS = []
 
 def build():
     out = []; H = P('Hull'); L.shell(H, STATIONS, STERN, rows=48, camber=CAM, across=12, paint=lambda z: 'wood' if z < 124 else 'deck'); H.crease = 40; out.append(H)
-    underwater(out); sides(out); forecastle(out); barbettes(out); deck_one(out); bridge(out); bridge_top(out); tower_(out); funnels(out); boats(out); cranes_(out); hangars(out); after_house(out); mainmast(out)
-    wells(out); waist(out); quarterdeck(out); rigging(out)
+    up.MD = on; up.LAMPS.clear(); LAMPS.clear(); underwater(out); her_sides(out); bow(out); barbettes_(out); up.deck_one(out); up.house(out); up.tower_(out); up.funnels(out); up.boats(out); up.cranes(out); up.after_house(out); up.mainmast(out); up.fore_stand(out)
+    wells_(out); waist_(out); quarter(out); LAMPS.extend(up.LAMPS)
     return out, stand(out, SEATS, KINDS, crease_by={'t42c34': 28, 't42c34a': 28, 's15c28': 28, 'dp128': 28, 'aa55': 30})
 
 
@@ -461,3 +463,61 @@ def rigging(out):
         w.rod((q*.2, 38.2, ZM), (q*5.0, FL2+.95, -37.0), .018, 4, 'rail'); w.rod((q*.2, 33.4, ZM), (q*3.5, FL2+.95, -31.6), .018, 4, 'rail'); w.rod((q*.06, 50.4, ZM-.3), (q*5.8, 40.25, ZM+.2), .012, 3, 'rail'); w.rod((q*.3, 38.0, ZM), (q*4.9, AH+1.1, -46.6), .016, 4, 'rail')
         for t in (.5, .65, .8, .94): w.rod((q*10.4*t, TB-.4, 11.6), (q*(4.9+1.6*(t-.5)), AB+1.2, 10.2), .008, 3, 'rail')
         for t in (.5, .7, .9): w.rod((q*6.0*t, 40.1, ZM+.2), (q*(3.0+3.0*(t-.5)), FL2+.95, -34.0), .008, 3, 'rail')
+
+
+# ---- what she wears of her own now: a plain side, plain barbettes, clear decks (the drawings above are the Hannover's too) ---------------------------------------
+def her_sides(out):
+    F = P('Hull_Fittings'); out.append(F); F.tube([(0, y, L.z(L.stem((y+DRT)/FT))+.02) for y in [lerp(1.1-DRT, 9.5, i/24) for i in range(25)]], .11, 8, 'hull'); zz = [lerp(-140.2, 140.0, i/150) for i in range(151)]
+    for sg in (1, -1):
+        F.tube([(sg*(ME(z)+.015), L.sheer(z)+.012, z) for z in zz], .06, 6, 'grey')
+        for z0, z1, n, v in ((-134, -84, 24, 4.9), (88, 124, 18, 5.3)): [side_port(F, L, sg, z, v+max(0, (L.sheer(z)-6.3)*.5), .165) for z in [lerp(z0, z1, i/(n-1)) for i in range(n)]]
+        v = .8; z = -99.0
+        while v < L.sheer(z)-.3: x = L.half(z, v); F.tube([(sg*(x-.02), v, z-.2), (sg*(x+.11), v, z-.2), (sg*(x+.11), v, z+.2), (sg*(x-.02), v, z+.2)], .017, 4, 'rail'); v += .36
+        z = 122.6; v = L.sheer(z)-1.5; x = L.half(z, v); a = math.atan2(L.half(z-.6, v)-L.half(z+.6, v), 1.2); b = math.atan2(L.half(z, v+.5)-L.half(z, v-.8), 1.3)
+        with F.at(T(sg*(x+.14), v, z) @ RY(sg*(pi/2-a)) @ RX(b)):
+            F.lathe([(.72, -.24), (.84, -.1), (.84, .04), (.66, .13), (.58, .02), (.58, -.2)], 0, .1, 0, 'z', 26, 'grey'); F.lathe([(.58, .0), (0, .0)], 0, .1, 0, 'z', 20, 'black'); F.beam((0, .1, .1), (0, -1.7, .18), .28, .26, 'dark'); F.box(1.8, .4, .34, 0, -1.76, .2, .06, 'dark')
+            for q in (-1, 1): F.side([(.06, -1.7), (.4, -1.7), (.35, -.85), (.23, -.5), (.09, -.85)], .28, q*.7, mat='dark')
+
+
+def barbettes_(out):
+    A = P('Barbettes'); out.append(A); r = 6.35
+    for i, (z, y1) in enumerate(TT): K_.barbette(A, FR(z), y1-.3, r, r+.05); A.lathe([(r+.12, on(6, z)-.3), (r+.12, on(6, z)+.3), (r+.07, on(6, z)+.3)], 0, 0, z, 'y', 72, 'dark')
+
+
+def wells_(out):
+    A = P('Gun_Rings'); out.append(A)
+    for sg in (1, -1):
+        for x, z, r in [(a, b, 2.05) for a, b, _ in S15]+[(S12[0][0], S12[0][1], 2.0)]: A.lathe([(r, on(x, z)-.1), (r, S15Y-.3), (r+.13, S15Y-.18), (r+.13, S15Y-.1), (0, S15Y-.1)], sg*x, 0, z, 'y', 48, 'grey')
+        for x, z, v, a in S2:
+            if v is None: A.lathe([(.55, -.08), (.55, .03), (0, .03)], sg*x, on(x, z), z, 'y', 28, 'grey')
+
+
+def waist_(out):
+    F = P('Lifelines'); out.append(F); K_.lines(F, FR(62), FR(-133), 1.8); K_.gear(F, [FR(z) for z in (36.0, 14.0, -46, -70, -102, -118, -130)], [FR(z) for z in (44.6, 26.4, -61, -95, -124)]); o = [(ME(z)-.12, z) for z in (-133, -135.4, -137.4, -139.0, -140.2)]; lines_on(F, o+[(0, -140.7)]+[(-x, z) for x, z in o[::-1]], lambda x, z: on(x, z)-.01, every=1.6)
+    for sg in (1, -1):
+        for z in (28.0, 2.0, -47.0, -78.0, -104.0): x = sg*(ME(z)-.16); F.ring(.36, .075, x, on(ME(z)-.2, z)+.62, z, 'x', 22, 8, 'red')
+
+
+def quarter(out):
+    "her quarterdeck as the pictures have it: the two grey hatches over her aircraft's hold, the girder's path between them, a few lockers, capstans and reels, the stern anchor's cable"
+    F = P('Quarterdeck'); out.append(F)
+    for sg in (1, -1):
+        for x, z in ((3.4, -93.2), (3.6, -106.0)): F.box(2.3, .55, 1.5, sg*x, on(x, z)+.27, z, .06, 'grey'); F.box(.7, .6, 1.5, sg*x, on(x, z)+.33, z, .05, 'grey')
+        x, z = 6.2, -90.0; v = on(x, z); F.lathe([(.95, -.5), (.95, -.44), (.5, -.42), (.5, .42), (.95, .44), (.95, .5), (0, .5)], sg*x, v+1.15, z, 'z', 30, 'grey'); F.lathe([(.8, -.4), (.8, .4)], sg*x, v+1.15, z, 'z', 30, 'wood'); [F.beam((sg*x+f, v, z+e*.55), (sg*x, v+1.15, z+e*.55), .08, .08, 'grey') for e in (-1, 1) for f in (-.7, .7)]
+        x, z = 4.0, -99.6; v = on(x, z); F.box(1.8, .3, 4.4, sg*x, v+.14, z, .05, 'dark'); [F.lathe([(.62, 0), (.62, .2), (.45, .35), (.45, .85), (.6, 1.0), (.6, 1.15), (0, 1.2)], sg*x, v+.28, z+e, 'y', 26, 'dark') for e in (-.95, .95)]
+        for x, z in ((8.0, -95.0), (7.4, -101.5)): hatch(F, sg*x, on(x, z), z, 1.05, 1.5)
+        # the hatch over her aircraft's hold: one flat grey plate each side between Caesar and Dora, a low girder laid along its fore edge
+        q = [(6.9, -65.4), (15.0, -65.4), (15.0, -73.0), (4.6, -73.0), (4.6, -67.6)]; q = [(sg*a, b) for a, b in q]; F.prism(q[::-1] if sg < 0 else q, lambda x, z: on(x, z)-.05, lambda x, z: on(x, z)+.18, 'deck', bottom=False); F.tube([(a, on(a, b)+.19, b) for a, b in q], .05, 6, 'grey', closed=True)
+        a, b = 7.4, 15.0; [F.beam((sg*a, on(a, z)+h, z), (sg*b, on(b, z)+h, z), .09, .09, 'grey') for h in (.3, .85) for z in (-64.9, -64.3)]; [F.beam((sg*x, on(x, -64.6)+.3+.55*(i % 2), z), (sg*(x+.95), on(x, -64.6)+.85-.55*(i % 2), z), .05, .05, 'grey') for z in (-64.9, -64.3) for i, x in enumerate([lerp(a, b-.95, k/7) for k in range(8)])]; [F.beam((sg*x, on(x, -64.6)-.02, z), (sg*x, on(x, -64.6)+.85, z), .08, .08, 'grey') for x in (a, 11.2, b) for z in (-64.9, -64.3)]
+    F.box(1.3, .8, 2.6, 0, on(0, -119.4)+.4, -119.4, .08, 'dark'); F.cable([(.0, on(0, -121)+.14, -120.8-i*.6) for i in range(15)], .11); F.box(1.5, .3, 3.2, 0, on(0, -130.6)+.12, -131.0, .06, 'grey')
+    a = -139.2; F.tube([(0, on(0, a), a), (0, on(0, a)+7.4, a-6.6)], .09, 9, 'grey'); [F.rod((q*1.5, on(1.0, a), a+2.2), (0, on(0, a)+3.3, a-2.95), .05, 6, 'grey') for q in (-1, 1)]
+    z = -133.4; v = L.sheer(z)-1.9; x = L.half(z, v)
+    with F.at(T(x+.16, v, z) @ RY(pi/2+math.atan2(L.half(z+.6, v)-L.half(z-.6, v), 1.2))): F.beam((-1.5, 0, .1), (1.1, .25, .1), .2, .22, 'grey'); F.tube([(1.0, 1.15, .1), (1.45, .6, .12), (1.5, .1, .12), (1.3, -.45, .12), (.8, -.85, .1)], .17, 9, 'grey')
+
+
+def bow(out):
+    "her forecastle as it was drawn, without the vents and small gear; a second low breakwater swept out from Bruno's barbette"
+    g = globals(); was = {k: g[k] for k in ('mushroom', 'paravane_', 'cable_drum', 'hatch')}; g.update({k: (lambda *a, **b: None) for k in was}); forecastle(out); g.update(was); F = P('Breakwaters'); out.append(F)
+    for sg in (1, -1):
+        q = [(sg*x, z) for x, z in ((6.3, 46.6), (7.4, 43.4), (11.8, 41.0), (14.6, 39.8), (ME(38.2)-.5, 38.2))]; n = len(q); f = lambda x, z: on(x, z)+.1+1.15*min(1, (z-37.2)/3.4); F.wall(q, lambda x, z: on(x, z)-.05, f, .06); F.tube([(x, f(x, z), z) for x, z in q], .06, 6, 'grey')
+        for x, z in ((8.6, 78.6), (9.0, 58.0)): F.box(2.4, .5, 1.3, sg*x, on(x, z)+.25, z, .06, 'grey')
