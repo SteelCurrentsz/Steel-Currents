@@ -330,7 +330,7 @@ export const SEAPLANE_FITS = {
     deep: 0.55, aero: 'jake', pair: true, at: [9.55, 8.7, -24.7], rest: 0, a: 4.3, base: 0, out: 1.2, back: -8.8, front: 11.5,
   },
   maya: {
-    deep: 0.55, aero: 'jake', pair: true, at: [9.05, 9.55, -24.9], rest: 0, a: 4.3, base: 0, out: 1.2, back: -7.0, front: 11.4,
+    deep: 0.55, aero: 'jake', pair: true, at: [9.55, 8.7, -24.7], rest: 0, a: 4.3, base: 0, out: 1.2, back: -8.8, front: 11.5,
   },
   // On her sponsons either side forward of her flight deck, a Suisei on each.
   // Hers on their columns abreast No.4 turret (build/ships/hyuga.py).

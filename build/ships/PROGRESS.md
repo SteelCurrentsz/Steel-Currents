@@ -108,7 +108,7 @@ The owner's list of 26 Dec 2026, twenty-four Japanese ships, their bridges and u
 real plate shapes off photographs of detailed models, no boxes and cylinders standing for them.
 
 - [x] Takao (26 Dec 2026)
-- [x] Maya (26 Dec 2026), with the tall bridge she was built with (`maya_bridge.py`)
+- [x] Maya (26 Dec 2026), (Remodeled) 2 Jan 2027 off the owner's pictures of the Takao (`maya_up.py`)
 - [x] Mutsu (26 Dec 2026), as in 1933 with her two funnels (`mutsu_bridge.py` is her pagoda)
 - [x] Kongō (Remodeled) (26 Dec 2026; again 31 Dec 2026, over the owner's pictures), as in December 1941 (`kongo_bridge.py` is her tower)
 - [x] Amagi (26 Dec 2026), as she might have been rebuilt (`amagi_bridge.py` is her tower)
