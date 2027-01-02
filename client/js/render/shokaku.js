@@ -1,3 +1,4 @@
+// Shokaku (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 // Steel Currents: Naval Battles. This model was made for the game and is the game's own;
 // her files carry its mark (see build/brand.mjs).
 //
@@ -10,7 +11,7 @@
 // submarine Cavalla in the Philippine Sea in June 1944.
 //
 // Her hull, her island, her funnels, her galleries, her boats and every gun of hers were
-// modelled in Blender (build/ships/shokaku.py) as she was from the summer of 1942, cut for
+// modelled in Blender (build/ships/shokaku.py), cut for
 // the game by build/prepare-shokaku-hull.mjs, and are put together by carrier.js with her
 // planking, her three lifts cut through it, her hangar, her air group and her deck
 // evolution.
@@ -24,17 +25,17 @@ const SHIP = carrier({
   id: 'shokaku', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js);
   // her flight deck planked, as a Japanese carrier's was, in the Satsuma's teak.
-  paints: { ...SATSUMA_GEAR, flightDeck: 0x736c66 }, look: 'satsuma', weathered: true, lift: false,
+  paints: { ...SATSUMA_GEAR, flightDeck: 0x736c66 }, look: 'satsuma', weathered: false, lift: false,
   lifts: [
-    // No.1, forward, abaft her island.
-    { z: 45.0, hw: 7.0, hd: 7.8, ch: 2.0 },
+    // No.1, abreast of her island: the biggest.
+    { z: 40.1, x: 0.3, well: true, hw: 8.5, hd: 6.8, ch: 2.0 },
     // No.2, amidships.
-    { z: -17.0, hw: 6.5, hd: 6.5, ch: 1.6 },
+    { z: -21.15, x: 0.3, well: true, hw: 6.5, hd: 6.95, ch: 1.6 },
     // And No.3, aft: the one that works her launches and recoveries.
-    { z: -80.5, hw: 6.5, hd: 7.0, ch: 1.8 },
+    { z: -84.2, x: 0.8, well: true, hw: 6.5, hd: 6.8, ch: 1.5 },
   ],
   // Her upper hangar, under her flight deck.
-  hangar: { y: 9.2, top: 13.8, z: [-87, 84], hw: 9.6 },
+  hangar: { y: 9.2, top: 13.8, z: [-92, 92], hw: 9.6 },
   // The belt, 165 mm abreast her magazines, and the armour deck over it,
   // under her lower hangar.
   citadel: { z: [-72, 76], deck: 3.65, top: 4.0, foot: -3.8 },

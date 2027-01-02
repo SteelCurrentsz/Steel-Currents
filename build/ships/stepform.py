@@ -47,8 +47,9 @@ class StepHull:
                 u = (i/low)**1.3; z = s.at(z0, -5)
                 for _ in range(14): y = s.keel(z)*(1-u); z = s.at(z0, y)
                 out.append((s.b(z0, y) if 0 < n else 0, y, z))
-            for h in ks: out.append((s.b(z0, h), h, s.at(z0, h)))
-            a = ks[-1]; d = s.sheer(s.at(z0, s.sheer(z0)))
+            d = s.sheer(s.at(z0, s.sheer(z0)))
+            for h in ks: h = min(h, d); out.append((s.b(z0, h), h, s.at(z0, h)))
+            a = min(ks[-1], d)
             for i in range(1, up+1): y = a+(d-a)*i/up; out.append((s.b(z0, y), y, s.at(z0, y)))
             return out
         C = [col(z) for z in zs]; m = len(C[0])
