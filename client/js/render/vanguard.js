@@ -6,7 +6,7 @@
 // Bofors, a twin that aims itself on the roof of B turret and eleven singles.
 //
 // Her hull, her upperworks and every gun of hers were modelled in Blender for the game
-// (build/ships/vanguard.py), cut for it by build/prepare-vanguard-hull.mjs, and are put
+// (build/ships/vanguard.py, her upperworks traced off the owner's pictures in vanguard_up.py), cut for it by build/prepare-vanguard-hull.mjs, and are put
 // together by krissShip.js with her armour and her insides.
 import * as D from './vanguardHull.data.js';
 import { krissShip } from './krissShip.js';
@@ -14,7 +14,7 @@ import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'vanguard', data: D,
-  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: false, lift: false,
   // Her bottom is cut up abaft her deadwood, over her rudder and her shafts: her insides
   // are held inside her plating.
   holdBottom: true,

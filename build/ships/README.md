@@ -429,7 +429,7 @@ Her sections come to 42,300 cubic metres at 9.0 m, 1.6 per cent over her sheet's
 ## HMS King George V
 
 As she was in 1943, her two hangars and her Walruses still aboard: ten 14-inch in two fours and a pair, eight 5.25-inch
-twins, four eight-barrelled pom-poms, thirty-six Oerlikons.
+twins, eight eight-barrelled pom-poms, twenty-three Oerlikons.
 
 *Measured* off the yard's body plan of 1938 (her sections, the ledge over her belt) and her profile as fitted, 1941 (every
 height, her turrets in profile, her directors, masts, funnels, cranes), with the widths of her houses, her boats and what
@@ -437,6 +437,11 @@ stands on her decks off a coloured side and deck plan. *From photographs*: her t
 bridge's front. *Worked out*: her walls' fittings, the insides of her bridge.
 
 Her sections come to 41,400 cubic metres at 9.9 m, within half a per cent of her sheet's weight.
+
+Her upperworks are `kgv_up.py` (2 Jan 2027, owner's asking), traced off five of the owner's photographs through solved cameras: her
+bridge's flat front and hard corners, the fluted shelf round her compass platform, the two screened galleries, the armoured and
+high-angle directors on their pierced pedestal, the boat-shaped platforms, funnels, after house, boats, masts and the round gun stands
+on her decks. Her plating is left plain, as in them. The old functions in `kgv.py` stay: other British ships import them.
 
 ## HMS Rodney
 
@@ -546,13 +551,13 @@ Her guns are kinds the navy's other ships here carry (`royalnavy.py`). Her two 4
 As she was completed in 1946: eight 15-inch in four twins, sixteen 5.25-inch in eight, ten sextuple Bofors, a self-aiming twin on
 the roof of B turret, eleven power-worked singles.
 
-*Measured* off a sheet of her in three views with her body plan (Dr Dan Saranga's, as in 1946), her deck's breadth checked against
-her sections at every ordinate, and off the plan of her decks in the sheets of a 1:450 kit (Hasegawa). *Looked at*: the building
-stages of that kit and of a 1:700 one, for her houses, her directors, her masts and her light guns. *Worked out*: the fittings of
-her walls. The kits and the drawing do not put her fore funnel in quite the same place; the drawing is followed.
+*Her upperworks* (`vanguard_up.py`, 2 Jan 2027) are traced off the owner's six pictures of her: a camera was solved for each of them
+together off where her guns, funnels, masts and ends stand, and every wall, window, platform and height was read through two or more of
+them, her bridge first. Plain flat plate, nothing on it the pictures do not show. *Her hull* is measured off a sheet of her in three
+views with her body plan (Dr Dan Saranga's, as in 1946).
 
-New here and in `royalnavy.py`: the sextuple Bofors Mark VI, the STAAG twin, the single Mark VII, the 15-inch house with the twin's
-stand on it. Her two 44-inch searchlights are the game's own, on brackets off her bridge tower.
+In `royalnavy.py` for her: the sextuple Bofors Mark VI, the STAAG twin, the single Mark VII, the 15-inch house with the twin's
+stand on it. Her two 44-inch searchlights are the game's own, inside the screens abaft her bridge.
 
 ## HMS Lion
 

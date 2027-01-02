@@ -18,7 +18,8 @@ class Hull:
     def ze(s, y): return lerp(s.zf, s.zr, max(0, min(1, (s.YT-y)/(s.YT-s.YR))))
     def w(s, y):
         a, b = (s.f, s.e) if y > s.e[1] else (s.e, s.r); return lerp(a[0], b[0], (a[1]-y)/(a[1]-b[1]))
-    def top(s, x, y): return V((x, y, s.ze(y)+s.crown*(1-(x/s.w(y))**2)))
+    cr = staticmethod(lambda u: 1-u*u)     # the roof's curve across; a house with a flat roof and sloping edges puts its own here
+    def top(s, x, y): return V((x, y, s.ze(y)+s.crown*s.cr(x/s.w(y))))
     def ntop(s, x, y): return V((2*s.crown*x/s.w(y)**2, 0, 1)).normalized()
     def face(s, x, v): return V((x, s.YF, s.H0))+s.up*v
     M_ = Walls.M
@@ -38,7 +39,7 @@ class Hull:
         k = 20 if not U.LOD else 8; ys = [None]+([lerp(s.YT, s.e[1], i/4) for i in range(1, 4)]+[s.e[1]]+[lerp(s.e[1], s.YR, i/4) for i in range(1, 5)] if not U.LOD else [s.e[1], s.YR]); vs = []; sl = (s.YF-s.YT)/(s.zf-s.H0)
         for y in ys:
             for i in range(k+1):
-                u = -1+2*i/k; yy = s.YT if y is None else y; x = u*s.w(yy); z = s.ze(yy)+s.crown*(1-u*u); tipd = s.tip*(1-abs(u)) if y == ys[-1] else 0; vs.append(V((x, yy-(z-s.zf)*sl if y is None else yy-tipd, z)))
+                u = -1+2*i/k; yy = s.YT if y is None else y; x = u*s.w(yy); z = s.ze(yy)+s.crown*s.cr(u); tipd = s.tip*(1-abs(u)) if y == ys[-1] else 0; vs.append(V((x, yy-(z-s.zf)*sl if y is None else yy-tipd, z)))
             yy = s.YT if y is None else y; vs += [V((s.w(yy), yy, s.ze(yy)-.03)), V((0, yy-(s.tip if y == ys[-1] else 0), s.ze(yy)-.03)), V((-s.w(yy), yy, s.ze(yy)-.03))]
         r = k+4; h.add(vs, [(a*r+i, a*r+(i+1) % r, a*r+r+(i+1) % r, a*r+r+i) for a in range(len(ys)-1) for i in range(r)]+[tuple(range(r))[::-1], tuple((len(ys)-1)*r+i for i in range(r))])
 def dress(h, W, S, GX, port, arm_at, roof, rungs=True, sights=(), rafts=(), lines=True):
