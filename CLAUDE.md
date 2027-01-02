@@ -2951,6 +2951,10 @@ The Admiral Graf Spee and the Admiral Scheer (`panzer.py`, `panzer_up.py`, `spee
 pictures; the Scheer has her own turrets, roof tubs and sixteen fourfold 2 cm. The captain stands on the open bridge round the front of the forecastle house (`BB`, `BF`). `sheet.py` does not write
 torpedo mounts: theirs are by hand in `shared/ships.js`. The game's catapult girder (stowed at 0.95) swings just over their after boats (`launch_`): run `catapult-audit.mjs` after moving either.
 
+The Cesare Borgia (`borgia43.py`, `borgia_up.py`, `borgia43_lines.py`, `borgia_guns.py`; 2 Jan 2027) is laid out over the owner's five pictures. Her deck's red and white bands are cut into the
+deck itself (`BF`, `BA`, `paint`), aslant on both ends: a fitting on them asks `paint(x, z)` for its colour. The wheelhouse is hollow from her raked windows back to z 22.5: fill it and the captain's bridge is lost.
+`borgia.py` is her old script, which the Morosini imports: **leave it**. Her own guns: `t152b`, `s75h` (round house), `s75o` (shield), `tt4b` (four tubes, muzzles ahead). Her catapult's rails stand at 7.1, clear of the bollards: lower and the girder strikes them.
+
 The Graf Zeppelin (`grafzeppelin.py`, `grafzeppelin_up.py`; 2 Jan 2027) is laid out over the owner's five pictures: flight deck 13.4 m up, one long low island, its conning house (floor 16.0) the
 captain's bridge, three lifts at z 57, -20.4 and -88. Keep the lifts, `touchdown` and `runHeight` with her deck. Left off on purpose: the pictures' deck markings (the game lays its own planking) and the two
 folding davits over her catapult tracks, which stood in the take-off's way. Sixteen 3.7 cm, thirty-six 2 cm.

@@ -394,7 +394,7 @@ def boats(out):
         for z in (5.6, 11.6): B.beam((sg*7.8, 11.85, z), (sg*11.3, 11.85, z), .16, .18, 'grey'); B.rod((sg*9.6, D1, z), (sg*9.6, 11.8, z), .1, 8, 'grey'); B.rod((sg*9.6, 10.2, z), (sg*7.9, 11.7, z), .06, 6, 'grey')
         for x, y, z, l in ((7.55, 14.0, 6.4, 8.6), (5.55, 14.55, 6.3, 8.2)): white_(B, B.whaleboat, sg*x, y, z, l, 2.1, 1.15, yaw=0, cover=False); [B.box(.3, y-13.05, .25, sg*x, (y+13.05)/2, z+e, .03, 'grey') for e in (-2.3, 2.3)]; [B.box(1.7, .18, .25, sg*x, y+.02, z+e, .03, 'yellow') for e in (-2.3, 2.3)]
         B.whaleboat(sg*3.7, 15.5, 6.6, 5.6, 1.7, .85, yaw=0, cover=False); [B.box(.25, 2.3, .2, sg*3.9, 14.3, 6.6+e, .03, 'grey') for e in (-1.5, 1.5)]
-        boat_(B, {'white': 'smooth', 'strip': 'red'}, sg*6.9, 12.85, -19.3, 12.1, 3.0, 1.75); boat_(B, {'white': 'smooth', 'strip': 'red'}, sg*3.55, 14.7, -19.3, 11.9, 2.8, 1.7)
+        boat_(B, {'white': 'smooth', 'strip': 'red'}, sg*6.9, 12.85, -19.3, 12.1, 3.0, 1.75); B.push(T(sg*3.25, 14.7, -19.3) @ RY(sg*.15)); boat_(B, {'white': 'smooth', 'strip': 'red'}, 0, 0, 0, 11.9, 2.8, 1.7); B.pop()
         for z in (-16.4, -22.4): B.beam((sg*1.6, 14.55, z), (sg*5.0, 14.55, z), .18, .2, 'grey'); [B.rod((sg*x, E1, z), (sg*x, 14.5, z), .11, 8, 'grey') for x in (2.4, 4.8)]; B.box(2.3, .9, .3, sg*6.9, E1+.5, z, .04, 'grey'); B.box(2.0, .2, .32, sg*6.9, 12.8, z, .03, 'yellow'); B.box(2.0, .2, .3, sg*3.55, 14.68, z, .03, 'yellow')
 
 
@@ -600,6 +600,21 @@ def house15(rf=False):
 # ---- her hull's own fittings -------------------------------------------------------------------------------------------------------------------------------
 from bismarck import L, K_, MD, ME, FR, FEET, hatch, capstan, side_port
 LEDGE = table([(-97, 5.1), (-91, 4.95), (-80, 4.58), (-37, 3.94), (6, 3.62), (49, 3.84), (75, 4.16), (80, 4.3)])
+FIN = 1.7                                                                            # how deep her bilge keels are
+def fin(K, w, z0=-28.0, z1=27.3):
+    "her bilge keels, as the pictures from ahead and astern have them: blades standing down and out from under the turn of her bilge, never as far out as her side"
+    n = 36; G = []
+    for i in range(n+1):
+        z = lerp(z0, z1, i/n); d = w*min(1, 1-abs(2*i/n-1)**7)+.02; want = L.half(z, 0)-.62*w-.25; a, b = -8.9, -3.0
+        for _ in range(24): m = (a+b)/2; a, b = (m, b) if L.half(z, m) < want else (a, m)
+        G.append((z, d, a))
+    G = [(z, d, sum(q[2] for q in G[max(0, i-3):i+4])/len(G[max(0, i-3):i+4])) for i, (z, d, y) in enumerate(G)]
+    for s in (1, -1):
+        V = []
+        for z, d, y in G: x = L.half(z, y); V += [(s*(x-.2), y+.12, z), (s*(x-.28), y-.0, z), (s*(x+.5*d-.03), y-.85*d-.02, z), (s*(x+.5*d+.03), y-.85*d+.02, z)]
+        K.add(V, [((4*i+k, 4*i+4+k, 4*i+4+(k+1) % 4, 4*i+(k+1) % 4) if s < 0 else (4*i+(k+1) % 4, 4*i+4+(k+1) % 4, 4*i+4+k, 4*i+k)) for i in range(n) for k in (1, 2, 3)], 'hull')
+
+
 def underwater(out):
     K = P('Keel'); K.crease = 40; out.append(K); m = FEET
     K_.screws(K, [(5.3*m, FR(-78.0), 2.9*m, 6.0*m, FR(-99.6), 3.35*m, ((FR(-97.6), 3.6*m, 7.4*m),), 12.5)])
@@ -618,12 +633,20 @@ def underwater(out):
     for s in (1, -1):
         with K.at(T(s*2.75, -3.2, 0) @ RZ(s*-.14) @ T(0, 3.2, 0)):
             rudder(K, [(-6.2, -109.1), (-5.62, -108.95), (-5.5, -106.5), (-1.95, -105.9)], [(-6.2, -114.15), (-5.62, -114.2), (-5.5, -114.2), (-1.75, -114.65)], .7, x=0); K.lathe([(.45, -2.6), (.45, -.9)], 0, 0, -109.6, 'y', 20, 'hull')
-    bilge_keel(K, L, -28, 27.3, y=lambda z: -7.55+.0021*z*z, d=1.35)
+    fin(K, FIN)
+STEM = (6.95, .25)                                                                   # her stem anchor's height, and how far before her stem it stands
 def anchor(F, M_, k=1.0):
     "a Hall anchor: z ahead along its shank to the ring, its crown at the origin, the flukes turned back along it"
     with F.at(M_ @ Matrix.Scale(k, 4)):
         F.beam((0, 0, -.1), (0, 0, 3.3), .34, .3, 'smooth'); F.box(2.1, .5, .62, 0, 0, -.1, .1, 'smooth'); F.ring(.24, .06, 0, 0, 3.5, 'x', 18, 6, 'smooth')
         for q in (-1, 1): R = [[(q*.72+a*w, b*h, z) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for z, w, h in ((-.3, .32, .2), (.5, .36, .22), (1.4, .24, .14), (2.05, .03, .03))]; F.loft(R, 'smooth')
+BED = (114.6, 3.1, .12)                                                              # where her side anchors' crowns lie: z, x, and how far each is rolled over her side
+def stockless(F, M_, arm=1.3):
+    "a stockless anchor: its broad crown across (x), its face to +z, a lobed fluke at either end running back to -z by `arm`"
+    C_ = [(-1.52, .4, .12), (-1.44, .6, .24), (-1.15, .64, .32), (-.92, .52, .32), (-.76, .42, .32), (-.66, .56, .44), (0, .6, .46), (.66, .56, .44), (.76, .42, .32), (.92, .52, .32), (1.15, .64, .32), (1.44, .6, .24), (1.52, .4, .12)]
+    with F.at(M_):
+        F.loft([[(x, h*math.sin(t), d*math.cos(t)+.28-.16*abs(x)) for t in [2*pi*(k+.5)/16 for k in range(16)]] for x, h, d in C_], 'smooth'); F.box(.95, .5, .1, 0, .02, .74, .03, 'dark'); F.ring(.3, .07, 0, 0, .8, 'z', 20, 6, 'smooth'); F.beam((0, 0, .3), (0, .1, -1.6), .5, .4, 'smooth')
+        for q in (-1, 1): F.loft([[(q*(1.15+a*w-o), b*.13-.02, .15-t*arm) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for t, w, o in ((0, .3, 0), (.5, .3, -.04), (.85, .2, .1), (1.0, .04, .22))], 'smooth')
 def sides(out):
     F = P('Hull_Fittings'); out.append(F)
     F.tube([(0, y, L.z(L.stem((y+9.3)*FEET))+.02) for y in [lerp(-8.6, 8.8, i/22) for i in range(23)]], .09, 8, 'hull'); zz = [lerp(-124.5, 124.2, i/130) for i in range(131)]
@@ -637,12 +660,12 @@ def sides(out):
         for z0, z1, v0, v1, mat in ((80.5, 70.5, 5.55, 5.25, 'grey'), (-110.5, -116.5, 4.9, 5.0, 'smooth')):                                 # her boat booms housed along her side
             q = [(sg*(L.half(z, v)+.2), v, z) for z, v in [(lerp(z0, z1, i/6), lerp(v0, v1, i/6)) for i in range(7)]]; F.tube(q, .12, 10, mat); [F.cube(.4, .12, .2, a-sg*.12, b-.15, c, 'grey') for a, b, c in q[::3]]; F.lathe([(.24, -.12), (.24, .12), (0, .14)], *q[0], 'z', 12, 'grey')
         # the round bed cut in her deck's edge for the anchor that lies there, and the anchor in it
-        z = 113.2; x = ME(z); v = on(x-.3, z); R = []
+        z, xa, ro = BED; x = ME(z); v = on(x-.3, z); R = []
         for i in range(9):
             t = lerp(-pi/2, pi/2, i/8); R.append([(sg*(L.half(z+1.25*math.sin(t)*c, v-1.5*(1-c*math.cos(t)*.0)*s_+.05)+.16*c), v-1.5*s_*math.cos(t)+.05, z+1.25*math.sin(t)*c) for c, s_ in ((1, 0), (.98, .35), (.85, .68), (.55, .9), (.05, 1.0))])
-        sheet_(F, R, 'smooth'); sheet_(F, R[::-1], 'smooth'); anchor(F, T(sg*(x+.1), v+.28, z+.1) @ RY(pi+sg*-.16) @ RX(.0), .88)
-    # the anchor at her stem
-    anchor(F, T(0, 7.0, 124.55) @ RX(pi/2+.72), .8); F.lathe([(.95, 0), (1.0, .12), (.9, .3), (0, .34)], 0, 7.05, 124.3, 'z', 22, 'smooth')
+        sheet_(F, R, 'smooth'); sheet_(F, R[::-1], 'smooth'); stockless(F, T(sg*xa, v+.36-.3*ro, z) @ RY(sg*-.05) @ RZ(-sg*ro), 2.1); F.loft([[(sg*xa+a*w, on(xa, z+q)+h, z+q) for a, h in ((-1, .02), (-1, .34), (1, .34), (1, .02))] for q, w in ((-1.5, .72), (-4.3, .55), (-4.6, .3))], 'smooth')
+    # the anchor at her stem, housed flat against her
+    y, z = STEM; stockless(F, T(0, y, L.z(L.stem((y+9.3)*FEET))+z) @ RX(-.18))
     # the bed of the stern anchor in her port quarter
     z = -121.0; v = 5.6
     F.add([(L.half(z+1.3*math.cos(t), v+1.25*math.sin(t))+.03, v+1.25*math.sin(t), z+1.3*math.cos(t)) for t in [2*pi*i/24 for i in range(24)]], [tuple(range(24)), tuple(range(24))[::-1]], 'dark'); F.tube([(L.half(z+1.3*math.cos(t), v+1.25*math.sin(t))+.03, v+1.25*math.sin(t), z+1.3*math.cos(t)) for t in [2*pi*i/24 for i in range(24)]], .07, 6, 'grey', closed=True)
@@ -654,7 +677,7 @@ def cowl(F, x, z, s=1):
     lid(F, x, z, 1.25, 1.25, .3); v = on(x, z); [F.tube([(x+q*.55, v+.3, z-.55), (x+q*.55, v+1.35, z-.55), (x+q*.55, v+1.35, z+.1), (x+q*.55, v+.3, z+.55)], .03, 6, 'smooth') for q in (-1, 1)]; [F.rod((x-.55, v+h, z-.55), (x+.55, v+h, z-.55), .025, 5, 'smooth') for h in (.8, 1.35)]
 def bitts(F, x, z, a=0.0):
     "two round bollards on one plate"
-    with F.at(T(x, on(x, z), z) @ RY(a)): F.box(1.3, .18, 2.9, 0, .09, 0, .05, 'smooth'); [F.lathe([(.36, .15), (.32, .22), (.31, .58), (.42, .64), (.42, .78), (.32, .84), (0, .85)], 0, 0, e, 'y', 22, 'smooth') for e in (-.62, .62)]
+    with F.at(T(x, on(x, z), z) @ RY(a)): F.box(1.1, .18, 2.35, 0, .09, 0, .05, 'smooth'); [F.lathe([(.36, .15), (.32, .22), (.31, .58), (.42, .64), (.42, .78), (.32, .84), (0, .85)], 0, 0, e, 'y', 22, 'smooth') for e in (-.55, .55)]
 def chock(F, x, z, a=0.0):
     "a fairlead: two horns leant to each other on a plate"
     with F.at(T(x, on(x, z), z) @ RY(a)): F.box(.7, .12, 2.1, 0, .06, 0, .04, 'smooth'); [F.side([(e*.95, .1), (e*.95, .24), (e*.55, .5), (e*.22, .52), (e*.24, .38), (e*.5, .1)][::e], .34, 0, mat='smooth') for e in (-1, 1)]
@@ -663,22 +686,33 @@ def drum_(F, x, z, r=.95, kids=True):
     v = on(x, z); F.prism([(x+a, z+b) for a, b in rrect(-1.25, -1.15, 1.25, 1.15, .3, 3)], v-.05, v+.3, 'smooth'); F.lathe([(.95, .25), (.8, .45), (.62, .6), (.62, .72), (1.0, .85), (.8, 1.0), (.8, 1.12), (1.0, 1.25), (r, 1.35), (r*.97, 2.2), (r*1.05, 2.26), (r*1.05, 2.36), (r*.8, 2.4), (r*.55, 2.38), (r*.5, 2.28), (0, 2.28)], x, v, z, 'y', 36, 'smooth'); F.handwheel(r*.95, x, v+2.45, z, ax='y', mat='smooth', knob=False)
 
 
+# her forecastle's gear, read off the picture from straight above: the cables on either side (x, z from forward), the cable holders, where the cables go below, bollards and fairleads,
+# the stem anchor's legs, the pair of bollards amidships, the winch's bed (z, breadth, length, paint), the breakwater
+CABLES = {1: [(3.1, 109.5), (2.95, 104), (3.4, 99), (3.5, 95), (3.72, 90.9)], -1: [(3.1, 109.5), (2.6, 104), (2.05, 99), (2.0, 95), (1.8, 90.9)]}
+CAP, SPOUT, BITTS, CHOCKS, LEGS, PAIR, WINCH, PLATED = (2.75, 90.5), 94.6, [(7.3, 94.0), (10.35, 73.0)], [(5.95, 102.3), (12.1, 66.4)], (121.6, 117.6, 117.2), 111.75, (91.9, 1.7, 2.6, 'smooth'), True
+BREAK = [(10.5, 78.7), (8.4, 81.4), (5.1, 83.9), (1.9, 85.7), (0, 85.8)]
+def small_(F, x, z, a=0.0):
+    "a pair of plain bollards standing on her planking"
+    for e in (-.45, .45): u, w = x+e*math.sin(a), z+e*math.cos(a); F.lathe([(.3, 0), (.3, .06), (.22, .12), (.22, .5), (.29, .56), (.29, .66), (.2, .72), (0, .73)], u, on(u, w), w, 'y', 20, 'smooth')
 def forecastle(out):
     F = P('Forecastle'); out.append(F)
     for sg in (1, -1):
-        c = [(3.9, 110.6), (3.6, 108.4), (3.35, 104.5), (3.0, 99.5), (2.75, 94.8), (2.55, 91.6)]; n = 34; q = table([(z, x) for x, z in c[::-1]]); F.cable([(sg*q(z), on(3, z)+.14, z) for z in [lerp(110.6, 91.6, i/n) for i in range(n+1)]]+[(sg*2.3, on(2, 90.9)+.75, 90.8)], .11)
-        F.cable([(sg*lerp(1.0, .9, i/5), on(1, 91)+.75-.11*i, 91.0+.55*i) for i in range(6)], .11); [F.cable([(sg*(3.7+e), on(4, 110.4)+.12, 110.4), (sg*(3.9+e*1.6), on(4, 108.0)+.1, 107.6)], .07) for e in (.5, -.5)]
-        drum_(F, sg*1.75, 90.3); F.lathe([(.62, -.05), (.66, .2), (.55, .5), (.3, .68), (0, .72)], sg*1.0, on(1, 94.2), 94.2, 'y', 22, 'smooth'); F.box(.9, .5, .9, sg*1.0, on(1, 94.2)+.2, 94.7, .1, 'smooth')                        # where the cable goes below
-        bitts(F, sg*7.45, 93.7, sg*.2); bitts(F, sg*10.8, 71.9, sg*.18); chock(F, sg*6.55, 102.1, sg*.28); bitts(F, sg*(ME(111.7)-1.3)*.55, 111.6, sg*.2); chock(F, sg*2.2, 117.0, sg*.3); chock(F, sg*(ME(55)-.75), 55.0, sg*.1)
-        F.cable([(sg*lerp(.55, 1.1, i/8), on(1, 120)+.1, lerp(122.4, 117.6, i/8)) for i in range(9)], .07); buoy_(F, sg*1.35, 122.2)
-        lid(F, sg*3.35, 79.6, 1.0, 1.0, .5); lid(F, sg*2.4, 77.5, 1.7, .8, .4); cowl(F, sg*6.1, 62.4); lid(F, sg*2.6, 60.4, 1.2, 1.0, .55); lid(F, sg*.85, 59.2, 1.1, .9, .5)
+        z0 = BED[0]-5.2; c = CABLES[sg]; n = 34; q = table([(z, x) for x, z in c[::-1]]); za, zb = c[0][1], c[-1][1]; F.cable([(sg*q(z), on(3, z)+.14, z) for z in [lerp(za, zb, i/n) for i in range(n+1)]]+[(sg*(q(zb)+(CAP[0]-q(zb))*.12), on(2, zb)+.75, zb-.3)], .11)
+        x, z = CAP; F.cable([(sg*lerp(x+.72, x+.05, i/5), on(x, z)+.75-.11*i, lerp(z+.5, SPOUT-.2, i/5)) for i in range(6)], .11); [F.cable([(sg*(BED[1]+e*.5), on(3, z0)+.12, z0), (sg*(BED[1]+e*2.2), on(3, z0-2)+.1, z0-2.1)], .07) for e in (.5, -.5)]
+        drum_(F, sg*x, z); F.lathe([(.5, -.05), (.52, .2), (.44, .45), (.25, .6), (0, .62)], sg*x, on(x, SPOUT), SPOUT, 'y', 22, 'smooth'); F.box(.7, .42, .8, sg*x, on(x, SPOUT)+.18, SPOUT-.45, .1, 'smooth')                        # where the cable goes below
+        for x, z in BITTS: (bitts if PLATED else small_)(F, sg*x, z, -sg*.2)
+        for x, z in CHOCKS: chock(F, sg*x, z, -sg*(.24 if z > 80 else .08))
+        F.cable([(sg*lerp(.2, 1.35, i/8), on(1, 120)+.1, lerp(LEGS[0], LEGS[1], i/8)) for i in range(9)], .07); buoy_(F, sg*1.45, 122.4)
+        lid(F, sg*3.9, 79.6, 1.0, 1.0, .5); cowl(F, sg*6.1, 62.4); lid(F, sg*2.6, 60.4, 1.2, 1.0, .55); lid(F, sg*.85, 59.2, 1.1, .9, .5)
         # the low armoured hatch before her first turret, its roof sloped forward and down
-        x, z = sg*1.75, 80.9; v = on(x, z); V = [(x-1.45, v, z+1.6), (x+1.45, v, z+1.6), (x+1.45, v, z-1.5), (x-1.45, v, z-1.5), (x-1.35, v+.3, z+1.4), (x+1.35, v+.3, z+1.4), (x+1.35, v+.75, z-1.4), (x-1.35, v+.75, z-1.4)]; F.add(V, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)], 'grey'); F.box(.1, .04, 2.2, x, v+.6, z, .01, 'grey', RX(.16))
+        x, z = sg*2.6, 80.9; v = on(x, z); V = [(x-1.45, v, z+1.6), (x+1.45, v, z+1.6), (x+1.45, v, z-1.5), (x-1.45, v, z-1.5), (x-1.35, v+.3, z+1.4), (x+1.35, v+.3, z+1.4), (x+1.35, v+.75, z-1.4), (x-1.35, v+.75, z-1.4)]; F.add(V, [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7)], 'grey'); F.box(.1, .04, 2.2, x, v+.6, z, .01, 'grey', RX(.16))
         F.tube([(sg*.1, on(0, 125)+.1, 124.9), (sg*.62, on(1, 123)+.05, 122.9)], .04, 6, 'smooth')
-    x = 0; z = 83.0; F.prism([(a, z+b) for a, b in rrect(-1.15, -.6, 1.15, .6, .55, 5)], on(0, z), on(0, z)+.65, 'grey')
+    F.cable([(0, on(0, 120)+.1, lerp(LEGS[0], LEGS[2], i/8)) for i in range(9)], .07); z = LEGS[0]; F.box(.6, .22, 2.0, 0, on(0, z+.7)+.1, z+.9, .06, 'smooth')
+    small_(F, 0, PAIR, 0); z = WINCH[0]; v = on(0, z); F.box(WINCH[1], .16, WINCH[2], 0, v+.07, z, .04, WINCH[3]); lid(F, 0, 79.2, 1.0, 1.0, .4); F.lathe([(.5, 0), (.5, .3), (.42, .38), (0, .4)], 0, on(0, 77.5), 77.5, 'y', 24, 'smooth')
+    if PLATED: [F.lathe([(.5, .1), (.5, .5), (.38, .6), (.34, .8), (0, .82)], 0, v, z+e, 'y', 24, 'smooth') for e in (-.72, .72)]; F.box(.5, .7, .6, 0, v+.5, z, .05, 'smooth'); lid(F, -1.4, 115.9, .85, .95, .45)
     # her breakwater, and the struts before it
-    q = [(10.5, 78.7), (8.4, 81.4), (5.1, 83.9), (1.9, 85.7), (0, 85.8)]; q = q+[(-a, b) for a, b in q[:-1][::-1]]; hh = lambda a, b: on(a, b)+(1.25 if abs(a) < 7.5 else lerp(1.25, .25, (abs(a)-7.5)/3)); screen(F, q, lambda a, b: on(a, b)-.05, hh)
-    for (a, b), (c, d) in zip(q, q[1:]):
+    q = BREAK; q = q+[(-a, b) for a, b in q[:-1][::-1]]; hh = lambda a, b: on(a, b)+(1.25 if abs(a) < 7.5 else lerp(1.25, .25, (abs(a)-7.5)/3)); screen(F, q, lambda a, b: on(a, b)-.05, hh)
+    for (a, b), (c, d) in zip(q, q[1:]) if PLATED else ():
         for t in ((.12, .4, .68, .94) if abs(a) > 2.5 or abs(c) > 2.5 else (.2, .8)): x, z = lerp(a, c, t), lerp(b, d, t); F.beam((x, hh(x, z)-.05, z+.03), (x, on(x, z), z+.8), .05, .05, 'smooth')
     a, b = 125.0, on(0, 124.9); F.tube([(0, b, a), (0, b+5.4, a+.1)], .06, 9, 'smooth')
     K_.lines(F, FR(56), FR(123.4), 1.8)
@@ -707,8 +741,8 @@ def wells(out):
 def waist(out):
     F = P('Lifelines'); out.append(F); K_.lines(F, FR(54), FR(-58), 1.8)
     for sg in (1, -1):
-        for z in (36.0, 3.6, -33.4): bitts(F, sg*(ME(z)-.95), z)
-        for z in (20.5, -12.5, -64.4): chock(F, sg*(ME(z)-.75), z)
+        for z in (3.6, -33.4): bitts(F, sg*(ME(z)-.95), z)
+        for z in (-64.4,): chock(F, sg*(ME(z)-.75), z)
         for z in (20.6, 17.4, 14.4):                                                       # three boat chocks folded flat on the planking
             x = sg*15.3; v = on(15, z); F.beam((x-1.1, v+.1, z+.25), (x+1.1, v+.1, z-.25), .16, .14, 'grey'); [F.beam((x+e*.95, v+.15, z-e*.2), (x+e*.55, v+.7, z-e*.12), .12, .1, 'yellow' if e < 0 else 'smooth') for e in (-1, 1)]
         for z in (-3.0, 13.5): buoy_(F, sg*(ME(z)-.5), z)
@@ -729,7 +763,7 @@ def quarterdeck(out):
         F.lathe([(.16, .5), (.16, 1.45), (.62, 1.62), (.62, 1.78), (.5, 1.84), (0, 1.86)], x, v, z, 'y', 24, 'smooth')
         # the gabled lights
         x, z = sg*1.25, -100.9; v = on(x, z); F.box(2.4, .12, 1.9, x, v+.04, z, .04, 'deck'); F.loft([[(x-1.1, v+.05, z+e), (x+1.1, v+.05, z+e), (x+1.1, v+.55, z+e*.97), (x, v+1.0, z+e*.95), (x-1.1, v+.55, z+e*.97)] for e in (-.85, .85)], 'grey')
-        bitts(F, sg*8.95, -97.2, -sg*.2); bitts(F, sg*12.5, -71.4, -sg*.14); F.lathe([(.5, 0), (.5, .08), (.2, .2), (.17, 1.5), (.3, 1.6), (0, 1.62)], sg*3.5, on(3.5, -65.2), -65.2, 'y', 18, 'smooth'); F.box(.7, .55, .8, sg*3.5, on(3.5, -65.2)+1.85, -65.2, .05, 'smooth', RY(sg*.5)); chock(F, sg*8.7, -101.7, -sg*.22); chock(F, sg*3.75, -118.5, -sg*.38); chock(F, sg*(ME(-80)-.8), -80, -sg*.14)
+        bitts(F, sg*8.5, -97.2, sg*.2); bitts(F, sg*12.3, -71.4, sg*.14); F.lathe([(.5, 0), (.5, .08), (.2, .2), (.17, 1.5), (.3, 1.6), (0, 1.62)], sg*3.5, on(3.5, -65.2), -65.2, 'y', 18, 'smooth'); F.box(.7, .55, .8, sg*3.5, on(3.5, -65.2)+1.85, -65.2, .05, 'smooth', RY(sg*.5)); chock(F, sg*8.1, -101.7, sg*.22); chock(F, sg*3.6, -118.5, sg*.45); chock(F, sg*(ME(-80)-.8), -80, -sg*.14)
         for x, z in ((6.0, -88.0), (9.5, -84), (5.5, -112), (8.0, -104), (4.0, -95)): F.box(.5, .05, .36, sg*x, on(x, z)+.02, z, .02, 'grey')
         for x, z, k in ((3.2, -65.6, 1),): lid(F, sg*x, z, 1.5, 1.1, .5)
     cowl(F, 0, -87.6); cowl(F, 0, -103.0); cowl(F, 5.6, -68.6)
