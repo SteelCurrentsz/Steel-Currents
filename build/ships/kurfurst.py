@@ -499,16 +499,13 @@ def waist_(out):
 
 
 def quarter(out):
-    "her quarterdeck as the pictures have it: the two grey hatches over her aircraft's hold, the girder's path between them, a few lockers, capstans and reels, the stern anchor's cable"
+    "her quarterdeck: bare planking between Caesar and Dora (the owner had the plates there taken off), a few lockers, capstans and reels abaft, the stern anchor's cable"
     F = P('Quarterdeck'); out.append(F)
     for sg in (1, -1):
         for x, z in ((3.4, -93.2), (3.6, -106.0)): F.box(2.3, .55, 1.5, sg*x, on(x, z)+.27, z, .06, 'grey'); F.box(.7, .6, 1.5, sg*x, on(x, z)+.33, z, .05, 'grey')
         x, z = 6.2, -90.0; v = on(x, z); F.lathe([(.95, -.5), (.95, -.44), (.5, -.42), (.5, .42), (.95, .44), (.95, .5), (0, .5)], sg*x, v+1.15, z, 'z', 30, 'grey'); F.lathe([(.8, -.4), (.8, .4)], sg*x, v+1.15, z, 'z', 30, 'wood'); [F.beam((sg*x+f, v, z+e*.55), (sg*x, v+1.15, z+e*.55), .08, .08, 'grey') for e in (-1, 1) for f in (-.7, .7)]
         x, z = 4.0, -99.6; v = on(x, z); F.box(1.8, .3, 4.4, sg*x, v+.14, z, .05, 'dark'); [F.lathe([(.62, 0), (.62, .2), (.45, .35), (.45, .85), (.6, 1.0), (.6, 1.15), (0, 1.2)], sg*x, v+.28, z+e, 'y', 26, 'dark') for e in (-.95, .95)]
         for x, z in ((8.0, -95.0), (7.4, -101.5)): hatch(F, sg*x, on(x, z), z, 1.05, 1.5)
-        # the hatch over her aircraft's hold: one flat grey plate each side between Caesar and Dora, a low girder laid along its fore edge
-        q = [(6.9, -65.4), (15.0, -65.4), (15.0, -73.0), (4.6, -73.0), (4.6, -67.6)]; q = [(sg*a, b) for a, b in q]; F.prism(q[::-1] if sg < 0 else q, lambda x, z: on(x, z)-.05, lambda x, z: on(x, z)+.18, 'deck', bottom=False); F.tube([(a, on(a, b)+.19, b) for a, b in q], .05, 6, 'grey', closed=True)
-        a, b = 7.4, 15.0; [F.beam((sg*a, on(a, z)+h, z), (sg*b, on(b, z)+h, z), .09, .09, 'grey') for h in (.3, .85) for z in (-64.9, -64.3)]; [F.beam((sg*x, on(x, -64.6)+.3+.55*(i % 2), z), (sg*(x+.95), on(x, -64.6)+.85-.55*(i % 2), z), .05, .05, 'grey') for z in (-64.9, -64.3) for i, x in enumerate([lerp(a, b-.95, k/7) for k in range(8)])]; [F.beam((sg*x, on(x, -64.6)-.02, z), (sg*x, on(x, -64.6)+.85, z), .08, .08, 'grey') for x in (a, 11.2, b) for z in (-64.9, -64.3)]
     F.box(1.3, .8, 2.6, 0, on(0, -119.4)+.4, -119.4, .08, 'dark'); F.cable([(.0, on(0, -121)+.14, -120.8-i*.6) for i in range(15)], .11); F.box(1.5, .3, 3.2, 0, on(0, -130.6)+.12, -131.0, .06, 'grey')
     a = -139.2; F.tube([(0, on(0, a), a), (0, on(0, a)+7.4, a-6.6)], .09, 9, 'grey'); [F.rod((q*1.5, on(1.0, a), a+2.2), (0, on(0, a)+3.3, a-2.95), .05, 6, 'grey') for q in (-1, 1)]
     z = -133.4; v = L.sheer(z)-1.9; x = L.half(z, v)
