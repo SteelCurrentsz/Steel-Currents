@@ -1,3 +1,4 @@
+# RN Napoli (Remodeled)
 """Steel Currents: Naval Battles. The Napoli, an Italian large cruiser that never was: nine 254 mm in three triples, twelve
 152 mm in four, six stabilised 90 mm, nine closed houses of two 37 mm, ten sixfold 20 mm, two banks of four tubes; a broad
 round bridge in two storeys with her conning director on it, a slim tower behind it that opens out into a glazed gallery and two

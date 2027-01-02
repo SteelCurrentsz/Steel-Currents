@@ -1,3 +1,4 @@
+# CNS Guangzhou (Remodeled)
 """Steel Currents: Naval Battles. The destroyer Guangzhou as the owner's three pictures have her (2 Jan 2027: her starboard bow, her waist and her stern from the quarter).
 A camera was solved for each and she was measured through two of them at once wherever a corner shows in both. No star and no number is painted on her.
 

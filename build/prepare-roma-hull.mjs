@@ -1,3 +1,4 @@
+// RM Littorio (Remodeled)
 // Steel Currents: Naval Battles. The model is the game's own, and carries its mark (build/brand.mjs).
 //
 // The Littorio (`roma` in the files, as load outs know her), made for the game in Blender (build/ships/), cut for it.
