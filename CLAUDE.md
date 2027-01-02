@@ -3228,6 +3228,9 @@ untouched.
   `rnopen.py` and `rnha.py` (open mountings with riveted cheeks: `rn4t`, `rn47s`, `rn47a`, `rn3h`, `rn4h`, `rn12p`, `rn3ag`), `rncas.py` (`casemate()`, the 6-inch behind its rolled shield), `rnbof.py` (the 1945 Bofors and its clips: `rnbof7`, `rnbof6`, `rnstaag`),
   `rno2` and `rnpom4` beside the older single Oerlikon and eight-barrelled pom-pom. `scaled.py` takes a finished weapon a size up or down for turrets that were never built (`rn18` off `rn16`, `rn8q` off `rn14`, `rn6v` off `rn525`). The G3 takes the Nelson's `rn16`.
   These kinds are on no ship until Samantha names one.
+- Japanese guns of 2 Jan 2027, on no ship either: `jpgun14.py` (the 14 cm pivot gun and its drum, `gun14()`), `jphouse.py` (shutters, wells, grabs and `Bent` section houses: `jp100`), `jpha.py` (`ha()`, the open
+  high-angle mountings: `jp89`, `jp76t`, `jp12s`, `jp12t`, `jp127s`, `jp8s`), `jp25.py` (the 25 mm Type 96 without its shield: `jp25t`, `jp25d`, `jp25s`, and the `jp13t`), `jp40v` (Mutsu's Vickers) and `jp40b` (the Type 5, two of `bof1`'s guns).
+  Casemates `jp14c`, `jp15c`, `jp20c` use `rncas.casemate()`. `jp51` and `jp31` (off `turret46`), `jp203t` and `jp150t` (off `turret155`) were never built, `scaled.py` takes them a size up or down. `jp152t` and `jp14t` are plated houses on `trshield`. The Amagi's, Yumihari's, Tosa's and Owari's 41 cm is the Nagato's `t41j`, which was made for the Tosa.
 - `fine: true` in `GUNS` packs a mounting in millimetres (0x20000000 in its head, `packPieceCompact` and `decodePiece`): in the usual
   centimetres rivets, window frames and 12 mm plates run into one another and show black. A piece holds 65535 points at
   most once its hard edges are parted; the hooded tubes come to 61400. `mouths` gives muzzles that all but touch.

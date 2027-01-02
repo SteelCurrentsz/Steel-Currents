@@ -23,6 +23,20 @@ one in her SEATS.
   s14j    14 cm single in its shield: Tenryu, Kitakami, Yubari, Hosho         on no ship yet
   c15j    15.2 cm casemate gun of the Kongos and Fusos                        on no ship yet
   c20j    20 cm casemate gun of the Akagi and Kaga                            on no ship yet
+  d100j   10 cm twin in its closed house: Akizuki, Oyodo, Taiho               on no ship yet
+  d127j   12.7 cm twin Type 89 behind its open shield                         on no ship yet
+  d76j    7.6 cm twin Type 98 of the Agano class                              on no ship yet
+  h12j    12 cm single high-angle gun: Aoba, Furutaka                         on no ship yet
+  h12t    12 cm twin high-angle guns of the Akagi                             on no ship yet
+  s127j   12.7 cm single of the Matsu class                                   on no ship yet
+  t14j    14 cm twin gunhouse of the Yubari                                   on no ship yet
+  h8j     8 cm single high-angle gun of the Tosa's time                       on no ship yet
+  aa25o   25 mm Type 96 triple, open                                          on no ship yet
+  aa25p   25 mm Type 96 twin, open                                            on no ship yet
+  aa25q   25 mm Type 96 single                                                on no ship yet
+  mg13j   13.2 mm Type 93 twin                                                on no ship yet
+  aa40v   40 mm twin Type 91 (Vickers), the Mutsu's                           on no ship yet
+  aa40w   40 mm twin Type 5: Yodo, Mogami, Satsuma                            on no ship yet
 
 They are drawn in `mounts/` in metres with x to starboard, y ahead and z up; here they are turned into the game's frame and
 given its paints. Pictures of the outside only: whatever is behind a plate is a plain solid."""
@@ -136,4 +150,18 @@ KINDS = {'g127h': (take('gunhouse127'), 2), 'g25h': (take('gunhouse25'), 3), 'rk
          'c14j': (take('jp14c'), 1),
          's14j': (take('jp14d'), 1),
          'c15j': (take('jp15c'), 1),
-         'c20j': (take('jp20c'), 1)}
+         'c20j': (take('jp20c'), 1),
+         'd100j': (take('jp100'), 2),
+         'd127j': (take('jp89'), 2),
+         'd76j': (take('jp76t'), 2),
+         'h12j': (take('jp12s'), 1),
+         'h12t': (take('jp12t'), 2),
+         's127j': (take('jp127s'), 1),
+         't14j': (take('jp14t'), 2),
+         'h8j': (take('jp8s'), 1),
+         'aa25o': (take('jp25t'), 3),
+         'aa25p': (take('jp25d'), 2),
+         'aa25q': (take('jp25s'), 1),
+         'mg13j': (take('jp13t'), 2),
+         'aa40v': (take('jp40v'), 2),
+         'aa40w': (take('jp40b'), 2)}
