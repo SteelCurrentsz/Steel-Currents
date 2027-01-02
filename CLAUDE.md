@@ -2901,6 +2901,7 @@ navy's guns are in `royalnavy.py`: the 15-inch Mk II twin (`bl15`, and `bl15u` w
 roof), the twin 4-inch Mk XIX, the eight-barrelled pom-pom and the UP. Her hull has a break (`hullform.Broken`),
 so the deck helpers' own `MD` is set to hers.
 The King George V (`build/ships/kgv.py`, lines in `kgv_lines.py`, `render/kgv.js`) is as in 1943, off the yard's plans.
+Her upperworks are `kgv_up.py`, traced off the owner's photographs (2 Jan 2027); the old ones in `kgv.py` stay for the ships that import them.
 Her 14-inch quadruple and twin (`bl14q`, `bl14`) are one function, her 5.25-inch twin is `qf525`; her directors are
 `dct` and `hacs4` in her own file. The ledge over her belt is a fold in her sections (`hullform.Form(knots=)`).
 The Rodney (`build/ships/rodney.py`, lines in `rodney_lines.py`, `render/rodney.js`) is as in 1942, off the yard's profile
@@ -2982,6 +2983,13 @@ first looks had pieces of her after house floating so.
 The Napoli (`napoli.py`, `napoli_lines.py`, `napoli_guns.py`) is laid out the same way, over the owner's pictures (1 Jan 2027). Her
 side turrets are triple 152 mm, she has two banks of four tubes on her quarterdeck, and her twenties are sixfold, as the pictures
 have them. Her catapults lie along her long house's wall: nothing may stand between it and her rail from z -12 to 6.
+
+The Littorio (`roma.py`, `roma_lines.py`, `roma_up.py`, `roma_fc.py`; 2 Jan 2027) was the Roma in the game till the owner renamed her: **her id stays `roma`**,
+as saved load outs know her by it. She is laid out over the owner's three pictures. Her red and white bands are her forecastle's own deck (`bare` in roma.py
+leaves the plain deck out under them): laid over it they flickered. A dozen other ships' scripts take `sight`, `scuttle`, `strake`, `one_anchor`, `solid`, `round_` and
+`catapult_seat_low` from `roma.py`. Her catapult's turntable is right aft (`CZ`) and its long end rides the curved rail: move it and her fit, `run` and arcs follow.
+The Guangzhou and the Charles de Gaulle (2 Jan 2027) are laid out the same way. The Charles de Gaulle has no tractors or cars on her deck (owner's word).
+A Sadral's six cells are `mistral` in `shared/launch.js`: a test measures them off her model.
 
 There are no naval mines: they were taken out and the S-100 is a torpedo boat.
 
