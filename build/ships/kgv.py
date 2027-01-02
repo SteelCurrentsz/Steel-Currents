@@ -1,3 +1,4 @@
+# King George V (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. HMS King George V as she was in 1943: ten 14-inch in two fours and a pair, sixteen
 5.25-inch in eight twins, eight eight-barrelled pom-poms and twenty-three Oerlikons, her two hangars and her Walrus still aboard.
 

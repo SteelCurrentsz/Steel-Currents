@@ -1,3 +1,4 @@
+// Stalingrad (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 // DONOTREDO: the Stalingrad is the game's own model (build/ships/). Leave her and this file as they are.
 //
 // RF Stalingrad, Project 82, the battlecruiser: nine 305 mm in three low triple turrets, six

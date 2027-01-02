@@ -72,7 +72,7 @@ oyodo o D 5.5
 pensacola D 4
 puertorico o D 6
 ranger o D 5
-renown F 20.8 Z 38.5 o D 5
+renown F 20.57 Z 37.72 o D 5
 warspite F 23.0 Z 29.6 o D 3.5
 repulse F 22.3 Z 28.7 o D 5
 revenge F 19.15 Z 18.8 o D 6
@@ -116,7 +116,7 @@ musashi o D 4
 yamato D 3.6
 satsuma D 4
 fubuki F 9.50 Z 32.15 o D 3.4
-rodney F 23.6 Z -16.42 o D 4.2
+rodney F 23.02 Z -18.45 o D 4
 fiji F 16.77 Z 37.7 o D 6
 yodo o D 5.5
 n3 F 22.4 Z 11.75 o D 5.2

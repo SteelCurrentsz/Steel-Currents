@@ -1,3 +1,4 @@
+# Fuso (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. The battleship Fusō as she fought in 1944: twelve 36 cm in six
 twins, fourteen 15.2 cm in casemates, four twin 12.7 cm, ninety-five 25 mm in triples, pairs and
 singles, one funnel between her third and her fourth turrets, and the tallest pagoda any ship had.

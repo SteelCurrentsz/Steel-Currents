@@ -1,3 +1,4 @@
+# B-65 (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. The B-65, the super cruiser Japan's designers drew in 1941 to lead her night squadrons through
 the American line: nine 31 cm in three triples, sixteen 10 cm in eight twin shields, a closed tower, one raked funnel, a
 catapult amidships. Two were asked for in 1942 and dropped after Midway.

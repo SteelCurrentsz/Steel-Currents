@@ -1,3 +1,4 @@
+# Richelieu (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. The battleship Richelieu as she came out of New York in 1943: eight 380 mm in two quadruple turrets, both before
 her bridge, nine 152 mm in three triples aft, twelve 100 mm in six twins amidships, fourteen quadruple forties and forty Oerlikons.
 

@@ -1,3 +1,4 @@
+# Dunkerque (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. The fast battleship Dunkerque in 1939: eight 330 mm in two quadruple turrets before her bridge, sixteen 130 mm
 in three quadruples aft and two twins amidships, six twin 37 mm and six quadruple 13.2 mm, her hangar and catapult on the quarterdeck.
 

@@ -1,3 +1,4 @@
+// Tosa (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 // Steel Currents: Naval Battles. This model was made for the game and is the game's own;
 // her files carry its mark (see build/brand.mjs).
 //

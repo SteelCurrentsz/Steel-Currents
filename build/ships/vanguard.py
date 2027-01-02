@@ -1,3 +1,4 @@
+# Vanguard (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. HMS Vanguard, the last battleship to be launched, as she was completed in 1946: the four
 15-inch twins that the Courageous and the Glorious had carried, sixteen 5.25-inch in eight twins, ten six-barrelled Bofors, a
 twin that aims itself on the roof of B turret and eleven singles, on a hull that climbs and flares to her bow.

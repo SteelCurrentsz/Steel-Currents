@@ -1,3 +1,4 @@
+# Warspite (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. HMS Warspite as she was in 1943, rebuilt from the keel up six years before: eight 15-inch
 in four twins, eight 6-inch in the ports of her battery, eight 4-inch high-angle guns in four twins, four eight-barrelled
 pom-poms and twenty-five Oerlikons, her block of a bridge, one funnel, her hangar with her boats on its roof and the catapult

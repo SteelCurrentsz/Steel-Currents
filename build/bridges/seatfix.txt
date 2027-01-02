@@ -41,3 +41,9 @@ tirpitz sl_ger150 2.75 18.62 -22.4 1
 tirpitz sl_ger150 -2.75 18.62 -22.4 -1
 napoli sl_eu75 2.5 14.95 18.5 1         # her upper bridge's planked after part
 napoli sl_eu75 -2.5 14.95 18.5 -1         # her upper bridge's planked after part
+renown sl_gb44 3.15 17.95 7.55 1         # fore funnel
+renown sl_gb44 -3.15 17.95 7.55 -1         # fore funnel
+rodney sl_gb44 3.3 18.2 -48.7 1         # funnel
+rodney sl_gb44 -3.3 18.2 -48.7 -1         # funnel
+rodney sl_gb44 2.75 18.37 -72.2 1         # mainmast
+rodney sl_gb44 -2.75 18.37 -72.2 -1         # mainmast

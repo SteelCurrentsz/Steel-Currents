@@ -1,3 +1,4 @@
+# Admiral Ushakov (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. The Ushakov as the owner's three pictures have her (1 Jan 2027: the whole of her from her port bow, her bridge and waist close to,
 her quarterdeck from aft): a great flush-decked battleship with a bulge below her belt and a sharp fold along it, nine 406 mm in three triple turrets, eight quadruple
 130 mm, twelve quadruple 45 mm in tiers amidships, quadruple 25 mm in nests. She was never built and no plan of her is to be had: a camera was solved for each

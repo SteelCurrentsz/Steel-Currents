@@ -1,3 +1,4 @@
+# Yumihari (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. The Yumihari, a battlecruiser of the game's own invention: what the Amagi's yard might
 have built next, eight 41 cm in four twins, fourteen 14 cm in casemates, eight twin 12.7 cm, one trunked funnel whose two
 uptakes straddle her deck, and an open deck abaft it for her aeroplanes and their catapult.
