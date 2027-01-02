@@ -1,3 +1,4 @@
+// RN Soldati (Remodeled)
 // Steel Currents: Naval Battles. The model is the game's own, and carries its mark (build/brand.mjs).
 //
 // RN Soldati, made for the game in Blender (build/ships/), cut for it.

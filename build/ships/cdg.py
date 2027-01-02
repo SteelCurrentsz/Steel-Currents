@@ -1,3 +1,4 @@
+# FS Charles de Gaulle (Remodeled)
 """Steel Currents: Naval Battles. FS Charles de Gaulle (R91), laid out over the owner's four pictures of her (2 Jan 2027): a flight deck flung far out to port, two lifts to starboard abaft an island that stands well forward, a fold running up her bow, ledges along
 her waterline, chutes and gun tubs under her deck's edge, a square stern with its lower corners cut away. Her lines and her deck's edge are cdg_lines.py's, her island cdg_up.py's. No tractors on her deck: the owner's word. Metres: x to port, z ahead of her middle, y over her water."""
 from supercv import *

@@ -150,6 +150,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `chapayev_lines.py`, `chapayev.py`, `soviet.py` | the Chapayev: her lines between her published figures and photographs of her sisters; the Soviet cruisers' 152 mm triple, 100 mm twin, 37 mm twin and directors |
 | `soldati_lines.py`, `soldati.py`, `regia_dd.py` | the Soldati: laid out over the owner's pictures of her; the Italian destroyers' 120 mm twin, triple tubes, 20 mm and 13.2 mm twins |
 | `kirov_lines.py`, `kirov.py`, `kirov_guns.py` | the Kirov as rebuilt by 1953: laid out over the owner's two pictures of her; the Soviet 180 mm triple and single 100 mm, her director |
+| `repulse.py` | the Repulse, over the owner's five pictures of her; her upperworks are `repulse_up.py`, her bow and sheer `repulse_lines.py` |
 | `surcouf.py` | the Surcouf, hull and all: laid out over the owner's two pictures of her; her 203 mm turret and her 13.2 mm guns |
 | `napoli_lines.py`, `napoli.py`, `napoli_guns.py` | the Napoli, a cruiser that never was: laid out over the owner's pictures of her; her 254 mm and 152 mm triples and the closed 37 mm twin |
 | `soyuz_lines.py`, `soyuz.py`, `soyuz_bridge.py`, `soyuz_after.py`, `soyuz_guns.py` | the Sovetsky Soyuz as she might have been finished: laid out over the owner's three pictures of her; her 406 mm triple, her 152 mm and 100 mm twins, the 37 mm quad in its round house, her directors |
@@ -524,6 +525,10 @@ rear, a hood raised over each gun. The Hood's (`bl15`) is another mark and hers 
 so her catapult lies bare. Her searchlights are the game's own, on their platforms.
 
 ## HMS Repulse
+
+(2 Jan 2027: drawn again over the owner's five pictures of her: `repulse.py` seats her guns, `repulse_up.py` is everything over her
+decks and what is under her water, `repulse_lines.py` her bow, sheer and stern. Plain plate, no `FIT`. What is told below of her drawings and
+her half-sister's gear is of the model before it.)
 
 As she was in December 1941: six 15-inch in three twins, three triple 4-inch, six single high-angle 4-inch, three
 eight-barrelled pom-poms, four quadruple half-inch guns, eight Oerlikons, eight fixed 21-inch tubes behind doors in her side.

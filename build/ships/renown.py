@@ -1,3 +1,4 @@
+# Renown (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. HMS Renown late in the war: six 15-inch in three twins, twenty 4.5-inch in ten low domed houses, four eight-barrelled pom-poms
 (one on B turret's roof) and her Oerlikons, twin and single; her tall tower, two capped funnels, a waist full of boats where her aeroplanes had been.
 

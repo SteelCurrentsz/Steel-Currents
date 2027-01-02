@@ -1,3 +1,4 @@
+# Kirov (Remodeled)
 """Steel Currents: Naval Battles. The cruiser Kirov as she was rebuilt by 1953: nine 180 mm in three triples, six
 single 100 mm on a gallery abreast her after funnel, twin 37 mm, her main director on a round top carried by
 four raking legs over an enclosed bridge, two funnels with their mouths cut on a slant, a tripod mainmast.

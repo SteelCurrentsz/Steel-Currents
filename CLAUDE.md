@@ -2937,14 +2937,12 @@ Her upperworks are `renown_up.py` since 2 Jan 2027, laid out over the owner's fi
 where they were. Her turrets are `bl15m` (A), `bl15mu` (B, a pom-pom on its roof) and `bl15mw` (Y); B stands 0.6 m forward of where the pictures put it, to clear
 her tower. What is below her deck in `renown.py` (`sides`, `forecastle`, `barbettes`, `underwater`) is the Repulse's as well.
 `FACE_EACH` in a ship's script has `faceout.each` turn every open plate that is seen only from behind, and `outside(f)` in `rodney_up.py` does it for a mounting:
-a plate wound wrong is a hole in the game. Look with `FACE=1` (magenta) after any change. `remodeled: true` on a class
-marks a ship drawn afresh **in the files only** (owner's asking, 2 Jan 2027): nothing in the game may show it. On these two.
+a plate wound wrong is a hole in the game. Look with `FACE=1` (magenta) after any change.
 
-The Repulse (`build/ships/repulse.py`, `render/repulse.js`) is as in December 1941, off her own profile as fitted (1936) and a plan
-of 1941. She takes her hull's lines, her forecastle's gear, her barbettes and what is below her water from her sister
-(`renown_lines.py`, `renown.py`): change those and rebuild both. `S` is her shelter deck, `D2` the deck over it, `P3`, `P5` and
-`P6` her bridge's platforms, `BD` her boat deck, `R1` and `R2` the roofs of her after superstructure. New guns in `royalnavy.py`:
-`tri4` (the triple 4-inch), `ha4` (the single high-angle 4-inch) and `vick05` (the quadruple half-inch, that trains; `quad05` is fixed).
+The Repulse (`repulse.py`, `repulse_up.py`, `repulse_lines.py`; 2 Jan 2027) is laid out over the owner's five pictures. Under her water she is still her
+sister's body (`renown_lines.py`): change that and rebuild both. Her rail stops short either side of the catapult for the Walruses' wings, and her shaft
+ends are where `sternGearFits.js` has her screws: further out they cut the rudder. `tri4`, `ha4` and `vick05` in `royalnavy.py` came with her. Her 4-inch
+triples are `role: 'dp'`: `sheet.py` writes `'aa'`, so put it back after every run.
 
 The Leviathan (`build/ships/leviathan.py`, `render/leviathan.js`) is invented, on her navy's practice of the forties. Her lines are made up
 (`leviathan_lines.py`: the Lion's sections on a cruiser's keel and deck). Her tower, directors, masts, funnels and cranes are the Vanguard's, drawn at

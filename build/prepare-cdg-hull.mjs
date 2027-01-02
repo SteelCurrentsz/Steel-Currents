@@ -1,3 +1,4 @@
+// FS Charles de Gaulle (Remodeled)
 // Steel Currents: Naval Battles. The model is the game's own, and carries its mark (build/brand.mjs).
 //
 // The Charles de Gaulle, made for the game in Blender (build/ships/), cut for

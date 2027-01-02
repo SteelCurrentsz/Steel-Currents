@@ -72,7 +72,7 @@ say so in their first line. In the files only: never in the game.
 - [x] Illustrious (25 Dec 2026)
 - [x] Iron Duke (25 Dec 2026)
 - [x] Renown (Remodeled) (25 Dec 2026; drawn afresh off the owner's pictures 2 Jan 2027)
-- [x] Repulse (25 Dec 2026)
+- [x] Repulse (Remodeled) (25 Dec 2026; again 2 Jan 2027, over the owner's five pictures of her)
 - [x] Warspite (Remodeled) (25 Dec 2026), upperworks traced again (2 Jan 2027)
 - [x] Vanguard (Remodeled) (25 Dec 2026; her upperworks off the owner's pictures 2 Jan 2027)
 - [x] Lion (Remodeled) (25 Dec 2026; her upperworks off the owner's pictures 2 Jan 2027)
