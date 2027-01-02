@@ -1,4 +1,4 @@
-"""HMS Revenge's lines as she was in the Second World War. Her length, breadth and tonnage are the published ones (624 ft 3 in over
+"""Steel Currents: Naval Battles. (Remodeled) HMS Revenge's lines as she was in the Second World War. Her length, breadth and tonnage are the published ones (624 ft 3 in over
 all, 88 ft 6 in as built and 101 ft 6 in over the bulges she was given after 1917); her profile, the edges of her decks, the let-in
 side of her battery and her sections follow photographs of her and older models set beside them, filled out in her floors till she
 weighs what she did. The bulge's top is a sloped shelf a little over her waterline, as a photograph of her at sea in 1940 shows it.
@@ -9,10 +9,10 @@ from metre_lines import lines, stations, STERN
 
 DR = 9.1; BOW = 94.6
 H = lambda rows: [(z, h-DR) for z, h in rows[::-1]]
-KEEL = H([(-94.2, 7.45), (-92, 6.9), (-88, 5.95), (-84, 4.95), (-80, 3.9), (-77, 2.95), (-74.5, 1.85), (-72.5, .75), (-70.5, .1), (-68, 0), (86, 0), (89, .1), (91.2, .6)])
+KEEL = H([(-94.3, 7.95), (-93, 6.95), (-91, 6.3), (-88, 5.75), (-84.4, 4.8), (-80, 3.2), (-77, 2.5), (-74.1, 1.75), (-72.1, .1), (-68, 0), (86, 0), (90, .02), (93.5, .06)])      # with her forefoot and her deadwood as the owner's pictures of her sister show them
 DECK = H([(-94.2, 14.2), (-80, 13.95), (-60, 13.65), (-35, 13.45), (0, 13.4), (40, 13.4), (60, 13.5), (78, 13.75), (94, 14.1)])
 T = {  # height over her keel : half-breadth
-    91: [(.55, .1), (1.2, .45), (2.5, .72), (4.2, .8), (6, .7), (8, .52), (10, .6), (12, .8), (14.05, 1.2)],
+    91: [(.02, .14), (1.2, .5), (2.5, .76), (4.2, .84), (6, .74), (8, .6), (10, .68), (12, .86), (14.05, 1.2)],
     87.5: [(0, .14), (.6, .75), (1.8, 1.25), (3.6, 1.5), (6, 1.52), (8, 1.45), (10, 1.6), (12, 1.9), (13.9, 2.35)],
     83: [(0, .3), (.5, 1.2), (1.5, 1.95), (3.2, 2.35), (6, 2.5), (8.7, 2.55), (10.5, 2.75), (12.2, 3.1), (13.8, 3.55)],
     77: [(0, .6), (.45, 2.1), (1.3, 3.0), (3, 3.55), (6, 3.75), (8.7, 3.85), (10.7, 4.1), (12.4, 4.5), (13.75, 4.95)],
@@ -35,13 +35,13 @@ T = {  # height over her keel : half-breadth
     -89.4: [(6.3, .3), (6.8, 1.2), (7.6, 2.1), (8.9, 2.85), (10.8, 3.3), (14.1, 3.55)]}
 # her bulge: how far it stands out of her side along her length, and how it swells from her floor up to its shelf
 _b = table([(-68, 0), (-62, .25), (-52, 1.15), (-40, 1.8), (-25, 1.98), (30, 1.98), (42, 1.75), (52, 1.05), (60, .28), (66, 0)])
-_s = table([(0, 0), (.6, .12), (1.6, .5), (2.8, .84), (4.2, .98), (5.5, 1), (9.35, 1), (10.05, 0), (14, 0)])
+_s = table([(0, 0), (.6, .12), (1.6, .5), (2.8, .84), (4.2, .98), (5.5, 1), (9.95, 1), (10.1, .97), (11.25, 0), (14, 0)])
 def bulged(z, q):
     if _b(z) <= 0: return q
-    f = table(q); hs = sorted({h for h, _ in q}|{h for h in (1.6, 2.8, 4.2, 5.5, 7.4, 9.35, 10.05) if q[0][0] < h < q[-1][0]}); return [(h, f(h)+_b(z)*_s(h)) for h in hs]
+    f = table(q); hs = sorted({h for h, _ in q}|{h for h in (1.6, 2.8, 4.2, 5.5, 7.4, 9.95, 10.1, 11.25) if q[0][0] < h < q[-1][0]}); return [(h, f(h)+_b(z)*_s(h)) for h in hs]
 T = {z: bulged(z, q) for z, q in T.items()}
-STEM = [(h-DR, z) for h, z in [(.6, 91.2), (1.2, 92.8), (2.2, 94.0), (3.5, 94.6), (4.8, 94.55), (6.2, 93.95), (7.6, 93.25), (9, 92.75), (10.6, 92.45), (12.4, 92.35), (14.1, 92.45)]]
-TRAN = [(h-DR, z) for h, z in [(7.45, -93.9), (8.2, -94.4), (9.4, -94.45), (11, -94.1), (14.2, -93.3)]]
+STEM = [(h-DR, z) for h, z in [(.06, 95.05), (2.1, 95.14), (4.0, 95.2), (5.2, 95.05), (6.4, 94.6), (7.6, 94.02), (8.8, 93.47), (10, 93.03), (11.45, 92.77), (14.1, 92.5)]]
+TRAN = [(h-DR, z) for h, z in [(7.95, -94.3), (9, -94.85), (10, -95.0), (12.2, -94.95), (14.2, -94.7)]]
 S = {z: [(h-DR, b) for h, b in q] for z, q in T.items()}
 L, f = lines(S, KEEL, DECK, STEM, TRAN, plan=[(0, 0), (.05, .16), (.2, .32), (.5, .5), (1.0, .69), (1.8, .84), (2.8, .94), (4.0, 1.0)], base=-DR, z0=95.4, bar=.18, ease=.25)
 STATIONS = stations(f, [92.3, 92.0, 91.5, 90.8, 89.8, 88.6, 87.2, 85.6, 83.6, 81.4, 79, 76.4, 73.6, 70.6, 67.4, 64, 60.4], [56.4-4.4*i for i in range(31)]+[-78.6, -81, -83.4, -85.6, -87.6], -89.4)

@@ -1,7 +1,7 @@
 // Steel Currents: Naval Battles. This model was made for the game and is the game's own;
 // her files carry its mark (see build/brand.mjs).
 //
-// HMS Revenge as she was late in 1942: eight 15-inch in four twin turrets, twelve 6-inch set back in steps
+// (Remodeled) HMS Revenge as she was late in 1942: eight 15-inch in four twin turrets, twelve 6-inch set back in steps
 // along the sides of her forecastle, four twin 4-inch and her pom-poms on the deck above, her bridge built up
 // round her tripod, the hood on her one broad funnel, her bulges along her waterline.
 //

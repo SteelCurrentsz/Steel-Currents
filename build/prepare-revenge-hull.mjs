@@ -1,6 +1,6 @@
 // Steel Currents: Naval Battles. The model is the game's own, and carries its mark (build/brand.mjs).
 //
-// The Revenge, made for the game in Blender (build/ships/), cut for it.
+// (Remodeled) The Revenge, made for the game in Blender (build/ships/), cut for it.
 //
 //   node build/prepare-revenge-hull.mjs
 //

@@ -86,14 +86,14 @@ def trough(p, x, y, z, w, feet=(), rods=14):
     for a, b, c in feet: [p.rod((a, b, c), (x+(a-x)*1.0, y-.16, z+e), .035, 6, 'grey') for e in (-.28, .28)]
 
 
-def hacs_cab(p, x, y, z, yaw=0.0, k=1.0, frame=0.0, side_arm=1.55):
+def hacs_cab(p, x, y, z, yaw=0.0, k=1.0, frame=0.0, side_arm=1.55, lids='white'):
     """The high-angle director's cab: a many-sided house of upright plates, its foot drawn in, a low step before it, a hipped roof drawn up to a ridge, her rangefinder's ends out through its
     sides and a locker on its back. `frame` how high the set's trestle stands over the roof."""
     with p.at(T(x, y, z) @ RY(yaw)):
         o = [(.95, 1.45), (1.18, 1.0), (1.18, -1.0), (.8, -1.5)]; o = [(a*k, b*k) for a, b in o]; o = o+[(-a, b) for a, b in o[::-1]]; h = 1.72*k; body(p, [flat([(a*.94, b*.94) for a, b in o], .0), flat(o, .1), flat(o, h)]); [p.tube(flat([(a*1.006, b*1.006) for a, b in o], v), .018, 4, 'grey', closed=True) for v in (.12, h*.42)]
         q = [(a*1.07, b*1.07) for a, b in o]; r = [(.5*k*(1 if a > 0 else -1), max(-.5*k, min(.25*k, b*.35))-.25*k) for a, b in o]; body(p, [flat(q, h), flat(q, h+.05), flat(r, h+.62*k)], 'grey'); p.tube(flat(q, h+.025), .03, 5, 'grey', closed=True)
         for s in S_:                                                                  # the two white lids let into the slope of her roof before her layers' heads
-            a, b = (s*1.02*k, h+.07, 1.3*k), (s*.5*k, h+.6*k, -.1*k); plate3(p, [(s*.2*k, h+.13*k, 1.44*k), (s*.98*k, h+.1*k, 1.4*k), (s*.55*k, h+.6*k, -.08*k), (s*.2*k, h+.63*k, -.05*k)], .05, 'white')
+            a, b = (s*1.02*k, h+.07, 1.3*k), (s*.5*k, h+.6*k, -.1*k); plate3(p, [(s*.2*k, h+.13*k, 1.44*k), (s*.98*k, h+.1*k, 1.4*k), (s*.55*k, h+.6*k, -.08*k), (s*.2*k, h+.63*k, -.05*k)], .05, lids)
             p.cyl(.15*k, (side_arm-1.1)*k, s*(side_arm+1.1)/2*k, h*.72, .42*k, 'x', 18, .015, 'grey'); p.cyl(.18*k, .2*k, s*side_arm*k, h*.72, .42*k, 'x', 18, .02, 'grey'); p.cyl(.11*k, .03, s*(side_arm+.11)*k, h*.72, .42*k, 'x', 16, .005, 'glass')
             p.box(.05, h*.62, .74*k, s*1.2*k, h*.48, -.42*k, .02, 'grey'); p.rungs(s*1.18*k, .15, h-.1, -.05*k, X__(s), .3, .28, .08)
         p.box(1.0*k, h*.46, .4*k, 0, h*.24, 1.62*k, .04, 'grey'); p.box(.62*k, h*.4, .05, 0, h*.72, 1.47*k, .02, 'grey'); [p.cube(.2*k, .13*k, .03, e*k, h*.84, 1.46*k, 'black') for e in (-.34, 0, .34)]; p.box(1.3*k, h*.5, .5*k, 0, h*.6, -1.74*k, .05, 'grey')
