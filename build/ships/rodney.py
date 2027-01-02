@@ -49,7 +49,7 @@ for sg, s in ((1, 'P'), (-1, 'S')):
     for i, (x, z, y) in enumerate(OE): SEATS.append(('aa1', f'Oer_{s}{i+1:02d}', sg*x, (y if y else on(x, z))+.03, z, sg*pi/2))
 SEATS.sort(key=lambda s: s[1])
 
-SHEET = {'main': ['bl16', 'bl16t', 'bl16x'], 'sec': ['bl6', 'bl6r'], 'names': ['A', 'B', 'X'], 'on': {'Pom_B': 'B', **{f'Oer_X_{i+1}': 'X' for i in range(5)}}, 'aa': [
+SHEET = {'main': ['bl16', 'bl16t', 'bl16x'], 'sec': ['bl6', 'bl6r'], 'sectrain': (-.35, 3.75), 'names': ['A', 'B', 'X'], 'on': {'Pom_B': 'B', **{f'Oer_X_{i+1}': 'X' for i in range(5)}}, 'aa': [
     ('ha47', '4.7" QF Mk VIII', 120, 3.6, 5200, 'ha', (-.087, 1.57), ['Her six single 4.7-inch, on open mountings: two a side on her shelter deck, two on her', 'quarterdeck.'], 'dp'),
     ('pom8', '2-pdr Mk VIII octuple', 40, .5, 3400, 'pompom', (-.17, 1.40), ['Her six eight-barrelled pom-poms: abreast her funnel, abaft her mainmast, one on her', 'quarterdeck and one on the roof of B turret, which rides round with it.']),
     ('aa1', '20mm Oerlikon', 20, .12, 1800, 'oer', (-.17, 1.48), ['Her forty-one single Oerlikons: along her forecastle, her waist and her quarterdeck, on the', 'balconies of her tower, before her mainmast, and five on the roof of X turret.'])]}

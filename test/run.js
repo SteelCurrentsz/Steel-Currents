@@ -1464,7 +1464,7 @@ check("the Rodney's shell has no holes in it, and she is the same breadth both s
   assert.ok(lop.length <= tested / 100, `${lop.length} station(s) of her are wider one side: ${lop.slice(0, 3).join('; ')}`);
 });
 
-check('the Rodney carries the guns she had in 1942, each on its seat', () => {
+check('the Rodney carries the guns she has late in the war, each on its seat', () => {
   const cls = SHIP_CLASSES.rodney;
   // Three triples, all forward of her tower, B superfiring over A and X.
   assert.equal(cls.turrets.length, 3);
@@ -1480,8 +1480,8 @@ check('the Rodney carries the guns she had in 1942, each on its seat', () => {
   assert.equal(pom.mounts.length, 6, 'she carries six pom-poms');
   assert.ok(pom.mounts.every((m) => m.guns === 8), 'a pom-pom of hers is not eight-barrelled');
   assert.ok(pom.mounts.some((m) => m.turret === 'B'), 'her pom-pom on B does not go round with B');
-  assert.equal(oer.mounts.length, 43, 'she carries forty-three Oerlikons');
-  assert.equal(oer.mounts.filter((m) => m.turret === 'X').length, 2, 'two Oerlikons on X go round with X');
+  assert.equal(oer.mounts.length, 41, 'she carries forty-one Oerlikons');
+  assert.equal(oer.mounts.filter((m) => m.turret === 'X').length, 5, 'five Oerlikons on X go round with X');
   // Her bow tubes under the water, their mouths inside her plating.
   for (const m of cls.torpedoes.mounts) {
     assert.ok(m.my < -2, `the tube at ${m.x}, ${m.z} is not under the water`);

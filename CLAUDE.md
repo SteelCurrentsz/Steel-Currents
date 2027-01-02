@@ -2907,6 +2907,8 @@ Her 14-inch quadruple and twin (`bl14q`, `bl14`) are one function, her 5.25-inch
 The Rodney (`build/ships/rodney.py`, lines in `rodney_lines.py`, `render/rodney.js`) is as in 1942, off the yard's profile
 and a wartime plate of all her sides. Her 16-inch triples are `bl16` (A and X) and `bl16t` (B, with a pom-pom's seat on its
 roof), her 6-inch twin `bl6`, her open 4.7-inch `ha47`. Her bow tubes stay on her sheet, under the water: no model of them.
+Her upperworks are `rodney_up.py`, laid out over the owner's five pictures of the Nelson (2 Jan 2027; she stays the Rodney, no name on her): late in the war,
+forty-one Oerlikons, X turret's roof carrying five. `grown`, `lamp18` and `aerial` stay in `rodney.py` for the ships that import them.
 The Fiji (`build/ships/fiji.py`, lines in `fiji_lines.py`, `render/fiji.js`) is as in the spring of 1941, off the yard's
 plans of every deck. Her triple 6-inch are `bl6t` and `bl6x` (X, with the control cabinet on its roof), her triple tubes
 `tt3b`. Her tubes stand on her upper deck under the overhang of her forecastle deck: `on()` in her file is the higher
@@ -2931,6 +2933,12 @@ view and plan and her rig drawing of October 1939. `S` is her shelter deck, `BD`
 her compass platform; `RL.FIN` is her after deadwood, a blade under a body that rises early. Her turret is the Mark I the
 navy's other 15-inch ships carry, `bl15m`, and `bl15mu` with the thirty-foot rangefinder (the Hood alone has `bl15`). Her
 4.5-inch are `qf45`, the Illustrious's: `as: { qf45: 'sec' }` in her cut makes them her secondary guns.
+Her upperworks are `renown_up.py` since 2 Jan 2027, laid out over the owner's five pictures: late in the war, aircraft and catapult landed, boats and cranes
+where they were. Her turrets are `bl15m` (A), `bl15mu` (B, a pom-pom on its roof) and `bl15mw` (Y); B stands 0.6 m forward of where the pictures put it, to clear
+her tower. What is below her deck in `renown.py` (`sides`, `forecastle`, `barbettes`, `underwater`) is the Repulse's as well.
+`FACE_EACH` in a ship's script has `faceout.each` turn every open plate that is seen only from behind, and `outside(f)` in `rodney_up.py` does it for a mounting:
+a plate wound wrong is a hole in the game. Look with `FACE=1` (magenta) after any change. `remodeled: true` on a class writes "(Remodeled)" after her
+name in the yard, its search, the pickers and the briefing (owner's asking, so the new ones are known from the old): on these two; take it off when the owner says.
 
 The Repulse (`build/ships/repulse.py`, `render/repulse.js`) is as in December 1941, off her own profile as fitted (1936) and a plan
 of 1941. She takes her hull's lines, her forecastle's gear, her barbettes and what is below her water from her sister
