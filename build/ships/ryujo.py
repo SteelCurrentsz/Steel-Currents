@@ -80,7 +80,7 @@ VIEWS = {'bow': ((-50, 24, 128), (0, 6, 42), 32), 'wedge': ((24, 7, 72), (8, 4, 
          'bridge': ((14, 15, 92), (0, 10, 68), 36), 'bridges': ((-22, 14, 84), (-3, 10, 64), 36), 'wing': ((30, 17, 74), (9, 11, 56), 36), 'wings': ((-30, 17, 72), (-9, 11, 52), 36), 'funnel': ((-36, 14, 8), (-11, 9, -10), 40), 'funnela': ((-30, 6, -34), (-11, 9, -10), 40),
          'guns': ((-32, 15, 44), (-11, 8, 24), 40), 'gunsp': ((34, 15, 46), (11, 8, 20), 40), 'side': ((36, 10, -44), (9, 8, -30), 44), 'sides': ((-36, 10, -70), (-9, 8, -52), 44), 'fcsl': ((16, 14, 100), (0, 6, 78), 42), 'stern': ((24, 11, -112), (0, 7, -78), 38), 'sterns': ((-30, 8, -100), (0, 7, -76), 38), 'aft': ((0, 9, -122), (0, 7, -80), 34),
          'under': ((28, -11, -100), (0, -3, -68), 34), 'ahead': ((0, 14, 150), (0, 8, 60), 22), 'edge': ((-30, 23, -26), (-10, 13, -46), 40), 'leg': ((-30, 6, 34), (-11, 7, 24), 40)}
-_lift('bearn', 'on', 'sc', 'dr', 'run_', 'strake', 'arch', 'ladder', 'fuze_box', 'plating'); _lift('nagato', 'one_anchor'); _lift('akagi', 'column', 'cup', 'loop_')
+_lift('bearn', 'on', 'sc', 'dr', 'run_', 'strake', 'arch', 'ladder', 'fuze_box', 'plating'); _lift('nagato', 'one_anchor'); _lift('akagi42', 'column', 'cup', 'loop_')
 
 
 def build():
@@ -132,7 +132,7 @@ BD = 6.35                                                                       
 LV = [lambda z: MY(z)-.04 if z < ZB else 6.24, lambda z: 6.3, lambda z: 9.0, lambda z: 11.2, lambda z: 12.7, lambda z: U(z)+.03]
 # openings in them: (aft end, fore end, from which level, to which, how deep)
 OPEN = {1: [(14.0, 28.6, 0, 2, 2.6), (-3.4, 7.4, 0, 2, 2.6), (43.4, 48.6, 1, 2, .9)], -1: [(22.2, 29.1, 0, 2, 2.6), (5.0, 15.6, 0, 2, 2.6), (43.0, 48.4, 1, 2, .9)]}
-_lift('akagi', 'hangar_walls', hangar_walls=[("{84, 89}", "{-26, -20, 38, 48, 56, ZB, ZB+.06}"), ("run_(HB, HF, 3.0))|", "run_(HB, HF, 2.6))|")])
+_lift('akagi42', 'hangar_walls', hangar_walls=[("{84, 89}", "{-26, -20, 38, 48, 56, ZB, ZB+.06}"), ("run_(HB, HF, 3.0))|", "run_(HB, HF, 2.6))|")])
 
 
 def busy(sg, z, v, r=.9):
@@ -459,7 +459,7 @@ def funnel(out):
 
 
 # ---- her wireless masts, two a side, let down over the water for flying ------------------------------------------------------------------------------------------
-_lift('akagi', 'wireless_masts', wireless_masts=[("w = XW(z, 17.5)", "w = XW(z, 11)"), ("l = 11.6", "l = 10.6"), ("y0 = FDY(z)-1.15", "y0 = FDY(z)-1.0")])
+_lift('akagi42', 'wireless_masts', wireless_masts=[("w = XW(z, 17.5)", "w = XW(z, 11)"), ("l = 11.6", "l = 10.6"), ("y0 = FDY(z)-1.15", "y0 = FDY(z)-1.0")])
 
 
 # ---- the openings between her guns: her boats on their deck ------------------------------------------------------------------------------------------------------

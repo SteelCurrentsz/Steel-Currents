@@ -58,7 +58,8 @@ const GUNS = {
   aa1: { as: 'oer', guns: 1, tris: 1500, barrelTris: 1400 },
   t120i: { as: 'main', guns: 2, tris: 12000, barrelTris: 3000 }, tt3i: { as: 'tubes', tubes: 3, tris: 16000, mouths: [[-0.71, 0.62, 3.75], [0, 0.62, 3.75], [0.71, 0.62, 3.75]] }, aa20d: { as: 'aa20', guns: 2, tris: 2600, barrelTris: 1400 }, mg13i: { as: 'mg', guns: 2, tris: 2200, barrelTris: 1400 },
   // The French navy's (marine.py).
-  t203f: { as: 'main', guns: 2, tris: 9000, barrelTris: 2300 }, t203fr: { as: 'main', guns: 2, tris: 9600, barrelTris: 2300 }, t203fl: { as: 'main', guns: 2, tris: 9600, barrelTris: 2300 },
+  t203f: { as: 'main', guns: 2, tris: 9000, barrelTris: 2300 }, t203fr: { as: 'main', guns: 2, tris: 9600, barrelTris: 2300 },
+  t203fl: { as: 'main', guns: 2, tris: 12000, barrelTris: 3000 }, aa37c: { as: 'aa37c', guns: 2, tris: 6000, barrelTris: 2200 },
   s100f: { as: 'sec', guns: 2, tris: 7000, barrelTris: 2600 }, tt3f: { as: 'tubes', tubes: 3, tris: 16000 },
   aa37f: { as: 'aa37', guns: 2, tris: 4500, barrelTris: 2500 }, aa13q: { as: 'aa20q', guns: 4, tris: 6000, barrelTris: 4400 },
   d155f: { as: 'main', guns: 1, tris: 7000, barrelTris: 1500 }, h75f: { as: 'dp', guns: 1, tris: 5500, barrelTris: 1900 },
@@ -333,7 +334,7 @@ const GUNS = {
   t203er: { as: 'main', guns: 2, tris: 13500, barrelTris: 2600 },
   s120: { as: 'sec', guns: 1, tris: 6500, barrelTris: 1500 },
   aa13d: { as: 'aa13d', guns: 2, tris: 3000, barrelTris: 2000 },
-  c20: { as: 'main', guns: 1, tris: 7000, barrelTris: 1500 },
+  c20: { as: 'main', guns: 1, tris: 7000, barrelTris: 1500 }, c20h: { as: 'main', guns: 1, tris: 7000, barrelTris: 1500 },
   h120t: { as: 'dp', guns: 2, tris: 7000, barrelTris: 2200 },
   // The Richelieu's (richelieu_guns.py), and her countrywomen's.
   sm406: { as: 'main', fine: true, guns: 3, tris: 26000, barrelTris: 14000 }, sm406r: { as: 'main', fine: true, guns: 3, tris: 32000, barrelTris: 14000 }, bl130: { as: 'sec', fine: true, guns: 4, tris: 12000, barrelTris: 6000 }, bl130d: { as: 'sec', fine: true, guns: 4, tris: 13000, barrelTris: 6000 },

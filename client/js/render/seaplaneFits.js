@@ -218,10 +218,11 @@ export const SEAPLANE_FITS = {
     aero: 'loire', at: [0.05, 10.8, -95], base: 0, back: -8.4, front: 13.8, a: -4.4, out: 1.2, gauge: 1.7, draw: false,
     own: [[-1.95, 2.05, 8.68, 11.1, -104.1, -80.4]],
   },
-  // Hers along her port side on its column abreast her funnel (build/ships/algerie.py),
-  // stowed pointing ahead and trained out over her port bow.
+  // Her own girder on the drum abreast her funnel (build/ships/algerie_up.py), stowed pointing
+  // ahead with her scout over the drum and trained out over her port bow.
   algerie: {
-    deep: 0.55, aero: 'loire', at: [7.95, 10.82, 8.6], base: 0, back: -8.3, front: 11.1, a: -1, out: 1.2,
+    aero: 'loire', at: [8.05, 8.84, 4], base: 0, back: -8.25, front: 14.55, a: -1.1, out: 1.2, gauge: 1.0, draw: false,
+    own: [[7.3, 9.4, 7.3, 9.4, -4.45, 18.8], [7.0, 9.1, 6.7, 7.6, 3, 5]],
   },
   // Her own girder on its drum on her quarterdeck (build/ships/lorraine.py), stowed pointing ahead
   // with her scout at its after end and trained out over her side.

@@ -2833,9 +2833,10 @@ funnels stand up through steps in her flight deck's edge, and all of her outboar
 The Balao (`balao.py`) is a submarine: `balao_lines.py` writes her side out as a function of height and place, her casing over her
 round hull. Her sides are in the Satsuma's greys and her deck near black (`mats` in `prepare.mjs` gives a material a paint of its
 own); `edgeSeal` stops at y 1.2, short of her planking, or cutting her takes minutes. Her periscopes rise out of her two shears.
-The Algérie (`algerie.py`, the French guns and directors in `marine.py`) is off the US Navy's recognition plate of October 1942
-and her published sizes; no body plan of her is to be had, so `algerie_lines.py` fills out her sections to her displacement. Frames
-there are metres. Her tubes stand on her main deck under the gallery her after 100 mm stand on.
+The Algérie (`algerie.py`, `algerie_up.py`, `algerie_lines.py`; 2 Jan 2027) is laid out over the owner's five pictures: closed bridge in two
+tiers (`F1`, `F2`) before an oval tower, one funnel under a slanted hood, her red forecastle deck painted into the hull itself (`steel_deck`). Her catapult's
+girder is her own (`catapult()`, `own` in her fit). What stands in `algerie.py` from `core()` on is her old upperworks: eleven other ships borrow from it.
+`FACE_BACKS` in a ship's script turns glass and black linings that show their backs (`faceout.backs`); `FACE_SKIP` names parts `faceout.each` leaves alone.
 The Béarn (`bearn.py`) is measured off the photograph of her at Le Havre in July 1928 and her side in 1935, by her published
 sizes; her flight deck is level amidships and slopes 4.5 degrees down to each end (`FDY(z)`, and `carrier.profile` in
 `prepare-bearn-hull.mjs`: keep the two the same). Her side is carried up over her upper deck by `W(z)`, and her island stands out
@@ -3008,6 +3009,10 @@ as saved load outs know her by it. She is laid out over the owner's three pictur
 leaves the plain deck out under them): laid over it they flickered. A dozen other ships' scripts take `sight`, `scuttle`, `strake`, `one_anchor`, `solid`, `round_` and
 `catapult_seat_low` from `roma.py`. Her catapult's turntable is right aft (`CZ`) and its long end rides the curved rail: move it and her fit, `run` and arcs follow.
 The Guangzhou and the Charles de Gaulle (2 Jan 2027) are laid out the same way. The Charles de Gaulle has no tractors or cars on her deck (owner's word).
+The Akagi, Sōryū, Shōkaku, Taihō and Shinano (2 Jan 2027) are laid out the same way: `<ship>_form.py` is the hull (`stepform.StepHull` over the old body under water), `<ship>_up.py`
+all that stands on it, `<ship>42.py` the old script, which others still import: **leave it**. Their lifts are a little larger than in the pictures, so that the aircraft fit. The Taihō's crane stands
+at her deck's edge, not on the deck as her picture has it: aeroplanes run there. A boat drawn into a piece with others can come out inside out: give each a piece of its own (`afloat` in taiho_up.py). The Shinano's after lift lies where her aircraft catch their wires, as the pictures have it, so her forward one works them (`strike: 0`);
+her starboard side under the deck is worked out from her port side.
 A Sadral's six cells are `mistral` in `shared/launch.js`: a test measures them off her model.
 
 There are no naval mines: they were taken out and the S-100 is a torpedo boat.

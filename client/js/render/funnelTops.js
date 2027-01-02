@@ -105,7 +105,7 @@ export const FUNNEL_TOPS = {
   oyodo: [[2.1,3.5]],
   yubari: [[1.6,3.6]],
   kirov: [[1.8,4.9],[2.1,4.4]],
-  algerie: [[2,2.9]],
+  algerie: [[2.1,2.6]],
   trento: [[2.6,3.9],[2.2,2.4]],
   nakhimov: [[2.1,2.9]],
   maine: [[2.8,3.4],[3.4,2.2]],

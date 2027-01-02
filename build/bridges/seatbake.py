@@ -17,6 +17,7 @@ for id in sorted(cls):
         if c['type']=='CV':   # an island's look out over the side she is on
             s=1 if x>0 else -1; other=q[1-k] if len(q)>1 else None
             side='' if not other else ', forward' if z>other[3] else ', after'
+            if other and other[1]*x<0: where='Gallery' if y<max(r[2] for r in q) else 'Island'; side='' if where=='Island' else ', port' if s>0 else ', starboard'   # one on her island, one under her deck's edge across from it
             if id in ('hosho','ryujo'): where='Gallery'; side=', port' if s>0 else ', starboard'
         o.append([kind,round(x,2),round(y,2),round(z,2),s,where+side])
     out[id]=o

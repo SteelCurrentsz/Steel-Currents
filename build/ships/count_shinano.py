@@ -5,7 +5,7 @@ import sys, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import run  # noqa: F401  (Blender's modules first)
 from collections import Counter
-import shinano as S, shinano_island as I, fine, decks, usn_cruiser
+import shinano42 as S, shinano_island as I, fine, decks, usn_cruiser
 
 N = Counter()
 
