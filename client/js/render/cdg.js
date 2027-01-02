@@ -1,10 +1,7 @@
-// DONOTREDO: the Charles de Gaulle is remade (Dec 2026 remake pass): her own
-// model in the Satsuma's colours and look, her flight deck drawn from a
-// picture of the model's own deck texture, and checked (no holes, no
-// misshapes, nothing extra; every mounting trains about its own seat). Leave
-// her model and this file as they are.
+// Steel Currents: Naval Battles. This model was made for the game and is the game's own;
+// her files carry its mark (see build/brand.mjs).
 //
-// FS Charles de Gaulle, R91, drawn from the owner's model of her.
+// FS Charles de Gaulle, R91.
 //
 // The French Navy's carrier, and the only nuclear-powered carrier that is not
 // American: forty-two thousand tons, two K15 reactors on two shafts, her
@@ -15,30 +12,28 @@
 // The numbers everything here is built to:
 //
 //   length overall     261.5 m           draught                  9.4 m
-//   flight deck         18 m over the water, 82 m across her sponsons
+//   flight deck         18 m over the water
 //   hangar              one, under her flight deck
-//   battery             4 Sylver A43 (32 Aster 15), 6 Sadral (Mistral) -- the
-//                       model's; no gun
+//   battery             4 Sylver A43 (32 Aster 15), 6 Sadral (Mistral); no gun
 //   air wing            40: Rafale M, E-2 Hawkeye, NH90 Caiman
 //
-// Her hull, her island, her flight deck with its markings, her lifts, her
-// sponsons and every fitting on her are the model -- "Charles De Gaulle
-// Aircraft Carrier" by Muhamad Mirza Arrafi (https://skfb.ly/pLzwC), under
-// Creative Commons Attribution 4.0 -- (see build/prepare-cdg-hull.mjs), put
-// together by supercarrier.js: her Sadrals training, her hangar with a door to
-// each of her lifts, and her deck cycle off her two catapults and her
-// helicopter spot.
+// Everything of her is drawn for the game (build/ships/cdg.py, with cdg_up.py
+// for her island and cdg_lines.py for her hull), laid out on the owner's four
+// pictures of her, in the Satsuma's paints; her flight deck's markings and her
+// lifts are build/ships/cdg_deck.py's. All put together by supercarrier.js:
+// her Sadrals training, her hangar with a door to each of her lifts, and her
+// deck cycle off her two catapults and her helicopter spot.
 import { supercarrier } from './supercarrier.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';
-import {
-  CDG_HULL_B64, CDG_SURFACE, CDG_DECK, CDG_ISLAND, CDG_GUNS, CDG_MOUNTS, CDG_LINES, CDG_LIFTS, CDG_DECK_MARKS, CDG_CARDS,
-} from './cdgHull.data.js';
+import { BRAND, HULL_B64, SURFACE, DECK, ISLAND as HOUSE, GUNS, MOUNTS, LINES as SHAPE } from './cdgHull.data.js';
+import { DECK_MARKS, LIFTS as PLATES } from './cdgDeck.data.js';
 
 const SHIP = supercarrier({
   id: 'cdg', label: 'Charles de Gaulle',
   data: {
-    HULL_B64: CDG_HULL_B64, SURFACE: CDG_SURFACE, DECK: CDG_DECK, ISLAND: CDG_ISLAND,
-    GUNS: CDG_GUNS, MOUNTS: CDG_MOUNTS, LINES: CDG_LINES, LIFTS: CDG_LIFTS, DECK_MARKS: CDG_DECK_MARKS, CARDS: CDG_CARDS,
+    BRAND, HULL_B64, SURFACE, ISLAND: HOUSE, DECK: { ...DECK, y: DECK_MARKS.y, ...DECK.flat },
+    GUNS, MOUNTS, LIFTS: PLATES, DECK_MARKS,
+    LINES: { ...SHAPE, inner: { z0: 0, dz: 1, nz: 0, y0: 0, dy: 1, ny: 0, w: [] } },
   },
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
   paints: { steel: SATSUMA_GEAR.steel, steelDark: SATSUMA_GEAR.steelDark }, look: 'satsuma', weathered: true, lift: false,
@@ -51,15 +46,15 @@ const SHIP = supercarrier({
   // Narrow at her waterline, flaring out hard over it: her insides kept within
   // her narrowest plating two metres up and down (supercarrier.js).
   insideSpan: 2,
-  // Her bow catapult, up her starboard bow where the model paints its track;
-  // and her waist catapult, on her angled deck to port.
-  cats: [{ x: -2.5, z: 54, to: -7.9 }, { x: 13, z: 10 }], stroke: 75,
+  // Her bow catapult, running a little to starboard as it goes forward, and
+  // her waist one along the port side of her angled deck, where each is painted.
+  cats: [{ x: 6.1, z: 54, to: -1.1 }, { x: 23.4, z: -18, to: 21.2 }], stroke: 75,
   // The shield behind each, and her steam. A Hawkeye's wings do not clear her island on the bow one.
-  jbd: [{ x: -1.6, z: 40.5, w: 9, d: 4.6, yaw: -0.072 }, { x: 13, z: -3.4, w: 10.5, d: 4.6 }], steam: true, catOf: { e2d: 1 },
+  jbd: [{ x: 7.4, z: 40.6, w: 9, d: 4.6, yaw: -0.096 }, { x: 23.8, z: -31, w: 9, d: 4.6, yaw: -0.029 }], steam: true, catOf: { e2d: 1 },
   // Her Caimans' spot aft on her angled deck, clear of her lifts and her
   // landing area's roll-out; and where her jets come down, up her angled deck
   // from the round-down.
-  helo: { x: 10, z: -60 }, land: { x: 4, z: -100 },
+  helo: { x: 10, z: -60 }, land: { x: -0.3, z: -100 }, landLean: 0.1147,
   // Her forward lift for a launch, her after one for a recovery.
   // Her forward lift (the second, abreast her island's after end) for a
   // launch, her after one for a recovery.

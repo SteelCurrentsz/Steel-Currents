@@ -74,7 +74,8 @@ def turret381(b, g, tub=False, floats=0, GX=(-2.64, 0, 2.64), W=1.0, bk=1.0, bl=
         b.tube([(q*5.6*W, .08, -3.4), (q*5.95*W, .95, -3.6), (q*5.95*W, .95, -5.0), (q*5.6*W, .08, -5.2)], .025, 6, 'rail')
         x, z = 2.3*W, -11.18; w = math.atan2(3.5-1.4, -(-10.8+11.6)*-1); b.push(T(q*x, .18, z-.02) @ RY(q*(pi-math.atan2(.8, 2.1)))); b.door(0, 0, .0, 'z+', .72, 1.55); b.pop()
         for x, z, r_ in (((3.0, 1.6, .24), (3.1, -4.4, .26)) if floats < 3 else ((3.1, -4.4, .26),)): b.lathe([(r_*.75, -.05), (r_*.75, .26), (r_, .3), (r_, .46), (r_*.7, .56), (0, .58)], q*x, roof(z), z, 'y', 18, 'grey')
-        z = -.6 if floats < 3 else -1.35; b.push(T(q*1.7, roof(z), z) @ RX(rs(z))); b.box(.95, .16, .95, 0, .06, 0, .04, 'grey'); b.cyl(.03, .66, 0, .13, -.5, 'x', 8, .005, 'dark'); b.handwheel(.15, 0, .2, 0, ax='y', mat='dark', knob=False); b.pop()
+        z = -.6
+        if floats < 3: b.push(T(q*1.7, roof(z), z) @ RX(rs(z))); b.box(.95, .16, .95, 0, .06, 0, .04, 'grey'); b.cyl(.03, .66, 0, .13, -.5, 'x', 8, .005, 'dark'); b.handwheel(.15, 0, .2, 0, ax='y', mat='dark', knob=False); b.pop()
     # her face: x across it, v up it; the three slots, each with its leather boot hanging under the barrel
     s = math.atan2(1.1, 2.4); LF = math.hypot(1.1, 2.4); Q = lambda x, v, o=0.0: (x, .1+v*math.cos(s)+o*math.sin(s), 6.3-v*math.sin(s)+o*math.cos(s))
     for x in GX:
@@ -92,8 +93,8 @@ def turret381(b, g, tub=False, floats=0, GX=(-2.64, 0, 2.64), W=1.0, bk=1.0, bl=
         with b.at(T(0, roof(z), z) @ RX(rs(z))): b.box(2*w*W, .04, .32, 0, .015, 0, .01, 'grey'); [rivets_(b, ((-w+.2)*W, .035, e), ((w-.2)*W, .035, e), 18, 'y', .024) for e in (-.1, .1)]
     b.beam((-4.3*W, 3.39, -2.3), (4.3*W, 3.39, -2.3), .34, .05, 'grey'); b.box(1.0, .46, .9, 0, 3.5, -3.3, .07, 'grey'); b.cube(.66, .18, .03, 0, 3.56, -2.84, 'glass'); b.cube(.84, .05, .2, 0, 3.72, -2.8, 'grey')
     for i in range(floats):
-        x, z = ((-2.45, 3.4), (0, 3.4), (2.45, 3.4), (-2.45, .6), (0, .65), (2.45, .6))[i] if floats > 2 else ((-1.3, 3.0), (1.3, 3.0))[i]
-        with b.at(T(x, roof(z)+.16, z) @ RX(rs(z))): raft_flat(b, 0, .06, 0, 1.75 if floats > 2 else 2.0, 2.5 if floats > 2 else 3.0, .17)
+        x, z = (2*(i % 2)-1)*2.05, ((2.75, -.55, -4.2, -7.3) if floats > 4 else (3.1, -.35))[i//2]                                    # round, under lashed canvas
+        with b.at(T(x, roof(z)+.02, z) @ RX(rs(z))): b.lathe([(1.3, -.02), (1.3, .05), (1.38, .09), (1.42, .2), (1.38, .32), (1.26, .39), (.9, .43), (.4, .46), (0, .465)], ax='y', seg=44, mat='canvas'); [b.beam((1.39*math.sin(a), .03, 1.39*math.cos(a)), (1.43*math.sin(a), .24, 1.43*math.cos(a)), .05, .03, 'wood') for a in [2*pi*(k+.5)/16 for k in range(16)]]
     if tub:                                                                                                                  # its floor well up over the after roof, two and two steps up to it
         z, y = -9.1, 4.15; o = lambda k: [(x*k, z+w*k) for x, w in oval(2.05, 3.95, 44, .5)]; o2 = lambda k: [(w*k, z+x*k) for x, w in oval(2.05, 3.95, 44, .5)][::-1]; q_ = o2(1.0); b.prism(o2(.96), 2.3, y-.12, 'grey', bottom=False, top=False); b.prism(q_, y-.13, y, 'grey', top=False); b.prism(q_, y, y+.002, 'deck', bottom=False)
         sh = outset(q_, .0, True); shield(b, q_ if sum(a[0]*c[1]-c[0]*a[1] for a, c in zip(q_, q_[1:]+q_[:1])) < 0 else q_[::-1], y-.13, y+1.12, closed=True, every=1.2)
@@ -106,8 +107,8 @@ def turret381(b, g, tub=False, floats=0, GX=(-2.64, 0, 2.64), W=1.0, bk=1.0, bl=
     return ty, tz
 
 
-def turret381t(b, g): return turret381(b, g, True, 2)
-def turret381f(b, g): return turret381(b, g, False, 6)
+def turret381t(b, g): return turret381(b, g, True, 4)
+def turret381f(b, g): return turret381(b, g, False, 8)
 # the twin 457 mm of a ship never finished: the same navy's house, two broad slots in its face
 def turret457(b, g): return turret381(b, g, False, 2, GX=(-1.95, 1.95), W=.94, bk=1.2, bl=1.1, dx=.35, sw=.92)
 

@@ -2983,6 +2983,13 @@ The Napoli (`napoli.py`, `napoli_lines.py`, `napoli_guns.py`) is laid out the sa
 side turrets are triple 152 mm, she has two banks of four tubes on her quarterdeck, and her twenties are sixfold, as the pictures
 have them. Her catapults lie along her long house's wall: nothing may stand between it and her rail from z -12 to 6.
 
+The Littorio (`roma.py`, `roma_lines.py`, `roma_up.py`, `roma_fc.py`; 2 Jan 2027) was the Roma in the game till the owner renamed her: **her id stays `roma`**,
+as saved load outs know her by it. She is laid out over the owner's three pictures. Her red and white bands are her forecastle's own deck (`bare` in roma.py
+leaves the plain deck out under them): laid over it they flickered. A dozen other ships' scripts take `sight`, `scuttle`, `strake`, `one_anchor`, `solid`, `round_` and
+`catapult_seat_low` from `roma.py`. Her catapult's turntable is right aft (`CZ`) and its long end rides the curved rail: move it and her fit, `run` and arcs follow.
+The Guangzhou and the Charles de Gaulle (2 Jan 2027) are laid out the same way. The Charles de Gaulle has no tractors or cars on her deck (owner's word).
+A Sadral's six cells are `mistral` in `shared/launch.js`: a test measures them off her model.
+
 There are no naval mines: they were taken out and the S-100 is a torpedo boat.
 
 ## ToBeAdded (ships out of the game for now)
