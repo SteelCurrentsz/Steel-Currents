@@ -235,12 +235,12 @@ export const SEAPLANE_FITS = {
   // On her turntable abaft her funnel (build/ships/panzer.py), stowed over her port bow and trained out over
   // her port side to shoot.
   scheer: {
-    deep: 0.55, aero: 'arado', at: [0, 11.98, -13.7], base: 1.3, out: 0.12, back: -7.0, front: 7.4, a: 1.2,
+    deep: 0.55, aero: 'arado', at: [0, 11.5, -13.5], base: 0.95, out: 0.47, back: -7.0, front: 7.4, a: 1.2,
   },
   // On her turntable abaft her funnel (build/ships/panzer.py), stowed over her port bow and trained out over
   // her port side to shoot.
   spee: {
-    deep: 0.55, aero: 'arado', at: [0, 11.98, -13.7], base: 1.3, out: 0.12, back: -7.0, front: 7.4, a: 1.2,
+    deep: 0.55, aero: 'arado', at: [0, 11.5, -13.5], base: 0.95, out: 0.47, back: -7.0, front: 7.4, a: 1.2,
   },
   // Her fixed double catapult athwart her abaft her funnel, from side to side of her,
   // built into her model (build/ships/bismarck41.py), throwing an Arado off either beam: her

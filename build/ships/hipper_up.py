@@ -62,8 +62,8 @@ def hood2(p, x, y, z, yaw=0.0, r=1.6):
         for a, b in ((-.35, .15), (.4, .15)): p.lathe([(.14, 0), (.14, .03), (.09, .035), (0, .035)], a, 1.44, b-.3, 'y', 16, 'black')
         p.cube(.3, .26, .03, 0, .82, 1.215, 'black', RX(0)); p.cube(.26, .24, .03, .0, .78, -1.27, 'black')
         for q in (-1, 1): p.cube(.03, .26, .24, q*.915, .84, .62, 'black'); p.cyl(.15, .5, q*1.13, .5, .7, 'x', 18, .03, 'smooth'); p.cyl(.2, .14, q*1.28, .5, .7, 'x', 18, .02, 'smooth'); p.cyl(.13, .26, q*1.28, .5, .88, 'z', 14, .02, 'smooth'); p.cyl(.09, .02, q*1.28, .5, 1.02, 'z', 12, 0, 'glass'); p.tube([(q*.94, .95, -1.0), (q*1.01, .95, -.9), (q*1.01, .95, .3), (q*.94, .95, .4)], .014, 5, 'grey')
-def launch_(p, x, y, z, L=11.9, B=2.95, H=1.6, cabin=False):
-    "one of her motor boats: white hull with its dark bottom, red-brown decks, a glazed wheelhouse, an open well under hoops, or a closed boat with a cabin"
+def launch_(p, x, y, z, L=11.9, B=2.95, H=1.6, cabin=False, hoops=True, wells=None, top=None):
+    "one of her motor boats: white hull with its dark bottom, red-brown decks, a glazed wheelhouse, an open well under hoops, or a closed boat with a cabin; `wells` and `top` are another boat's: where her deck is open, and what stands on it"
     n, m = 24, 9
     def at(t, u): k = max(0, t); a = B/2*(1-.99*k**2.6)*(1-.14*max(0, -t)**2); sh = H*(1+.2*k*k+.03*max(0, -t)); f = lerp(.55, 1.25, k); return max(.015, a*math.sin(pi/2*min(1, 1.1*u))**f if u else .03), lerp(.35*k**5, sh, u**1.25), t*L/2-.07*L*(1-u)*k**4
     T_ = [-1+2*i/n for i in range(n+1)]; w = m+1; dy = -.14
@@ -73,9 +73,9 @@ def launch_(p, x, y, z, L=11.9, B=2.95, H=1.6, cabin=False):
             for sg in (1, -1): p.add([(sg*a, b, c) for r in G for a, b, c in r], [((i*w+j, i*w+j+1, (i+1)*w+j+1, (i+1)*w+j) if sg > 0 else (i*w+j, (i+1)*w+j, (i+1)*w+j+1, i*w+j+1)) for i in range(n) for j in range(lo, hi)], mat)
             r = G[0]; p.add(r+[(-a, b, c) for a, b, c in r], [(j+1, j, w+j, w+j+1) for j in range(lo, hi)], mat)
             r = [(a*.99, b, c+.02) for a, b, c in G[0]]; p.add(r+[(-a, b, c) for a, b, c in r], [(w+j+1, w+j, j, j+1) for j in range(lo, hi)], mat)
-        dk = lambda i, k=1, d=dy: (G[i][-1][0]*k, G[i][-1][1]+d, G[i][-1][2]); wl = (1, 0) if cabin else (2, 13)
+        dk = lambda i, k=1, d=dy: (G[i][-1][0]*k, G[i][-1][1]+d, G[i][-1][2]); wl = wells or [(1, 0) if cabin else (2, 13)]
         for i in range(n):
-            a, b = dk(i), dk(i+1); hole = wl[0] <= i < wl[1]; k = .74 if hole else 0
+            a, b = dk(i), dk(i+1); hole = any(u <= i < v for u, v in wl); k = .74 if hole else 0
             for sg in (1, -1): q = [(sg*a[0], a[1], a[2]), (sg*b[0], b[1], b[2]), (sg*b[0]*k, b[1], b[2]), (sg*a[0]*k, a[1], a[2])]; p.add(q, [(0, 1, 2, 3) if sg > 0 else (3, 2, 1, 0)], 'strip')
             if hole:
                 for sg in (1, -1): q = [(sg*a[0]*.74, a[1], a[2]), (sg*b[0]*.74, b[1], b[2]), (sg*b[0]*.66, .55, b[2]), (sg*a[0]*.66, .55, a[2])]; p.add(q, [(3, 2, 1, 0) if sg > 0 else (0, 1, 2, 3)], 'strip'); p.add([(sg*a[0]*.66, .55, a[2]), (sg*b[0]*.66, .55, b[2]), (0, .55, b[2]), (0, .55, a[2])], [(0, 1, 2, 3) if sg > 0 else (3, 2, 1, 0)], 'strip')
@@ -86,6 +86,7 @@ def launch_(p, x, y, z, L=11.9, B=2.95, H=1.6, cabin=False):
             for t in (.28, .46, .62): a, b, c = at(t, .82); p.cyl(.1, .03, sg*(a+.0), b, c, 'x', 12, .005, 'dark')
             f = [(sg*G[i][-1][0]*.86, G[i][-1][1]-.12, G[i][-1][2]) for i in (17, 19, 21, 23)]; p.tube([(a, b+.55, c) for a, b, c in f], .02, 5, 'rail'); [p.rod((a, b, c), (a, b+.55, c), .018, 5, 'rail') for a, b, c in f]
         p.tube([(-G[0][-1][0], G[0][-1][1], G[0][-1][2]), (G[0][-1][0], G[0][-1][1], G[0][-1][2])], .055, 6, 'white')
+        if top: top(p, L, B, H, at); return
         h = lambda y: H+y; za, zb = (L*-.02, L*.13) if not cabin else (-L*.12, L*.06); W = B*.33
         o = [(W, za), (W, lerp(za, zb, .62)), (W*.55, zb)]; r = lambda k, v: [(a*k, v, b) for a, b in mirror(o)]; p.loft([r(1, h(-.2)), r(.97, h(.72))], 'strip', caps=False); p.loft([r(1.08, h(.72)), r(1.05, h(.8))], 'strip')
         for (a, b), ts in (((o[0], o[1]), (.28, .74) if not cabin else (.3, .7)), ((o[1], o[2]), (.5,))):
@@ -94,10 +95,10 @@ def launch_(p, x, y, z, L=11.9, B=2.95, H=1.6, cabin=False):
                 for sg in (1, -1):
                     with p.at(T(sg*x_*.985, h(.36), z_) @ RY(sg*w_)): p.box(l+.07, .55, .03, 0, 0, .0, .01, 'brass'); p.cube(l, .46, .03, 0, 0, .012, 'glass')
         with p.at(T(0, h(.36), zb)): p.box(W*1.0, .52, .03, 0, 0, 0, .01, 'brass'); p.cube(W*.9, .44, .03, 0, 0, .012, 'glass')
-        if not cabin:
+        if not cabin and hoops:
             for z_ in [lerp(-L*.42, -L*.07, k/5) for k in range(6)]: p.tube([(B*.36*math.cos(a)*(1 if math.sin(a) > .3 else 1.05), h(-.1)+.95*min(1, 1.35*math.sin(a)), z_) for a in [pi*k/10 for k in range(11)]], .02, 5, 'white')
             for a in (-.9, 0, .9): p.rod((a*B*.3, h(.82 if not a else .5), -L*.42), (a*B*.3, h(.82 if not a else .5), -L*.07), .015, 4, 'white')
-            [p.box(.36, .1, L*.3, q*B*.27, .95, -L*.24, .02, 'strip') for q in (-1, 1)]; p.box(B*.5, .34, .5, 0, 1.0, -L*.4, .04, 'yellow')
+        if not cabin: [p.box(.36, .1, L*.3, q*B*.27, .95, -L*.24, .02, 'strip') for q in (-1, 1)]; p.box(B*.5, .34, .5, 0, 1.0, -L*.4, .04, 'yellow')
         p.box(.5, .3, .05, 0, h(.95), za+.5, .01, 'red') if not cabin else None; p.cyl(.035, 1.5, 0, h(1.5), za+.7, 'y', 8, .004, 'white'); p.lathe([(.14, 0), (.14, .05), (.05, .1), (.05, .3), (.13, .34), (.13, .42), (0, .44)], .25, h(.02), L*.36, 'y', 12, 'white')
 def white_(p, f, *a, **k):
     "a pulling boat in white, her woodwork bare"
