@@ -37,6 +37,8 @@ one in her SEATS.
   mg13j   13.2 mm Type 93 twin                                                on no ship yet
   aa40v   40 mm twin Type 91 (Vickers), the Mutsu's                           on no ship yet
   aa40w   40 mm twin Type 5: Yodo, Mogami, Satsuma                            on no ship yet
+  d127k   12.7 cm twin Type 89, model A1, open mounting                       on no ship yet
+  d127l   12.7 cm twin Type 89, model A1, with its breech cover               on no ship yet
 
 They are drawn in `mounts/` in metres with x to starboard, y ahead and z up; here they are turned into the game's frame and
 given its paints. Pictures of the outside only: whatever is behind a plate is a plain solid."""
@@ -164,4 +166,6 @@ KINDS = {'g127h': (take('gunhouse127'), 2), 'g25h': (take('gunhouse25'), 3), 'rk
          'aa25q': (take('jp25s'), 1),
          'mg13j': (take('jp13t'), 2),
          'aa40v': (take('jp40v'), 2),
-         'aa40w': (take('jp40b'), 2)}
+         'aa40w': (take('jp40b'), 2),
+         'd127k': (take('jp89a'), 2),
+         'd127l': (take('jp89b'), 2)}
