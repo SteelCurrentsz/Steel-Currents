@@ -83,9 +83,9 @@ samidare 8.45 28 c
 matsu 6.87 21.9 c
 deruyter 10.7 38.8 c
 ushakov 19.2 24 c
-arkhangelsk 17.77 18.95 c
+arkhangelsk 21.35 21.69 c
 stalingrad 19 22 c
-sevastopol 19.02 27.5 c
+sevastopol 19.9 26.6 c
 slava 17.25 31.4 c
 chapayev 13.92 40.6 c
 kirov 12.55 41.6 c

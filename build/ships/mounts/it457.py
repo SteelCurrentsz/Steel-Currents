@@ -3,7 +3,7 @@ import it381 as T
 from itturret import *
 from scaled import *
 K = 1.2; L = 13.3; GX = (-1.36, 1.36); N = 1.28
-S0 = dict(T.SPEC, barrel_count=2, spacing=2.72, muzzle=L); SPEC = respec(S0, K, name='457 mm/45 twin turret (Francesco Morosini, never built)', caliber_mm=457, bore_length_m=20.57, barrel_count=2, recoil=1.2, view=4.6, gap=.02)
+S0 = dict(T.SPEC, barrel_count=2, spacing=2.72, muzzle=L); SPEC = respec(S0, K, name='457 mm/45 twin turret (Francesco Morosini, never built)', caliber_mm=457, bore_length_m=20.57, barrel_count=2, recoil=1.2, view=5.4, gap=.02)
 A = Raked([(-9.95, .33, 1.2, .85, 1.0, 2.90, .35), (-9.50, .33, 2.75, .85, 2.3, 2.95, .35), (-8.55, .33, 5.20-N, .85, 4.50-N, 3.10, .25), (-1.51, .31, 5.37-N, .85, 4.26-N, 4.15, -1.51)], (5.50, .31, 4.50-N), (4.42-N, .85), (4.40, 3.30, 3.74-N), GX, .74, .76, 1.45)
 def build():
     r = [(.500, .60), (.535, .78), (.525, 3.42), (.490, 3.48), (.435, 6.4), (.400, 6.46), (.345, 9.8), (.306, L-.62), (.302, L-.46), (.330, L-.40), (.334, L-.06), (.322, L)]; DZ = T.DZ

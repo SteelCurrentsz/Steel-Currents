@@ -2,7 +2,7 @@
 from usopen import *
 T0 = V((0, 0, 1.40)); L = 1.34; GUN = [(s*x, z) for s in (-1, 1) for x, z in ((.27, .10), (.42, .0), (.57, -.10))]
 SPEC = dict(name='20 mm/65 six-barrelled mount (Aquila, Napoli)', category='Light AA', caliber_mm=20, bore_length_m=1.3, barrel_count=6, spacing=.15, trunnion=tuple(T0), muzzle=L, recoil=.06, elev=(-10, 85), traverse=(-180, 180),
-            view=1.2, centre=(0, .20, 1.0), ortho=6.5, side=(0, .25, .95), hero=(-2.9, 3.6, 2.0), hero2=(2.9, 3.6, 2.0), rear=(2.5, -3.3, 2.4), show=25, check_elev=True, clear_r=0, gap=.004, mz=1.0)
+            view=1.4, centre=(0, .22, 1.05), ortho=6.5, side=(0, .25, .95), hero=(-2.9, 3.6, 2.0), hero2=(2.9, 3.6, 2.0), rear=(2.5, -3.3, 2.4), show=25, check_elev=True, clear_r=0, gap=.004, mz=1.0)
 def build():
     hi, _t, base, h, c, g = start(SPEC); sg = U.sg; h.dome = base.dome = 4; kk = 7 if hi else 3; cb = .008 if hi else 0; M = lambda x, y, z: T0+V((x, y, z)); n = sg(64)
     base.lathe([(.35, 0), (.68, 0), (.68, .020), (.66, .030), (.60, .038), (.60, .085), (.35, .085)], (0, 0, 0), Z, n); hi and bolts(base, (0, 0, .022), Z, .645, 24, .012, .010); h.lathe([(0, .092), (.615, .092), (.63, .102), (.63, .140), (.57, .158), (0, .158)], (0, 0, 0), Z, n); hi and bolts(h, (0, 0, .146), Z, .598, 24, .008, .007); hi and teeth(h, (0, 0, .10), Z, .595, .030, 90, .012) if 0 else None
