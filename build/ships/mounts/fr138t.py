@@ -12,7 +12,7 @@ def build():
     O = [(HW-.10, -2.86), (HW-.02, -2.31), (HW, YC), (XF, 1.957)]; O = O+[(-x, y) for x, y in O[::-1]]; h.plate([V((x*1.004, y*1.004, ZP+.005)) for x, y in O], Z, ZP-ZF+.01); A.solid(h, .025)
     nose = lambda q, t, z: V((q*lerp(HW, XF, t), lerp(YC, 1.957, t), z)); pn = lambda q: V((q*(1.957-YC), HW-XF, 0)).normalized()
     for x in GX:
-        well(h, A, x, .42, 2.50); O_ = A.slot(x, A.w+.05); h.tube([p+(A.nf if i < len(O_)//2+1 else A.nr)*.004 for i, p in enumerate(O_)], .030, kk, closed=True)
+        well(h, A, x, -.72, 2.50); O_ = A.slot(x, A.w+.05); h.tube([p+(A.nf if i < len(O_)//2+1 else A.nr)*.004 for i, p in enumerate(O_)], .030, kk, closed=True)
         hi and [hexb(h, A.face(x+e*(A.w+.13), z), A.nf, .018, .016, False) for e in (-1, 1) for z in (1.25, 1.50, 1.75, 2.00, 2.25)]
     for q in (-1, 1):
         # joints and rivets: the plinth's top, the knee, the cut corner's two edges
@@ -36,5 +36,5 @@ def build():
     # the commander's hood: four sloping sides and a flat top on a thick plate, slits in it all round
     zc = A.top(0, -.72).z-.01; h.box((.88, .76, .045), F_((0, -.72, zc), Z, Y), c=cb); loft(h, [[V((a*w, -.72+b*d, z)) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for w, d, z in ((.38, .335, zc+.03), (.19, .17, zc+.27))]); hi and [hexb(h, V((a*.40, -.72+b*.34, zc+.045)), Z, .014, .012, False) for a in (-1, 0, 1) for b in (-1, 1)]; h.box((.26, .06, .006), F_(V((0, -.72+.262, zc+.145)), V((0, .24, .165)).normalized(), Z), 'bore'); [h.box((.20, .06, .006), F_(V((e*.295, -.72, zc+.145)), V((e*.24, 0, .19)).normalized(), Z), 'bore') for e in (-1, 1)]
     for i, x in enumerate(GX):
-        o = T0+X*x; r = [(.150, .78), (.215, .80), (.215, 2.02), (.208, 2.05), (.190, 2.08), (.176, 3.5), (.150, L-.20), (.146, L-.14), (.166, L-.12), (.166, L-.01), (.160, L)]; bars.append(gun('Barrel_Recoil_'+'LCR'[i], o, r, .0695, lip=.02)); dressed(c, g, A, T0, x, (.28, 1.02, 2.50, 1.66, .315, 1.20, .30, 1.98, .235), i+5, 'bloomer'); g.lathe([(0, .25), (.19, .25), (.19, .80), (0, .80)], o, Y, sg(24), 'dark'); shutter(g, T0, x, .62, .25, -44, 82, 'dark')
+        o = T0+X*x; r = [(.150, .78), (.215, .80), (.215, 2.20), (.208, 2.23), (.190, 2.26), (.176, 3.5), (.150, L-.20), (.146, L-.14), (.166, L-.12), (.166, L-.01), (.160, L)]; bars.append(gun('Barrel_Recoil_'+'LCR'[i], o, r, .0695, lip=.02)); dressed(c, g, A, T0, x, (.28, 1.02, 2.50, 1.90, .315, 1.80, .30, 2.22, .235), i+5, 'bloomer'); g.lathe([(0, .25), (.19, .25), (.19, .80), (0, .80)], o, Y, sg(24), 'dark'); shutter(g, T0, x, .46, .25, -50, 84, 'dark')
     return dict(apart=1, fold=1, parts=[base, h, c, g]+bars, spec=SPEC, trunnion=T0, muzzles=[T0+V((x, L, 0)) for x in GX], soot=(L-.5, L-.02))
