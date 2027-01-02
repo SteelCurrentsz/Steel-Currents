@@ -15,7 +15,7 @@ import { SATSUMA_GEAR } from './satsumaLook.js';
 
 const SHIP = krissShip({
   id: 'repulse', data: D,
-  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: false, lift: false,
   // Her bottom is cut up abaft her deadwood, over her rudder and her shafts: her insides
   // are held inside her plating.
   holdBottom: true,
