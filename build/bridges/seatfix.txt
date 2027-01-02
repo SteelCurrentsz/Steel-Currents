@@ -57,3 +57,7 @@ akagi sl_jpn110 14.4 21.58 1.9 1         # the roof of the house abaft her tower
 akagi sl_jpn110 -14.95 15.42 -14.2 -1         # the walk between her high-angle tubs
 soryu sl_jpn110 12.3 11.45 7.0 1         # her port gallery, abaft the director's tub
 soryu sl_jpn110 -11.9 15.85 32.75 -1         # the platform abaft her island
+shokaku sl_jpn110 16.95 12.25 27.5 1         # her port gallery, abaft the director's chamber
+shokaku sl_jpn110 -15.6 16.47 31.9 -1         # the platform abaft her island
+taiho sl_jpn110 18.35 11.03 -6.6 1         # her port gallery, over the slung boat
+taiho sl_jpn110 -16.0 21.95 5.4 -1         # the after end of the air look-out's deck, abaft her funnel

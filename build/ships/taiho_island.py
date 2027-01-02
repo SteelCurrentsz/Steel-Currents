@@ -291,7 +291,7 @@ def curtain(A):
 
 # ---- outboard of it: the great lamp's stage, the rail along her deck's edge -----------------------------------------------------------------------------------------
 def outboard(out):
-    from taiho import SPL, LAMPS, E, U
+    from taiho42 import SPL, LAMPS, E, U
     A = P('Island_Stages'); A.crease = 36; out.append(A); x, z = SPL; v = FD-.3; R = 2.0; cup(A, -1, -x, v, z, R, 2.0, 17.2, r0=.9, n=44); A.ring(R, .05, x, v-.02, z, 'y', 44, 6, 'grey'); [A.push(T(x, v, z) @ RY(2*pi*i/16)) and (A.side([(.98, -1.88), (R-.04, -.36), (R-.04, -.28), (1.02, -1.5)], .03, 0, mat='grey'), A.pop()) for i in range(16)]
     A.lathe([(0, -2.5), (.55, -2.44), (.92, -2.0)], x, v, z, 'y', 40, 'grey'); lines_on(A, [(x+(R-.07)*math.cos(t), z+(R-.07)*math.sin(t)) for t in [lerp(.85, 2*pi-.85, i/20) for i in range(21)]][::-1], v, h=.98, every=.7); LAMPS.append((x, v+.02, z, -1)); A.prism(o_([(-1.6, z-1.2), (-1.6, z+1.2), (-3.9, z+1.2), (-3.9, z-1.2)]), v-.02, v+.0, 'grey') if False else None
     for a, b in ((ISLA[0], z-2.2), (z+2.2, 24.6)): lines_on(A, [(-E(-1, q)+.12, q) for q in run_(a, b, 2.0)][::-1], FD, h=.98, every=1.5)

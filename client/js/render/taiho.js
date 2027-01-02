@@ -1,3 +1,4 @@
+// Taiho (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 // Steel Currents: Naval Battles. This model was made for the game and is the game's own;
 // her files carry its mark (see build/brand.mjs).
 //
@@ -8,7 +9,7 @@
 // her own petrol vapour six and a half hours later, on 19 June 1944.
 //
 // Her hull, her island, her funnel, her galleries, her boats and every gun of hers were
-// modelled in Blender (build/ships/taiho.py, taiho_island.py) as she was commissioned in March
+// modelled in Blender (build/ships/taiho.py, taiho_form.py, taiho_up.py) as she was commissioned in March
 // 1944, cut for the game by build/prepare-taiho-hull.mjs, and are put together by carrier.js
 // with her planking, her two lifts cut through it, her hangar, her air group and her deck
 // evolution.
@@ -22,7 +23,7 @@ const SHIP = carrier({
   id: 'taiho', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js);
   // her flight deck planked, as a Japanese carrier's was, in the Satsuma's teak.
-  paints: { ...SATSUMA_GEAR, flightDeck: 0x736c66 }, look: 'satsuma', weathered: true, lift: false,
+  paints: { ...SATSUMA_GEAR, flightDeck: 0x736c66 }, look: 'satsuma', weathered: false, lift: false,
   lifts: [
     // No.1, forward, at the fore end of her armoured deck.
     { z: 75.4, hw: 7.0, hd: 7.2, ch: 0.5 },
