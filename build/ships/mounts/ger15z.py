@@ -4,7 +4,7 @@ from smallguns import *
 from sovturret import *
 GX = (-.40, .40); YT, ZT = .05, 1.52; L = 6.2; RS, Z0, Z1 = 1.56, .74, 3.06; SW = .275; SB, ST = .98, 2.94
 SPEC = dict(name='15 cm/55 twin casemate mounting, Dopp MPL C/36 (Graf Zeppelin)', category='Secondary battery', caliber_mm=150, bore_length_m=7.8, barrel_count=2, spacing=.80, trunnion=(0, YT, ZT), muzzle=L, recoil=.37, elev=(-10, 37), traverse=(-60, 60),
-            view=2.0, centre=(0, 1.2, 1.4), ortho=16, side=(0, 1.3, 1.6), hero=(-4.9, 5.8, 2.6), hero2=(4.9, 5.8, 2.6), rear=(-3.2, -5.6, 2.2), show=12, check_elev=True, clear_r=0, gap=.01, mz=1.9)
+            view=2.0, centre=(0, 1.2, 1.4), ortho=16, side=(0, 1.3, 1.6), hero=(-4.9, 5.8, 2.6), hero2=(4.9, 5.8, 2.6), rear=(-3.2, -5.6, 2.2), show=12, check_elev=True, clear_r=0, gap=.008, mz=1.9)
 def build():
     hi, T0, base, h, c, g = start(SPEC); sg = U.sg; kk = 6 if hi else 3
     base.lathe([(.5, 0), (.98, 0), (.98, .05), (.90, .07), (.90, .17), (.86, .19), (.5, .19)], (0, 0, 0), Z, sg(64)); hi and bolts(base, (0, 0, .05), Z, .94, 28, .016, .015)
