@@ -1,8 +1,8 @@
 """45 mm/46 single, 21-K, of the Soviet fleet before the 37 mm: off the photograph of one in the Central Naval Museum and six of its longer sister, the 21-KM on the same mounting, at the Museum of the Siege in Leningrad and in Vyborg castle (from either side, from astern and from the bow quarter). A cone of four legs with tall arched openings; a saddle whose two cheeks reach back to carry the trunnions behind it, the gear cases on its left; the toothed arc under the gun; one cylinder over the barrel, one under it, the block that ties them. The outside only, gun and breech plain solids."""
 from smallguns import *
-T0 = V((0, -.345, 1.23)); L = 1.52; H0 = .64
-SPEC = dict(name='45 mm/46 single, 21-K (Soviet ships)', category='Medium AA', caliber_mm=45, bore_length_m=2.07, barrel_count=1, spacing=0, trunnion=tuple(T0), muzzle=L, recoil=.26, elev=(-10, 85), traverse=(-180, 180),
-            view=1.02, centre=(0, .15, .85), ortho=4.2, side=(0, .2, .1), hero=(-3.0, 3.0, 1.9), hero2=(3.1, 2.9, 1.9), rear=(-2.6, -3.0, 2.0), show=14, check_elev=True, clear_r=.10, gap=.004, mz=.8)
+KS = .70; T0 = V((0, -.345, 1.23)); T_ = T0*KS; L = 1.62; H0 = .64     # KS: the stand, saddle and breech against the barrel, measured on the side photograph
+SPEC = dict(name='45 mm/46 single, 21-K (Soviet ships)', category='Medium AA', caliber_mm=45, bore_length_m=2.07, barrel_count=1, spacing=0, trunnion=tuple(T_), muzzle=L, recoil=.20, elev=(-10, 85), traverse=(-180, 180),
+            view=.92, centre=(0, .18, .66), ortho=4.2, side=(0, .2, .1), hero=(-3.0, 3.0, 1.9), hero2=(3.1, 2.9, 1.9), rear=(-2.6, -3.0, 2.0), show=14, check_elev=True, clear_r=.10, gap=.004, mz=.8)
 def legs(h, hi):
     """The cone: four legs, the openings between them arched at the top, the ring above."""
     r0, r1, z0, z1, zs, zt = .238, .160, .03, H0-.02, .40, .50; rad = lambda z: lerp(r0, r1, (z-z0)/(z1-z0)); w0 = .36; m = 7 if hi else 3
@@ -46,9 +46,11 @@ def build():
     for q in (-1, 1): hi and [hexb(g, M(q*.019, y, z), X*q, .010, .009, False) for y, z in ((.28, -.13), (.14, -.155), (0, -.13))]
     # the sight on its arm off the left trunnion: the box, two telescopes, the round dial
     g.bar([M(-.070, .06, .06), M(-.135, .05, .13), M(-.150, .03, .205)], Y, .075, .026); cs(g, M(-.215, -.09, .205), M(-.100, .12, .250)); scope(g, M(-.185, .04, .290), l=.40, r=.024); scope(g, M(-.125, .00, .285), l=.30, r=.020); g.lathe([(0, 0), (.040, 0), (.040, .018), (0, .020)], M(-.160, -.092, .232), -Y, sg(18), 'white'); g.lathe([(0, 0), (.032, 0), (.032, .05), (0, .055)], M(-.215, .07, .228), -X, sg(16)); hi and [g.bar([M(x, y, .250), M(x, y, .270)], Y, .035, .012) for x, y in ((-.185, -.04), (-.185, .10), (-.125, .07))]
-    b = Part('Barrel_Recoil_C', T0); b.lathe([(.03, -.62), (.052, -.62), (.052, .62), (.050, .645), (.040, .660), (.037, .80), (.0325, L-.06), (.037, L-.055), (.037, L-.005), (.034, L), (.0235, L), (.0225, L-.02)], T0, Y, sg(26)); b.lathe([(.0225, L-.02), (.0225, L-.30), (0, L-.30)], T0, Y, sg(16), 'bore')
+    b = Part('Barrel_Recoil_C', T0);
     Bk = [(-.060, -.135), (.060, -.135), (.090, -.10), (.090, .165), (.055, .225), (-.055, .225), (-.090, .165), (-.090, -.10)]; v = [M(x, y, z) for y in (-.48, -.36) for x, z in Bk]; b.add(v, [(i, (i+1) % 8, 8+(i+1) % 8, 8+i) for i in range(8)]+[tuple(reversed(range(8))), tuple(range(8, 16))], 'paint'); hi and [hexb(b, M(q*.090, -.42, z), X*q, .014, .012, False) for q in (-1, 1) for z in (.12, -.05)]
     cs(b, M(-.074, -.76, -.095), M(.074, -.60, .085), 'paint', .014); v = [M(x, y, z) for x in (-.070, .070) for y, z in ((-.76, -.095), (-.76, .035), (-.86, -.03), (-.86, -.095), (-.80, -.125))]; b.add(v, [(0, 4, 3, 2, 1), (5, 6, 7, 8, 9)]+[(i, (i+1) % 5, 5+(i+1) % 5, 5+i) for i in range(5)], 'paint'); hi and (b.box((.055, .09, .008), F_(M(0, -.805, .008), V((0, -.55, .83)), Y), 'dark', c=0), [hexb(b, M(x, y, .085), Z, .010, .008, False) for x in (-.05, .05) for y in (-.63, -.73)])
     b.lathe([(0, -.74), (.024, -.74), (.024, -.50), (.018, -.49), (.018, -.44), (0, -.44)], M(.104, 0, -.03), Y, sg(14)); b.box((.04, .06, .05), F_(M(.085, -.66, -.055), Z, Y), c=c); b.tube([M(.085, -.70, .04), M(.125, -.72, .045), M(.135, -.80, .02)], .009, kk, 'dark'); b.lathe([(0, -.018), (.014, -.010), (.017, 0), (.014, .010), (0, .018)], M(.135, -.81, .018), Y, sg(10), 'dark')
     h.dome = base.dome = 4
-    return dict(apart=1, parts=[base, h, g, b], spec=SPEC, trunnion=T0, muzzles=[T0+V((0, L, 0))], soot=(L-.30, L-.01))
+    for p in (base, h, g, b): p.o = p.o*KS; p.v = [a*KS for a in p.v]; p.riv = [(a*KS, n_, r_*KS**.5) for a, n_, r_ in p.riv]
+    b.lathe([(.03, -.44), (.050, -.44), (.050, .535), (.047, .555), (.039, .565), (.036, .70), (.0305, L-.06), (.035, L-.055), (.035, L-.005), (.032, L), (.0235, L), (.0225, L-.02)], T_, Y, sg(26)); b.lathe([(.0225, L-.02), (.0225, L-.30), (0, L-.30)], T_, Y, sg(16), 'bore')
+    return dict(apart=1, parts=[base, h, g, b], spec=SPEC, trunnion=T_, muzzles=[T_+V((0, L, 0))], soot=(L-.30, L-.01))

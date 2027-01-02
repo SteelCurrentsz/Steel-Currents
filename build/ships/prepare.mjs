@@ -263,7 +263,7 @@ const GUNS = {
   f13d: { as: 'aa', fine: true, guns: 2, tris: 21300, barrelTris: 3600 },
   f13s: { as: 'aa', fine: true, guns: 1, tris: 14300, barrelTris: 3600 },
   f13q: { as: 'aa', fine: true, guns: 4, tris: 37500, barrelTris: 3600 },
-  f203s: { as: 'main', fine: true, guns: 2, tris: 23300, barrelTris: 3000 },
+  f203s: { as: 'main', fine: true, guns: 2, tris: 24900, barrelTris: 3000 },
   f340t: { as: 'main', fine: true, guns: 3, tris: 41500, barrelTris: 2900 },
   f130q: { as: 'sec', fine: true, guns: 4, tris: 28900, barrelTris: 1650 },
   f130t: { as: 'sec', fine: true, guns: 2, tris: 18100, barrelTris: 1650 },

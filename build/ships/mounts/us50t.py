@@ -2,7 +2,7 @@
 from usopen import *
 T0 = V((0, .22, 1.18)); L = 1.24; GX = (-.13, .13)
 SPEC = dict(name='Twin .50-calibre Browning, PT boats', category='Light AA', caliber_mm=12.7, bore_length_m=.914, barrel_count=2, spacing=.26, trunnion=tuple(T0), muzzle=L, recoil=0, elev=(-5, 80), traverse=(-180, 180),
-            view=.75, centre=(0, .15, .8), ortho=4.4, side=(0, .3, .8), hero=(-2.2, 2.9, 2.3), hero2=(2.2, 2.9, 2.3), rear=(-1.8, -2.4, 2.3), show=30, check_elev=True, clear_r=0, gap=.004, mz=.3)
+            view=.95, centre=(0, .20, .85), ortho=4.4, side=(0, .3, .8), hero=(-2.2, 2.9, 2.3), hero2=(2.2, 2.9, 2.3), rear=(-1.8, -2.4, 2.3), show=30, check_elev=True, clear_r=0, gap=.004, mz=.3)
 def gun(g, o, q, hi, sg):
     "one gun: the square body, the pierced jacket with its flared muzzle, the sights"
     B = lambda a, b, m='gun', c=.004: case(g, o+V(a), o+V(b), m, c if hi else 0)
@@ -26,7 +26,7 @@ def build():
     S_ = [V((.24*math.sin(t), -.60-.02*math.cos(t)*0+.05*abs(math.sin(t)), 1.10)) for t in [lerp(-1, 1, i/6) for i in range(7)]]; h.bar(S_, lambda i: (0, 1, 0), .13, .022, 'canvas')
     # what lifts: the cradle between the guns, the boxes outside them with their ribbed fronts, the grips and the ring sight
     for x, q in zip(GX, (-1, 1)):
-        gun(g, M(x, 0, 0), q, hi, sg); g.box((.10, .46, .030), F_(M(x, -.12, -.102), Z, Y), c=.004 if hi else 0); g.plate([M(q*.225, a, b) for a, b in ((.12, -.10), (.12, .02), (.05, .05), (-.05, .05), (-.30, -.02), (-.30, -.10))], X*q, .012); g.lathe([(0, 0), (.028, 0), (.028, .068), (0, .068)], M(q*.231, 0, 0), X*q, sg(16))
+        gun(g, M(x, 0, 0), q, hi, sg); g.box((.10, .46, .030), F_(M(x, -.12, -.102), Z, Y), c=.004 if hi else 0); g.plate([M(q*.225, a, b) for a, b in ((.12, -.10), (.12, .02), (.05, .05), (-.05, .05), (-.30, -.02), (-.30, -.10))], X*q, .012); g.lathe([(0, 0), (.028, 0), (.028, .057), (0, .057)], M(q*.231, 0, 0), X*q, sg(16))
         P = [(-.235, -.40), (.02, -.40), (.07, -.33), (.07, -.13), (-.235, -.13)]; loft(g, [[M(xx, a, b) for a, b in P] for xx in sorted((q*.075, q*.235))]); hi and [g.bar([M(q*.240, -.225, z), M(q*.240, .06, z)], X*q, .016, .010) for z in [-.37+.036*i for i in range(7)]]
         ch = [M(q*.20, -.10, -.14), M(q*.20, -.10, -.03), M(q*.175, -.10, .01)]; g.bar(ch, lambda i: X*q, .13, .022, 'dark'); g.tube([M(q*.13, -.60, 0), M(q*.10, -.64, .0), M(q*.10, -.64, -.02)], .009, kk, 'gun'); g.lathe([(0, 0), (.017, 0), (.018, .05), (.016, .11), (0, .112)], M(q*.10, -.65, .055), V((0, -.12, -1)).normalized(), sg(10), 'dark')
     g.bar([M(-.23, .08, -.115), M(.23, .08, -.115)], Z, .07, .022); g.bar([M(-.23, -.28, -.115), M(.23, -.28, -.115)], Z, .05, .020); g.tube([M(-.13, -.625, 0), M(.13, -.625, 0)], .012, sg(10), 'gun'); g.bar([M(0, -.28, -.11), M(0, -.62, -.01)], X, .05, .014); g.bar([M(0, .08, -.10), M(0, .06, .10), M(0, .06, .20)], Y, .035, .010)
