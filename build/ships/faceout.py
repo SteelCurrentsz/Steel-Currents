@@ -85,3 +85,38 @@ def backs(parts, reach=.45, mats=('glass', 'black')):
         for k in n_: p.F[k] = tuple(p.F[k])[::-1]
         turned += len(n_)
     return turned
+
+
+def judge(parts, skip=('Hull',), ways=18):
+    """The last word on every plate: who stands before it and who behind? From each side of it lines go out all round; a plate whose back sees the sky and
+    whose face does not is turned about, and one sheet seen from both its sides is given its other side. Returns how many of each."""
+    V, F, own = [], [], []; turned = added = 0
+    for p in parts: o = len(V); V += [Vector(v) for v in p.V]; F += [[o+i for i in f] for f in p.F]
+    T = BVHTree.FromPolygons(V, F, epsilon=0); g = math.pi*(3-5**.5)
+    way = [(math.sqrt((i+.5)/ways)*math.cos(i*g), math.sqrt((i+.5)/ways)*math.sin(i*g), math.sqrt(1-(i+.5)/ways)) for i in range(ways)]
+    way = way[::3]+way[1::3]+way[2::3]
+    def sky(c, n, lot):
+        u = n.orthogonal().normalized(); w = n.cross(u); o = c+n*.003
+        return sum(T.ray_cast(o, u*a+w*b+n*e)[0] is None for a, b, e in lot)
+    for p in parts:
+        if p.name in skip: continue
+        turn, both = [], []
+        for k, f in enumerate(p.F):
+            v = [Vector(p.V[i]) for i in f]; n = Vector()
+            for a, b in zip(v, v[1:]+v[:1]): n += a.cross(b)
+            if n.length < 2e-5: continue                                                                    # under a tenth of a square centimetre
+            big = n.length > .25; wide = n.length/max((x-y).length for x in v for y in v); n.normalize(); c = sum(v, Vector())/len(v); at = [c]
+            if big or len(v) > 4:                                                                           # a broad plate, or one that bends round: looked from at every corner too
+                for q, r_ in zip(v, v[1:]+v[:1]): at.append(q*.47+r_*.47+c*.06 if len(v) < 5 else q*.9+c*.1)
+                at = [q for q in at if (lambda h: h[0] is not None and (h[0]-q).length < .002)(T.ray_cast(q+n*.002, -n, .004))] or [c]
+            b = sum(sky(q, -n, way) for q in at)
+            if not b: continue
+            a = sum(sky(q, n, way) for q in at)
+            if a*4 <= b: turn.append(k)
+            elif b >= 2 and wide > .05: both.append((k, n))
+        for k in turn: p.F[k] = tuple(p.F[k])[::-1]
+        for k, n in both:                                                                                   # a millimetre and a half behind it
+            o = len(p.V); f = p.F[k]; p.V.extend(tuple(Vector(p.V[i])-n*.0015) for i in f); p.F.append(tuple(range(o, o+len(f)))[::-1]); p.M.append(p.M[k])
+        if len(turn)+len(both) > 40: print('  ', p.name, len(turn), 'turned', len(both), 'given a back, of', len(p.F))
+        turned += len(turn); added += len(both)
+    return turned, added

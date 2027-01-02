@@ -63,6 +63,7 @@ def settle(ship_, parts):
     if hasattr(ship_, 'FACE_OUT'): import faceout; print('turned about:', faceout.face_out([p for p in parts if p.name != 'Hull' or True], *ship_.FACE_OUT))
     if hasattr(ship_, 'FACE_EACH'): import faceout; print('turned one by one:', faceout.each([p for p in parts if not getattr(p, 'solid', False) and p.name not in ('Hull', *getattr(ship_, 'FACE_SKIP', ()))], *ship_.FACE_EACH))
     if hasattr(ship_, 'FACE_BACKS'): import faceout; print('backs to the wall:', faceout.backs(parts, ship_.FACE_BACKS))
+    if hasattr(ship_, 'FACE_JUDGE'): import faceout; print('judged, turned and given a back:', faceout.judge(parts))
 
 
 def main():

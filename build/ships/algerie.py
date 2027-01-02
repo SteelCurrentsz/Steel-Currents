@@ -41,12 +41,11 @@ for sg, s in ((1, 'P'), (-1, 'S')):
 SHEET = {'main': ['t203f', 't203fr', 't203fl'], 'sec': ['s100f'], 'aa': [
     ('aa37f', '37mm Mle 1933 twin', 37, .35, 3000, 'aa37', (-.26, 1.4), ['Six open twin 37 mm: two on her forecastle, four on the two floors of the gun house abaft her lamp tower.']),
     ('aa37c', '37mm ACAD twin', 37, .22, 3400, 'aa37c', (-.2, 1.4), ['Four closed twin 37 mm on her main deck, abreast her bridge and under her motor boats.'])]}
-FIT = dict(seed=34, dense=1.35, bridges=('Bridge', 'Navigating_Bridge', 'Tower', 'Tower_Top'))
 VIEWS = {'bow': ((-62, 24, 138), (0, 7, 22), 32), 'quarter': ((62, 25, -140), (0, 6, -22), 32), 'port': ((245, 14, 0), (0, 10, 0), 44), 'stbd': ((-245, 14, 0), (0, 10, 0), 44), 'top': ((0, 256, 0), (0, 0, .01), 43),
          'bridge': ((-30, 24, 66), (0, 18, 28), 38), 'bridgeaft': ((30, 29, -2), (0, 18, 26), 40), 'fcsl': ((22, 18, 104), (0, 6, 66), 42), 'waist': ((-40, 17, -6), (0, 9, 6), 48), 'waist2': ((42, 20, 26), (0, 10, 2), 46),
          'after': ((-30, 24, -52), (0, 11, -20), 44), 'quarterdeck': ((28, 22, -98), (0, 6, -62), 44), 'stern': ((-24, 12, -118), (0, 3, -86), 38), 'under': ((-38, -14, -112), (0, -4, -70), 34), 'towertop': ((-14, 34, 48), (0, 28, 28), 40)}
 LAMPS = []
-FACE_EACH = (3.5, 37, -95, 95, 11.5, .3, 2, 4, (.05, .5, 1.1, -.35)); FACE_BACKS = .45; FACE_SKIP = ('Boats',)
+FACE_JUDGE = True; FACE_EACH = (3.5, 37, -95, 95, 11.5, .3, 2, 4, (.05, .5, 1.1, -.35)); FACE_BACKS = .45; FACE_SKIP = ('Boats',)
 
 
 def build():

@@ -18,7 +18,7 @@ import { SATSUMA_GEAR } from './satsumaLook.js';
 const SHIP = krissShip({
   id: 'algerie', data: D,
   // In the Satsuma's colours and her look at full strength (satsumaLook.js).
-  paints: SATSUMA_GEAR, look: 'satsuma', weathered: true, lift: false,
+  paints: SATSUMA_GEAR, look: 'satsuma', weathered: false, lift: false,
   // Her belt over her machinery and her magazines, her armour deck over it, and her barbettes.
   armour: { citadel: [-43, 57], deck: 3.25, foot: -2.55, inset: 0.6, barbette: 2.9 },
 });
