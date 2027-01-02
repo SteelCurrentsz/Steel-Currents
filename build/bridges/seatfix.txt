@@ -53,3 +53,5 @@ rodney sl_gb44 3.3 18.2 -48.7 1         # funnel
 rodney sl_gb44 -3.3 18.2 -48.7 -1         # funnel
 rodney sl_gb44 2.75 18.37 -72.2 1         # mainmast
 rodney sl_gb44 -2.75 18.37 -72.2 -1         # mainmast
+akagi sl_jpn110 14.4 21.58 1.9 1         # the roof of the house abaft her tower
+akagi sl_jpn110 -14.95 15.42 -14.2 -1         # the walk between her high-angle tubs

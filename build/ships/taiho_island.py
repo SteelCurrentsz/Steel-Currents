@@ -11,7 +11,7 @@ from fine import *
 from bearn import run_
 from usn_cruiser import raft_flat
 from shinano_island import loop2
-from akagi import cup
+from akagi42 import cup
 import fine as fn, random
 
 FD = 12.9; XI = -15.7; BR = FD+.034; S1, S2, S4 = BR+2.25, BR+5.95, BR+8.85                         # its deck; the roofs of its two storeys; the air look-out's deck

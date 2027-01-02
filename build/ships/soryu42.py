@@ -71,7 +71,7 @@ VIEWS = {'bow': ((-60, 28, 156), (0, 6, 52), 32), 'bowp': ((66, 26, 152), (0, 6,
          'island': ((-29, 23, 47), (-13, 16.5, 34), 38), 'islandp': ((2, 21, 45), (-13, 17, 33.5), 38), 'islanda': ((-24, 23, 18), (-13, 16.5, 32), 40), 'bridge': ((-19, 20.4, 45), (-13, 17.6, 36), 40), 'islandtop': ((-6, 28, 36), (-13, 18, 34), 40), 'islands': ((-34, 9, 38), (-13, 13, 31), 42),
          'funnel': ((-36, 14, 22), (-13, 8, 6), 40), 'funnela': ((-34, 9, -14), (-13, 8, 4), 42), 'guns': ((-34, 14, 78), (-12, 9, 58), 40), 'gunsp': ((34, 14, 66), (13, 9, 46), 40), 'side': ((34, 10, -28), (11, 8, -50), 44), 'sides': ((-34, 11, -34), (-11, 8, -58), 44), 'fcsl': ((15, 13, 126), (0, 9, 102), 40), 'edge': ((30, 19, -2), (12, 11, -20), 40),
          'stern': ((26, 12, -138), (0, 8, -98), 38), 'sterns': ((-28, 7, -122), (0, 8, -94), 40), 'under': ((30, -13, -122), (0, -3, -88), 34), 'ahead': ((0, 16, 180), (0, 9, 60), 20)}
-_lift('bearn', 'on', 'sc', 'dr', 'run_', 'strake', 'arch', 'ladder', 'fuze_box', 'plating'); _lift('nagato', 'one_anchor'); _lift('akagi', 'column', 'cup', 'loop_', 'isl'); _lift('ryujo', 'duct', 'smooth')
+_lift('bearn', 'on', 'sc', 'dr', 'run_', 'strake', 'arch', 'ladder', 'fuze_box', 'plating'); _lift('nagato', 'one_anchor'); _lift('akagi42', 'column', 'cup', 'loop_', 'isl'); _lift('ryujo', 'duct', 'smooth')
 
 
 def build():
@@ -130,7 +130,7 @@ GUARD = (-80.6, -84.2); BOOM = (44, 30)
 LV = [lambda z: UPY(z)-.04, lambda z: 8.35, lambda z: 9.4, GAL, lambda z: U(z)+.03]
 # openings in them: (aft end, fore end, from which level, to which, how deep)
 OPEN = {1: [(38.6, 47.6, 0, 3, 2.6), (-39.2, -29.6, 0, 3, 2.6), (-85.0, -76.4, 0, 3, 2.2)], -1: [(18.6, 27.4, 0, 3, 2.6), (-58.6, -49.6, 0, 3, 2.6), (69.8, 74.6, 1, 2, 1.0)]}
-_lift('akagi', 'hangar_walls', hangar_walls=[("|{84, 89}", "|{40, 56, 70, -60, -80}")])
+_lift('akagi42', 'hangar_walls', hangar_walls=[("|{84, 89}", "|{40, 56, 70, -60, -80}")])
 
 
 def busy(sg, z, v, r=.9):
@@ -463,7 +463,7 @@ def island_stage(out):
 
 
 # ---- her wireless masts, let down over the water for flying ------------------------------------------------------------------------------------------
-_lift('akagi', 'wireless_masts', wireless_masts=[("w = XW(z, 17.5)", "w = XW(z, 11)"), ("l = 11.6", "l = 10.8"), ("y0 = FDY(z)-1.15", "y0 = FDY(z)-1.0"), ("y0-3.4)", "y0-2.6)"), ("y0-3.6,", "y0-2.6,")])
+_lift('akagi42', 'wireless_masts', wireless_masts=[("w = XW(z, 17.5)", "w = XW(z, 11)"), ("l = 11.6", "l = 10.8"), ("y0 = FDY(z)-1.15", "y0 = FDY(z)-1.0"), ("y0-3.4)", "y0-2.6)"), ("y0-3.6,", "y0-2.6,")])
 
 
 # ---- the openings in her sides: her boats on the upper deck in them ------------------------------------------------------------------------------------------------------

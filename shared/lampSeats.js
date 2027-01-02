@@ -6,7 +6,7 @@ export const LAMP_SEATS = {
   agano: [['sl_jpn60',3.70,12.12,18.60,1,'Bridge port'],['sl_jpn60',-3.70,12.12,18.60,-1,'Bridge starboard'],['sl_jpn110',2.95,10.68,10.40,1,'Funnel port'],['sl_jpn110',-2.95,10.68,10.40,-1,'Funnel starboard'],['sl_jpn110',0.00,12.70,-48.97,1,'Mainmast']],
   agincourt: [['sl_gb20',2.30,15.00,-31.00,1,'Lamps aft port'],['sl_gb20',-2.30,15.00,-31.00,-1,'Lamps aft starboard'],['sl_gb20',3.35,16.75,33.60,1,'Bridge port'],['sl_gb20',-3.35,16.75,33.60,-1,'Bridge starboard']],
   ajax: [['sl_gb44',3.40,10.75,5.70,1,'Funnel port'],['sl_gb44',-3.40,10.75,5.70,-1,'Funnel starboard'],['sl_gb44',0.00,12.35,-35.30,1,'After house']],
-  akagi: [['sl_jpn110',18.16,18.47,-11.50,1,'Deck edge, port'],['sl_jpn110',-13.17,18.47,87.50,-1,'Deck edge, starboard'],['sl_jpn110',18.90,24.65,23.60,1,'Island']],
+  akagi: [['sl_jpn110',14.4,21.58,1.9,1,'Island'],['sl_jpn110',-14.95,15.42,-14.2,-1,'Gallery, starboard']],
   aki: [['sl_jpn110',5.00,21.02,-15.60,1,'Funnel, port'],['sl_jpn110',-5.00,21.02,-15.60,-1,'Funnel, starboard'],['sl_jpn110',4.60,20.22,-42.00,1,'After tower, port'],['sl_jpn110',-4.60,20.22,-42.00,-1,'After tower, starboard']],
   akizuki: [['sl_jpn110',0.00,7.80,-16.40,0,'Lamp tower']],
   alaska: [['sl_us36',3.25,18.12,4.40,1,'Tower port'],['sl_us36',-3.25,18.12,4.40,-1,'Tower starboard'],['sl_us36',3.45,21.52,-18.65,1,'Funnel port'],['sl_us36',-3.45,21.52,-18.65,-1,'Funnel starboard']],

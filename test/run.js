@@ -4691,7 +4691,7 @@ check('the Sōryū is armed as she was: six twin 12.7 cm and fourteen twin 25 mm
   surveyedArcsHold('soryu');
 });
 
-check('the Akagi is armed as she was: six 20 cm casemates, six twin 12 cm and fourteen twin 25 mm', () => {
+check('the Akagi is armed as she was: six 20 cm on her quarters, six twin 12 cm and fourteen triple 25 mm', () => {
   const cls = SHIP_CLASSES.akagi;
   assert.deepEqual(cls.turrets.map((t) => t.guns), [1, 1, 1, 1, 1, 1]);
   assert.equal(cls.gun.caliber, 200);
@@ -4702,7 +4702,7 @@ check('the Akagi is armed as she was: six 20 cm casemates, six twin 12 cm and fo
   assert.equal(cls.secondary.mounts.reduce((n, m) => n + m.guns, 0), 12);
   const mounts = lightMounts(cls);
   assert.equal(mounts.length, 14);
-  assert.ok(mounts.every((m) => m.guns === 2), 'her 25 mm are not twins');
+  assert.ok(mounts.every((m) => m.guns === 3), 'her 25 mm are not triples');
   surveyedArcsHold('akagi');
 });
 

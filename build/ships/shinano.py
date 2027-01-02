@@ -103,9 +103,9 @@ VIEWS = {'bow': ((-90, 40, 232), (0, 8, 74), 34), 'bowp': ((90, 40, 232), (0, 8,
          'island': ((4, 34, 46), (XI, 22, 4), 38), 'islands': ((-62, 24, 36), (XI-2, 18, 0), 38), 'islanda': ((-6, 34, -46), (XI, 22, -4), 38), 'bridge': ((-8, 28, 36), (XI, 24, 10), 34), 'islandtop': ((-6, 44, 26), (XI, 26, 2), 40), 'funnel': ((-54, 34, 14), (-25, 28, -6), 34), 'funnela': ((-46, 36, -34), (-24, 27, -8), 34), 'sponson': ((-58, 7, 30), (-24, 9, 0), 36),
          'guns': ((-46, 18, 100), (-16, 11, 74), 40), 'gunsp': ((52, 18, -24), (20, 11, -46), 40), 'side': ((50, 13, 66), (18, 10, 36), 44), 'sides': ((-50, 13, -108), (-18, 9, -76), 44), 'fcsl': ((22, 17, 152), (0, 9, 112), 42), 'fcsla': ((0, 14, 162), (0, 11, 118), 40), 'fore': ((-30, 20, 146), (0, 11, 122), 36),
          'stern': ((38, 14, -164), (0, 8, -112), 38), 'sterns': ((-42, 11, -150), (0, 8, -112), 38), 'aft': ((0, 12, -176), (0, 9, -120), 34), 'under': ((46, -17, -150), (0, -5, -100), 34), 'ahead': ((0, 24, 230), (0, 12, 60), 22), 'wingi': ((-11, 27, -7), (-19.4, 23.2, .6), 30), 'wingo': ((-36, 26, 12), (-25.6, 23.4, 3), 34), 'rkf': ((38, 17, 122), (15, 13, 101), 34), 'rka': ((-42, 17, -140), (-18, 13, -114), 34), 'edge': ((-46, 32, -40), (-18, 13, -62), 40), 'recess': ((-54, 9, -92), (-14, 6, -88), 30)}
-_lift('bearn', 'on', 'sc', 'dr', 'run_', 'strake', 'arch', 'ladder', 'fuze_box', 'plating'); _lift('nagato', 'one_anchor'); _lift('akagi', 'column', 'cup', 'loop_', 'isl', 'pipe')
+_lift('bearn', 'on', 'sc', 'dr', 'run_', 'strake', 'arch', 'ladder', 'fuze_box', 'plating'); _lift('nagato', 'one_anchor'); _lift('akagi42', 'column', 'cup', 'loop_', 'isl', 'pipe')
 REC = (-80.5, -98.6)                                                                # the long openings in her sides that her boats are run in through
-_lift('musashi', 'in_rec', 'recess_cut', 'recesses', recesses=[('def recesses(', 'def boat_recesses('), ("x = L.half(z, lo(z))-2.05; us.launch(A, s*x, lo(z)+.32, z, 8.6, 2.1, 1.15, cover=c); [A.box(1.7, .3, .24, s*x, lo(z)+.17, z+k, .03, 'dark') for k in (-2.2, 2.2)]", 'pass')])
+_lift('musashi42', 'in_rec', 'recess_cut', 'recesses', recesses=[('def recesses(', 'def boat_recesses('), ("x = L.half(z, lo(z))-2.05; us.launch(A, s*x, lo(z)+.32, z, 8.6, 2.1, 1.15, cover=c); [A.box(1.7, .3, .24, s*x, lo(z)+.17, z+k, .03, 'dark') for k in (-2.2, 2.2)]", 'pass')])
 
 
 def build():
@@ -177,7 +177,7 @@ def on_side(out):
 LV = [lambda z: FY(z)-.04, lambda z: 9.4, lambda z: 11.3, lambda z: 12.2, GAL, lambda z: U(z)+.03]
 # openings in them, shut with rollers: (aft end, fore end, from which level, to which, how deep)
 OPEN = {1: [(18.1, 37.5, 0, 2, .75), (48.4, 63.2, 0, 2, .75), (-33.4, -25.3, 0, 2, .75), (-16.0, -4.0, 0, 2, .75)], -1: [(19.4, 37.5, 0, 2, .75), (48.4, 63.2, 0, 2, .75), (-33.4, -25.3, 0, 2, .75)]}
-_lift('akagi', 'hangar_walls', hangar_walls=[("{84, 89}", "{-60, -30, 30, 50, 66, 80}")])
+_lift('akagi42', 'hangar_walls', hangar_walls=[("{84, 89}", "{-60, -30, 30, 50, 66, 80}")])
 
 
 def leg_at(*a): return False
@@ -456,7 +456,7 @@ def sponson(out):
 
 
 # ---- her wireless masts, let down over the water for flying ------------------------------------------------------------------------------------------
-_lift('akagi', 'wireless_masts', wireless_masts=[("w = XW(z, 17.5)", "w = XW(z, 12)"), ("y0 = FDY(z)-1.15", "y0 = FDY(z)-1.0"), ("y0-3.4)", "y0-2.6)"), ("y0-3.6,", "y0-2.6,")])
+_lift('akagi42', 'wireless_masts', wireless_masts=[("w = XW(z, 17.5)", "w = XW(z, 12)"), ("y0 = FDY(z)-1.15", "y0 = FDY(z)-1.0"), ("y0-3.4)", "y0-2.6)"), ("y0-3.6,", "y0-2.6,")])
 
 
 # ---- her stern: the open quarterdeck under the after end of her flight deck ----------------------------------------------------------------------------------------------------

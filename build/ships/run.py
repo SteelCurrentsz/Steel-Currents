@@ -61,7 +61,9 @@ def settle(ship_, parts):
     """Every plate's face outward."""
     [turn_out(p) for p in parts if not getattr(p, 'solid', False) and p.name != 'Hull']
     if hasattr(ship_, 'FACE_OUT'): import faceout; print('turned about:', faceout.face_out([p for p in parts if p.name != 'Hull' or True], *ship_.FACE_OUT))
-    if hasattr(ship_, 'FACE_EACH'): import faceout; print('turned one by one:', faceout.each([p for p in parts if not getattr(p, 'solid', False) and p.name != 'Hull'], *ship_.FACE_EACH))
+    if hasattr(ship_, 'FACE_EACH'):
+        import faceout; hold = [p for p in parts if getattr(p, 'solid', False) or p.name == 'Hull']; whole = getattr(ship_, 'FACE_WHOLE', False)     # FACE_WHOLE: her hull and decks stand in the way, as they do
+        print('turned one by one:', faceout.each(parts if whole else [p for p in parts if p not in hold], *ship_.FACE_EACH, hold=hold))
 
 
 def main():
