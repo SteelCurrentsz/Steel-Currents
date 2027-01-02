@@ -19,7 +19,7 @@ export const SEAPLANE_FITS = {
   // ---------------------------------------------------- the Royal Navy ----
   // The fixed cross-deck D-type abaft her hangars, built into her model (build/ships/repulse.py), a Walrus on it.
   repulse: {
-    aero: 'walrus', cross: true, at: [0, 8.02, -27.0], gauge: 2.0, front: 14.5, draw: false,
+    aero: 'walrus', cross: true, at: [0, 8.02, -27.08], gauge: 2.0, front: 14.5, draw: false,
   },
   // The Tiger's, across her forecastle deck abaft Q turret, built into her model (build/ships/tiger.py): one
   // Walrus on it, as the drawing of her rebuilt has it.

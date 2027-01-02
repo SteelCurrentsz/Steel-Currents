@@ -43,7 +43,7 @@ SEATS.sort(key=lambda s: s[1])
 
 SHEET = {'main': ['bl15m', 'bl15mu'], 'sec': ['tri4'], 'names': ['A', 'B', 'Y'], 'aa': [
     ('ha4', '4"/45 QF Mk V', 102, 4.0, 8500, 'dp', (-.087, 1.40), ['Her six single 4-inch Mk V high-angle guns: two a side about her funnels, one on her', 'forecastle deck and one on the corner of her boat deck, and one a side abreast her mainmast.']),
-    ('pom8', '2-pdr Mk VIII octuple', 40, .5, 3400, 'pompom', (-.17, 1.40), ['Her three eight-barrelled pom-poms: one a side in the great sponsons abreast her fore funnel,', 'and one on her after superstructure.']),
+    ('pom8', '2-pdr Mk VIII octuple', 40, .35, 3600, 'pompom', (-.17, 1.40), ['Her three eight-barrelled pom-poms: one a side in the great sponsons abreast her fore funnel,', 'and one on her after superstructure.']),
     ('vick05', '0.5 in Vickers Mk III', 13, .15, 1400, 'mg', (-.17, 1.40), ['Her four quadruple half-inch Vickers: in tubs either side of her fore funnel, and on the platform', 'on her mainmast.']),
     ('aa1', '20mm Oerlikon', 20, .12, 1800, 'oer', (-.17, 1.48), ['And her eight single Oerlikons, fitted in 1941: four abreast her bridge and four about her', 'after superstructure, on her decks.'])]}
 VIEWS = {'plan': ((-900, 14, -2), (0, 18, -2), 6.9), 'bow': ((100, 35, 196), (0, 8, 34), 32), 'quarter': ((-104, 41, -200), (0, 8, -32), 32), 'port': ((360, 20, 0), (0, 12, 0), 42), 'top': ((0, 370, 0), (0, 0, .01), 40), 'bridge': ((36, 30, 74), (0, 17, 28), 36),

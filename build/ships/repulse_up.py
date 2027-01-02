@@ -307,7 +307,7 @@ def funnels(out):
     B = P('Funnels'); out.append(B); B.crease = 34
     for k, (w, l, zc, y0, top) in enumerate(FU):
         n = 64; O = lambda d, v: [(x, v, z) for x, z in oval_(w+d, l+d, zc, .06, n)]; B.loft([O(.14, y0-.02), O(.14, y0+.35), O(0, y0+.5), O(0, top)], 'grey', caps=False)
-        B.loft([O(.0, top-.06), O(.12, top+.02), O(.3, top+.16), O(.42, top+.34), O(.36, top+.46), O(.05, top+.6), O(-.1, top+.62), O(-.16, top+.5), O(-.18, top-.9)], 'dark', caps=False); c = O(-.17, top-.85); B.add(c*2, [tuple(range(n)), tuple(range(2*n-1, n-1, -1))], 'black')
+        B.loft([O(.0, top-.06), O(.12, top+.02), O(.3, top+.16), O(.42, top+.34), O(.36, top+.46), O(.05, top+.6), O(-.1, top+.62), O(-.16, top+.5), O(-.18, top-.9)], 'dark', caps=False); B.add(O(-.17, top-.85), [tuple(range(n))[::-1]], 'black'); B.add(O(-.17, top-.95), [tuple(range(n))], 'black')
         hoop(B, w+.0, l+.0, zc, top-2.75, .035, .06); hoop(B, w+.0, l+.0, zc, lerp(y0, top, .42), .025, .06)
         for i in range(2, n, 5): q = O(.02, top-.12)[i]; B.box(.12, .16, .12, *q, .02, 'dark')
         # the cage over it: low wire ribs to a ridge, a hoop round them
@@ -363,7 +363,7 @@ def hangars(out):
         eye(B, s*11.21, 11.93, -18.35, s*pi/2, .18); [B.box(.3, .5, .5, s*11.3, 12.3, z, .05, 'grey') for z in (-8.8, -16.0)]
         B.door(s*11.2, MD(11, -15)+.08, -6.4, 'x+' if s > 0 else 'x-', .72, 1.7); [B.tube([(s*11.21, v, -2.7), (s*11.21, v, -19.9)], .024, 4, 'grey') for v in (9.9, 11.9)]
         # the after face: ribbed hangar door, the plain bay between with its two windows
-        x0, x1 = 4.2, 11.0; B.box(x1-x0, 5.7, .1, s*(x0+x1)/2, y+2.95, -20.02, .02, 'grey'); [B.beam((s*(x0+.08), y+.25+.27*i, -20.09), (s*(x1-.08), y+.25+.27*i, -20.09), .07, .04, 'grey') for i in range(21)]; [B.beam((s*x, y, -20.1), (s*x, y+5.85, -20.1), .16, .14, 'grey') for x in (x0, x1)]; B.box(x1-x0+.4, .24, .24, s*(x0+x1)/2, y+5.95, -20.1, .03, 'grey')
+        x0, x1 = 4.2, 11.0; B.box(x1-x0, 5.7, .1, s*(x0+x1)/2, y+2.95, -19.96, .02, 'grey'); [B.beam((s*(x0+.08), y+.25+.27*i, -20.02), (s*(x1-.08), y+.25+.27*i, -20.02), .07, .03, 'grey') for i in range(21)]; [B.beam((s*x, y, -20.0), (s*x, y+5.85, -20.0), .16, .08, 'grey') for x in (x0, x1)]; B.box(x1-x0+.4, .24, .24, s*(x0+x1)/2, y+5.95, -19.94, .03, 'grey')
         B.push(T(s*2.0, 11.6, -20.02) @ RY(pi)); light(B, 1.5, .75, 'glass'); [B.beam((e, -.37, .04), (e, .37, .04), .05, .05, 'grey') for e in (-.3, .3)]; B.pop(); B.beam((s*.5, 11.0, -20.08), (s*3.6, 11.0, -20.08), .07, .07, 'grey'); solid(B, [(s*4.1, y, -20.05), (s*4.1, y, -22.0), (s*3.0, y, -22.0), (s*3.0, y, -20.05), (s*4.1, y+1.6, -20.05), (s*3.0, y+1.6, -20.05)], [(0, 1, 2, 3), (1, 2, 5, 4), (0, 1, 4), (3, 2, 5)])
         B.prism(side([(5.1, -25.7), (9.95, -25.7), (9.95, -20.1), (5.1, -20.1)], s), y-.0, y+.03, 'deck', bottom=False); [B.beam((s*x, y+.05, -20.1), (s*x, y+.05, -25.6), .12, .1, 'grey') for x in (5.05, 10.0)]
         V = [(11.35, 7.0, -20.0), (13.45, 7.0, -23.0), (11.25, 9.2, -20.0), (13.3, 7.95, -23.2), (14.0, 7.0, -25.3), (14.0, 7.75, -25.3)]; V = [(s*a, MD(a, c) if b == 7.0 else b, c) for a, b, c in V]; B.add(V, [(0, 1, 3, 2), (2, 3, 1, 0), (1, 4, 5, 3), (3, 5, 4, 1)], 'grey'); B.tube([V[2], V[3], V[5]], .07, 8, 'grey')
@@ -639,7 +639,7 @@ def forecastle(out, L, cap):
         for z, o_ in ((64.0, 1.0), (50.2, 1.0), (24.4, .9)): davit_(F, s, s*(ME(z)-.45), on(ME(z)-.4, z), z, 2.2, 1.7)
         F.lathe([(0, 41.2), (.38, 41.1), (.46, 40.8), (.46, 37.6), (.3, 36.6), (.1, 36.0), (0, 36.0)], s*10.55, on(10.5, 38.5)+.62, 0, 'z', 26, 'grey'); [F.box(1.1, .35, .22, s*10.55, on(10.5, z)+.14, z, .03, 'wood') for z in (40.2, 37.9)]
         x, z = s*10.6, 25.4; F.lathe([(.62, 0), (.66, .05), (.66, .72), (.58, .78), (.58, .1), (0, .1)], x, on(10.6, z), z, 'y', 26, 'lit'); boll2(F, s*11.9, on(11.9, 34.6), 34.6); F.cyl(.3, .55, s*10.0, on(10, 29.5)+.28, 29.5, 'x', 18, .03, 'grey')
-        rail_(F, [(s*(ME(z)-.14), z) for z in [lerp(34, 120.2, i/60) for i in range(61)]], lambda x, z: MD(x, z)-.01, 1.0, 2.1); rail_(F, [(s*(ME(z)-.14), z) for z in [lerp(-51.2, 9.2, i/36) for i in range(37)]], lambda x, z: MD(x, z)-.01, 1.0, 2.1); rail_(F, [(s*(ME(z)-.14), z) for z in [lerp(17.0, 34, i/12) for i in range(13)]], lambda x, z: MD(x, z)-.01, 1.0, 2.1)
+        rail_(F, [(s*(ME(z)-.14), z) for z in [lerp(34, 120.2, i/60) for i in range(61)]], lambda x, z: MD(x, z)-.01, 1.0, 2.1); [rail_(F, [(s*(ME(z)-.14), z) for z in [lerp(u, v, i/18) for i in range(19)]], lambda x, z: MD(x, z)-.01, 1.0, 2.1) for u, v in ((-51.2, -29.4), (-24.6, 9.2))]; rail_(F, [(s*(ME(z)-.14), z) for z in [lerp(17.0, 34, i/12) for i in range(13)]], lambda x, z: MD(x, z)-.01, 1.0, 2.1)
     box_(F, 0, on(0, 95.0), 95.0, 1.3, .4, 1.6); F.box(1.04, .1, 1.28, 0, on(0, 95)+.45, 95.0, .03, 'grey'); F.lathe([(.3, 0), (.3, .1), (.14, .6), (.12, .9), (0, .95)], 0, on(0, 93.1), 93.1, 'y', 18, 'grey'); F.lathe([(.26, 0), (.26, .5), (.34, .55), (.34, .8), (0, .84)], .5, on(0, 96.8), 96.8, 'y', 18, 'grey')
     a, b = 120.7, on(0, 120.7); F.tube([(0, b-.05, a), (0, b+7.3, a-.1)], .07, 10, 'grey'); [F.rod((q*.75, b-.1, a-1.9), (0, b+2.3, a-.03), .045, 6, 'grey') for q in S_]; F.lathe([(.06, 0), (.12, .08), (0, .2)], 0, b+7.3, a-.1, 'y', 10, 'grey')
 
@@ -671,7 +671,7 @@ def rigging(out):
     z = -37.2
     for s in S_:
         span((s*7.6, 33.92, 19.7), (s*4.7, 37.02, z), .9); span((s*1.9, 36.5, 20.7), (s*3.0, 37.02, z), 1.0); span((s*4.9, 34.0, 20.6), (s*9.0, 31.0, 16.7), .1)
-        w.rod((s*2.9, 29.7, -33.6), (s*10.9, MD(11, -34)+.05, -33.6), .016, 4, 'rail'); w.rod((s*2.7, 29.7, -40.3), (s*4.0, RB+.9, -54.2), .012, 4, 'rail')
+        w.rod((s*2.9, 29.7, -33.6), (s*10.9, MD(11, -34)+.05, -35.0), .016, 4, 'rail'); w.rod((s*2.7, 29.7, -40.3), (s*4.0, RB+.9, -54.2), .012, 4, 'rail')
     span((0, 50.5, -37.8), (0, MD(0, -112)+.1, -112.0), 1.4); span((0, 36.9, 25.6), (0, MD(0, 95)+.1, 95.0), 1.2)
 
 
@@ -679,11 +679,11 @@ def underwater(out, L, K_, DR, FIN, rudder, bilge_keel, FR, F_):
     "her shafts in fat bossings on broad streamlined arms, as her picture has them; the blade of her deadwood, her rudder, her bilge keels"
     K = P('Keel'); K.crease = 40; out.append(K); Y = lambda h: h-DR
     for s in S_:
-        for (x0, z0, y0), (x1, z1, y1), za, l in (((5.2, -61.0, Y(6.5)+.02), (5.05, -95.3, -5.75), -92.6, 3.4), ((2.2, -79.6, Y(2.75)), (1.71, -106.0, -6.6), -103.2, 2.8)):
+        for (x0, z0, y0), (x1, z1, y1), za, l in (((5.2, -61.0, Y(6.5)+.02), (6.5, -93.9, -5.25), -91.2, 3.4), ((2.2, -79.6, Y(2.75)), (2.75, -104.9, -5.85), -102.2, 2.8)):
             a, b = Vector((s*x0, y0, z0)), Vector((s*x1, y1, z1)); u = (b-a).normalized(); at = lambda z: a+u*((z-z0)/u.z); K.tube([a, b], .27, 18, 'hull')
             K.tube([tuple(at(z0+.5)), tuple(at(z0-5.0)), tuple(at(z0-8.5)), tuple(at(z0-10.0))], .44, 20, 'hull')
             c = at(za); K.loft([[tuple(c+u*q+Vector((math.cos(t)*r, math.sin(t)*r, 0))) for t in [2*pi*i/22 for i in range(22)]] for q, r in ((-3.3, .28), (-2.4, .42), (-.6, .58), (.9, .58), (1.7, .5), (2.2, .42))], 'hull', caps=True)
-            for dx in ((-1.35, 1.15) if x1 > 3 else (-.15, 1.9)):
+            for dx in ((-1.75, .9) if x1 > 3 else (-1.6, .5)):
                 X = x1+dx; top = next((v for v in [c.y+.04*k for k in range(200)] if L.half(c.z, v) > X), c.y+2.5)+.25
                 def ring(x, y, w, h): return [(s*x+q*h, y, c.z+e*w/2) for q, e in ((0, 1), (.5, .72), (.5, .1), (.22, -.6), (0, -1), (-.22, -.6), (-.5, .1), (-.5, .72))]
                 K.loft([ring(x1, c.y, 1.9, .42), ring(lerp(x1, X, .35), lerp(c.y, top, .35), 1.45, .3), ring(lerp(x1, X, .7), lerp(c.y, top, .7), 1.5, .28), ring(X, top, 2.1, .32)], 'hull')

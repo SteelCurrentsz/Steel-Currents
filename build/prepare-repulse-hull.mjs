@@ -10,4 +10,5 @@ import { cutShip } from './ships/prepare.mjs';
 await cutShip({
   name: 'Repulse', id: 'repulse', src: 'assets/models/HMS-Repulse-blender.glb',
   credit: 'HMS Repulse, made for Steel Currents', loa: 242.2, draught: 8.2, deckFallback: 5.0, deckFromAbove: true, asMade: true,
+  mats: { canvas: 'lit' },        // her canvas screens are a pale grey in the pictures
 });
