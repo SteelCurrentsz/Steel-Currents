@@ -1,3 +1,4 @@
+# Sovetsky Soyuz (Remodeled)
 """Steel Currents: Naval Battles. The Sovetsky Soyuz of Project 23 as she might have been finished: nine 406 mm in three
 triples, twelve 152 mm in six twins stepped along her side, eight 100 mm in four, eight round houses of four 37 mm, a tall
 tapering tower bridge with a closed bridge box, an open bridge and a top tub round it, three main directors, two

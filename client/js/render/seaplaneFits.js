@@ -19,7 +19,7 @@ export const SEAPLANE_FITS = {
   // ---------------------------------------------------- the Royal Navy ----
   // The fixed cross-deck D-type abaft her hangars, built into her model (build/ships/repulse.py), a Walrus on it.
   repulse: {
-    aero: 'walrus', cross: true, at: [0, 8.02, -27.0], gauge: 2.0, front: 14.5, draw: false,
+    aero: 'walrus', cross: true, at: [0, 8.02, -27.08], gauge: 2.0, front: 14.5, draw: false,
   },
   // The Tiger's, across her forecastle deck abaft Q turret, built into her model (build/ships/tiger.py): one
   // Walrus on it, as the drawing of her rebuilt has it.
@@ -154,10 +154,10 @@ export const SEAPLANE_FITS = {
   // The aircraft cruisers: a catapult either side at the fore end of the
   // aircraft deck, abreast the mainmast, stowed aft and trained out -- far
   // enough out that the two Jakes' wings clear each other.
-  // One at either side of her aircraft deck on its column (build/ships/mogami.py), stowed
-  // pointing aft and trained out over her side.
+  // One at either side of her aircraft deck on its seat (build/ships/mogami.py), stowed
+  // pointing forward and trained out over her side.
   mogami: {
-    deep: 0.55, aero: 'jake', pair: true, at: [8.6, 9.55, -26.6], rest: 0, a: 4.3, base: PI, out: -1.2, back: -7.0, front: 11.4,
+    deep: 0.55, aero: 'jake', pair: true, at: [9.6, 8.75, -26.5], rest: 0, a: 4.3, base: 0, out: 1.2, back: -7.6, front: 11.8,
   },
   // One at either side of her aircraft deck on its column (build/ships/suzuya.py), stowed
   // pointing aft and trained out over her side.
@@ -205,9 +205,10 @@ export const SEAPLANE_FITS = {
   roma: {
     deep: 0.55, aero: 'ro43', at: [0, 6.75, -111.2], base: 0, back: -2.8, front: 21.0, a: 6.4, out: 1.2,
   },
-  // Fixed along her quarterdeck abaft Y on its trestles (build/ships/morosini.py), pointing aft.
+  // On its pivot right aft on her quarterdeck, its long end on the curved rail (build/ships/morosini_up.py), stowed
+  // pointing ahead to her hangar and trained out over her port side, clear of her crane's jib.
   morosini: {
-    deep: 0.55, aero: 'ro43', at: [0, 7.45, -90.5], base: PI, back: -9.6, front: 11.2, a: -5.5,
+    deep: 0.55, aero: 'ro43', at: [0, 5.3, -95], base: 0, back: -2.9, front: 14.3, a: 5.5, out: 1.2,
   },
   // The Cesare Borgia's on its turntable on her quarterdeck (build/ships/borgia.py), stowed
   // pointing ahead and trained out over her side.
@@ -234,12 +235,12 @@ export const SEAPLANE_FITS = {
   // On her turntable abaft her funnel (build/ships/panzer.py), stowed over her port bow and trained out over
   // her port side to shoot.
   scheer: {
-    deep: 0.55, aero: 'arado', at: [0, 11.98, -13.7], base: 1.3, out: 0.12, back: -7.0, front: 7.4, a: 1.2,
+    deep: 0.55, aero: 'arado', at: [0, 11.5, -13.5], base: 0.95, out: 0.47, back: -7.0, front: 7.4, a: 1.2,
   },
   // On her turntable abaft her funnel (build/ships/panzer.py), stowed over her port bow and trained out over
   // her port side to shoot.
   spee: {
-    deep: 0.55, aero: 'arado', at: [0, 11.98, -13.7], base: 1.3, out: 0.12, back: -7.0, front: 7.4, a: 1.2,
+    deep: 0.55, aero: 'arado', at: [0, 11.5, -13.5], base: 0.95, out: 0.47, back: -7.0, front: 7.4, a: 1.2,
   },
   // Her fixed double catapult athwart her abaft her funnel, from side to side of her,
   // built into her model (build/ships/bismarck41.py), throwing an Arado off either beam: her
@@ -262,7 +263,7 @@ export const SEAPLANE_FITS = {
   // girder and turntable (build/catapult-clear.mjs, LIST).
   // The cross-deck D-type between her funnels, as the King George V's.
   // The Lion's, the King George V's again, built into her model (build/ships/lion.py).
-  lion: { aero: 'walrus', cross: true, at: [0, 7.62, -14.9], gauge: 2.0, front: 15.4, draw: false },
+  lion: { aero: 'walrus', cross: true, at: [0, 7.62, -13.45], gauge: 1.3, front: 15.0, draw: false },
   // Built into her model (build/ships/fiji.py) from side to side of her between her funnels.
   fiji: { aero: 'walrus', cross: true, at: [0, 7.65, 2.06], gauge: 1.6, front: 10.2, a: 6.7, draw: false },
   // Flush across her quarterdeck, between her after deckhouses.
@@ -304,10 +305,10 @@ export const SEAPLANE_FITS = {
   beowulf: {
     deep: 0.55, aero: 'arado', at: [1.9, 13.93, -14.2], base: 0, out: 1.45, back: -7.0, front: 7.0, a: -3,
   },
-  // On her turntable abaft her hangar (build/ships/hipper.py), stowed along its roof and trained out over
-  // her port side to shoot.
+  // On her stand abaft her hangar (`CAT` in build/ships/hipper_up.py), stowed along its roof and trained out
+  // over her port side to shoot.
   hipper: {
-    deep: 0.55, aero: 'arado', at: [0, 14.48, -9], base: 0, out: 1.45, back: -6.4, front: 7.05, a: 0,
+    deep: 0.55, aero: 'arado', at: [0, 14.2, -10.6], base: 0, out: 1.45, back: -5.5, front: 7.2, a: 0,
   },
   // Laid across her waist, low on her deck between her funnels (build/ships/hagen.py).
   hagen: { aero: 'arado', cross: true, at: [0, 6.6, -19.7], gauge: 1.29, front: 11.7, a: 6.9, high: 0.6, draw: false },
@@ -318,8 +319,6 @@ export const SEAPLANE_FITS = {
   // On the turntable on her quarterdeck, its girder stowed fore and aft and trained out over her
   // starboard quarter (build/ships/soyuz.py).
   soyuz: { deep: 0.7, aero: 'kor1', at: [-1, 6.0, -119.3], base: PI, rest: -0.06, out: 0.75, back: -12.4, front: 10.6, a: -1.5 },
-  // On the turntable on its house between her funnels (build/ships/sevastopol.py).
-  sevastopol: { deep: 0.8, aero: 'kor1', at: [0, 12.25, -10.9], base: 0, out: 1.3, back: -10, front: 10, a: -4.5 },
   // Either side of her long house, on a turntable at its after end, its girder lying along the house's wall
   // (build/ships/napoli.py).
   napoli: { deep: 0.62, aero: 'ro43', pair: true, at: [7.58, 8.08, -11.1], base: 0, rest: 0, out: 1.2, back: -0.8, front: 16.4, a: 6.2 },
@@ -327,10 +326,10 @@ export const SEAPLANE_FITS = {
   // One at either side of her aircraft deck on its column out over her side (build/ships/takao.py),
   // stowed fore and aft and trained out over her side.
   takao: {
-    deep: 0.55, aero: 'jake', pair: true, at: [9.05, 9.55, -24.9], rest: 0, a: 4.3, base: 0, out: 1.2, back: -7.0, front: 11.4,
+    deep: 0.55, aero: 'jake', pair: true, at: [9.55, 8.7, -24.7], rest: 0, a: 4.3, base: 0, out: 1.2, back: -8.8, front: 11.5,
   },
   maya: {
-    deep: 0.55, aero: 'jake', pair: true, at: [9.05, 9.55, -24.9], rest: 0, a: 4.3, base: 0, out: 1.2, back: -7.0, front: 11.4,
+    deep: 0.55, aero: 'jake', pair: true, at: [9.55, 8.7, -24.7], rest: 0, a: 4.3, base: 0, out: 1.2, back: -8.8, front: 11.5,
   },
   // On her sponsons either side forward of her flight deck, a Suisei on each.
   // Hers on their columns abreast No.4 turret (build/ships/hyuga.py).

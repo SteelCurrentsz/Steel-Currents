@@ -1,3 +1,4 @@
+// FS Surcouf (Remodeled)
 // Steel Currents: Naval Battles. The model is the game's own, and carries its mark (build/brand.mjs).
 //
 // FS Surcouf, made for the game in Blender (build/ships/surcouf.py), cut for it.

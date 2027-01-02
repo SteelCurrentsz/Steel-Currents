@@ -1,3 +1,4 @@
+// Graf Zeppelin (Remodeled)
 // Steel Currents: Naval Battles. This model was made for the game and is the game's own;
 // her files carry its mark (see build/brand.mjs).
 //
@@ -21,11 +22,11 @@ const SHIP = carrier({
   // planked, in the Satsuma's teak.
   paints: { ...SATSUMA_GEAR, flightDeck: 0x736c66 }, look: 'satsuma', weathered: true, lift: false,
   lifts: [
-    { z: 58, hw: 6.5, hd: 7.0, ch: 0.5 },
-    { z: 14, hw: 6.5, hd: 7.0, ch: 0.5 },
-    { z: -40, hw: 6.5, hd: 7.0, ch: 0.5 },
+    { z: 57, hw: 6.5, hd: 7.0, ch: 0.5 },
+    { z: -20.4, hw: 6.5, hd: 7.0, ch: 0.5 },
+    { z: -88, hw: 6.5, hd: 7.0, ch: 0.5 },
   ],
-  hangar: { y: 8.3, top: 15.0, z: [-105, 74.4], hw: 8.7, gallery: false, trunkHead: 0.25 },
+  hangar: { y: 6.3, top: 12.7, z: [-105, 74.4], hw: 8.7, gallery: false, trunkHead: 0.25 },
   citadel: { z: [-70, 70], deck: 3.0, top: 3.4, foot: -2.8 },
   // Her deck is rolled over at both ends by her own plating, and carried on under it to meet it.
   ends: { aft: 0, fwd: 0, lap: [0.1, 0.1] },

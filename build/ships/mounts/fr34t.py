@@ -1,10 +1,10 @@
 """340 mm/45 triple turret, Modele 1912, of the Lorraine: off the yard's own cross section of her turret (walls that lean in, a roof flat over the middle and falling to the sides), her after turrets in a photograph from her quarterdeck (the one long curved flank, the back leaning forward, the big canvas on the guns, the rangefinder's barrel across the back of the roof) and two more of the class. She carried two guns to a turret; the game's ship has three, so the same house is a gun wider. The outside only."""
 from oldturret import *
-GX = (-1.95, 0, 1.95); L = 11.75
-SPEC = dict(name='340 mm/45 triple turret, Modele 1912 (Lorraine)', category='Main battery', caliber_mm=340, bore_length_m=15.3, barrel_count=3, spacing=1.95, trunnion=(0, .55, 1.16), muzzle=L, recoil=1.10, elev=(-5, 23), traverse=(-150, 150),
+GX = (-1.95, 0, 1.95); L = 11.20
+SPEC = dict(name='340 mm/45 triple turret, Modele 1912 (Lorraine)', category='Main battery', caliber_mm=340, bore_length_m=15.3, barrel_count=3, spacing=1.95, trunnion=(0, 1.15, 1.12), muzzle=L, recoil=1.10, elev=(-5, 23), traverse=(-150, 150),
             view=3.3, centre=(-.3, 3.4, 1.6), ortho=27, side=(0, 1.4, 1.2), hero=(-7.2, 7.6, 3.1), hero2=(7.2, 7.6, 3.3), rear=(-6.4, -8.2, 3.7), show=11, check_elev=True, clear_r=0, gap=.01, mz=2.9)
-W = Hull((3.55, 2.70), (4.60, .35), (4.55, -2.30), (3.30, -7.05), (3.25, 1.75), (4.00, -1.95), (2.85, -6.35), 2.04, 2.16, .30, .34); W.cr = lambda u: min(1, (1-abs(u))/.50)
-PORT_ = (.60, .74, 2.10)
+W = Hull((3.55, 2.70), (4.60, .35), (4.55, -2.30), (3.30, -7.05), (3.25, 1.75), (4.00, -1.95), (2.85, -6.35), 2.16, 2.20, .25, .34); W.cr = lambda u: min(1, (1-abs(u))/.50)
+PORT_ = (.60, .74, 2.24)
 def build():
     S = SPEC; hi = not U.LOD; sg = U.sg; T0 = V(S['trunnion']); base = Part('Base_Static'); h = Part('Housing_Static'); c = Part('BlastBag'); g = Part('Elev_Group', T0); bars = []; cb = .01 if hi else 0
     ring(base, 4.55); W.solid(h, [(x, stad(*PORT_, 32 if hi else 14)) for x in GX])
@@ -56,7 +56,7 @@ def build():
             for p in resample([W.face(x, 0)+X*a+W.up*b for a, b in stad(PORT_[0]+.13, PORT_[1], PORT_[2], 30)], .25, closed=True):
                 if all(abs(p.x-k) > PORT_[0]+.06 or k == x for k in GX) and (p-W.face(x, 0)).dot(W.up) < W.slant-.04: h.tube([p-W.nf*.004, p+W.nf*.055], .012, 5); h.tube([p+W.nf*.058-W.up*.035, p+W.nf*.058+W.up*.035], .012, 5)
     # the guns: the canvas fat over the port, drawn in on the barrel, the long taper, the step, the muzzle's swell
-    w, h0, h1, out, ln, s0, r0, s1, r1 = .74, .86, 2.12, .66, .28, 1.35, .60, 2.75, .505; prof = [(.450, .40), (.458, .45), (.458, 3.55), (.450, 3.60), (.425, 3.64), (.405, 5.40), (.398, 5.44), (.380, 5.48), (.300, 9.60), (.272, L-.85), (.272, L-.55), (.300, L-.38), (.306, L-.28), (.306, L-.06), (.298, L)]
+    w, h0, h1, out, ln, s0, r0, s1, r1 = .74, .86, 2.20, .80, .28, 1.50, .54, 2.45, .505; prof = [(.450, .40), (.458, .45), (.458, 3.55), (.450, 3.60), (.425, 3.64), (.405, 5.40), (.398, 5.44), (.380, 5.48), (.300, 9.60), (.272, L-.85), (.272, L-.55), (.300, L-.38), (.306, L-.28), (.306, L-.06), (.298, L)]
     for i, x in enumerate(GX):
-        o = T0+X*x; bag(c, Walls.M(W, x), w, h0, h1, out, ln, seed=i+340); sock(g, o, s0, r0, s1, r1, seed=i+340); collar(g, o, s1+.03, r1-.035); bars.append(gun('Barrel_Recoil_'+'LCR'[i], o, prof, .170, hoops=((3.56, .452, .035, .007), (5.43, .400, .03, .006), (L-.58, .272, .03, .006)), band=(1.98, 2.75, .458)))
+        o = T0+X*x; bag(c, Walls.M(W, x), w, h0, h1, out, ln, seed=i+340); sock(g, o, s0, r0, s1, r1, seed=i+340); collar(g, o, s1+.03, r1-.035); bars.append(gun('Barrel_Recoil_'+'LCR'[i], o, prof, .170, hoops=((3.56, .452, .035, .007), (5.43, .400, .03, .006), (L-.58, .272, .03, .006)), band=(1.80, 2.45, .458)))
     return dict(apart=1, fold=1, parts=[base, h, c, g]+bars, spec=S, trunnion=T0, muzzles=[T0+V((x, L, 0)) for x in GX], soot=(L-1.2, L-.05))

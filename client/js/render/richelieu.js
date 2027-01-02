@@ -1,3 +1,4 @@
+// Richelieu (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 // DONOTREDO: the Richelieu is the game's own model (build/ships/). Leave her and this file as they are.
 //
 // FS Richelieu, the French answer to the Littorios: two quadruple 380 mm

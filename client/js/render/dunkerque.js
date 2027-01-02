@@ -1,3 +1,4 @@
+// Dunkerque (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 // DONOTREDO: the Dunkerque is the game's own model (build/ships/). Leave her and this file as they are.
 //
 // FS Dunkerque, the fast battleship of 1935: two quadruple 330 mm turrets, both

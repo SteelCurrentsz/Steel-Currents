@@ -1,3 +1,4 @@
+# Großer Kurfürst (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. KMS Grosser Kurfuerst, the H-41: the last of the German navy's battleship
 studies that could have been built, and never was. Twelve 42 cm in four triples, eight 15 cm, twenty 12.8 cm
 in ten twins, eight 5.5 cm twins, six 3.7 cm twins, four fourfold 2 cm and eight single.

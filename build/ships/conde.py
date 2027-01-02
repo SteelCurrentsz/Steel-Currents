@@ -1,3 +1,4 @@
+# Condé (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. The Conde as the owner's three pictures have her (1 Jan 2027: the whole of her from her port bow, her upperworks from
 abeam, her starboard quarter): a long flush-decked cruiser, twelve 240 mm in three quadruple turrets, eight twin 130 mm stepped at the ends of her houses and
 eight twin 100 mm on her raised decks, torpedo tubes in a recess each side, two funnels thrown apart. She was a study, never built, and no plan of her is to be had:

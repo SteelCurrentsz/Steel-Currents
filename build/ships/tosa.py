@@ -1,3 +1,4 @@
+# Tosa (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. The battleship Tosa as she would have been finished: ten 41 cm in five twins, twenty 14 cm in
 casemates on two decks, four 8 cm high-angle guns, one tall funnel, seven-legged fore mast (tosa_bridge.py) and a pole mainmast
 on a tripod before her after control. The treaty stopped her in 1922, and she went down as a target in 1925.

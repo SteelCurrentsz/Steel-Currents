@@ -1,3 +1,4 @@
+// Admiral Graf Spee (Remodeled)
 // Steel Currents: Naval Battles. This model was made for the game and is the game's own;
 // her files carry its mark (see build/brand.mjs).
 //
@@ -7,7 +8,7 @@
 //
 // Her hull, her upperworks and every gun of hers were modelled in Blender (build/ships/panzer.py), cut for the
 // game by build/prepare-spee-hull.mjs and put together by krissShip.js. Her Arado is thrown off her catapult
-// (seaplaneFits.js). Her sister the Admiral Scheer, with a tower and flak of her own, is scheer.js.
+// (seaplaneFits.js). Her sister the Admiral Scheer, with turrets and flak of her own, is scheer.js.
 import * as D from './speeHull.data.js';
 import { krissShip } from './krissShip.js';
 import { SATSUMA_GEAR } from './satsumaLook.js';

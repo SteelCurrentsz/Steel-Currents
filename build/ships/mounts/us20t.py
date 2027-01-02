@@ -3,7 +3,7 @@ from usopen import *
 import rno2
 T0 = V((0, -.38, 1.46)); L = 1.66; GX = (-.0825, .0825)
 SPEC = dict(name='Twin 20 mm Oerlikon, Mark 24', category='Light AA', caliber_mm=20, bore_length_m=1.4, barrel_count=2, spacing=.165, trunnion=tuple(T0), muzzle=L, recoil=0, elev=(-15, 85), traverse=(-180, 180),
-            view=.75, centre=(0, .05, 1.1), ortho=5, side=(0, .3, 1.1), hero=(-2.7, 3.6, 2.3), hero2=(2.7, 3.6, 2.3), rear=(-2.4, -3.0, 2.4), show=20, check_elev=True, clear_r=0, gap=.005, mz=.5)
+            view=.98, centre=(0, .10, 1.15), ortho=5, side=(0, .3, 1.1), hero=(-2.7, 3.6, 2.3), hero2=(2.7, 3.6, 2.3), rear=(-2.4, -3.0, 2.4), show=20, check_elev=True, clear_r=0, gap=.005, mz=.5)
 def join_(g, t, W):
     "another part's faces, turned and set by W, into g"
     for j, m in enumerate(t.mats):
@@ -28,7 +28,7 @@ def build():
     # what lifts
     for q in (-1, 1):
         t = Part('t', T0); t.dome = 4; rno2.oer(t, V((0, 0, 0)), sg, hi, q); Rm = Matrix.Translation(M(q*.0825, 0, 0)) @ Matrix.Rotation(q*math.radians(21), 4, 'Y'); join_(g, t, Rm)
-        g.plate([M(q*.185, a, b) for a, b in ((.40, -.10), (.40, -.02), (.08, .07), (-.10, .07), (-.55, .0), (-.55, -.10), (-.0, -.16))], X*q, .020); g.lathe([(0, 0), (.045, 0), (.045, .088), (0, .088)], M(q*.195, 0, 0), X*q, sg(18))
+        g.plate([M(q*.185, a, b) for a, b in ((.40, -.10), (.40, -.02), (.08, .07), (-.10, .07), (-.55, .0), (-.55, -.10), (-.0, -.16))], X*q, .020); g.lathe([(0, 0), (.045, 0), (.045, .070), (0, .070)], M(q*.195, 0, 0), X*q, sg(18))
     for y, z in ((.38, -.085), (.10, -.125), (-.30, -.11), (-.53, -.085)): g.box((.352, .06, .030), F_(M(0, y, z), Z, Y), c=cb)
     k = 14 if hi else 7; B = [[M(.15*s*math.cos(a)*(1+.04*math.cos(5*a)), -.20+.19*s*math.sin(a)*(1+.05*math.sin(4*a)), z) for a in [2*pi*i/k for i in range(k)]] for s, z in ((1.0, -.125), (1.03, -.22), (.96, -.32), (.80, -.40), (.55, -.425))]; loft(g, B[::-1], 'canvas')
     ba = M(0, -.66, -.03); g.tube([ba-X*.27, ba+X*.27], .017, sg(10), 'rail'); [g.bar([M(q*.165, -.50, -.05), M(q*.165, -.66, -.03)], X, .05, .018) for q in (-1, 1)]

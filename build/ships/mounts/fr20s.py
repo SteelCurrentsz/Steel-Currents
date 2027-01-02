@@ -15,8 +15,9 @@ def nrm(x, y, z):
 GZ = 2.52; W = .46
 def port(n):
     "the port's edge about (gun, GZ): angle, radius"
-    zb, zt = 2.40, 4.20; P = []; m = n
-    P += [(W*math.cos(a), zb+W*math.sin(a)) for a in [lerp(pi, 2*pi, i/m) for i in range(m+1)]]; c = .30; P += [(W-c+c*math.cos(a), zt-c+c*math.sin(a)) for a in [lerp(0, pi/2, i/m) for i in range(m+1)]]+[(-W+c+c*math.cos(a), zt-c+c*math.sin(a)) for a in [lerp(pi/2, pi, i/m) for i in range(m+1)]]; lim = lambda x: Z0+math.sqrt((.957*R)**2-(x+GX[1])**2); P = P[:m+1]+[(W, lim(W)-.22), (W-.07, lim(W-.07)-.07)]+[(x, min(zt, lim(x))) for x in [lerp(W-.16, -W+.16, i/m) for i in range(m+1)]]+[(-W+.05, min(zt, lim(-W))-.06), (-W, min(zt, lim(-W))-.20)]; return P
+    zb, zt = 2.35, 4.20; P = []; m = n
+    P += [(W*math.cos(a), zb+W*math.sin(a)) for a in [lerp(pi, 2*pi, i/m) for i in range(m+1)]]; c = .30; P += [(W-c+c*math.cos(a), zt-c+c*math.sin(a)) for a in [lerp(0, pi/2, i/m) for i in range(m+1)]]+[(-W+c+c*math.cos(a), zt-c+c*math.sin(a)) for a in [lerp(pi/2, pi, i/m) for i in range(m+1)]]; lim = lambda x: Z0+math.sqrt((.957*R)**2-(x+GX[1])**2); bz = lambda a, b, c: [((1-t)**2*a[0]+2*t*(1-t)*b[0]+t*t*c[0], (1-t)**2*a[1]+2*t*(1-t)*b[1]+t*t*c[1]) for t in [i/max(2, m//2) for i in range(max(2, m//2)+1)]]; z2 = min(zt, lim(-W)); u = .30
+    P = P[:m+1]+bz((W, lim(W)-u), (W, lim(W)), (W-u, min(zt, lim(W-u))))+[(x, min(zt, lim(x))) for x in [lerp(W-u, -W+u, i/4) for i in range(1, 4)]]+bz((-W+u, min(zt, lim(-W+u))), (-W, z2), (-W, z2-u)); return P
 def hit(P, a):
     "distance from (0, GZ) along angle a to polygon P (x, z)"
     dx, dz = math.cos(a), math.sin(a); b = 0
@@ -27,7 +28,7 @@ def hit(P, a):
         if -1e-6 <= u <= 1+1e-6 and t > 0: b = max(b, t)
     return b
 def casing(h, hi):
-    gx = GX[1]; RI = .975; P = port(8 if hi else 3); k = 30 if hi else 10; arch = [(R*RI*math.cos(a), Z0+R*RI*math.sin(a)) for a in [lerp(0, pi/2, i/(2*k)) for i in range(2*k+1)]]; out = [(0, ZB), (R*RI, ZB)]+arch; out = [(x-gx, z) for x, z in out]
+    gx = GX[1]; RI = .975; P = port(16 if hi else 4); k = 30 if hi else 10; arch = [(R*RI*math.cos(a), Z0+R*RI*math.sin(a)) for a in [lerp(0, pi/2, i/(2*k)) for i in range(2*k+1)]]; out = [(0, ZB), (R*RI, ZB)]+arch; out = [(x-gx, z) for x, z in out]
     an = sorted({round(math.atan2(z-GZ, x), 5) for x, z in P} | {round(math.atan2(z-GZ, x), 5) for x, z in [out[0], out[1], out[-1], out[2]]} | {round(2*pi*i/(64 if hi else 20)-pi+.01, 5) for i in range(64 if hi else 20)}); A = [an[0]]
     for a in an[1:]:
         if a-A[-1] > .004: A.append(a)

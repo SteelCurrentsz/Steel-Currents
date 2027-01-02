@@ -1,3 +1,4 @@
+# Admiral Nakhimov (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. The Admiral Nakhimov as the owner's four pictures have her (1 Jan 2027: the whole of her from her port bow, her missile deck and bridge,
 her quarter, her waist). A camera was solved for each and she was measured through two or more of them at once wherever a corner shows in both.
 

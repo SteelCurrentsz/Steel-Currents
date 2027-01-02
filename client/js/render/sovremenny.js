@@ -1,3 +1,4 @@
+// Sovremenny (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 // DONOTREDO: the Sovremenny is the game's own model (build/ships/). Leave her and this file as they are.
 //
 // RF Sovremenny, a Project 956 destroyer: a twin AK-130 forward and another aft, four AK-630s,

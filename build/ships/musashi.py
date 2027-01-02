@@ -1,3 +1,4 @@
+# Musashi (Remodeled): final model, over the owner's pictures. A note for the files only; never shown in the game.
 """Steel Currents: Naval Battles. The battleship Musashi as she joined the fleet in 1942, drawn again (31 Dec 2026, owner's asking).
 Her hull, forecastle, boats, mast and aircraft deck are musashi42.py's (her drawing of 25 Dec, which the Aki and the B-65 still read);
 everything from her deck up between her turrets is musashi_bridge.py. Metres: x to port, z ahead of her middle, y over her waterline."""

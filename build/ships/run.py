@@ -17,7 +17,7 @@ from mathutils import Vector
 from math import radians as D
 
 PAINT = {'hull': (.17, .18, .2), 'grey': (.19, .2, .22), 'smooth': (.19, .2, .22), 'slate': (.058, .07, .078), 'dark': (.07, .075, .085), 'deck': (.15, .165, .18), 'wood': (.27, .2, .12), 'canvas': (.24, .23, .2), 'lino': (.12, .075, .055), 'glass': (.02, .03, .04),
-         'gun': (.06, .065, .07), 'rail': (.16, .17, .19), 'black': (.012, .012, .014), 'brass': (.45, .33, .12), 'white': (.62, .63, .64), 'red': (.2, .03, .02), 'yellow': (.39, .23, .03), 'blue': (.025, .047, .112), 'bronze': (.36, .24, .1), 'amber': (.9, .52, .12), 'lit': (.3, .32, .32), 'green': (.03, .14, .07), 'sail': (.4, .385, .34)}
+         'gun': (.06, .065, .07), 'rail': (.16, .17, .19), 'black': (.012, .012, .014), 'brass': (.45, .33, .12), 'white': (.62, .63, .64), 'red': (.2, .03, .02), 'yellow': (.39, .23, .03), 'blue': (.025, .047, .112), 'bronze': (.36, .24, .1), 'amber': (.9, .52, .12), 'lit': (.3, .32, .32), 'strip': (.17, .08, .05), 'green': (.03, .16, .06), 'sail': (.4, .385, .34)}
 FLAT = {'glass': .15, 'brass': .35, 'bronze': .4, 'gun': .45}
 
 
@@ -61,6 +61,7 @@ def settle(ship_, parts):
     """Every plate's face outward."""
     [turn_out(p) for p in parts if not getattr(p, 'solid', False) and p.name != 'Hull']
     if hasattr(ship_, 'FACE_OUT'): import faceout; print('turned about:', faceout.face_out([p for p in parts if p.name != 'Hull' or True], *ship_.FACE_OUT))
+    if hasattr(ship_, 'FACE_EACH'): import faceout; print('turned one by one:', faceout.each([p for p in parts if not getattr(p, 'solid', False) and p.name != 'Hull'], *ship_.FACE_EACH))
 
 
 def main():

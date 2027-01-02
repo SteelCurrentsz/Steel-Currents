@@ -39,7 +39,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `suzuya_lines.py`, `suzuya.py` | The Suzuya as a light cruiser with four triple 15.5 cm turrets, off the photographs of her on her trials in 1935 and at anchor in 1939; what she shares with the Tone is read out of `tone.py` with her own numbers put in. |
 | `mogami_lines.py`, `mogami.py` | The Mogami as the heavy cruiser of 1939, off the photographs of her on trial in 1935 and aboard her in 1943; the rest is read out of `suzuya.py`, with its lines, with her own numbers put in. |
 | `takao_lines.py`, `takao_bridge.py`, `takao.py` | The Takao in 1944, off drawings of her of that year, photographs of her and the Atago and pictures of detailed models; her bridge, deck by deck, is a file of its own; what her hull shares with the Suzuya is read out of `suzuya.py`. |
-| `maya_bridge.py`, `maya.py` | The Maya in 1944, an anti-aircraft cruiser, off photographs of her in 1938 and May 1944 and pictures of detailed models; the tall bridge she was built with; what she shares with the Takao is read out of `takao.py` and `takao_bridge.py` with her own numbers put in. |
+| `maya_up.py`, `maya.py` | (Remodeled) The Maya in 1944, an anti-aircraft cruiser: what she shares with the Takao read out of `takao.py` and `takao_up.py`, traced off the owner's pictures of her sister; her gun decks, platforms and mainmast her own |
 | `mutsu_lines.py`, `mutsu_bridge.py`, `mutsu.py` | The Mutsu in 1933, with two funnels, the fore one swept back, off photographs of the Nagatos between 1924 and 1934 and pictures of detailed models; her pagoda, platform by platform, is a file of its own; what she shares with the rebuilt Nagato is read out of `nagato.py`. |
 | `kongo_lines.py`, `kongo_bridge.py`, `kongo.py` | The Kongō of December 1941: two funnels with her mainmast between them, off photographs of 1936 to 1944 and pictures of detailed models; her tower bridge, storey by storey, is a file of its own; what battleships of her navy had alike is read out of `fuso42.py`. Her tower and upperworks were drawn again over two pictures given by the owner |
 | `amagi_lines.py`, `amagi_bridge.py`, `amagi.py` | The Amagi as she might have been finished and rebuilt: her design's figures, her sister the Akagi's hull, a pagoda of her own built on the face of a thick mast; the after tower and mainmast read out of `mutsu.py` and `nagato.py`. |
@@ -103,8 +103,8 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `merchant.py` | What the two merchantmen have alike: hatches, winches, booms, masts, boats. |
 | `liberty_lines.py`, `liberty.py` | The Liberty ship in 1944: her lines and her model. |
 | `victory_lines.py`, `victory.py` | The Victory ship in 1945: her lines and her model. |
-| `raiders.py`, `spee.py`, `scheer.py` | What the two panzerschiffe share, and each. |
-| `hipper.py` | The Admiral Hipper in 1942-43. |
+| `panzer.py`, `panzer_up.py`, `spee.py`, `scheer.py` | What the two panzerschiffe share, their upperworks, and each. |
+| `hipper.py`, `hipper_up.py` | The Admiral Hipper late in the war; all that stands on her deck is in the second. |
 | `beowulf.py`, `frithjof.py`, `hagen.py`, `hildebrand.py` | Four ships the Kriegsmarine drew or talked of and never built. |
 | `grafzeppelin_lines.py`, `grafzeppelin.py` | The Graf Zeppelin: her lines and her model. |
 | `zerstoerer.py` | What the German destroyers have in common: the 12.7 cm behind its shield, funnels, davits, charge rails, mine rails, screw guards, a director, `Ship` (scuttles, strakes, anchor gear). |
@@ -137,6 +137,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `rn_mounts.py` | the Royal Navy's, the same way: the 15, 14, 16, 8, 6 and 5.25-inch turrets, the 4.7 and 4-inch twins, the eight-barrelled pom-pom and the 21-inch torpedo tubes (all on no ship yet) |
 | `mn_mounts.py` | the Marine Nationale's, the same way: the 380, 330, 203 and 152 mm turrets, the 138.6, 100 and 37 mm guns and the 550 mm torpedo tubes (all on no ship yet) |
 | `rm_mounts.py` | the Regia Marina's, the same way: the 381, 320, 203 and 152 mm turrets, the 120, 100, 90, 37 and 20 mm guns and the 533 mm torpedo tubes (all on no ship yet) |
+| `xn_mounts.py` | the navies with a ship or two in the game, the same way: De Ruyter's 150 mm twin and single, her 40 mm Bofors and 12.7 mm twins, the San Martin's 152 mm twin |
 | `vmf_mounts.py` | the Soviet fleet's, the same way: the 305, 180 and 152 mm turrets, the 130, 100, 85, 45 and 37 mm guns and the 533 mm torpedo tubes (all on no ship yet) |
 | `usn_mounts.py` | the United States Navy's, made the same way: the 20 mm Oerlikon on its Mark 4 pedestal and the twin and quadruple 40 mm Bofors with their platforms, the twin 5-inch/38 gun house, the 21-inch quintuple torpedo tubes hooded and open, the four-canister Harpoon launcher, the Mark 41's lids by eight and by thirty-two, the Phalanx early and late, the battleship, large cruiser and cruiser turrets from the Iowa's 16-inch to the Brooklyn's 6-inch, the 5-inch singles (/38 closed and open, /25, /51), the quadruple 1.1-inch, the twin 3-inch/50, the triple and quadruple torpedo tubes (on no ship yet) |
 | `roma_lines.py`, `roma_up.py`, `roma_fc.py`, `regia.py`, `roma.py` | RN Littorio (`roma` in the files: she was the Roma in the game till 2 Jan 2027), over the owner's three pictures, a camera solved for each: the round bridge tower storey by storey, the directors, funnels, after tower, boats, the forecastle with its bands, anchors and cables, the quarterdeck with its catapult and crane, her screws and rudders. Her side leans in to a deck edge a metre or two narrower than her waterline. Nothing is hung on her walls that the pictures do not show (`skip` in `FIT`). The name and the eagle on her stern in the pictures are left off. `regia.py` is the Italian navy's guns, and other Italian ships take `scuttle`, `strake`, `sight`, `one_anchor`, `solid`, `round_` and `catapult_seat_low` from `roma.py`: keep those |
@@ -149,6 +150,7 @@ cut from somebody else's (`PROGRESS.md` lists them and says how far that has com
 | `chapayev_lines.py`, `chapayev.py`, `soviet.py` | the Chapayev: her lines between her published figures and photographs of her sisters; the Soviet cruisers' 152 mm triple, 100 mm twin, 37 mm twin and directors |
 | `soldati_lines.py`, `soldati.py`, `regia_dd.py` | the Soldati: laid out over the owner's pictures of her; the Italian destroyers' 120 mm twin, triple tubes, 20 mm and 13.2 mm twins |
 | `kirov_lines.py`, `kirov.py`, `kirov_guns.py` | the Kirov as rebuilt by 1953: laid out over the owner's two pictures of her; the Soviet 180 mm triple and single 100 mm, her director |
+| `repulse.py` | the Repulse, over the owner's five pictures of her; her upperworks are `repulse_up.py`, her bow and sheer `repulse_lines.py` |
 | `surcouf.py` | the Surcouf, hull and all: laid out over the owner's two pictures of her; her 203 mm turret and her 13.2 mm guns |
 | `napoli_lines.py`, `napoli.py`, `napoli_guns.py` | the Napoli, a cruiser that never was: laid out over the owner's pictures of her; her 254 mm and 152 mm triples and the closed 37 mm twin |
 | `soyuz_lines.py`, `soyuz.py`, `soyuz_bridge.py`, `soyuz_after.py`, `soyuz_guns.py` | the Sovetsky Soyuz as she might have been finished: laid out over the owner's three pictures of her; her 406 mm triple, her 152 mm and 100 mm twins, the 37 mm quad in its round house, her directors |
@@ -445,6 +447,9 @@ on her decks. Her plating is left plain, as in them. The old functions in `kgv.p
 
 ## HMS Rodney
 
+**Drawn afresh, 2 January 2027**: her upperworks are `rodney_up.py`, laid out over five pictures of the Nelson the owner supplied (looked at and measured
+as pictures; no model opened). Late in the war: forty-one Oerlikons, six pom-poms. What follows tells of her first model; her hull is still that one's.
+
 As she was in 1942: nine 16-inch in three triples, all before her tower, twelve 6-inch in six twins, six open 4.7-inch,
 six eight-barrelled pom-poms, forty-three Oerlikons, two submerged 24.5-inch tubes in her bow.
 
@@ -503,6 +508,9 @@ the ports. Her searchlights are the game's own, on the platforms the plans give 
 
 ## HMS Renown
 
+**Drawn afresh, 2 January 2027**: her upperworks are `renown_up.py`, laid out over five pictures the owner supplied, the same way. Late in the war: four
+pom-poms, twenty-four twin Oerlikons and thirteen singles, no aircraft. What follows tells of her first model; her hull is still that one's.
+
 As she was in 1942: six 15-inch in three twins, twenty 4.5-inch in ten between-deck twins, three eight-barrelled pom-poms,
 twenty Oerlikons, eight fixed 21-inch tubes behind doors in her side.
 
@@ -517,6 +525,10 @@ rear, a hood raised over each gun. The Hood's (`bl15`) is another mark and hers 
 so her catapult lies bare. Her searchlights are the game's own, on their platforms.
 
 ## HMS Repulse
+
+(2 Jan 2027: drawn again over the owner's five pictures of her: `repulse.py` seats her guns, `repulse_up.py` is everything over her
+decks and what is under her water, `repulse_lines.py` her bow, sheer and stern. Plain plate, no `FIT`. What is told below of her drawings and
+her half-sister's gear is of the model before it.)
 
 As she was in December 1941: six 15-inch in three twins, three triple 4-inch, six single high-angle 4-inch, three
 eight-barrelled pom-poms, four quadruple half-inch guns, eight Oerlikons, eight fixed 21-inch tubes behind doors in her side.
@@ -571,6 +583,10 @@ over* from the King George V, whose bridge, hangars and directors the design kep
 16-inch, from its outline on those two drawings and the King George V's own; the fittings of her walls.
 
 Her four 44-inch searchlights are the game's own, on her funnels.
+
+Her upperworks were drawn again on 2 Jan 2027 off the owner's five pictures of her (`lion_up.py`): a camera solved for each, places read through two or more.
+Tower, bridge, directors, funnels, stands, catapult tracks, after house, boats, cranes and masts are that file's; her hull is still `lion_lines.py`'s.
+Plain plate all through: no fit-out. *Left out*: her white flag and her camouflage.
 
 ## HMS G3
 
